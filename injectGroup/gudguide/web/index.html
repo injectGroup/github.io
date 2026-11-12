@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    Alternatively, build your application passing the --base-href parameter
+    specifying the new root path of your web app.
+
+    Fore more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Good Guid">
+
+  
+
+  
+
+  <!-- Favicon -->
+  <link rel="icon" href="gold_wallet@2x.png" sizes="any"/>
+  
+
+  <!-- Open Graph & SEO tags -->
+  <meta property="og:title" content="Good Guid: Securely register, renew, recover & protect your  documents, I.d's, cards, keys and tickets" />
+  <meta property="og:description" content="Good Guid:Securely register, renew, recover & protect your  documents, I.d's, cards, keys and tickets" />
+  <meta property="og:image" content="/assets/assets/images/gold_wallet@2x.png" /> 
+  <meta name="twitter:title" content="Good Guid: Securely register, renew, recover & protect your  documents, I.d's, cards, keys and tickets" />
+  <meta name="twitter:description" content="Good Guid:Securely register, renew, recover & protect your  documents, I.d's, cards, keys and tickets" />
+  <meta name="twitter:image" content="/assets/assets/images/gold_wallet@2x.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <title> Good Guid: Securely register, renew, recover & protect your  documents, I.d's, cards, keys and tickets </title>
+  <meta name="description" content="Good Guid:Securely register, renew, recover & protect your  documents, I.d's, cards, keys and tickets" />
+    
+
+  <!-- Status Bar color in Safari browser (iOS) and PWA -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)"  content="#ffffff">
+
+  <link rel="manifest" href="manifest.json">
+  
+</head>
+<body>
+  
+  <script src="https://maps.googleapis.com/maps/api/js?key="></script>
+    <script src='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs' type='module'></script>
+  <script type='module'>
+  var { pdfjsLib } = globalThis;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.mjs';
+
+  var pdfRenderOptions = {
+    cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/cmaps/',
+    cMapPacked: true,
+  }
+  </script>
+        
+  <script src="https://js.stripe.com/v3/"></script>
+  
+  <script>
+    {{flutter_bootstrap_js}}
+  </script>
+</body>
+</html>

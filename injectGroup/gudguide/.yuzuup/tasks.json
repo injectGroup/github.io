@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "projects": [
+    {
+      "id": "bQ5EEWiEtTxsf1QiguEw",
+      "name": "goodguid",
+      "localOnly": true,
+      "createdAt": "2026-11-12T15:58:28.487Z",
+      "updatedAt": "2026-11-12T15:58:50.975Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "goodguid-strip-configs",
+      "projectId": "bQ5EEWiEtTxsf1QiguEw",
+      "epicId": null,
+      "title": "Strip Gould/FlutterFlow configs and package IDs",
+      "description": "Remove deleted gouldwallet Firebase app configs and replace product package IDs / deep links so nothing identifies as FlutterFlow Gould Wallet.\n\n## Why it matters\nThe gouldwallet Firebase project is gone; leftover google-services and com.flutterflow.gouldwallet IDs break builds and ship the wrong brand.\n\n## Success looks like\nPlatform IDs use com.goodguid.app, deep links use goodguid://goodguid.app, and dead gouldwallet Firebase configs are removed or replaced with local-safe stubs.",
+      "details": "## Steps\n- [ ] Change applicationId / bundle IDs from com.flutterflow.gouldwallet \u2192 com.goodguid.app\n- [ ] Update deep link scheme/host to goodguid / goodguid.app\n- [ ] Remove or stub google-services / GoogleService-Info (gouldwallet deleted)\n- [ ] Clear firebase_config.dart gouldwallet options; document local-deferred Firebase\n- [ ] Update Stripe merchant + firebase functions aliases\n\n## Files\n| Area | Change |\n| --- | --- |\n| android/** | package IDs, manifests, google-services |\n| ios/** / macos/** | bundle, entitlements, GoogleService-Info |\n| lib/backend/firebase | stub config |\n| stripe / functions | merchant + CLI alias |\n\n## Constraints\n- Host/ship local-only; do not invent a live Firebase project\n- Keep lib/flutter_flow UI kit path for now",
+      "userStoryAsA": "a Good Guid engineer",
+      "userStoryIWant": "dead Gould Wallet and FlutterFlow product configs gone",
+      "userStorySoThat": "local builds target goodguid identities",
+      "acceptanceCriteria": "## Acceptance criteria\n- [ ] No com.flutterflow.gouldwallet package/application IDs remain\n- [ ] Deep links use goodguid + goodguid.app\n- [ ] No gouldwallet Firebase projectId in checked-in app configs\n- [ ] Stripe merchant strings no longer reference flutterflow.gouldwallet",
+      "operationalPhase": "CONSTRUCT",
+      "priority": "high",
+      "status": "done",
+      "createdAt": "2026-11-12T15:58:50.975Z",
+      "updatedAt": "2026-11-12T16:01:53.374Z",
+      "metadata": {
+        "source": "cursor",
+        "workspacePath": "/Users/researcher/developement/github/injectGroup/gudguide"
+      },
+      "developerNote": "## What changed\n- Package/application IDs \u2192 `com.goodguid.app` (Android/iOS/macOS/linux)\n- Deep links \u2192 `goodguid://goodguid.app`\n- Removed `google-services.json` and `GoogleService-Info.plist`; stripped Xcode resource refs\n- Disabled Google Services / Crashlytics Gradle plugins until Firebase is linked\n- Stubbed `firebase_config.dart` and App Check so local boot skips deleted-project credentials\n- Stripe merchant \u2192 `merchant.com.goodguid.app`; functions CLI alias \u2192 `goodguid`\n\n## Why it matters\nDeleted Firebase credentials and FlutterFlow package IDs can no longer break local builds or leak the old product identity.\n\n## Risks / follow-ups\n- Auth/Firestore/Crashlytics will not work until a goodguid Firebase project is connected and config files restored\n- Owner claim still pending for Yuzu project `bQ5EEWiEtTxsf1QiguEw` (open claim email)\n- Internal `lib/flutter_flow` UI-kit class names remain (not product branding)\n"
+    },
+    {
+      "id": "goodguid-rebrand-copy",
+      "projectId": "bQ5EEWiEtTxsf1QiguEw",
+      "epicId": null,
+      "title": "Rebrand copy, domains, and Dart identifiers to Good Guid",
+      "description": "Replace all product-facing Gould / Gould Wallet branding with Good Guid, and update domains to goodguid.com / goodguid.app.\n\n## Why it matters\nUsers and legal copy still say Gould Wallet; URLs still point at deleted gouldwallet domains.\n\n## Success looks like\nUI, legal pages, README, pubspec name, auth class names, and asset filenames use Good Guid / goodguid.",
+      "details": "## Steps\n- [ ] Replace Gould Wallet / Gould with Good Guid across lib/, web/, desktop, README\n- [ ] Replace gouldwallet.app \u2192 goodguid.app and gouldwallet.com \u2192 goodguid.com\n- [ ] Rename pubspec package gould \u2192 goodguid; GouldFirebaseUser \u2192 GoodGuidFirebaseUser\n- [ ] Rename gould_* assets and update references\n- [ ] Grep verify no Gould/gouldwallet product hits\n\n## Constraints\n- Display brand is exactly Good Guid\n- Do not rename entire FlutterFlowTheme API in this task",
+      "userStoryAsA": "a Good Guid product owner",
+      "userStoryIWant": "every user-visible brand string to say Good Guid",
+      "userStorySoThat": "the app matches goodguid.com / goodguid.app",
+      "acceptanceCriteria": "## Acceptance criteria\n- [ ] No user-facing Gould Wallet / Gould product strings remain\n- [ ] Domains/emails use goodguid.com / goodguid.app\n- [ ] pubspec name is goodguid; auth types use GoodGuid naming\n- [ ] Asset paths no longer use gould_* filenames",
+      "operationalPhase": "CONSTRUCT",
+      "priority": "high",
+      "status": "done",
+      "createdAt": "2026-11-12T15:58:50.975Z",
+      "updatedAt": "2026-11-12T16:01:53.374Z",
+      "metadata": {
+        "source": "cursor",
+        "workspacePath": "/Users/researcher/developement/github/injectGroup/gudguide"
+      },
+      "developerNote": "## What changed\n- Brand strings \u2192 **Good Guid**; domains \u2192 goodguid.com / goodguid.app; emails \u2192 info@goodguid.com\n- `pubspec` name \u2192 `goodguid`; auth types \u2192 `GoodGuidFirebaseUser` / `goodGuidFirebaseUserStream`\n- Renamed assets `goodguid_tag_light.png`, `goodguid_team@2x.webp`, `goodguidsplash.gif`\n- README and platform window titles updated; FlutterFlow doc TODO links neutralized\n\n## Why it matters\nUser-facing and config identity now match Good Guid / goodguid.app.\n\n## Risks / follow-ups\n- Facebook app id strings still present (third-party, not Gould); revisit when connecting social login\n- Stripe live publishable key still in source (pre-existing); rotate if needed for goodguid\n"
+    }
+  ],
+  "lastSync": null
+}
