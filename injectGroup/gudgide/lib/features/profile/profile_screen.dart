@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/payments.dart';
+import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/feedback_sheet.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 
@@ -68,6 +69,35 @@ class ProfileScreen extends StatelessWidget {
         ListTile(
           title: const Text('Ban strikes'),
           subtitle: Text('${session.banStrikes}/2 · banned=${session.banned}'),
+        ),
+        const Divider(height: 24),
+        ListTile(
+          title: const Text('Terms and Conditions'),
+          subtitle: const Text('UK Recapture Me Ltd · Nigeria RECAPTURE LTD'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => LegalDocumentScreen.open(context, LegalDocKind.terms),
+        ),
+        ListTile(
+          title: const Text('Customer Protection'),
+          subtitle: const Text('Who is liable and how we protect you'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => LegalDocumentScreen.open(
+            context,
+            LegalDocKind.customerProtection,
+          ),
+        ),
+        ListTile(
+          title: Text(
+            session.corridor == Corridor.nigeria
+                ? 'Nigeria operator'
+                : 'United Kingdom operator',
+          ),
+          subtitle: Text(
+            session.corridor == Corridor.nigeria
+                ? '${GudGuideLegal.ngCompanyName} · RC ${GudGuideLegal.ngRcNumber}\n${GudGuideLegal.ngRegisteredAddress}'
+                : '${GudGuideLegal.ukCompanyName} · No. ${GudGuideLegal.ukCompanyNumber}\n${GudGuideLegal.ukAddress}',
+          ),
+          isThreeLine: true,
         ),
         const LegalFooter(),
       ],

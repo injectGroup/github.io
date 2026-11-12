@@ -1,7 +1,7 @@
 # GudGuide — System Design (HLD / LLD)
 
 **Product:** GudGuide Community (`gudgide`)  
-**Entity:** Recapture Me Ltd (15110753)  
+**Entities:** Recapture Me Ltd (UK, 15110753) · RECAPTURE LTD (Nigeria, RC 7734270)  
 **Firebase:** `gudgide` / `771833180978`
 
 ## High-level architecture
