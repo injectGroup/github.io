@@ -227,8 +227,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           fromAi: true,
           text: beat.text,
           imageAsset: beat.imageAsset,
-          // Why: bubble first (typing), then copy, then phone-style image share.
-          phase: _reduceMotion ? _RevealPhase.image : _RevealPhase.typing,
+          // Why: typing first; image shares then caption under the photo.
+          phase: _reduceMotion ? _RevealPhase.text : _RevealPhase.typing,
         ),
       );
       _revealingMessageIndex = messages.length - 1;
@@ -241,13 +241,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
 
     _after(_d(650), () {
-      _setRevealPhase(_RevealPhase.text);
       if (beat.imageAsset != null) {
+        _setRevealPhase(_RevealPhase.image);
         _after(_d(420), () {
-          _setRevealPhase(_RevealPhase.image);
+          _setRevealPhase(_RevealPhase.text);
           _after(_d(1100), () => _scheduleWelcomeBeat(index + 1));
         });
       } else {
+        _setRevealPhase(_RevealPhase.text);
         _after(_d(850), () => _scheduleWelcomeBeat(index + 1));
       }
     });
@@ -289,7 +290,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               fromAi: true,
               text: b.text,
               imageAsset: b.imageAsset,
-              phase: _RevealPhase.image,
+              phase: _RevealPhase.text,
             ),
           ),
         )
@@ -610,9 +611,10 @@ class _ChatBubble extends StatelessWidget {
       );
     }
 
-    final showText = turn.phase != _RevealPhase.typing;
-    final showImage = turn.imageAsset != null &&
-        turn.phase == _RevealPhase.image;
+    final hasImage = turn.imageAsset != null;
+    final showTyping = turn.phase == _RevealPhase.typing;
+    final showImage = hasImage && turn.phase != _RevealPhase.typing;
+    final showCaption = turn.phase == _RevealPhase.text;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -625,25 +627,46 @@ class _ChatBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _textBubble(
-                  context,
-                  chat: chat,
-                  scheme: scheme,
-                  isAi: true,
-                  child: showText
-                      ? Text(
-                          turn.text,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: scheme.onSurface,
-                                  ),
-                        )
-                      : const _TypingDots(),
-                ),
+                if (showTyping)
+                  _textBubble(
+                    context,
+                    chat: chat,
+                    scheme: scheme,
+                    isAi: true,
+                    child: const _TypingDots(),
+                  ),
                 if (showImage) ...[
-                  const SizedBox(height: 8),
                   _PhoneShareImage(asset: turn.imageAsset!),
-                ],
+                  if (showCaption) ...[
+                    const SizedBox(height: 8),
+                    _textBubble(
+                      context,
+                      chat: chat,
+                      scheme: scheme,
+                      isAi: true,
+                      child: Text(
+                        turn.text,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(color: scheme.onSurface),
+                      ),
+                    ),
+                  ],
+                ] else if (showCaption)
+                  _textBubble(
+                    context,
+                    chat: chat,
+                    scheme: scheme,
+                    isAi: true,
+                    child: Text(
+                      turn.text,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: scheme.onSurface),
+                    ),
+                  ),
               ],
             ),
           ),
