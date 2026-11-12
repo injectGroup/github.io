@@ -31,10 +31,17 @@
 
   <title>gudgide</title>
   <link rel="manifest" href="manifest.json">
-  <!-- Sans-serif shell before Flutter paints (loading / no-JS fallback). -->
+  <!--
+    Multi-family sans shell before Flutter paints.
+    Mirrors GudGuideTypography: Inter (body) + Roboto (label) + Outfit (display)
+    with Apple / Windows / Android system equivalents.
+    font-size-adjust keeps fallback metrics stable (MWG visually-stable-font-fallbacks).
+  -->
   <style>
     html, body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: Inter, Roboto, Outfit, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size-adjust: from-font;
     }
   </style>
 </head>

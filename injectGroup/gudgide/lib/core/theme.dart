@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:gudgide/core/typography.dart';
 
 /// Centralized GudGuide brand color tokens.
 ///
@@ -121,54 +121,54 @@ abstract final class GudGuideTheme {
       scaffoldBackgroundColor: scaffold,
     );
 
-    // Why: product request is sans-serif only — one Roboto stack for display +
-    // body so headlines never fall back to a serif face when fonts load late.
-    final body = GoogleFonts.robotoTextTheme(base.textTheme).apply(
+    // Why: Outfit (display) + Inter/SF Pro/Roboto (body) + Roboto/SF (label)
+    // keep hierarchy while matching iOS / Android / web native-adjacent faces.
+    final body = GudGuideTypography.applyBodyTheme(
+      base.textTheme,
       bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
     );
 
     return base.copyWith(
       textTheme: body.copyWith(
-        headlineLarge: GoogleFonts.roboto(
+        headlineLarge: GudGuideTypography.display(
           fontSize: 32,
           fontWeight: FontWeight.w600,
           height: 1.15,
           color: scheme.onSurface,
         ),
-        headlineMedium: GoogleFonts.roboto(
+        headlineMedium: GudGuideTypography.display(
           fontSize: 28,
           fontWeight: FontWeight.w600,
           height: 1.2,
           color: scheme.onSurface,
         ),
-        titleLarge: GoogleFonts.roboto(
+        titleLarge: GudGuideTypography.display(
           fontSize: 22,
           fontWeight: FontWeight.w600,
           height: 1.2,
           color: scheme.onSurface,
         ),
-        titleMedium: GoogleFonts.roboto(
+        titleMedium: GudGuideTypography.body(
           fontSize: 16,
           fontWeight: FontWeight.w500,
           color: scheme.onSurface,
         ),
-        bodyLarge: GoogleFonts.roboto(
+        bodyLarge: GudGuideTypography.body(
           fontSize: 16,
           height: 1.4,
           color: scheme.onSurface,
         ),
-        bodyMedium: GoogleFonts.roboto(
+        bodyMedium: GudGuideTypography.body(
           fontSize: 15,
           height: 1.4,
           color: scheme.onSurface,
         ),
-        bodySmall: GoogleFonts.roboto(
+        bodySmall: GudGuideTypography.body(
           fontSize: 13,
           height: 1.35,
           color: scheme.onSurfaceVariant,
         ),
-        labelLarge: GoogleFonts.roboto(
+        labelLarge: GudGuideTypography.label(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
@@ -180,7 +180,7 @@ abstract final class GudGuideTheme {
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleTextStyle: GoogleFonts.roboto(
+        titleTextStyle: GudGuideTypography.display(
           fontSize: 20,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
@@ -190,7 +190,7 @@ abstract final class GudGuideTheme {
         backgroundColor: navBg,
         indicatorColor: scheme.primary.withValues(alpha: 0.16),
         labelTextStyle: WidgetStatePropertyAll(
-          GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.w600),
+          GudGuideTypography.label(fontSize: 12, fontWeight: FontWeight.w600),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
