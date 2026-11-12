@@ -2,25 +2,25 @@
   {
     "id": "sdlc-1-planning",
     "title": "1 \u00b7 Planning and Feasibility",
-    "description": "GudGuide MVP scope, corporate/compliance gates, Firebase+Flutter feasibility, and GO decision.",
+    "description": "gudgide MVP scope, corporate/compliance gates, Firebase+Flutter feasibility, and GO decision.",
     "status": "completed",
     "docPath": "docs/sdlc/01-planning.md",
     "sortOrder": 1,
-    "planMarkdown": "## Purpose\nConfirm GudGuide MVP scope, non-goals, timeline, corporate/compliance launch gates, and technical feasibility before requirements freeze.\n\n## Inputs\n- Owner corridor brief (NG \u2194 UK)\n- Firebase Hosting site `gudgide` + empty/greenfield workspace\n- Recapture Me Ltd / RECAPTURE LTD entity facts\n- Auto Mode host/ship prefs\n\n## Outputs\n| Artefact | Card / doc |\n| --- | --- |\n| Scope + non-goals + GO | `sdlc-anchor-1-planning` |\n| Corporate snapshot | `gudgide-corporate-snapshot` |\n| Feasibility note | `gudgide-feasibility-firebase-flutter` |\n| Full narrative | `docs/sdlc/01-planning.md` |\n\n## Board cards\n- Anchor planning note\n- Corporate snapshot (entity, SIC, ICO/DPIA, revenue-gated partners)\n- Firebase + Flutter/web feasibility\n\n## Done when\n- Scope and non-goals written and confirmed\n- Corporate gates on the board\n- Technical/financial viability + **GO** recorded\n"
+    "planMarkdown": "## Purpose\nConfirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gates, and technical feasibility before requirements freeze.\n\n## Inputs\n- Owner corridor brief (NG \u2194 UK)\n- Firebase Hosting site `gudgide` + empty/greenfield workspace\n- Recapture Me Ltd / RECAPTURE LTD entity facts\n- Auto Mode host/ship prefs\n\n## Outputs\n| Artefact | Card / doc |\n| --- | --- |\n| Scope + non-goals + GO | `sdlc-anchor-1-planning` |\n| Corporate snapshot | `gudgide-corporate-snapshot` |\n| Feasibility note | `gudgide-feasibility-firebase-flutter` |\n| Full narrative | `docs/sdlc/01-planning.md` |\n\n## Board cards\n- Anchor planning note\n- Corporate snapshot (entity, SIC, ICO/DPIA, revenue-gated partners)\n- Firebase + Flutter/web feasibility\n\n## Done when\n- Scope and non-goals written and confirmed\n- Corporate gates on the board\n- Technical/financial viability + **GO** recorded\n"
   },
   {
     "id": "sdlc-2-requirements",
     "title": "2 \u00b7 Requirements Analysis",
-    "description": "Formal SRS for GudGuide Community MVP with MoSCoW Musts and explicit Won\u2019t/deferred items.",
+    "description": "Formal SRS for gudgide Community MVP with MoSCoW Musts and explicit Won\u2019t/deferred items.",
     "status": "completed",
     "docPath": "docs/sdlc/02-requirements.md",
     "sortOrder": 2,
-    "planMarkdown": "## Purpose\nCapture a formal SRS for the GudGuide Community MVP with MoSCoW priorities and compliance constraints.\n\n## Inputs\n- Phase 1 GO + corporate gates\n- Menu brief (Chat / Discover / Journey)\n- AI compliance stance (GOV.UK facts vs HITL)\n\n## Outputs\n| Artefact | Card / doc |\n| --- | --- |\n| SRS anchor | `sdlc-anchor-2-requirements` |\n| Must-have slices | `gudgide-srs-mvp-must` |\n| Won\u2019t / deferred | `gudgide-srs-wont-deferred` |\n| Narrative | `docs/sdlc/02-requirements.md` |\n\n## Must themes\nAI onboarding \u00b7 Chat moderation \u00b7 Discover \u00b7 Journey \u00b7 Identity/VPN \u00b7 Stripe/Paystack \u00b7 Admin \u00b7 Feedback \u2192 CS \u00b7 GOV.UK citations only\n\n## Done when\n- Must vs Won\u2019t clear on board\n- Owner-aligned SRS on the anchor\n- Design can start without guessing MVP scope\n"
+    "planMarkdown": "## Purpose\nCapture a formal SRS for the gudgide Community MVP with MoSCoW priorities and compliance constraints.\n\n## Inputs\n- Phase 1 GO + corporate gates\n- Menu brief (Chat / Discover / Journey)\n- AI compliance stance (GOV.UK facts vs HITL)\n\n## Outputs\n| Artefact | Card / doc |\n| --- | --- |\n| SRS anchor | `sdlc-anchor-2-requirements` |\n| Must-have slices | `gudgide-srs-mvp-must` |\n| Won\u2019t / deferred | `gudgide-srs-wont-deferred` |\n| Narrative | `docs/sdlc/02-requirements.md` |\n\n## Must themes\nAI onboarding \u00b7 Chat moderation \u00b7 Discover \u00b7 Journey \u00b7 Identity/VPN \u00b7 Stripe/Paystack \u00b7 Admin \u00b7 Feedback \u2192 CS \u00b7 GOV.UK citations only\n\n## Done when\n- Must vs Won\u2019t clear on board\n- Owner-aligned SRS on the anchor\n- Design can start without guessing MVP scope\n"
   },
   {
     "id": "sdlc-3-design",
     "title": "3 \u00b7 System Design",
-    "description": "HLD/LLD, tab IA, Firestore schema, RBAC, RAG/HITL contract, dual Flutter client for GudGuide.",
+    "description": "HLD/LLD, tab IA, Firestore schema, RBAC, RAG/HITL contract, dual Flutter client for gudgide.",
     "status": "completed",
     "docPath": "docs/sdlc/03-design.md",
     "sortOrder": 3,
@@ -29,7 +29,7 @@
   {
     "id": "sdlc-4-implementation",
     "title": "4 \u00b7 Coding / Implementation",
-    "description": "Ten GudGuide vertical slices on Flutter + Firebase gudgide (connect \u2192 admin).",
+    "description": "Ten gudgide vertical slices on Flutter + Firebase gudgide (connect \u2192 admin).",
     "status": "completed",
     "docPath": "docs/sdlc/04-implementation.md",
     "sortOrder": 4,

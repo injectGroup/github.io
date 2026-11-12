@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upsert GudGuide SDLC-7 phases + comprehensive Kanban cards into .yuzuup/tasks.json."""
+"""Upsert gudgide SDLC-7 phases + comprehensive Kanban cards into .yuzuup/tasks.json."""
 
 from __future__ import annotations
 
@@ -39,12 +39,12 @@ PHASES = [
     {
         "id": "sdlc-1-planning",
         "title": "1 · Planning and Feasibility",
-        "description": "GudGuide MVP scope, corporate/compliance gates, Firebase+Flutter feasibility, and GO decision.",
+        "description": "gudgide MVP scope, corporate/compliance gates, Firebase+Flutter feasibility, and GO decision.",
         "status": "completed",
         "docPath": "docs/sdlc/01-planning.md",
         "sortOrder": 1,
         "planMarkdown": """## Purpose
-Confirm GudGuide MVP scope, non-goals, timeline, corporate/compliance launch gates, and technical feasibility before requirements freeze.
+Confirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gates, and technical feasibility before requirements freeze.
 
 ## Inputs
 - Owner corridor brief (NG ↔ UK)
@@ -74,12 +74,12 @@ Confirm GudGuide MVP scope, non-goals, timeline, corporate/compliance launch gat
     {
         "id": "sdlc-2-requirements",
         "title": "2 · Requirements Analysis",
-        "description": "Formal SRS for GudGuide Community MVP with MoSCoW Musts and explicit Won’t/deferred items.",
+        "description": "Formal SRS for gudgide Community MVP with MoSCoW Musts and explicit Won’t/deferred items.",
         "status": "completed",
         "docPath": "docs/sdlc/02-requirements.md",
         "sortOrder": 2,
         "planMarkdown": """## Purpose
-Capture a formal SRS for the GudGuide Community MVP with MoSCoW priorities and compliance constraints.
+Capture a formal SRS for the gudgide Community MVP with MoSCoW priorities and compliance constraints.
 
 ## Inputs
 - Phase 1 GO + corporate gates
@@ -106,7 +106,7 @@ AI onboarding · Chat moderation · Discover · Journey · Identity/VPN · Strip
     {
         "id": "sdlc-3-design",
         "title": "3 · System Design",
-        "description": "HLD/LLD, tab IA, Firestore schema, RBAC, RAG/HITL contract, dual Flutter client for GudGuide.",
+        "description": "HLD/LLD, tab IA, Firestore schema, RBAC, RAG/HITL contract, dual Flutter client for gudgide.",
         "status": "completed",
         "docPath": "docs/sdlc/03-design.md",
         "sortOrder": 3,
@@ -138,7 +138,7 @@ Produce architecture, UI flows, data schemas, and contracts so implementation sl
     {
         "id": "sdlc-4-implementation",
         "title": "4 · Coding / Implementation",
-        "description": "Ten GudGuide vertical slices on Flutter + Firebase gudgide (connect → admin).",
+        "description": "Ten gudgide vertical slices on Flutter + Firebase gudgide (connect → admin).",
         "status": "completed",
         "docPath": "docs/sdlc/04-implementation.md",
         "sortOrder": 4,
@@ -313,7 +313,7 @@ CARDS += [
         phase="sdlc-1-planning",
         title="1 · Complete planning and feasibility",
         description=goal(
-            "Define GudGuide MVP scope, objectives, timeline, risks, and an explicit GO for Flutter+web on Firebase `gudgide`.",
+            "Define gudgide MVP scope, objectives, timeline, risks, and an explicit GO for Flutter+web on Firebase `gudgide`.",
             "Without a clear go/no-go and scope boundary, later phases waste effort on remittance or ISO work that is revenue-gated.",
             "Planning note with scope, non-goals, timeline sketch, risks, corporate gates summary, and **GO** — see `docs/sdlc/01-planning.md`.",
         ),
@@ -442,7 +442,7 @@ CARDS += [
         phase="sdlc-2-requirements",
         title="2 · Capture requirements (SRS)",
         description=goal(
-            "Formal SRS for GudGuide Community MVP (Flutter + web) with MoSCoW Must/Should/Won’t.",
+            "Formal SRS for gudgide Community MVP (Flutter + web) with MoSCoW Must/Should/Won’t.",
             "Design and coding without agreed requirements create rework and compliance risk.",
             "SRS covering Must/Won’t, functional + non-functional requirements — see `docs/sdlc/02-requirements.md`.",
         ),
@@ -575,7 +575,7 @@ CARDS += [
         phase="sdlc-3-design",
         title="3 · Produce system design (HLD/LLD + UI + schema)",
         description=goal(
-            "Create GudGuide software architecture, UI flows, database schemas, and HLD/LLD.",
+            "Create gudgide software architecture, UI flows, database schemas, and HLD/LLD.",
             "Coding without design produces inconsistent modules and compliance gaps.",
             "Design artefacts in `docs/architecture.md` + phase design cards — see `docs/sdlc/03-design.md`.",
         ),
@@ -806,17 +806,17 @@ IMPL = [
         "Register Flutter iOS/Android/Web apps on Firebase `gudgide`; write `.firebaserc` / `firebase.json`; flutterfire configure; enable Auth/Firestore/Storage/Hosting; deploy empty Hosting stub; update auto-mode host/ship.",
         "Without a connected Firebase project the app cannot auth, store data, or ship web.",
         "## Steps\n- [x] `firebase use gudgide` + `.firebaserc`\n- [x] Register iOS/Android/Web apps\n- [x] flutterfire / config files\n- [x] Enable Auth/Firestore/Storage/Hosting\n- [x] Deploy Hosting stub\n- [x] Update `.yuzuup/auto-mode.json` host/ship\n",
-        "GudGuide engineer",
+        "gudgide engineer",
         "Flutter apps registered on Firebase gudgide",
         "Auth/data/hosting have a real project",
     ),
     (
         "gudgide-scaffold-flutter-web",
         "Scaffold · Flutter multi-platform + brand shell",
-        "Create multi-platform Flutter app with GudGuide brand tokens, Recapture Me Ltd legal footer, and UK/NG locale routing stub.",
+        "Create multi-platform Flutter app with gudgide brand tokens, Recapture Me Ltd legal footer, and UK/NG locale routing stub.",
         "Workspace needs a coherent app shell before feature slices.",
         "## Steps\n- [x] flutter create multi-platform\n- [x] Brand theme tokens (non-purple)\n- [x] Legal footer (Recapture Me Ltd / NG entity)\n- [x] UK/NG locale routing stub\n",
-        "GudGuide engineer",
+        "gudgide engineer",
         "a greenfield Flutter multi-platform project with brand and legal footer",
         "feature slices have a home",
     ),
@@ -826,7 +826,7 @@ IMPL = [
         "Implement Auth plus identity levels, VPN detection lock, and profile completeness gates.",
         "Community safety depends on identity progression and VPN lock.",
         "## Steps\n- [x] Firebase Auth wiring\n- [x] Identity level model (NIN/passport/phone progression for NG)\n- [x] VPN detection lock UI\n- [x] Profile completeness gates for chat\n",
-        "GudGuide user",
+        "gudgide user",
         "to prove identity and access community safely",
         "chat stays identity-gated",
     ),
@@ -836,7 +836,7 @@ IMPL = [
         "Ship AI onboarding: location confirm → pathway → readiness → agent hand-off into Journey.",
         "Users need a guided corridor start before menus.",
         "## Steps\n- [x] General + travel bot characters\n- [x] NG/UK location confirm\n- [x] Pathway + readiness stages\n- [x] Hand-off into Journey\n",
-        "new GudGuide user",
+        "new gudgide user",
         "a guided AI onboarding into my Journey",
         "I start in the right pathway",
     ),
@@ -866,7 +866,7 @@ IMPL = [
         "Ship pathway milestone journeys with badges and paid advisor gate placeholders.",
         "Journey is the retention spine after onboarding.",
         "## Steps\n- [x] Pathway-linked journey model\n- [x] Milestones + badges UI\n- [x] Advisor paywall/gate placeholders\n",
-        "GudGuide user",
+        "gudgide user",
         "to track pathway milestones",
         "progress is visible and advisor upsells are gated",
     ),
@@ -876,7 +876,7 @@ IMPL = [
         "Implement RAG Functions grounded on GOV.UK lists/guides, citation UI, and HITL ticket escalation.",
         "AI without grounding and escalation is a compliance failure.",
         "## Steps\n- [x] Callable RAG path\n- [x] Citation UI\n- [x] Escalation triggers → `escalations`\n- [x] Human hand-off copy\n",
-        "GudGuide user",
+        "gudgide user",
         "factual GOV.UK-cited answers with human escalation",
         "I am not given fake personalised legal advice",
     ),
@@ -886,7 +886,7 @@ IMPL = [
         "Wire Stripe (UK) and Paystack (NG) for Plus / advisor fees.",
         "Corridor-specific rails are required for UK vs NG users.",
         "## Steps\n- [x] Corridor → rail routing helpers\n- [x] Stripe UK wiring hooks\n- [x] Paystack NG wiring hooks\n- [x] Plus / advisor fee placeholders\n",
-        "paying GudGuide user",
+        "paying gudgide user",
         "to pay on the correct local rail",
         "UK uses Stripe and NG uses Paystack",
     ),
@@ -896,7 +896,7 @@ IMPL = [
         "Ship super-admin invite, staff/partner roles, flagged users, and feedback inbox.",
         "Ops cannot run community without CS/admin surfaces.",
         "## Steps\n- [x] Super-admin invite flow\n- [x] Staff/partner role views\n- [x] Flagged users list\n- [x] Feedback inbox\n",
-        "GudGuide staff",
+        "gudgide staff",
         "to manage invites, flags, and feedback",
         "CS can operate the community",
     ),
@@ -921,7 +921,7 @@ for tid, title, outcome, why, details, as_a, want, so_that in IMPL:
             ),
             status="done",
             developer_note=note(
-                f"Shipped vertical slice `{tid}` as part of GudGuide MVP on Firebase gudgide.",
+                f"Shipped vertical slice `{tid}` as part of gudgide MVP on Firebase gudgide.",
                 "Makes the SRS Must executable and auditable on the board.",
                 "Polish/regression tracked under testing + residual feature cards.",
             ),
@@ -934,7 +934,7 @@ CARDS.append(
         phase="sdlc-4-implementation",
         title="4 · Implement modules per design",
         description=goal(
-            "Write source modules per design and coding guidelines across the ten GudGuide vertical slices.",
+            "Write source modules per design and coding guidelines across the ten gudgide vertical slices.",
             "This phase delivers the runnable MVP.",
             "All `gudgide-*` implementation cards present; MVP menus runnable on web.",
         ),
@@ -969,7 +969,7 @@ CARDS += [
         phase="sdlc-5-testing",
         title="5 · Run QA (unit → UAT) and fix blockers",
         description=goal(
-            "Run QA including unit, integration, system, and UAT; find and fix blockers for GudGuide MVP.",
+            "Run QA including unit, integration, system, and UAT; find and fix blockers for gudgide MVP.",
             "Shipping untested immigration/community software creates user and compliance risk.",
             "Unit suites for critical gates exist; integration/UAT cards track remaining evidence — see `docs/sdlc/05-testing.md`.",
         ),
@@ -1089,7 +1089,7 @@ CARDS += [
         phase="sdlc-6-deployment",
         title="6 · Deploy to production (or linked host)",
         description=goal(
-            "Release GudGuide Flutter web into Firebase Hosting project `gudgide` and document mobile tracks.",
+            "Release gudgide Flutter web into Firebase Hosting project `gudgide` and document mobile tracks.",
             "Value is unrealised until users can reach the live site.",
             "Hosting live at https://gudgide.web.app; Ship reports use project id `gudgide` — see `docs/sdlc/06-deployment.md`.",
         ),
@@ -1101,7 +1101,7 @@ CARDS += [
 """,
         as_a="operator",
         want="a successful release to the agreed environment",
-        so_that="users can reach GudGuide on the web",
+        so_that="users can reach gudgide on the web",
         acceptance=ac(
             "Hosting URL serves the app",
             "Ship report uses real project id gudgide",
@@ -1122,7 +1122,7 @@ CARDS += [
         description=goal(
             "Deploy Flutter web build to Firebase Hosting on project `gudgide` (771833180978).",
             "Web is the primary public surface for early corridor users.",
-            "https://gudgide.web.app serves the GudGuide app.",
+            "https://gudgide.web.app serves the gudgide app.",
         ),
         details="""## Steps
 - [x] Build Flutter web release
@@ -1131,7 +1131,7 @@ CARDS += [
 - [x] Deploy rules/functions when changed
 """,
         as_a="release engineer",
-        want="GudGuide web live on Firebase Hosting",
+        want="gudgide web live on Firebase Hosting",
         so_that="the product has a public URL",
         acceptance=ac(
             "Hosting project is gudgide",
@@ -1180,7 +1180,7 @@ CARDS += [
         phase="sdlc-7-maintenance",
         title="7 · Set up maintenance and operations",
         description=goal(
-            "Monitor performance, fix post-launch issues, apply patches, and plan feature updates for GudGuide.",
+            "Monitor performance, fix post-launch issues, apply patches, and plan feature updates for gudgide.",
             "Launch is not the end of the lifecycle — especially for moderated community + AI advice.",
             "Ops checklist in `docs/operations.md` + maintenance cards — see `docs/sdlc/07-maintenance.md`.",
         ),

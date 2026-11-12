@@ -1,5 +1,5 @@
 /**
- * GudGuide Cloud Functions
+ * gudgide Cloud Functions
  * Why: keep immigration answers citation-bound and escalate personalised advice to humans (IAA compliance).
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");

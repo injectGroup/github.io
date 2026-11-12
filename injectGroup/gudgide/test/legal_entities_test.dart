@@ -39,7 +39,7 @@ void main() {
     expect(terms, contains('registered in both countries'));
     expect(terms, contains(GudGideLegal.tradingName));
     expect(terms, contains('trading name'));
-    expect(GudGideLegal.tradingName, 'GudGuide');
+    expect(GudGideLegal.tradingName, 'gudgide');
 
     expect(protection, contains(GudGideLegal.ukCompanyNumber));
     expect(protection, contains(GudGideLegal.ngRcNumber));

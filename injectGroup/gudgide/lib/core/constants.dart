@@ -8,7 +8,7 @@ class GudGideLegal {
   static const brand = 'gudgide';
 
   /// Legal trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria).
-  static const tradingName = 'GudGuide';
+  static const tradingName = 'gudgide';
 
   /// United Kingdom registration (same Recapture company).
   static const ukCompanyName = 'Recapture Me Ltd';
