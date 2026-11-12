@@ -64,26 +64,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _intakeSteps = 4;
   static const _welcomeBeats = <_WelcomeBeat>[
     _WelcomeBeat(
-      text: 'Welcome to GudGuide, your travel and living abroad companion.',
+      text:
+          'Hey — welcome to gudgide. Your friendly guide for travel and life abroad.',
     ),
     _WelcomeBeat(
       text:
-          'We are always with you throughout your journey, guiding, advising and making sure you succeed in your travel and living abroad.',
+          'You’re not doing this alone. We stay with you — clear next steps, real advice, and support that helps you succeed.',
       imageAsset: 'assets/onboarding/welcome_journey_sunset.jpg',
     ),
     _WelcomeBeat(
       text:
-          'Chat with fellow diasporans and aspiring travelers and gain free knowledge in the community.',
+          'Join the community. Chat with people on the same path and pick up free tips that save you time and stress.',
       imageAsset: 'assets/onboarding/welcome_community_chat.jpg',
     ),
     _WelcomeBeat(
       text:
-          'Find African stores, religious centers and activities that benefit you.',
+          'Discover places that feel like home — African stores, places of worship, and things to do near you.',
       imageAsset: 'assets/onboarding/welcome_discover_services.jpg',
     ),
     _WelcomeBeat(
       text:
-          'Follow our expert step-by-step guide on travel, living and thriving abroad.',
+          'Follow a clear step-by-step Journey — from planning your move to settling in and thriving abroad.',
       imageAsset: 'assets/onboarding/welcome_journey_steps.jpg',
     ),
   ];
@@ -108,7 +109,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       widget.locationGate ?? GeolocatorLocationGate();
 
   static const _accessGatePrompt =
-      'Before we continue, GudGuide needs three things: your device location, confirmation you are 18 or older, and confirmation you are not using a VPN. We do not guess your country — location is required so we can route Nigeria ↔ UK guidance correctly. We cannot continue if you deny location, are under 18, or use a VPN.';
+      'Quick check before we start. We need your real location, a yes that you’re 18+, and a yes that you’re not on a VPN. We don’t guess your country — location keeps your Nigeria ↔ UK advice accurate. We can’t continue without these.';
 
   List<String> get readinessOptions {
     switch (pathway) {
@@ -311,27 +312,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   String get _aiPromptForStep => switch (step) {
         1 =>
-          'Welcome. I am your AI Migration Companion. Which primary UK pathway are you planning?',
+          'Nice. I’m your gudgide companion. Which UK path are you aiming for?',
         2 => pathway == MigrationPathway.students
-            ? 'Where are you in your academic timeline?'
+            ? 'Where are you in your student journey right now?'
             : pathway == MigrationPathway.workers
-                ? 'Where are you in your employment journey?'
-                : 'What is your primary next step?',
+                ? 'Where are you in your work journey right now?'
+                : 'What’s your main next step?',
         3 =>
-          'Handing you to the Travel Agent for your Journey milestones. You can also use Chat and Discover after identity checks.',
+          'You’re ready. Next: your Journey milestones — plus Chat and Discover once we verify your identity.',
         _ => _accessGatePrompt,
       };
 
   Future<void> _requestLocation() async {
     if (_locationBusy || _gateStage != _AccessGateStage.location) return;
     setState(() => _locationBusy = true);
-    _pushUser('Allow location access');
+    _pushUser('Share my location');
     try {
       final fix = await _locationGate.requestLocation();
       if (!mounted) return;
       if (fix == null) {
         _pushAi(
-          'GudGuide cannot continue without your location. Please enable location services, allow access when prompted, turn off any VPN, and try again.',
+          'We need your location to continue. Turn location on, allow access, switch off any VPN, then try again.',
         );
         setState(() => _locationBusy = false);
         return;
@@ -344,13 +345,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _locationBusy = false;
       });
       _pushAi(
-        'Location received. You appear to be in ${fix.regionLabel}. Next, confirm you are 18 or older — we cannot continue without that confirmation.',
+        'Got it — you look like you’re in ${fix.regionLabel}. Next: confirm you’re 18 or older. We can’t continue without that.',
       );
     } catch (e, st) {
       debugPrint('Location gate failed: $e\n$st');
       if (!mounted) return;
       _pushAi(
-        'We could not read your location. GudGuide cannot continue without it — please allow location access and try again (VPN must be off).',
+        'We couldn’t read your location. Allow access and try again — and keep any VPN off.',
       );
       setState(() => _locationBusy = false);
     }
@@ -358,16 +359,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _confirmLegalAge() {
     if (_gateStage != _AccessGateStage.age) return;
-    _pushUser('I confirm I am 18 or older');
+    _pushUser('Yes — I’m 18 or older');
     widget.session.markLegalAgeConfirmed();
     setState(() => _gateStage = _AccessGateStage.vpn);
     if (widget.session.vpnLocked) {
       _pushAi(
-        'VPN detected. GudGuide cannot continue while a VPN is active. Disable it, then confirm below.',
+        'We spotted a VPN. gudgide needs your real location, so turn it off, then confirm below.',
       );
     } else {
       _pushAi(
-        'Thanks. Finally, confirm you are not using a VPN. GudGuide blocks VPN use so we can rely on your real location.',
+        'Thanks. Last step: confirm you’re not on a VPN so we can trust your real location.',
       );
     }
   }
@@ -375,24 +376,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _confirmNoVpn() {
     if (_gateStage != _AccessGateStage.vpn) return;
     if (widget.session.vpnLocked) {
-      _pushUser('I disabled VPN');
+      _pushUser('I turned off my VPN');
       widget.session.setVpnLocked(false);
       _pushAi(
-        'VPN cleared. Confirm you are not using a VPN so we can continue.',
+        'Great — VPN looks clear. Confirm you’re not using one so we can continue.',
       );
       return;
     }
-    _pushUser('I confirm I am not using a VPN');
+    _pushUser('Yes — I’m not using a VPN');
     widget.session.markVpnAttestedClear();
     final suggested = _locationFix?.inferredCorridor;
     setState(() => _gateStage = _AccessGateStage.corridor);
     if (suggested == null) {
       _pushAi(
-        'Access checks complete. Choose the corridor you need guidance for — Nigeria or United Kingdom.',
+        'You’re all set. Which place should we guide you for — Nigeria or the United Kingdom?',
       );
     } else {
       _pushAi(
-        'Access checks complete. Confirm your corridor so we ask the right questions (${suggested == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'} suggested from your location).',
+        'You’re all set. Confirm where we should guide you (${suggested == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'} from your location).',
       );
     }
   }
@@ -447,12 +448,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          GudGuideLegal.brand,
+                          GudGideLegal.brand,
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'AI migration companion · Nigeria ↔ UK',
+                          'Your Nigeria ↔ UK move, made clearer',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -528,7 +529,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     if (_inWelcome) ...[
                       if (welcomeBusy)
                         Text(
-                          'GudGuide is sharing an intro…',
+                          'gudgide is setting the scene…',
                           style: Theme.of(context).textTheme.bodySmall,
                           textAlign: TextAlign.center,
                         ),
@@ -559,9 +560,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             FilledButton(
               onPressed: _locationBusy ? null : _requestLocation,
               child: Text(
-                _locationBusy
-                    ? 'Checking location…'
-                    : 'Allow location access',
+                _locationBusy ? 'Finding you…' : 'Share my location',
               ),
             ),
           ];
@@ -569,7 +568,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           return [
             FilledButton(
               onPressed: _confirmLegalAge,
-              child: const Text('I confirm I am 18 or older'),
+              child: const Text('Yes — I’m 18 or older'),
             ),
           ];
         case _AccessGateStage.vpn:
@@ -577,14 +576,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             return [
               FilledButton(
                 onPressed: _confirmNoVpn,
-                child: const Text('I disabled VPN'),
+                child: const Text('I turned off my VPN'),
               ),
             ];
           }
           return [
             FilledButton(
               onPressed: _confirmNoVpn,
-              child: const Text('I confirm I am not using a VPN'),
+              child: const Text('Yes — I’m not using a VPN'),
             ),
           ];
         case _AccessGateStage.corridor:
@@ -595,34 +594,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               FilledButton(
                 onPressed: () => _chooseLocation(
                   Corridor.nigeria,
-                  'Confirm corridor: Nigeria',
+                  'Guide me for Nigeria',
                 ),
-                child: const Text('Confirm corridor: Nigeria'),
+                child: const Text('Guide me for Nigeria'),
               )
             else
               OutlinedButton(
                 onPressed: () => _chooseLocation(
                   Corridor.nigeria,
-                  'Confirm corridor: Nigeria',
+                  'Guide me for Nigeria',
                 ),
-                child: const Text('Confirm corridor: Nigeria'),
+                child: const Text('Guide me for Nigeria'),
               ),
             const SizedBox(height: 8),
             if (!nigeriaPrimary)
               FilledButton(
                 onPressed: () => _chooseLocation(
                   Corridor.uk,
-                  'Confirm corridor: United Kingdom',
+                  'Guide me for the UK',
                 ),
-                child: const Text('Confirm corridor: United Kingdom'),
+                child: const Text('Guide me for the UK'),
               )
             else
               OutlinedButton(
                 onPressed: () => _chooseLocation(
                   Corridor.uk,
-                  'Confirm corridor: United Kingdom',
+                  'Guide me for the UK',
                 ),
-                child: const Text('Confirm corridor: United Kingdom'),
+                child: const Text('Guide me for the UK'),
               ),
           ];
       }
@@ -668,7 +667,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             readinessStage: readiness!,
           );
         },
-        child: const Text('Continue to GudGuide'),
+        child: const Text('Start exploring gudgide'),
       ),
     ];
   }
@@ -687,7 +686,7 @@ class _ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chat = GudGuideChatColors.of(context);
+    final chat = GudGideChatColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     final isAi = turn.fromAi;
 
@@ -780,7 +779,7 @@ class _ChatBubble extends StatelessWidget {
 
   Widget _textBubble(
     BuildContext context, {
-    required GudGuideChatColors chat,
+    required GudGideChatColors chat,
     required ColorScheme scheme,
     required bool isAi,
     required Widget child,
@@ -817,7 +816,7 @@ class _PhoneShareImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Shared photo from GudGuide',
+      label: 'Shared photo from gudgide',
       image: true,
       child: Container(
         constraints: BoxConstraints(

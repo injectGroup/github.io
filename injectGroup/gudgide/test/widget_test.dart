@@ -7,16 +7,16 @@ import 'package:gudgide/main.dart';
 import 'package:gudgide/services/location_gate.dart';
 
 Future<void> _completeAccessGate(WidgetTester tester) async {
-  await tester.tap(find.text('Allow location access'));
+  await tester.tap(find.text('Share my location'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
-  expect(find.text('I confirm I am 18 or older'), findsOneWidget);
-  await tester.tap(find.text('I confirm I am 18 or older'));
+  expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
+  await tester.tap(find.text('Yes — I’m 18 or older'));
   await tester.pump();
-  expect(find.text('I confirm I am not using a VPN'), findsOneWidget);
-  await tester.tap(find.text('I confirm I am not using a VPN'));
+  expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
+  await tester.tap(find.text('Yes — I’m not using a VPN'));
   await tester.pump();
-  expect(find.text('Confirm corridor: Nigeria'), findsOneWidget);
+  expect(find.text('Guide me for Nigeria'), findsOneWidget);
 }
 
 void main() {
@@ -24,35 +24,37 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('shows GudGuide onboarding brand and access gate', (tester) async {
+  testWidgets('shows gudgide onboarding brand and access gate', (tester) async {
     await tester.pumpWidget(
-      GudGuideApp(
+      GudGideApp(
         firebaseReady: false,
         locationGate: FakeLocationGate(),
       ),
     );
     await tester.pump();
-    expect(find.text('GudGuide'), findsWidgets);
+    expect(find.text('gudgide'), findsWidgets);
     expect(find.text('Skip intro'), findsOneWidget);
     await tester.tap(find.text('Skip intro'));
     await tester.pump();
-    expect(find.textContaining('Allow location access'), findsOneWidget);
+    expect(find.textContaining('Share my location'), findsOneWidget);
     expect(
-      find.textContaining('We do not guess your country'),
+      find.textContaining('We don’t guess your country'),
       findsOneWidget,
     );
     expect(find.textContaining('Step 1 of 4'), findsOneWidget);
     expect(
-      find.text('Welcome to GudGuide, your travel and living abroad companion.'),
+      find.text(
+        'Hey — welcome to gudgide. Your friendly guide for travel and life abroad.',
+      ),
       findsOneWidget,
     );
-    expect(find.textContaining('step-by-step guide'), findsOneWidget);
+    expect(find.textContaining('step-by-step Journey'), findsOneWidget);
     expect(find.textContaining('We noticed'), findsNothing);
   });
 
   testWidgets('onboarding advances through pathway choices', (tester) async {
     await tester.pumpWidget(
-      GudGuideApp(
+      GudGideApp(
         firebaseReady: false,
         locationGate: FakeLocationGate(),
       ),
@@ -61,18 +63,18 @@ void main() {
     await tester.tap(find.text('Skip intro'));
     await tester.pump();
     await _completeAccessGate(tester);
-    await tester.tap(find.text('Confirm corridor: Nigeria'));
+    await tester.tap(find.text('Guide me for Nigeria'));
     await tester.pump();
-    expect(find.textContaining('Which primary UK pathway'), findsOneWidget);
+    expect(find.textContaining('Which UK path are you aiming for'), findsOneWidget);
 
     await tester.tap(find.text('Students'));
     await tester.pump();
-    expect(find.textContaining('academic timeline'), findsOneWidget);
+    expect(find.textContaining('student journey'), findsOneWidget);
   });
 
   testWidgets('denying location keeps the user on the access gate', (tester) async {
     await tester.pumpWidget(
-      GudGuideApp(
+      GudGideApp(
         firebaseReady: false,
         locationGate: FakeLocationGate(fix: null),
       ),
@@ -80,15 +82,15 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Skip intro'));
     await tester.pump();
-    await tester.tap(find.text('Allow location access'));
+    await tester.tap(find.text('Share my location'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(
-      find.textContaining('cannot continue without your location'),
+      find.textContaining('We need your location to continue'),
       findsOneWidget,
     );
-    expect(find.widgetWithText(FilledButton, 'Allow location access'), findsOneWidget);
-    expect(find.text('I confirm I am 18 or older'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Share my location'), findsOneWidget);
+    expect(find.text('Yes — I’m 18 or older'), findsNothing);
   });
 
   test('identity gate for community chat', () {
