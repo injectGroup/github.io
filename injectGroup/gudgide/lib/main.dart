@@ -4,6 +4,7 @@ import 'package:gudgide/app_shell.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
 
 Future<void> main() async {
@@ -21,27 +22,55 @@ Future<void> main() async {
   runApp(GudGuideApp(firebaseReady: firebaseReady));
 }
 
-class GudGuideApp extends StatelessWidget {
-  GudGuideApp({super.key, required this.firebaseReady});
+class GudGuideApp extends StatefulWidget {
+  GudGuideApp({
+    super.key,
+    required this.firebaseReady,
+    ThemeController? themeController,
+    SessionState? session,
+  })  : themeController = themeController ?? ThemeController(),
+        session = session ?? SessionState();
 
   final bool firebaseReady;
-  final SessionState session = SessionState();
+  final ThemeController themeController;
+  final SessionState session;
+
+  @override
+  State<GudGuideApp> createState() => _GudGuideAppState();
+}
+
+class _GudGuideAppState extends State<GudGuideApp> {
+  @override
+  void dispose() {
+    widget.themeController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: GudGuideLegal.brand,
-      debugShowCheckedModeBanner: false,
-      theme: GudGuideTheme.light(),
-      home: AppShell(session: session),
-      builder: (context, child) {
-        return Banner(
-          message: firebaseReady ? 'gudgide' : 'offline-firebase',
-          location: BannerLocation.topEnd,
-          color: firebaseReady
-              ? const Color(0xFF1B3A2F)
-              : const Color(0xFFC45C26),
-          child: child ?? const SizedBox.shrink(),
+    return ListenableBuilder(
+      listenable: widget.themeController,
+      builder: (context, _) {
+        return MaterialApp(
+          title: GudGuideLegal.brand,
+          debugShowCheckedModeBanner: false,
+          theme: GudGuideTheme.light(),
+          darkTheme: GudGuideTheme.dark(),
+          themeMode: widget.themeController.mode,
+          home: AppShell(
+            session: widget.session,
+            themeController: widget.themeController,
+          ),
+          builder: (context, child) {
+            return Banner(
+              message: widget.firebaseReady ? 'gudgide' : 'offline-firebase',
+              location: BannerLocation.topEnd,
+              color: widget.firebaseReady
+                  ? GudGuideColors.tertiary
+                  : GudGuideColors.primary,
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
         );
       },
     );

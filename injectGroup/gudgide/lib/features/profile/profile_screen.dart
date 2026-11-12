@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/feedback_sheet.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.session});
+  const ProfileScreen({
+    super.key,
+    required this.session,
+    required this.themeController,
+  });
 
   final SessionState session;
+  final ThemeController themeController;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +39,22 @@ class ProfileScreen extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        ListenableBuilder(
+          listenable: themeController,
+          builder: (context, _) {
+            return ListTile(
+              leading: Icon(themeController.icon),
+              title: const Text('Appearance'),
+              subtitle: Text(
+                'Theme: ${themeController.label} (tap to cycle system → light → dark)',
+              ),
+              trailing: FilledButton.tonal(
+                onPressed: themeController.cycle,
+                child: Text(themeController.label),
+              ),
+            );
+          },
         ),
         ListTile(
           title: const Text('Corridor'),

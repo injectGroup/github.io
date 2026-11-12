@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
 import 'package:gudgide/features/discover/discover_screen.dart';
@@ -8,9 +9,14 @@ import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.session});
+  const AppShell({
+    super.key,
+    required this.session,
+    required this.themeController,
+  });
 
   final SessionState session;
+  final ThemeController themeController;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -26,7 +32,10 @@ class _AppShellState extends State<AppShell> {
       listenable: session,
       builder: (context, _) {
         if (!session.onboardingComplete) {
-          return OnboardingScreen(session: session);
+          return OnboardingScreen(
+            session: session,
+            themeController: widget.themeController,
+          );
         }
 
         final destinations = <NavigationDestination>[
@@ -62,7 +71,10 @@ class _AppShellState extends State<AppShell> {
           ChatScreen(session: session),
           DiscoverScreen(session: session),
           JourneyScreen(session: session),
-          ProfileScreen(session: session),
+          ProfileScreen(
+            session: session,
+            themeController: widget.themeController,
+          ),
           if (session.isAdmin) AdminScreen(session: session),
         ];
 
