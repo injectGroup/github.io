@@ -62,13 +62,14 @@ class _GudGuideAppState extends State<GudGuideApp> {
             themeController: widget.themeController,
           ),
           builder: (context, child) {
+            final content = child ?? const SizedBox.shrink();
+            // Why: brand + operators already live in Help / legal docs; no ready-state watermark.
+            if (widget.firebaseReady) return content;
             return Banner(
-              message: widget.firebaseReady ? 'gudgide' : 'offline-firebase',
+              message: 'offline-firebase',
               location: BannerLocation.topEnd,
-              color: widget.firebaseReady
-                  ? GudGuideColors.tertiary
-                  : GudGuideColors.primary,
-              child: child ?? const SizedBox.shrink(),
+              color: GudGuideColors.primary,
+              child: content,
             );
           },
         );
