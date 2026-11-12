@@ -7,6 +7,9 @@ class GudGideLegal {
   /// Stylised product mark used in casual UI (domains/package remain `gudgide`).
   static const brand = 'gudgide';
 
+  /// Handshake companion mark (monochrome line art; tinted in UI).
+  static const logoAsset = 'assets/brand/gudgide_logo.png';
+
   /// Legal trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria).
   static const tradingName = 'gudgide';
 

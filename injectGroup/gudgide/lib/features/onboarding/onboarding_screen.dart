@@ -7,6 +7,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
+import 'package:gudgide/widgets/brand_mark.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 
 enum _RevealPhase { typing, text, image }
@@ -511,20 +512,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 4, 0),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          GudGideLegal.brand,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Your lifetime companion in the diaspora',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
+                  const Expanded(
+                    child: GudGideBrandMark(
+                      logoSize: 40,
+                      subtitle: 'Your lifetime companion in the diaspora',
                     ),
                   ),
                   ListenableBuilder(
