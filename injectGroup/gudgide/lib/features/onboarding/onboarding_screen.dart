@@ -480,7 +480,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Your Nigeria ↔ UK move, made clearer',
+                          'Your lifetime companion in the diaspora',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
