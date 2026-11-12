@@ -21,6 +21,16 @@ void main() {
     expect(GudGideTheme.botFill(Brightness.dark), GudGideColors.goldBright);
   });
 
+  test('agency bot uses theme info blue family', () {
+    expect(GudGideColors.info, const Color(0xFF003049));
+    expect(GudGideColors.infoBright, const Color(0xFF3F83A6));
+    expect(GudGideTheme.agencyBotFill(Brightness.light), GudGideColors.info);
+    expect(
+      GudGideTheme.agencyBotFill(Brightness.dark),
+      GudGideColors.infoBright,
+    );
+  });
+
   test('ThemeController cycles system → light → dark', () {
     final c = ThemeController();
     expect(c.mode, ThemeMode.system);

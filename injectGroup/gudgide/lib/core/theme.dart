@@ -23,7 +23,10 @@ abstract final class GudGideColors {
   static const success = Color(0xFF486549);
   static const warning = Color(0xFFFCBF49);
   static const error = Color(0xFFBA1A1A);
+  /// Deep navy info / travel-agency blue (hue ~200°, fits the earth palette).
   static const info = Color(0xFF003049);
+  /// Lighter agency blue for dark surfaces — same hue as [info], eased saturation.
+  static const infoBright = Color(0xFF3F83A6);
   static const line = Color(0xFF807667);
   static const goldBright = Color(0xFFB48307);
 
@@ -35,10 +38,16 @@ abstract final class GudGideColors {
 
 /// App-wide light / dark Material 3 themes + typed helpers.
 abstract final class GudGideTheme {
-  /// Bot fill — tertiary green in light, bright gold on dark for contrast.
+  /// General companion fill — tertiary green in light, bright gold on dark.
   static Color botFill(Brightness brightness) => brightness == Brightness.dark
       ? GudGideColors.goldBright
       : GudGideColors.tertiary;
+
+  /// Travel/agency companion fill — theme info blue (not an out-of-brand primary).
+  static Color agencyBotFill(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? GudGideColors.infoBright
+          : GudGideColors.info;
 
   static Color botEye(Brightness brightness) => brightness == Brightness.dark
       ? GudGideColors.secondaryBackground

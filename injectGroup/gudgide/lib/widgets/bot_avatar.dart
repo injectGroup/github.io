@@ -87,7 +87,10 @@ class _BotAvatarState extends State<BotAvatar> {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final fill = GudGideTheme.botFill(brightness);
+    // Why: circle = travel/agency → theme info blue; square keeps general green/gold.
+    final fill = widget.shape == BotShape.circle
+        ? GudGideTheme.agencyBotFill(brightness)
+        : GudGideTheme.botFill(brightness);
     final eye = GudGideTheme.botEye(brightness);
     final pupil = GudGideTheme.botPupil(brightness);
     final eyeY = widget.lookingDown ? 0.48 : 0.38;
