@@ -42,8 +42,8 @@ Confirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gate
 
 | Gate | Detail |
 | --- | --- |
-| Entity (UK) | Recapture Me Ltd · 15110753 · Suit 15 Woodfield Business Centre, Doncaster |
-| Entity (NG) | RECAPTURE LTD · RC 7734270 · Yaba |
+| Company (UK reg.) | Recapture Me Ltd · 15110753 · Suit 15 Woodfield Business Centre, Doncaster |
+| Company (NG reg.) | RECAPTURE LTD · RC 7734270 · Yaba — same company as UK, dual registration |
 | Current SIC | 70229, 79110, 82190 |
 | Planned SIC (revenue-gated) | 85609, 78109 / 78300 |
 | Launch gates | ICO registration + DPIA before high-risk PII production |

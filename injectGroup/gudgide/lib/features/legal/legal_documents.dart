@@ -74,8 +74,9 @@ class LegalDocuments {
           LegalSection(
             heading: '1. Contracting parties',
             paragraphs: [
-              'gudgide is operated by the companies listed above. Your corridor (United Kingdom or Nigeria) determines which company is the primary contracting party for the services you receive. Each company is responsible for gudgide services it provides in its jurisdiction.',
-              'gudgide is a trading name used by the operating companies for this product.',
+              'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are one and the same company. We are registered in both countries to meet legal requirements and to serve customers properly in each market.',
+              'The registrations listed above are that single company\'s UK and Nigeria filings. Your corridor (United Kingdom or Nigeria) determines which registration and registered office apply for local compliance and customer support — not separate unrelated businesses.',
+              'gudgide is the trading name used by Recapture for this product.',
             ],
           ),
           LegalSection(
@@ -115,7 +116,7 @@ class LegalDocuments {
           LegalSection(
             heading: '6. Liability',
             paragraphs: [
-              'To the fullest extent permitted by law, gudgide and the operating companies are not liable for losses arising from reliance on general information in the app, from third-party services, or from events outside our reasonable control.',
+              'To the fullest extent permitted by law, gudgide and Recapture (under either registration) are not liable for losses arising from reliance on general information in the app, from third-party services, or from events outside our reasonable control.',
               'Nothing in these Terms excludes or limits liability that cannot be excluded or limited under applicable law, including liability for death or personal injury caused by negligence, or for fraud or fraudulent misrepresentation.',
               'Additional customer-protection commitments are set out in the Customer Protection Policy.',
             ],
@@ -141,7 +142,7 @@ class LegalDocuments {
           LegalSection(
             heading: '10. Governing law',
             paragraphs: [
-              'These Terms are governed by the laws of England and Wales for users whose primary contracting party is Recapture Me Ltd, and by the laws of the Federal Republic of Nigeria for users whose primary contracting party is RECAPTURE LTD, in each case without prejudice to mandatory consumer protections that apply where you live.',
+              'These Terms are governed by the laws of England and Wales for users whose corridor is the United Kingdom, and by the laws of the Federal Republic of Nigeria for users whose corridor is Nigeria — reflecting the same Recapture company\'s registration in each country — in each case without prejudice to mandatory consumer protections that apply where you live.',
             ],
           ),
         ],
@@ -157,7 +158,7 @@ class LegalDocuments {
           LegalSection(
             heading: '1. Accountability',
             paragraphs: [
-              'The operating companies named above are accountable for gudgide services they provide in their respective jurisdictions. Your corridor identifies the primary operator responsible for your experience.',
+              'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are one and the same company, registered in both countries to meet legal requirements and serve customers properly. That company is accountable for gudgide. Your corridor identifies which registration and office apply for your experience and local compliance.',
             ],
           ),
           LegalSection(
@@ -166,7 +167,7 @@ class LegalDocuments {
               'We apply the following safeguards when you use gudgide:',
             ],
             bullets: [
-              'Clear operator identity — company name and registration details are shown in this Policy and the Terms;',
+              'Clear company identity — UK and Nigeria registration details for the same Recapture company are shown in this Policy and the Terms;',
               'No job-placement fees for job seekers;',
               'AI guidance is general information only; personalised or high-risk cases are escalated to human support or regulated partners where required;',
               'Community moderation for solicitation, fraud patterns, and misuse of personal data;',

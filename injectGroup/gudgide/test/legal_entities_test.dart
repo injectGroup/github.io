@@ -26,7 +26,7 @@ String _flatten(LegalDocumentModel doc) {
 }
 
 void main() {
-  test('legal docs name both UK and Nigeria Recapture entities', () {
+  test('legal docs name both UK and Nigeria Recapture registrations', () {
     final terms = _flatten(LegalDocuments.termsAndConditions);
     final protection = _flatten(LegalDocuments.customerProtection);
 
@@ -35,11 +35,14 @@ void main() {
     expect(terms, contains('Recapture Me Ltd'));
     expect(terms, contains('RECAPTURE LTD'));
     expect(terms, contains('Yaba'));
+    expect(terms, contains('one and the same company'));
+    expect(terms, contains('registered in both countries'));
 
     expect(protection, contains(GudGideLegal.ukCompanyNumber));
     expect(protection, contains(GudGideLegal.ngRcNumber));
     expect(protection, contains('in-app chat'));
     expect(protection, contains(GudGideLegal.ngRegisteredAddress));
+    expect(protection, contains('one and the same company'));
   });
 
   test('legal docs exclude email and non-essential filings', () {

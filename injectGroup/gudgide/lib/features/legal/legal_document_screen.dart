@@ -46,7 +46,7 @@ class LegalDocumentScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'Operating companies',
+            'One company · UK & Nigeria registrations',
             style: text.titleMedium?.copyWith(
               color: scheme.primary,
               fontWeight: FontWeight.w600,

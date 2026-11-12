@@ -3,7 +3,7 @@
 **Product:** gudgide Community  
 **Yuzu project:** `gudgide` (`bQ5EEWiEtTxsf1QiguEw`)  
 **Firebase:** `gudgide` / `771833180978` · Hosting: https://gudgide.web.app  
-**Legal:** Recapture Me Ltd (UK, 15110753) · RECAPTURE LTD (Nigeria, RC 7734270)  
+**Legal:** Recapture Me Ltd (UK, 15110753) · RECAPTURE LTD (Nigeria, RC 7734270) — same company, dual registration  
 **Framework:** Classic 7-phase SDLC (`lifecycle.framework: sdlc-7` in `.yuzuup/auto-mode.json`)
 
 This folder is the **source of truth** for phase purpose, inputs, outputs, and board card inventory. Each Yuzu phase (`sdlc-1-planning` … `sdlc-7-maintenance`) points here via `docPath`.

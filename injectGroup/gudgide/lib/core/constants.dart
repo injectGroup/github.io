@@ -1,19 +1,20 @@
-/// Legal and brand constants for gudgide — dual UK + Nigeria Recapture entities.
+/// Legal and brand constants for gudgide — one Recapture company, dual registration.
 ///
-/// Why: public surfaces only need company name, registration, and registered
-/// office. Filings detail and personal contacts stay out of in-app legal copy.
+/// Why: UK and Nigeria filings are the same company (legal requirements + local
+/// customer service). Public surfaces only need name, registration, and office.
+/// Filings detail and personal contacts stay out of in-app legal copy.
 class GudGideLegal {
   static const brand = 'gudgide';
   static const tradingName = 'gudgide';
 
-  /// United Kingdom operating company.
+  /// United Kingdom registration (same Recapture company).
   static const ukCompanyName = 'Recapture Me Ltd';
   static const ukCompanyNumber = '15110753';
   static const ukJurisdiction = 'England and Wales';
   static const ukAddress =
       'Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE';
 
-  /// Nigeria operating company (CAC).
+  /// Nigeria registration / CAC (same Recapture company).
   static const ngCompanyName = 'RECAPTURE LTD';
   static const ngDisplayName = 'Recapture Ltd (Nigeria)';
   static const ngRcNumber = '7734270';

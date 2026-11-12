@@ -93,7 +93,9 @@ class ProfileScreen extends StatelessWidget {
         const Divider(height: 24),
         ListTile(
           title: const Text('Terms and Conditions'),
-          subtitle: const Text('UK Recapture Me Ltd · Nigeria RECAPTURE LTD'),
+          subtitle: const Text(
+            'One Recapture company · registered UK & Nigeria',
+          ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => LegalDocumentScreen.open(context, LegalDocKind.terms),
         ),
@@ -109,13 +111,13 @@ class ProfileScreen extends StatelessWidget {
         ListTile(
           title: Text(
             session.corridor == Corridor.nigeria
-                ? 'Nigeria operator'
-                : 'United Kingdom operator',
+                ? 'Nigeria registration'
+                : 'United Kingdom registration',
           ),
           subtitle: Text(
             session.corridor == Corridor.nigeria
-                ? '${GudGideLegal.ngCompanyName} · RC ${GudGideLegal.ngRcNumber}\n${GudGideLegal.ngRegisteredAddress}'
-                : '${GudGideLegal.ukCompanyName} · No. ${GudGideLegal.ukCompanyNumber}\n${GudGideLegal.ukAddress}',
+                ? '${GudGideLegal.ngCompanyName} · RC ${GudGideLegal.ngRcNumber}\n${GudGideLegal.ngRegisteredAddress}\nSame company as UK Recapture Me Ltd'
+                : '${GudGideLegal.ukCompanyName} · No. ${GudGideLegal.ukCompanyNumber}\n${GudGideLegal.ukAddress}\nSame company as Nigeria RECAPTURE LTD',
           ),
           isThreeLine: true,
         ),
