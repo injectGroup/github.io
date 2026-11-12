@@ -4,8 +4,11 @@
 /// customer service). Public surfaces only need name, registration, and office.
 /// Filings detail and personal contacts stay out of in-app legal copy.
 class GudGideLegal {
+  /// Stylised product mark used in casual UI (domains/package remain `gudgide`).
   static const brand = 'gudgide';
-  static const tradingName = 'gudgide';
+
+  /// Legal trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria).
+  static const tradingName = 'GudGuide';
 
   /// United Kingdom registration (same Recapture company).
   static const ukCompanyName = 'Recapture Me Ltd';

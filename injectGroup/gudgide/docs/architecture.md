@@ -1,7 +1,7 @@
 # gudgide — System Design (HLD / LLD)
 
 **Product:** gudgide Community (`gudgide`)  
-**Company:** Recapture Me Ltd (UK, 15110753) and RECAPTURE LTD (Nigeria, RC 7734270) — same company, dual registration  
+**Company:** Recapture Me Ltd (UK, 15110753) and RECAPTURE LTD (Nigeria, RC 7734270) — same company, dual registration; trading name **GudGuide**  
 **Firebase:** `gudgide` / `771833180978`  
 **SDLC:** Phase 3 design pack — [docs/sdlc/03-design.md](./sdlc/03-design.md) · index [docs/sdlc/README.md](./sdlc/README.md)
 

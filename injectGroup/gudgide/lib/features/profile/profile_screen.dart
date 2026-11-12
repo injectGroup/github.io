@@ -93,8 +93,8 @@ class ProfileScreen extends StatelessWidget {
         const Divider(height: 24),
         ListTile(
           title: const Text('Terms and Conditions'),
-          subtitle: const Text(
-            'One Recapture company · registered UK & Nigeria',
+          subtitle: Text(
+            '${GudGideLegal.tradingName} · Recapture UK & Nigeria',
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => LegalDocumentScreen.open(context, LegalDocKind.terms),

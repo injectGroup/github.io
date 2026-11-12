@@ -37,12 +37,16 @@ void main() {
     expect(terms, contains('Yaba'));
     expect(terms, contains('one and the same company'));
     expect(terms, contains('registered in both countries'));
+    expect(terms, contains(GudGideLegal.tradingName));
+    expect(terms, contains('trading name'));
+    expect(GudGideLegal.tradingName, 'GudGuide');
 
     expect(protection, contains(GudGideLegal.ukCompanyNumber));
     expect(protection, contains(GudGideLegal.ngRcNumber));
     expect(protection, contains('in-app chat'));
     expect(protection, contains(GudGideLegal.ngRegisteredAddress));
     expect(protection, contains('one and the same company'));
+    expect(protection, contains(GudGideLegal.tradingName));
   });
 
   test('legal docs exclude email and non-essential filings', () {
