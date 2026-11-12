@@ -1,0 +1,112 @@
+import 'package:flutter/foundation.dart';
+import 'package:gudgide/core/constants.dart';
+
+/// In-memory session for MVP flows (Firestore-backed later per uid).
+class SessionState extends ChangeNotifier {
+  bool onboardingComplete = false;
+  bool vpnLocked = false;
+  Corridor corridor = Corridor.nigeria;
+  MigrationPathway? pathway;
+  String? readinessStage;
+  int identityLevel = 40;
+  int banStrikes = 0;
+  bool banned = false;
+  final List<ChatLine> communityMessages = [];
+  final List<String> badges = [];
+  int journeyStep = 0;
+  String paymentRegion = 'NG'; // NG → Paystack, UK → Stripe
+  final List<FeedbackItem> feedback = [];
+  final List<ModerationFlag> flags = [];
+  final List<String> staffEmails = [];
+  bool isAdmin = false;
+
+  bool get canJoinCommunityChat => identityLevel >= 100 && !banned && !vpnLocked;
+
+  void setVpnLocked(bool value) {
+    vpnLocked = value;
+    notifyListeners();
+  }
+
+  void completeOnboarding({
+    required Corridor corridor,
+    required MigrationPathway pathway,
+    required String readinessStage,
+  }) {
+    this.corridor = corridor;
+    this.pathway = pathway;
+    this.readinessStage = readinessStage;
+    onboardingComplete = true;
+    paymentRegion = corridor == Corridor.uk ? 'UK' : 'NG';
+    notifyListeners();
+  }
+
+  void setIdentityLevel(int level) {
+    identityLevel = level.clamp(0, 100);
+    notifyListeners();
+  }
+
+  void addCommunityMessage(ChatLine line) {
+    communityMessages.add(line);
+    notifyListeners();
+  }
+
+  void warnUser(String reason) {
+    banStrikes += 1;
+    flags.add(ModerationFlag(reason: reason, at: DateTime.now()));
+    if (banStrikes >= 2) {
+      banned = true;
+    }
+    notifyListeners();
+  }
+
+  void advanceJourney() {
+    journeyStep += 1;
+    if (journeyStep == 2) badges.add('Documents ready');
+    if (journeyStep == 4) badges.add('Pre-departure');
+    notifyListeners();
+  }
+
+  void submitFeedback(String menu, String note) {
+    feedback.add(FeedbackItem(menu: menu, note: note, at: DateTime.now()));
+    notifyListeners();
+  }
+
+  void inviteStaff(String email) {
+    staffEmails.add(email);
+    notifyListeners();
+  }
+
+  void toggleAdmin() {
+    isAdmin = !isAdmin;
+    notifyListeners();
+  }
+}
+
+class ChatLine {
+  ChatLine({
+    required this.author,
+    required this.text,
+    required this.corridor,
+    required this.at,
+    this.fromAi = false,
+  });
+
+  final String author;
+  final String text;
+  final Corridor corridor;
+  final DateTime at;
+  final bool fromAi;
+}
+
+class FeedbackItem {
+  FeedbackItem({required this.menu, required this.note, required this.at});
+  final String menu;
+  final String note;
+  final DateTime at;
+}
+
+class ModerationFlag {
+  ModerationFlag({required this.reason, required this.at});
+  final String reason;
+  final DateTime at;
+}

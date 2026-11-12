@@ -1,0 +1,65 @@
+[
+  {
+    "id": "sdlc-1-planning",
+    "title": "1 · Planning and Feasibility",
+    "description": "Define project scope, objectives, timelines, budget, and perform technical and financial viability analyses.",
+    "status": "planned",
+    "docPath": "",
+    "planMarkdown": "## Purpose\nDefine project scope, objectives, timelines, budget, and decide whether the initiative is technically and financially viable.\n\n## Inputs\n- Business brief / OKRs\n- Constraints (tech, legal, brand, budget)\n- Stakeholder list\n\n## Outputs\n- Approved scope and success criteria\n- High-level timeline and budget sketch\n- Feasibility decision (go / no-go / pivot)\n- Risk and assumption list\n\n## Done when\n- Scope and objectives are written and confirmed with the owner\n- Technical and financial viability notes are on the anchor task\n- Go / no-go is recorded",
+    "sortOrder": 1
+  },
+  {
+    "id": "sdlc-2-requirements",
+    "title": "2 · Requirements Analysis",
+    "description": "Gather detailed business and functional requirements, resulting in a formal Software Requirements Specification (SRS) document.",
+    "status": "planned",
+    "docPath": "",
+    "planMarkdown": "## Purpose\nGather business and functional requirements and capture them as a formal SRS (on the card or linked doc).\n\n## Inputs\n- Planning outputs (scope, objectives)\n- Stakeholders and users\n\n## Outputs\n- SRS (functional + non-functional)\n- Prioritised requirement list\n- Open questions list\n\n## Done when\n- SRS content is on the anchor task (or linked)\n- Must-have vs nice-to-have is clear\n- Owner has reviewed requirements",
+    "sortOrder": 2
+  },
+  {
+    "id": "sdlc-3-design",
+    "title": "3 · System Design",
+    "description": "Create the software architecture, user interface (UI) wireframes, database schemas, and High-Level/Low-Level Designs (HLD/LLD).",
+    "status": "planned",
+    "docPath": "",
+    "planMarkdown": "## Purpose\nProduce architecture, UI wireframes, data schemas, and HLD/LLD so implementation has a clear blueprint.\n\n## Inputs\n- SRS / requirements\n- Constraints and stack choices\n\n## Outputs\n- Architecture overview (HLD)\n- Key module/LLD notes\n- UI wireframes or flow sketches\n- Database / data model schema\n\n## Done when\n- Design artefacts are linked or embedded on the anchor task\n- Implementation can start without guessing structure",
+    "sortOrder": 3
+  },
+  {
+    "id": "sdlc-4-implementation",
+    "title": "4 · Coding / Implementation",
+    "description": "Programmers write source code and build the software modules according to established guidelines and design specs.",
+    "status": "planned",
+    "docPath": "",
+    "planMarkdown": "## Purpose\nImplement modules per design specs and project coding guidelines.\n\n## Inputs\n- Design (HLD/LLD, UI, schema)\n- Coding standards / Cursor rules\n\n## Outputs\n- Working source modules\n- Local runnable build\n\n## Done when\n- Agreed MVP/scope for this cycle is implemented against design\n- Related lint/build issues for touched code are fixed",
+    "sortOrder": 4
+  },
+  {
+    "id": "sdlc-5-testing",
+    "title": "5 · Testing",
+    "description": "Run quality assurance (QA) checks—including unit tests, integration tests, system tests, and User Acceptance Testing (UAT)—to find and fix bugs.",
+    "status": "planned",
+    "docPath": "",
+    "planMarkdown": "## Purpose\nVerify quality with unit, integration, system, and UAT checks; fix defects before release.\n\n## Inputs\n- Implemented software\n- Requirements + acceptance criteria\n\n## Outputs\n- Test results / issue log\n- Fixes for blocking bugs\n- UAT sign-off (or known debt list)\n\n## Done when\n- Agreed test levels have been run\n- Blocking bugs are fixed or explicitly deferred",
+    "sortOrder": 5
+  },
+  {
+    "id": "sdlc-6-deployment",
+    "title": "6 · Deployment",
+    "description": "Release the functional software into a live production environment (often using automated CI/CD pipelines).",
+    "status": "planned",
+    "docPath": "",
+    "planMarkdown": "## Purpose\nRelease the functional software to the live production environment (CI/CD when linked).\n\n## Inputs\n- Tested build\n- Host/ship prefs from Auto Mode (`.yuzuup/auto-mode.json`)\n\n## Outputs\n- Production (or agreed target) release\n- Release notes / rollback plan\n\n## Done when\n- Deploy succeeded where the project ships\n- Auto Mode Ship report reflects what actually ran",
+    "sortOrder": 6
+  },
+  {
+    "id": "sdlc-7-maintenance",
+    "title": "7 · Maintenance and Operations",
+    "description": "Monitor system performance, fix post-launch issues, apply security patches, and roll out feature updates.",
+    "status": "planned",
+    "docPath": "",
+    "planMarkdown": "## Purpose\nOperate the live system: monitor, patch, fix issues, and plan feature updates.\n\n## Inputs\n- Live deployment\n- Telemetry / support channels\n\n## Outputs\n- Ops checklist / monitoring notes\n- Patch and incident process\n- Backlog of follow-up features\n\n## Done when\n- Monitoring and support path are documented\n- First post-launch check-in is scheduled or completed",
+    "sortOrder": 7
+  }
+]

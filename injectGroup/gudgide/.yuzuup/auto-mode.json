@@ -1,0 +1,37 @@
+{
+  "projectName": "gudgide",
+  "brandDisplayName": "GudGuide",
+  "domains": {
+    "landing": "gudgide.com",
+    "app": "gudgide.app"
+  },
+  "host": {
+    "provider": "firebase-hosting",
+    "projectId": "gudgide",
+    "projectNumber": "771833180978",
+    "site": "gudgide",
+    "url": "https://gudgide.web.app",
+    "status": "connected",
+    "notes": "Firebase Hosting site gudgide; Flutter web deploys here"
+  },
+  "ship": {
+    "provider": "firebase",
+    "projectId": "gudgide",
+    "projectNumber": "771833180978",
+    "status": "connected",
+    "notes": "Auth/Firestore/Storage/Functions on gudgide; Yuzu task sync via tkl sync / roadmap backup"
+  },
+  "git": {
+    "mode": "local-only",
+    "nestedUnder": "injectGroup/github.io",
+    "remote": "origin → git@github.com:injectGroup/github.io.git",
+    "notes": "Keep nested under github.io; dedicated local-only commits for this app workspace until a dedicated remote is added"
+  },
+  "lifecycle": {
+    "framework": "sdlc-7",
+    "seeded": true,
+    "seededAt": "2026-11-12T20:09:40.003Z"
+  },
+  "confirmedAt": "2026-11-12T20:10:00Z",
+  "updatedAt": "2026-11-12T20:10:00Z"
+}

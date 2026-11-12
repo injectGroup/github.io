@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/admin/admin_screen.dart';
+import 'package:gudgide/features/chat/chat_screen.dart';
+import 'package:gudgide/features/discover/discover_screen.dart';
+import 'package:gudgide/features/journey/journey_screen.dart';
+import 'package:gudgide/features/onboarding/onboarding_screen.dart';
+import 'package:gudgide/features/profile/profile_screen.dart';
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.session});
+
+  final SessionState session;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  int index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = widget.session;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        if (!session.onboardingComplete) {
+          return OnboardingScreen(session: session);
+        }
+
+        final destinations = <NavigationDestination>[
+          const NavigationDestination(
+            icon: Icon(Icons.forum_outlined),
+            selectedIcon: Icon(Icons.forum),
+            label: 'Chat',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.explore_outlined),
+            selectedIcon: Icon(Icons.explore),
+            label: 'Discover',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.flag_outlined),
+            selectedIcon: Icon(Icons.flag),
+            label: 'Journey',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+          if (session.isAdmin)
+            const NavigationDestination(
+              icon: Icon(Icons.admin_panel_settings_outlined),
+              selectedIcon: Icon(Icons.admin_panel_settings),
+              label: 'Admin',
+            ),
+        ];
+
+        final pages = <Widget>[
+          ChatScreen(session: session),
+          DiscoverScreen(session: session),
+          JourneyScreen(session: session),
+          ProfileScreen(session: session),
+          if (session.isAdmin) AdminScreen(session: session),
+        ];
+
+        final safeIndex = index.clamp(0, pages.length - 1);
+
+        return Scaffold(
+          body: SafeArea(child: pages[safeIndex]),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: safeIndex,
+            onDestinationSelected: (i) => setState(() => index = i),
+            destinations: destinations,
+          ),
+        );
+      },
+    );
+  }
+}

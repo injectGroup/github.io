@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "771833180978",
+    "project_id": "gudgide",
+    "storage_bucket": "gudgide.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771833180978:android:665bed835dcd0b8fc0dd2b",
+        "android_client_info": {
+          "package_name": "com.gudgide.gudgide"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBhVdDwSJIZavxHvEfR6iV_QsvlQ2KkA5g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function uid() {
+      return request.auth.uid;
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(uid())).data;
+    }
+    function hasRole(role) {
+      return signedIn() && role in userDoc().get('roles', []);
+    }
+    function isStaff() {
+      return hasRole('staff') || hasRole('superAdmin');
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (uid() == userId || isStaff());
+      allow create: if signedIn() && uid() == userId;
+      allow update: if signedIn() && (uid() == userId || hasRole('superAdmin'));
+      allow delete: if hasRole('superAdmin');
+    }
+
+    match /identityVerification/{userId} {
+      allow read, write: if signedIn() && (uid() == userId || isStaff());
+    }
+
+    match /chatRooms/{roomId} {
+      allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
+      allow write: if isStaff();
+
+      match /messages/{messageId} {
+        allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
+        allow create: if signedIn()
+          && userDoc().get('identityLevel', 0) == 100
+          && request.resource.data.authorId == uid();
+        allow update, delete: if isStaff();
+      }
+    }
+
+    match /moderationFlags/{id} {
+      allow read, write: if isStaff();
+    }
+
+    match /directoryListings/{id} {
+      allow read: if signedIn();
+      allow write: if isStaff() || hasRole('partner');
+    }
+
+    match /journeys/{userId} {
+      allow read, write: if signedIn() && (uid() == userId || isStaff());
+    }
+
+    match /feedback/{id} {
+      allow create: if signedIn() && request.resource.data.userId == uid();
+      allow read, update: if isStaff();
+    }
+
+    match /escalations/{id} {
+      allow create: if signedIn();
+      allow read, update: if isStaff() || resource.data.userId == uid();
+    }
+
+    match /adminInvites/{id} {
+      allow read, write: if hasRole('superAdmin');
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "gudgide"
+  },
+  "targets": {
+    "gudgide": {
+      "hosting": {
+        "gudgide": [
+          "gudgide"
+        ]
+      }
+    }
+  }
+}
