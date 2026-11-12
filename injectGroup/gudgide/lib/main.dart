@@ -6,6 +6,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
+import 'package:gudgide/services/location_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,12 +29,14 @@ class GudGuideApp extends StatefulWidget {
     required this.firebaseReady,
     ThemeController? themeController,
     SessionState? session,
+    this.locationGate,
   })  : themeController = themeController ?? ThemeController(),
         session = session ?? SessionState();
 
   final bool firebaseReady;
   final ThemeController themeController;
   final SessionState session;
+  final LocationGateClient? locationGate;
 
   @override
   State<GudGuideApp> createState() => _GudGuideAppState();
@@ -60,6 +63,7 @@ class _GudGuideAppState extends State<GudGuideApp> {
           home: AppShell(
             session: widget.session,
             themeController: widget.themeController,
+            locationGate: widget.locationGate,
           ),
           builder: (context, child) {
             final content = child ?? const SizedBox.shrink();

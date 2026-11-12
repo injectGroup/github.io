@@ -5,10 +5,14 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 
 enum _RevealPhase { typing, text, image }
+
+/// Sequential hard gate before pathway intake.
+enum _AccessGateStage { location, age, vpn, corridor }
 
 class _ChatTurn {
   const _ChatTurn({
@@ -45,10 +49,12 @@ class OnboardingScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.themeController,
+    this.locationGate,
   });
 
   final SessionState session;
   final ThemeController themeController;
+  final LocationGateClient? locationGate;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -82,24 +88,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
   ];
 
-  /// -1 = AI welcome sequence; 0..3 = location → pathway → readiness → handoff.
+  /// -1 = AI welcome sequence; 0..3 = access gate → pathway → readiness → handoff.
   int step = -1;
   Corridor corridor = Corridor.nigeria;
   MigrationPathway? pathway;
   String? readiness;
-  final typing = TextEditingController();
   final scrollController = ScrollController();
   final messages = <_ChatTurn>[];
-  bool lookingDown = false;
   bool welcomeBusy = true;
   bool _welcomeDone = false;
   int _welcomeIndex = 0;
   /// Index in [messages] for the beat currently revealing (phase updates).
   int _revealingMessageIndex = -1;
   Timer? _welcomeTimer;
+  _AccessGateStage _gateStage = _AccessGateStage.location;
+  bool _locationBusy = false;
+  LocationFix? _locationFix;
+  late final LocationGateClient _locationGate =
+      widget.locationGate ?? GeolocatorLocationGate();
 
-  static const _locationPrompt =
-      'We noticed you may be connecting from Nigeria. Confirm your location so we ask the right questions.';
+  static const _accessGatePrompt =
+      'Before we continue, GudGuide needs three things: your device location, confirmation you are 18 or older, and confirmation you are not using a VPN. We do not guess your country — location is required so we can route Nigeria ↔ UK guidance correctly. We cannot continue if you deny location, are under 18, or use a VPN.';
 
   List<String> get readinessOptions {
     switch (pathway) {
@@ -140,10 +149,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    typing.addListener(() {
-      final next = typing.text.isNotEmpty;
-      if (next != lookingDown) setState(() => lookingDown = next);
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _welcomeDone || !_inWelcome) return;
       _scheduleWelcomeBeat(0);
@@ -153,7 +158,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _welcomeTimer?.cancel();
-    typing.dispose();
     scrollController.dispose();
     super.dispose();
   }
@@ -261,11 +265,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _welcomeDone = true;
       welcomeBusy = false;
       step = 0;
-      if (messages.isEmpty || messages.last.text != _locationPrompt) {
+      if (messages.isEmpty || messages.last.text != _accessGatePrompt) {
         messages.add(
           const _ChatTurn(
             fromAi: true,
-            text: _locationPrompt,
+            text: _accessGatePrompt,
             phase: _RevealPhase.text,
           ),
         );
@@ -297,7 +301,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ..add(
           const _ChatTurn(
             fromAi: true,
-            text: _locationPrompt,
+            text: _accessGatePrompt,
             phase: _RevealPhase.text,
           ),
         );
@@ -315,11 +319,89 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 : 'What is your primary next step?',
         3 =>
           'Handing you to the Travel Agent for your Journey milestones. You can also use Chat and Discover after identity checks.',
-        _ =>
-          'We noticed you may be connecting from Nigeria. Confirm your location so we ask the right questions.',
+        _ => _accessGatePrompt,
       };
 
+  Future<void> _requestLocation() async {
+    if (_locationBusy || _gateStage != _AccessGateStage.location) return;
+    setState(() => _locationBusy = true);
+    _pushUser('Allow location access');
+    try {
+      final fix = await _locationGate.requestLocation();
+      if (!mounted) return;
+      if (fix == null) {
+        _pushAi(
+          'GudGuide cannot continue without your location. Please enable location services, allow access when prompted, turn off any VPN, and try again.',
+        );
+        setState(() => _locationBusy = false);
+        return;
+      }
+      widget.session.markLocationGranted();
+      setState(() {
+        _locationFix = fix;
+        corridor = fix.inferredCorridor ?? Corridor.nigeria;
+        _gateStage = _AccessGateStage.age;
+        _locationBusy = false;
+      });
+      _pushAi(
+        'Location received. You appear to be in ${fix.regionLabel}. Next, confirm you are 18 or older — we cannot continue without that confirmation.',
+      );
+    } catch (e, st) {
+      debugPrint('Location gate failed: $e\n$st');
+      if (!mounted) return;
+      _pushAi(
+        'We could not read your location. GudGuide cannot continue without it — please allow location access and try again (VPN must be off).',
+      );
+      setState(() => _locationBusy = false);
+    }
+  }
+
+  void _confirmLegalAge() {
+    if (_gateStage != _AccessGateStage.age) return;
+    _pushUser('I confirm I am 18 or older');
+    widget.session.markLegalAgeConfirmed();
+    setState(() => _gateStage = _AccessGateStage.vpn);
+    if (widget.session.vpnLocked) {
+      _pushAi(
+        'VPN detected. GudGuide cannot continue while a VPN is active. Disable it, then confirm below.',
+      );
+    } else {
+      _pushAi(
+        'Thanks. Finally, confirm you are not using a VPN. GudGuide blocks VPN use so we can rely on your real location.',
+      );
+    }
+  }
+
+  void _confirmNoVpn() {
+    if (_gateStage != _AccessGateStage.vpn) return;
+    if (widget.session.vpnLocked) {
+      _pushUser('I disabled VPN');
+      widget.session.setVpnLocked(false);
+      _pushAi(
+        'VPN cleared. Confirm you are not using a VPN so we can continue.',
+      );
+      return;
+    }
+    _pushUser('I confirm I am not using a VPN');
+    widget.session.markVpnAttestedClear();
+    final suggested = _locationFix?.inferredCorridor;
+    setState(() => _gateStage = _AccessGateStage.corridor);
+    if (suggested == null) {
+      _pushAi(
+        'Access checks complete. Choose the corridor you need guidance for — Nigeria or United Kingdom.',
+      );
+    } else {
+      _pushAi(
+        'Access checks complete. Confirm your corridor so we ask the right questions (${suggested == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'} suggested from your location).',
+      );
+    }
+  }
+
   void _chooseLocation(Corridor value, String label) {
+    if (_gateStage != _AccessGateStage.corridor ||
+        !widget.session.accessGateComplete) {
+      return;
+    }
     _pushUser(label);
     setState(() {
       corridor = value;
@@ -344,17 +426,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       step = 3;
     });
     _pushAi(_aiPromptForStep);
-  }
-
-  Future<void> _sendFreeText() async {
-    final text = typing.text.trim();
-    if (text.isEmpty || step != 0) return;
-    _pushUser(text);
-    typing.clear();
-    setState(() => lookingDown = false);
-    _pushAi(
-      'Thanks — I will keep that in mind. Please confirm Nigeria or United Kingdom with the buttons below so we route you correctly.',
-    );
   }
 
   @override
@@ -436,8 +507,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     for (var i = 0; i < messages.length; i++)
                       _ChatBubble(
                         turn: messages[i],
-                        lookingDown:
-                            lookingDown && i == messages.length - 1,
+                        lookingDown: false,
                         shape: step >= 3
                             ? BotShape.circle
                             : BotShape.square,
@@ -468,29 +538,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: const Text('Skip intro'),
                       ),
                     ] else ...[
-                      if (step == 0) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: typing,
-                                textInputAction: TextInputAction.send,
-                                onSubmitted: (_) => _sendFreeText(),
-                                decoration: const InputDecoration(
-                                  hintText:
-                                      'Optional note for your companion…',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton.filled(
-                              onPressed: _sendFreeText,
-                              icon: const Icon(Icons.send),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                      ],
                       ..._options(),
                     ],
                   ],
@@ -506,23 +553,79 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   List<Widget> _options() {
     if (step == 0) {
-      return [
-        FilledButton(
-          onPressed: () => _chooseLocation(
-            Corridor.nigeria,
-            'Confirm location: Nigeria',
-          ),
-          child: const Text('Confirm location: Nigeria'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: () => _chooseLocation(
-            Corridor.uk,
-            'Update location: United Kingdom',
-          ),
-          child: const Text('Update location: United Kingdom'),
-        ),
-      ];
+      switch (_gateStage) {
+        case _AccessGateStage.location:
+          return [
+            FilledButton(
+              onPressed: _locationBusy ? null : _requestLocation,
+              child: Text(
+                _locationBusy
+                    ? 'Checking location…'
+                    : 'Allow location access',
+              ),
+            ),
+          ];
+        case _AccessGateStage.age:
+          return [
+            FilledButton(
+              onPressed: _confirmLegalAge,
+              child: const Text('I confirm I am 18 or older'),
+            ),
+          ];
+        case _AccessGateStage.vpn:
+          if (widget.session.vpnLocked) {
+            return [
+              FilledButton(
+                onPressed: _confirmNoVpn,
+                child: const Text('I disabled VPN'),
+              ),
+            ];
+          }
+          return [
+            FilledButton(
+              onPressed: _confirmNoVpn,
+              child: const Text('I confirm I am not using a VPN'),
+            ),
+          ];
+        case _AccessGateStage.corridor:
+          final suggested = _locationFix?.inferredCorridor;
+          final nigeriaPrimary = suggested != Corridor.uk;
+          return [
+            if (nigeriaPrimary)
+              FilledButton(
+                onPressed: () => _chooseLocation(
+                  Corridor.nigeria,
+                  'Confirm corridor: Nigeria',
+                ),
+                child: const Text('Confirm corridor: Nigeria'),
+              )
+            else
+              OutlinedButton(
+                onPressed: () => _chooseLocation(
+                  Corridor.nigeria,
+                  'Confirm corridor: Nigeria',
+                ),
+                child: const Text('Confirm corridor: Nigeria'),
+              ),
+            const SizedBox(height: 8),
+            if (!nigeriaPrimary)
+              FilledButton(
+                onPressed: () => _chooseLocation(
+                  Corridor.uk,
+                  'Confirm corridor: United Kingdom',
+                ),
+                child: const Text('Confirm corridor: United Kingdom'),
+              )
+            else
+              OutlinedButton(
+                onPressed: () => _chooseLocation(
+                  Corridor.uk,
+                  'Confirm corridor: United Kingdom',
+                ),
+                child: const Text('Confirm corridor: United Kingdom'),
+              ),
+          ];
+      }
     }
     if (step == 1) {
       return MigrationPathway.values

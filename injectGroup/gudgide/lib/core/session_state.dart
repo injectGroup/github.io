@@ -5,6 +5,9 @@ import 'package:gudgide/core/constants.dart';
 class SessionState extends ChangeNotifier {
   bool onboardingComplete = false;
   bool vpnLocked = false;
+  bool locationGranted = false;
+  bool legalAgeConfirmed = false;
+  bool vpnAttestedClear = false;
   Corridor corridor = Corridor.nigeria;
   MigrationPathway? pathway;
   String? readinessStage;
@@ -22,8 +25,31 @@ class SessionState extends ChangeNotifier {
 
   bool get canJoinCommunityChat => identityLevel >= 100 && !banned && !vpnLocked;
 
+  /// Location + age + no-VPN attestation — required before intake continues.
+  bool get accessGateComplete =>
+      locationGranted && legalAgeConfirmed && vpnAttestedClear && !vpnLocked;
+
   void setVpnLocked(bool value) {
     vpnLocked = value;
+    if (value) {
+      vpnAttestedClear = false;
+    }
+    notifyListeners();
+  }
+
+  void markLocationGranted() {
+    locationGranted = true;
+    notifyListeners();
+  }
+
+  void markLegalAgeConfirmed() {
+    legalAgeConfirmed = true;
+    notifyListeners();
+  }
+
+  void markVpnAttestedClear() {
+    if (vpnLocked) return;
+    vpnAttestedClear = true;
     notifyListeners();
   }
 
@@ -32,6 +58,8 @@ class SessionState extends ChangeNotifier {
     required MigrationPathway pathway,
     required String readinessStage,
   }) {
+    // Why: never enter the shell without the compliance access gate.
+    if (!accessGateComplete) return;
     this.corridor = corridor;
     this.pathway = pathway;
     this.readinessStage = readinessStage;

@@ -7,16 +7,19 @@ import 'package:gudgide/features/discover/discover_screen.dart';
 import 'package:gudgide/features/journey/journey_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
+import 'package:gudgide/services/location_gate.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     required this.session,
     required this.themeController,
+    this.locationGate,
   });
 
   final SessionState session;
   final ThemeController themeController;
+  final LocationGateClient? locationGate;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -36,6 +39,7 @@ class _AppShellState extends State<AppShell> {
             key: const ValueKey('gudgide-onboarding'),
             session: session,
             themeController: widget.themeController,
+            locationGate: widget.locationGate,
           );
         }
 
