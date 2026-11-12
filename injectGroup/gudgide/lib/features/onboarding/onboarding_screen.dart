@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -193,8 +194,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!scrollController.hasClients) return;
+      final target = scrollController.position.maxScrollExtent;
+      // Why: web CanvasKit + many decoded welcome images — jump avoids an
+      // extra animation frame storm right after gate taps.
+      if (kIsWeb || _reduceMotion) {
+        scrollController.jumpTo(target);
+        return;
+      }
       scrollController.animateTo(
-        scrollController.position.maxScrollExtent,
+        target,
         duration: _d(280),
         curve: Curves.easeOut,
       );
@@ -387,18 +395,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _confirmLegalAge() {
     if (_gateStage != _AccessGateStage.age) return;
-    _pushUser('Yes — I’m 18 or older');
     widget.session.markLegalAgeConfirmed();
-    setState(() => _gateStage = _AccessGateStage.vpn);
-    if (widget.session.vpnLocked) {
-      _pushAi(
-        'We spotted a VPN. gudgide needs your real location, so turn it off, then confirm below.',
-      );
-    } else {
-      _pushAi(
-        'Thanks. Last step: confirm you’re not on a VPN so we can trust your real location.',
-      );
-    }
+    final vpnPrompt = widget.session.vpnLocked
+        ? 'We spotted a VPN. gudgide needs your real location, so turn it off, then confirm below.'
+        : 'Thanks. Last step: confirm you’re not on a VPN so we can trust your real location.';
+    // Why: one setState for user bubble + stage + AI reply — fewer web rasters
+    // than chained _pushUser/_pushAi around the age tap that was blanking Chrome.
+    setState(() {
+      messages.add(const _ChatTurn(fromAi: false, text: 'Yes — I’m 18 or older'));
+      _gateStage = _AccessGateStage.vpn;
+      messages.add(_ChatTurn(fromAi: true, text: vpnPrompt));
+    });
+    _scrollToEnd();
   }
 
   void _confirmNoVpn() {
@@ -570,7 +578,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         lookingDown: false,
                         // Why: only the latest AI turn blinks — N blinking
                         // CustomPaint avatars flooded CanvasKit and flashed white.
-                        animateAvatar: messages[i].fromAi &&
+                        // Web: keep avatars static; blink timers still stress CanvasKit.
+                        animateAvatar: !kIsWeb &&
+                            messages[i].fromAi &&
                             i == messages.length - 1,
                         shape: step >= 3
                             ? BotShape.circle

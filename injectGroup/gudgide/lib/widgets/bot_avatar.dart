@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/theme.dart';
 
@@ -35,34 +36,40 @@ class _BotAvatarState extends State<BotAvatar> {
   Timer? _blinkTimer;
   bool _eyesClosed = false;
 
+  bool get _shouldAnimate => widget.animate && !kIsWeb;
+
   @override
   void initState() {
     super.initState();
-    if (widget.animate) _scheduleBlink();
+    // Why: Flutter web CanvasKit still whites out under blink timer setStates
+    // once welcome photos + access-gate bubbles pile up (seen at 18+ step).
+    if (_shouldAnimate) _scheduleBlink();
   }
 
   @override
   void didUpdateWidget(covariant BotAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.animate && !widget.animate) {
+    final wasAnimating = oldWidget.animate && !kIsWeb;
+    final nowAnimating = _shouldAnimate;
+    if (wasAnimating && !nowAnimating) {
       _blinkTimer?.cancel();
       _blinkTimer = null;
       if (_eyesClosed && mounted) {
         setState(() => _eyesClosed = false);
       }
-    } else if (!oldWidget.animate && widget.animate) {
+    } else if (!wasAnimating && nowAnimating) {
       _scheduleBlink();
     }
   }
 
   void _scheduleBlink() {
     _blinkTimer?.cancel();
-    if (!widget.animate) return;
+    if (!_shouldAnimate) return;
     // Why: longer gap than before — fewer web rasterizer hits per minute.
     _blinkTimer = Timer(
       Duration(milliseconds: 4200 + math.Random().nextInt(3200)),
       () {
-        if (!mounted || !widget.animate) return;
+        if (!mounted || !_shouldAnimate) return;
         final reduce = MediaQuery.disableAnimationsOf(context);
         if (reduce) {
           _scheduleBlink();

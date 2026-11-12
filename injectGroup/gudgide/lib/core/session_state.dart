@@ -39,18 +39,20 @@ class SessionState extends ChangeNotifier {
 
   void markLocationGranted() {
     locationGranted = true;
-    notifyListeners();
+    // Why: gate progress is driven by OnboardingScreen setState. Notifying here
+    // rebuilds AppShell’s full welcome image tree on Flutter web and can dispose
+    // the EngineFlutterView (permanent white screen at the 18+ step).
   }
 
   void markLegalAgeConfirmed() {
     legalAgeConfirmed = true;
-    notifyListeners();
+    // Why: same as [markLocationGranted] — local UI owns the rebuild.
   }
 
   void markVpnAttestedClear() {
     if (vpnLocked) return;
     vpnAttestedClear = true;
-    notifyListeners();
+    // Why: same as [markLocationGranted] — local UI owns the rebuild.
   }
 
   void completeOnboarding({
