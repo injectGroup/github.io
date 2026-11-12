@@ -1,65 +1,65 @@
 [
   {
     "id": "sdlc-1-planning",
-    "title": "1 · Planning and Feasibility",
-    "description": "Define project scope, objectives, timelines, budget, and perform technical and financial viability analyses.",
-    "status": "planned",
-    "docPath": "",
-    "planMarkdown": "## Purpose\nDefine project scope, objectives, timelines, budget, and decide whether the initiative is technically and financially viable.\n\n## Inputs\n- Business brief / OKRs\n- Constraints (tech, legal, brand, budget)\n- Stakeholder list\n\n## Outputs\n- Approved scope and success criteria\n- High-level timeline and budget sketch\n- Feasibility decision (go / no-go / pivot)\n- Risk and assumption list\n\n## Done when\n- Scope and objectives are written and confirmed with the owner\n- Technical and financial viability notes are on the anchor task\n- Go / no-go is recorded",
-    "sortOrder": 1
+    "title": "1 \u00b7 Planning and Feasibility",
+    "description": "GudGuide MVP scope, corporate/compliance gates, Firebase+Flutter feasibility, and GO decision.",
+    "status": "completed",
+    "docPath": "docs/sdlc/01-planning.md",
+    "sortOrder": 1,
+    "planMarkdown": "## Purpose\nConfirm GudGuide MVP scope, non-goals, timeline, corporate/compliance launch gates, and technical feasibility before requirements freeze.\n\n## Inputs\n- Owner corridor brief (NG \u2194 UK)\n- Firebase Hosting site `gudgide` + empty/greenfield workspace\n- Recapture Me Ltd / RECAPTURE LTD entity facts\n- Auto Mode host/ship prefs\n\n## Outputs\n| Artefact | Card / doc |\n| --- | --- |\n| Scope + non-goals + GO | `sdlc-anchor-1-planning` |\n| Corporate snapshot | `gudgide-corporate-snapshot` |\n| Feasibility note | `gudgide-feasibility-firebase-flutter` |\n| Full narrative | `docs/sdlc/01-planning.md` |\n\n## Board cards\n- Anchor planning note\n- Corporate snapshot (entity, SIC, ICO/DPIA, revenue-gated partners)\n- Firebase + Flutter/web feasibility\n\n## Done when\n- Scope and non-goals written and confirmed\n- Corporate gates on the board\n- Technical/financial viability + **GO** recorded\n"
   },
   {
     "id": "sdlc-2-requirements",
-    "title": "2 · Requirements Analysis",
-    "description": "Gather detailed business and functional requirements, resulting in a formal Software Requirements Specification (SRS) document.",
-    "status": "planned",
-    "docPath": "",
-    "planMarkdown": "## Purpose\nGather business and functional requirements and capture them as a formal SRS (on the card or linked doc).\n\n## Inputs\n- Planning outputs (scope, objectives)\n- Stakeholders and users\n\n## Outputs\n- SRS (functional + non-functional)\n- Prioritised requirement list\n- Open questions list\n\n## Done when\n- SRS content is on the anchor task (or linked)\n- Must-have vs nice-to-have is clear\n- Owner has reviewed requirements",
-    "sortOrder": 2
+    "title": "2 \u00b7 Requirements Analysis",
+    "description": "Formal SRS for GudGuide Community MVP with MoSCoW Musts and explicit Won\u2019t/deferred items.",
+    "status": "completed",
+    "docPath": "docs/sdlc/02-requirements.md",
+    "sortOrder": 2,
+    "planMarkdown": "## Purpose\nCapture a formal SRS for the GudGuide Community MVP with MoSCoW priorities and compliance constraints.\n\n## Inputs\n- Phase 1 GO + corporate gates\n- Menu brief (Chat / Discover / Journey)\n- AI compliance stance (GOV.UK facts vs HITL)\n\n## Outputs\n| Artefact | Card / doc |\n| --- | --- |\n| SRS anchor | `sdlc-anchor-2-requirements` |\n| Must-have slices | `gudgide-srs-mvp-must` |\n| Won\u2019t / deferred | `gudgide-srs-wont-deferred` |\n| Narrative | `docs/sdlc/02-requirements.md` |\n\n## Must themes\nAI onboarding \u00b7 Chat moderation \u00b7 Discover \u00b7 Journey \u00b7 Identity/VPN \u00b7 Stripe/Paystack \u00b7 Admin \u00b7 Feedback \u2192 CS \u00b7 GOV.UK citations only\n\n## Done when\n- Must vs Won\u2019t clear on board\n- Owner-aligned SRS on the anchor\n- Design can start without guessing MVP scope\n"
   },
   {
     "id": "sdlc-3-design",
-    "title": "3 · System Design",
-    "description": "Create the software architecture, user interface (UI) wireframes, database schemas, and High-Level/Low-Level Designs (HLD/LLD).",
-    "status": "planned",
-    "docPath": "",
-    "planMarkdown": "## Purpose\nProduce architecture, UI wireframes, data schemas, and HLD/LLD so implementation has a clear blueprint.\n\n## Inputs\n- SRS / requirements\n- Constraints and stack choices\n\n## Outputs\n- Architecture overview (HLD)\n- Key module/LLD notes\n- UI wireframes or flow sketches\n- Database / data model schema\n\n## Done when\n- Design artefacts are linked or embedded on the anchor task\n- Implementation can start without guessing structure",
-    "sortOrder": 3
+    "title": "3 \u00b7 System Design",
+    "description": "HLD/LLD, tab IA, Firestore schema, RBAC, RAG/HITL contract, dual Flutter client for GudGuide.",
+    "status": "completed",
+    "docPath": "docs/sdlc/03-design.md",
+    "sortOrder": 3,
+    "planMarkdown": "## Purpose\nProduce architecture, UI flows, data schemas, and contracts so implementation slices do not invent structure.\n\n## Inputs\n- SRS Must list\n- Firebase project `gudgide`\n- UI anti-slop / Baseline rules\n\n## Outputs\n| Artefact | Card / doc |\n| --- | --- |\n| Design anchor | `sdlc-anchor-3-design` |\n| App shell IA | `gudgide-design-app-shell-ia` |\n| Bot UX | `gudgide-design-bot-ux` |\n| Data model | `gudgide-design-data-model` |\n| RBAC | `gudgide-design-security-rbac` |\n| RAG/HITL | `gudgide-design-rag-hitl` |\n| Dual client | `gudgide-design-dual-client` |\n| Canonical HLD | `docs/architecture.md` |\n\n## Done when\n- Design artefacts linked from phase + cards\n- Implementation can start without guessing schema/IA\n"
   },
   {
     "id": "sdlc-4-implementation",
-    "title": "4 · Coding / Implementation",
-    "description": "Programmers write source code and build the software modules according to established guidelines and design specs.",
-    "status": "planned",
-    "docPath": "",
-    "planMarkdown": "## Purpose\nImplement modules per design specs and project coding guidelines.\n\n## Inputs\n- Design (HLD/LLD, UI, schema)\n- Coding standards / Cursor rules\n\n## Outputs\n- Working source modules\n- Local runnable build\n\n## Done when\n- Agreed MVP/scope for this cycle is implemented against design\n- Related lint/build issues for touched code are fixed",
-    "sortOrder": 4
+    "title": "4 \u00b7 Coding / Implementation",
+    "description": "Ten GudGuide vertical slices on Flutter + Firebase gudgide (connect \u2192 admin).",
+    "status": "completed",
+    "docPath": "docs/sdlc/04-implementation.md",
+    "sortOrder": 4,
+    "planMarkdown": "## Purpose\nImplement MVP modules as vertical-slice tasks against design and coding guidelines.\n\n## Inputs\n- Design HLD/LLD + schema\n- Coding standards / UI anti-slop rules\n\n## Vertical slices (task ids)\n| Id | Slice |\n| --- | --- |\n| `gudgide-firebase-connect` | Firebase apps + Hosting stub |\n| `gudgide-scaffold-flutter-web` | Flutter multi-platform scaffold |\n| `gudgide-auth-identity` | Auth, identity, VPN lock |\n| `gudgide-onboarding-ai` | AI onboarding \u2192 Journey |\n| `gudgide-chat-moderation` | Community chat + moderation |\n| `gudgide-discover-directory` | Geo directory + Meet & Greet soon |\n| `gudgide-journey-gamification` | Milestones / badges / advisor gates |\n| `gudgide-rag-hitl` | RAG citations + HITL |\n| `gudgide-payments` | Stripe UK + Paystack NG |\n| `gudgide-admin-dashboards` | Super-admin / staff / partner |\n\n## Done when\n- Agreed MVP slices implemented and cards reflect status\n- Related lint/analyze fixed for touched code\n"
   },
   {
     "id": "sdlc-5-testing",
-    "title": "5 · Testing",
-    "description": "Run quality assurance (QA) checks—including unit tests, integration tests, system tests, and User Acceptance Testing (UAT)—to find and fix bugs.",
-    "status": "planned",
-    "docPath": "",
-    "planMarkdown": "## Purpose\nVerify quality with unit, integration, system, and UAT checks; fix defects before release.\n\n## Inputs\n- Implemented software\n- Requirements + acceptance criteria\n\n## Outputs\n- Test results / issue log\n- Fixes for blocking bugs\n- UAT sign-off (or known debt list)\n\n## Done when\n- Agreed test levels have been run\n- Blocking bugs are fixed or explicitly deferred",
-    "sortOrder": 5
+    "title": "5 \u00b7 Testing",
+    "description": "Unit gates, Auth/Firestore rules integration, web+mobile smoke, NG vs UK UAT checklist.",
+    "status": "active",
+    "docPath": "docs/sdlc/05-testing.md",
+    "sortOrder": 5,
+    "planMarkdown": "## Purpose\nVerify quality with unit, integration, smoke, and UAT before calling the corridor release complete.\n\n## Inputs\n- Implemented MVP\n- SRS acceptance criteria\n\n## Outputs / cards\n| Card | Focus |\n| --- | --- |\n| `sdlc-anchor-5-testing` | Phase QA anchor |\n| `gudgide-test-unit-gates` | Identity, moderation, journey unit tests |\n| `gudgide-test-integration-rules` | Auth/Firestore rules |\n| `gudgide-test-smoke-uat` | Smoke + NG/UK UAT checklist |\n\n## Done when\n- Agreed test levels run or explicitly deferred with owner note\n- Blocking bugs fixed or tracked\n"
   },
   {
     "id": "sdlc-6-deployment",
-    "title": "6 · Deployment",
-    "description": "Release the functional software into a live production environment (often using automated CI/CD pipelines).",
-    "status": "planned",
-    "docPath": "",
-    "planMarkdown": "## Purpose\nRelease the functional software to the live production environment (CI/CD when linked).\n\n## Inputs\n- Tested build\n- Host/ship prefs from Auto Mode (`.yuzuup/auto-mode.json`)\n\n## Outputs\n- Production (or agreed target) release\n- Release notes / rollback plan\n\n## Done when\n- Deploy succeeded where the project ships\n- Auto Mode Ship report reflects what actually ran",
-    "sortOrder": 6
+    "title": "6 \u00b7 Deployment",
+    "description": "Deploy Flutter web to Firebase Hosting gudgide; document mobile TestFlight/Play tracks.",
+    "status": "completed",
+    "docPath": "docs/sdlc/06-deployment.md",
+    "sortOrder": 6,
+    "planMarkdown": "## Purpose\nRelease to the agreed production host and document mobile internal tracks.\n\n## Inputs\n- Tested build\n- `.yuzuup/auto-mode.json` host/ship prefs\n\n## Outputs / cards\n| Card | Focus |\n| --- | --- |\n| `sdlc-anchor-6-deployment` | Deployment anchor |\n| `gudgide-deploy-hosting` | Firebase Hosting `gudgide` |\n| `gudgide-deploy-mobile-tracks` | TestFlight / Play internal docs |\n\n## Done when\n- Web live at https://gudgide.web.app\n- Ship reports use real project id `gudgide`\n- Mobile track docs filled when first builds upload\n"
   },
   {
     "id": "sdlc-7-maintenance",
-    "title": "7 · Maintenance and Operations",
-    "description": "Monitor system performance, fix post-launch issues, apply security patches, and roll out feature updates.",
-    "status": "planned",
-    "docPath": "",
-    "planMarkdown": "## Purpose\nOperate the live system: monitor, patch, fix issues, and plan feature updates.\n\n## Inputs\n- Live deployment\n- Telemetry / support channels\n\n## Outputs\n- Ops checklist / monitoring notes\n- Patch and incident process\n- Backlog of follow-up features\n\n## Done when\n- Monitoring and support path are documented\n- First post-launch check-in is scheduled or completed",
-    "sortOrder": 7
+    "title": "7 \u00b7 Maintenance and Operations",
+    "description": "Monitoring, support/flagged review path, patch cadence, ISO/IAA revenue-gated backlog.",
+    "status": "active",
+    "docPath": "docs/sdlc/07-maintenance.md",
+    "sortOrder": 7,
+    "planMarkdown": "## Purpose\nOperate the live system: monitor, support flagged/HITL review, patch on cadence, and keep ISO/IAA backlog visible but non-blocking.\n\n## Inputs\n- Live Hosting + Firebase project `gudgide`\n- Feedback / moderation / escalations streams\n\n## Outputs / cards\n| Card | Focus |\n| --- | --- |\n| `sdlc-anchor-7-maintenance` | Ops anchor |\n| `gudgide-ops-monitoring` | Crashlytics / App Check / console |\n| `gudgide-ops-support-path` | Feedback + flags + HITL |\n| `gudgide-ops-patch-cadence` | Weekly/security cadence |\n| `gudgide-backlog-iso-iaa` | Revenue-gated ISO/IAA/SIC |\n\n## Done when\n- Ops path documented\n- Monitoring enablement tracked\n- Revenue-gated backlog visible as todo (not MVP blocker)\n"
   }
 ]

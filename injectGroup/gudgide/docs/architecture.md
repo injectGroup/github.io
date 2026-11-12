@@ -2,7 +2,8 @@
 
 **Product:** GudGuide Community (`gudgide`)  
 **Entities:** Recapture Me Ltd (UK, 15110753) · RECAPTURE LTD (Nigeria, RC 7734270)  
-**Firebase:** `gudgide` / `771833180978`
+**Firebase:** `gudgide` / `771833180978`  
+**SDLC:** Phase 3 design pack — [docs/sdlc/03-design.md](./sdlc/03-design.md) · index [docs/sdlc/README.md](./sdlc/README.md)
 
 ## High-level architecture
 

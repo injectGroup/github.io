@@ -1,0 +1,94 @@
+# Phase 2 · Requirements Analysis (SRS)
+
+**Phase id:** `sdlc-2-requirements`  
+**Anchor:** `sdlc-anchor-2-requirements`  
+**Companion cards:** `gudgide-srs-mvp-must`, `gudgide-srs-wont-deferred`
+
+## Purpose
+
+Capture a formal Software Requirements Specification (SRS) for the GudGuide Community MVP with MoSCoW priorities and explicit Won’t-for-now items.
+
+## Inputs
+
+- Phase 1 GO + corporate gates
+- Product menus brief (Chat / Discover / Journey)
+- Compliance stance (GOV.UK facts vs HITL)
+
+## Outputs
+
+- SRS on anchor + must-have slice card
+- Deferred Won’t backlog card (still listed for traceability)
+- Non-functional requirements (security, a11y, Baseline)
+
+## MoSCoW — Must (MVP)
+
+### Onboarding AI
+
+- Character bots: **general** + **travel**
+- Location confirm: **NG** vs **UK**
+- Pathway categories + readiness stages
+- Hand-off into Journey with assigned travel agent persona
+
+### Menus
+
+| Menu | Requirements |
+| --- | --- |
+| **Chat** | Identity-gated community; AI/CS moderation; guidelines; 2-strike ban model |
+| **Discover** | Geo directory (UK hubs + NG mirror); Meet & Greet **coming soon** + feedback |
+| **Journey** | Pathway milestones/badges; HITL paid advisor hooks |
+| **Profile** | Identity level, corridor flag, settings |
+| **Feedback** | Forms on every menu → CS dashboard |
+
+### Identity & safety
+
+- Identity levels (NG: NIN / passport / phone progression)
+- VPN detection lock until disabled
+- NG / UK corridor flags
+- Community chat requires full identity (level 100)
+
+### Payments
+
+- Stripe for UK corridor users
+- Paystack for NG corridor users
+- Plus / advisor fee hooks
+
+### Admin
+
+- Super-admin invite flow
+- Staff / partner dashboards
+- Flagged users + feedback inbox
+
+### Compliance / AI
+
+- AI answers: **general GOV.UK facts only** with citations
+- Personalised immigration advice → freeze automation → HITL / IAA partner booking path
+- No contact-detail exfiltration; warn + flag
+
+## Should (near-term after MVP)
+
+- Crashlytics / App Check enablement
+- Richer directory content per hub
+- Stronger RAG corpus refresh cadence
+
+## Won’t (now) — still tracked
+
+| Item | Why deferred |
+| --- | --- |
+| Remittance / cargo / investments cross-sell | Revenue / partner gated |
+| Full ISO audits (27001 / 42001) | Revenue-gated programme |
+| Live Meet & Greet venues | Ops + partnership |
+| Live IAA marketplace | Regulatory partnership |
+
+## Non-functional
+
+- Flutter dual client (mobile + web) same UI
+- Baseline Widely available for web surfaces
+- Reduced-motion honour; semantic structure; no emoji chrome
+- Firestore security rules aligned to RBAC
+- Minimise raw PII in identity verification docs
+
+## Done when
+
+- [x] Must / Won’t captured on board cards
+- [x] Owner-aligned MVP SRS on anchor
+- [x] Design can proceed without guessing Must scope

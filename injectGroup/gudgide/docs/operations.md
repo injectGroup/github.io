@@ -1,5 +1,7 @@
 # GudGuide — Maintenance and Operations
 
+**SDLC:** Phase 7 ops pack — [docs/sdlc/07-maintenance.md](./sdlc/07-maintenance.md) · index [docs/sdlc/README.md](./sdlc/README.md)
+
 ## Monitoring
 - Firebase Console → project `gudgide` (771833180978): Crashlytics (enable next), Functions logs, Auth abuse
 - Hosting URL: https://gudgide.web.app
