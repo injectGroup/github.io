@@ -1,11 +1,11 @@
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
-import '/flutter_flow/flutter_flow_animations.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_animations.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:math';
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -85,7 +85,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
   Widget build(BuildContext context) {
     return Title(
         title: 'adult_nin_filled_form',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -93,9 +93,9 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).accent1,
+            backgroundColor: AppTheme.of(context).accent1,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+              backgroundColor: AppTheme.of(context).primaryBackground,
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(10.0, 0.0, 0.0, 0.0),
@@ -103,9 +103,9 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -136,7 +136,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -165,7 +165,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -177,9 +177,9 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Purchase history',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -189,14 +189,14 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -223,7 +223,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                             EdgeInsetsDirectional.fromSTEB(0.0, 4.0, 0.0, 0.0),
                         child: Text(
                           'Receipt [007]',
-                          style: FlutterFlowTheme.of(context)
+                          style: AppTheme.of(context)
                               .headlineMedium
                               .override(
                                 fontFamily: 'Roboto',
@@ -233,7 +233,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                       ),
                       Text(
                         'DATE & TIME STAMP',
-                        style: FlutterFlowTheme.of(context).bodyMedium.override(
+                        style: AppTheme.of(context).bodyMedium.override(
                               fontFamily: 'Roboto',
                               letterSpacing: 0.0,
                             ),
@@ -259,11 +259,11 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         width: 65.0,
                                         height: 65.0,
                                         decoration: BoxDecoration(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .alternate,
                                             width: 2.0,
                                           ),
@@ -312,7 +312,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                                       ?.firstName,
                                                   ''),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -326,7 +326,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                                   currentUserDocument?.lastName,
                                                   ''),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -346,7 +346,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                       ),
                       Divider(
                         thickness: 1.0,
-                        color: FlutterFlowTheme.of(context).accent4,
+                        color: AppTheme.of(context).accent4,
                       ),
                       Flexible(
                         child: StreamBuilder<List<AdultNinRecord>>(
@@ -360,7 +360,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                   height: 50.0,
                                   child: CircularProgressIndicator(
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                      FlutterFlowTheme.of(context).customColor1,
+                                      AppTheme.of(context).customColor1,
                                     ),
                                   ),
                                 ),
@@ -389,12 +389,12 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                     children: [
                                       Text(
                                         'Contact Details',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .alternate,
                                               letterSpacing: 0.0,
                                             ),
@@ -410,7 +410,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Title: ${listViewAdultNinRecord.title}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -420,7 +420,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -442,7 +442,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Gender: ${listViewAdultNinRecord.gender}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -452,7 +452,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -474,7 +474,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'First Name: ${listViewAdultNinRecord.firstName}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -484,7 +484,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -502,7 +502,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         children: [
                                           Text(
                                             'Middle Name: ${listViewAdultNinRecord.middleName}',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -511,7 +511,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                           ),
                                           FaIcon(
                                             FontAwesomeIcons.edit,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             size: 24.0,
                                           ),
@@ -528,7 +528,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         children: [
                                           Text(
                                             'Last Name: ${listViewAdultNinRecord.lastName}',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -537,7 +537,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                           ),
                                           FaIcon(
                                             FontAwesomeIcons.edit,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             size: 24.0,
                                           ),
@@ -554,7 +554,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         children: [
                                           Text(
                                             'Preferred Name: ${listViewAdultNinRecord.preferredName}',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -563,7 +563,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                           ),
                                           FaIcon(
                                             FontAwesomeIcons.edit,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             size: 24.0,
                                           ),
@@ -580,7 +580,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         children: [
                                           Text(
                                             'Former Name: ${listViewAdultNinRecord.formerName}',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -589,7 +589,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                           ),
                                           FaIcon(
                                             FontAwesomeIcons.edit,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             size: 24.0,
                                           ),
@@ -610,7 +610,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Birthday: ${listViewAdultNinRecord.birthday}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -620,7 +620,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -638,7 +638,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         children: [
                                           Text(
                                             'Country Of Birth: ${listViewAdultNinRecord.countryOfBirth}',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -647,7 +647,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                           ),
                                           FaIcon(
                                             FontAwesomeIcons.edit,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             size: 24.0,
                                           ),
@@ -668,7 +668,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'State Of Origin: ${listViewAdultNinRecord.stateOfOrigin}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -678,7 +678,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -700,7 +700,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Local Government: ${listViewAdultNinRecord.localGovernment}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -710,7 +710,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -732,7 +732,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Residential Address: ${listViewAdultNinRecord.houseNoAndStreet}${listViewAdultNinRecord.city}${listViewAdultNinRecord.state}${listViewAdultNinRecord.postcode}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -742,7 +742,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -764,7 +764,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Phone Number: ${listViewAdultNinRecord.phoneNumber}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -774,7 +774,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -796,7 +796,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Email: ${listViewAdultNinRecord.email}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -806,7 +806,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -818,12 +818,12 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             0.0, 50.0, 0.0, 0.0),
                                         child: Text(
                                           'Other Required Information',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .accent4,
                                                 letterSpacing: 0.0,
                                               ),
@@ -831,7 +831,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                       ),
                                       Text(
                                         'Your BVN details',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
@@ -850,7 +850,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'BVN Number: ${listViewAdultNinRecord.bvnNumber}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -860,7 +860,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -882,7 +882,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'BVN Tracking Number: ${listViewAdultNinRecord.bvnTracking}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -892,7 +892,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -914,7 +914,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Past BVN Registration Phone Number: ${listViewAdultNinRecord.bvnMobileNumber}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -924,7 +924,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -942,7 +942,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         children: [
                                           Text(
                                             'Mariatal Status: ${listViewAdultNinRecord.maritalStatus}',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -951,7 +951,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                           ),
                                           FaIcon(
                                             FontAwesomeIcons.edit,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             size: 24.0,
                                           ),
@@ -963,7 +963,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                       ),
                                       Text(
                                         'Where you chose to be registerd ',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
@@ -982,7 +982,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'I Will Come To The Office: ${listViewAdultNinRecord.willComeTooOffice}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -992,7 +992,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1006,7 +1006,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         children: [
                                           Text(
                                             'Office Should Come To Me: ${listViewAdultNinRecord.officeShouldComeToMe}',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1015,7 +1015,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                           ),
                                           FaIcon(
                                             FontAwesomeIcons.edit,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             size: 24.0,
                                           ),
@@ -1027,7 +1027,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                       ),
                                       Text(
                                         'Appointment date & ime',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1049,11 +1049,11 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                                 listViewAdultNinRecord
                                                     .appointmentDate,
                                                 locale:
-                                                    FFLocalizations.of(context)
+                                                    AppLocalizations.of(context)
                                                         .languageCode,
                                               )}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1063,7 +1063,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1081,7 +1081,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Morning Shift: ${listViewAdultNinRecord.morningShift}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1091,7 +1091,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1109,7 +1109,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Afternoon Shift: ${listViewAdultNinRecord.afternoonShift}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1119,7 +1119,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1137,7 +1137,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Evening Shift: ${listViewAdultNinRecord.eveningShift}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1147,7 +1147,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1160,7 +1160,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                       ),
                                       Text(
                                         'Contact details you shared with us',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1179,7 +1179,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Phone Number: ${listViewAdultNinRecord.phoneNumber}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1189,7 +1189,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1207,7 +1207,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Phone Number: ${listViewAdultNinRecord.email}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1217,7 +1217,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1230,7 +1230,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                       ),
                                       Text(
                                         'Note you wrote to us',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1249,7 +1249,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             Text(
                                               'Note: ${listViewAdultNinRecord.note}',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1259,7 +1259,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             FaIcon(
                                               FontAwesomeIcons.edit,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1274,7 +1274,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                         width: 400.0,
                                         height: 500.0,
                                         decoration: BoxDecoration(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           borderRadius:
                                               BorderRadius.circular(8.0),
@@ -1291,7 +1291,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                               child: Text(
                                                 'Prove you are a Nigerian',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1299,7 +1299,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                                         ),
                                               ),
                                             ),
-                                            FlutterFlowPdfViewer(
+                                            AppPdfViewer(
                                               networkPath:
                                                   'http://www.pdf995.com/samples/pdf.pdf',
                                               height: 300.0,
@@ -1314,7 +1314,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                       ),
                                       Text(
                                         'Payment detail',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1327,7 +1327,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             0.0, 0.0, 0.0, 16.0),
                                         child: Text(
                                           'I will Come To the office:',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -1340,7 +1340,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             0.0, 0.0, 0.0, 16.0),
                                         child: Text(
                                           'The office should come to me:',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -1353,7 +1353,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             0.0, 0.0, 0.0, 16.0),
                                         child: Text(
                                           'NIN registration',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -1366,7 +1366,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             0.0, 0.0, 0.0, 16.0),
                                         child: Text(
                                           'Vat:',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -1379,7 +1379,7 @@ class _AdultNinFilledFormWidgetState extends State<AdultNinFilledFormWidget>
                                             0.0, 0.0, 0.0, 16.0),
                                         child: Text(
                                           'Total:',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',

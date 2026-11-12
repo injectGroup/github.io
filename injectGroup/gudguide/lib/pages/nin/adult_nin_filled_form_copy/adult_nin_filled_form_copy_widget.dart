@@ -1,10 +1,10 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_animations.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_animations.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:math';
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -144,7 +144,7 @@ class _AdultNinFilledFormCopyWidgetState
   Widget build(BuildContext context) {
     return Title(
         title: 'adult_nin_filled_formCopy',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -152,9 +152,9 @@ class _AdultNinFilledFormCopyWidgetState
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).accent1,
+            backgroundColor: AppTheme.of(context).accent1,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+              backgroundColor: AppTheme.of(context).primaryBackground,
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(10.0, 0.0, 0.0, 0.0),
@@ -162,9 +162,9 @@ class _AdultNinFilledFormCopyWidgetState
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -175,7 +175,7 @@ class _AdultNinFilledFormCopyWidgetState
                           label: 'Arrow back IOS rounded',
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -184,7 +184,7 @@ class _AdultNinFilledFormCopyWidgetState
                           label: 'Arrow back  rounded',
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -198,9 +198,9 @@ class _AdultNinFilledFormCopyWidgetState
                   label: ' Filled Form',
                   child: Text(
                     ' Filled Form',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -211,14 +211,14 @@ class _AdultNinFilledFormCopyWidgetState
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -247,7 +247,7 @@ class _AdultNinFilledFormCopyWidgetState
                           label: 'Receipt [007]',
                           child: Text(
                             'Receipt [007]',
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .headlineMedium
                                 .override(
                                   fontFamily: 'Roboto',
@@ -261,7 +261,7 @@ class _AdultNinFilledFormCopyWidgetState
                         child: Text(
                           'DATE & TIME STAMP',
                           style:
-                              FlutterFlowTheme.of(context).bodyMedium.override(
+                              AppTheme.of(context).bodyMedium.override(
                                     fontFamily: 'Roboto',
                                     letterSpacing: 0.0,
                                   ),
@@ -288,11 +288,11 @@ class _AdultNinFilledFormCopyWidgetState
                                         width: 65.0,
                                         height: 65.0,
                                         decoration: BoxDecoration(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .alternate,
                                             width: 2.0,
                                           ),
@@ -339,7 +339,7 @@ class _AdultNinFilledFormCopyWidgetState
                                             child: Text(
                                               '[Abdulkadir]',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -352,7 +352,7 @@ class _AdultNinFilledFormCopyWidgetState
                                             child: Text(
                                               ' [Mohammed ]',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -372,7 +372,7 @@ class _AdultNinFilledFormCopyWidgetState
                       ),
                       Divider(
                         thickness: 1.0,
-                        color: FlutterFlowTheme.of(context).accent4,
+                        color: AppTheme.of(context).accent4,
                       ),
                       Padding(
                         padding:
@@ -386,11 +386,11 @@ class _AdultNinFilledFormCopyWidgetState
                               label: 'Contact Details',
                               child: Text(
                                 'Contact Details',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleSmall
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .alternate,
                                       letterSpacing: 0.0,
                                     ),
@@ -415,16 +415,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Sex',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Sex',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -434,7 +434,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -442,7 +442,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -451,7 +451,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -459,21 +459,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -501,16 +501,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'title',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'title\n',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -520,7 +520,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -528,7 +528,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -537,7 +537,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -545,21 +545,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -587,16 +587,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'First Name',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'First Name',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -606,7 +606,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -614,7 +614,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -623,7 +623,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -631,21 +631,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -674,16 +674,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Middle Name',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Middle name',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -693,7 +693,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -701,7 +701,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -710,7 +710,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -718,21 +718,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -761,16 +761,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Last Name',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Last Name',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -780,7 +780,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -788,7 +788,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -797,7 +797,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -805,21 +805,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -848,16 +848,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Former Name',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Former Name',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -867,7 +867,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -875,7 +875,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -884,7 +884,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -892,21 +892,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -935,16 +935,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Birthday\n',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Birthday',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -954,7 +954,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -962,7 +962,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -971,7 +971,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -979,21 +979,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -1023,16 +1023,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Country of Birth',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Country of Birth',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -1042,7 +1042,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -1050,7 +1050,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -1059,7 +1059,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -1067,21 +1067,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -1111,16 +1111,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'State of Origin',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'State of Origin',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -1130,7 +1130,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -1138,7 +1138,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -1147,7 +1147,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -1155,21 +1155,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -1199,16 +1199,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Local Government',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Local Government',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -1218,7 +1218,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -1226,7 +1226,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -1235,7 +1235,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -1243,21 +1243,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -1280,17 +1280,17 @@ class _AdultNinFilledFormCopyWidgetState
                               obscureText: false,
                               decoration: InputDecoration(
                                 labelText: 'Full Residential Address',
-                                labelStyle: FlutterFlowTheme.of(context)
+                                labelStyle: AppTheme.of(context)
                                     .labelMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       letterSpacing: 0.0,
                                     ),
                                 hintText:
                                     '94 burton Avenue, Doncaster, South Yorkshire, DN48BB',
-                                hintStyle: FlutterFlowTheme.of(context)
+                                hintStyle: AppTheme.of(context)
                                     .labelMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -1300,39 +1300,39 @@ class _AdultNinFilledFormCopyWidgetState
                                 enabledBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
                                     color:
-                                        FlutterFlowTheme.of(context).lineColor,
+                                        AppTheme.of(context).lineColor,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 errorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).error,
+                                    color: AppTheme.of(context).error,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 focusedErrorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).error,
+                                    color: AppTheme.of(context).error,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 filled: true,
-                                fillColor: FlutterFlowTheme.of(context)
+                                fillColor: AppTheme.of(context)
                                     .primaryBackground,
                                 contentPadding: EdgeInsetsDirectional.fromSTEB(
                                     16.0, 24.0, 16.0, 12.0),
                               ),
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -1341,7 +1341,7 @@ class _AdultNinFilledFormCopyWidgetState
                               maxLines: 6,
                               minLines: 3,
                               keyboardType: TextInputType.streetAddress,
-                              cursorColor: FlutterFlowTheme.of(context).primary,
+                              cursorColor: AppTheme.of(context).primary,
                               validator: _model
                                   .residentialAddressTextControllerValidator
                                   .asValidator(context),
@@ -1365,16 +1365,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Phone Number',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'phone_number',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -1384,7 +1384,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -1392,7 +1392,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -1401,7 +1401,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -1409,21 +1409,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -1453,16 +1453,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Email',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'EMail Address',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -1472,7 +1472,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -1480,7 +1480,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -1489,7 +1489,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -1497,21 +1497,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -1533,17 +1533,17 @@ class _AdultNinFilledFormCopyWidgetState
                               obscureText: false,
                               decoration: InputDecoration(
                                 labelText: 'Not to us',
-                                labelStyle: FlutterFlowTheme.of(context)
+                                labelStyle: AppTheme.of(context)
                                     .labelMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       letterSpacing: 0.0,
                                     ),
                                 hintText:
                                     'Write a note to us if something is missing',
-                                hintStyle: FlutterFlowTheme.of(context)
+                                hintStyle: AppTheme.of(context)
                                     .labelMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -1553,39 +1553,39 @@ class _AdultNinFilledFormCopyWidgetState
                                 enabledBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
                                     color:
-                                        FlutterFlowTheme.of(context).lineColor,
+                                        AppTheme.of(context).lineColor,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 errorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).error,
+                                    color: AppTheme.of(context).error,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 focusedErrorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).error,
+                                    color: AppTheme.of(context).error,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(12.0),
                                 ),
                                 filled: true,
-                                fillColor: FlutterFlowTheme.of(context)
+                                fillColor: AppTheme.of(context)
                                     .primaryBackground,
                                 contentPadding: EdgeInsetsDirectional.fromSTEB(
                                     16.0, 24.0, 16.0, 12.0),
                               ),
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -1594,7 +1594,7 @@ class _AdultNinFilledFormCopyWidgetState
                               maxLines: 16,
                               minLines: 6,
                               keyboardType: TextInputType.multiline,
-                              cursorColor: FlutterFlowTheme.of(context).primary,
+                              cursorColor: AppTheme.of(context).primary,
                               validator: _model.noteToUseTextControllerValidator
                                   .asValidator(context),
                             ),
@@ -1614,12 +1614,12 @@ class _AdultNinFilledFormCopyWidgetState
                                   0.0, 50.0, 0.0, 0.0),
                               child: Text(
                                 'Other Required Information',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
                                       color:
-                                          FlutterFlowTheme.of(context).accent4,
+                                          AppTheme.of(context).accent4,
                                       letterSpacing: 0.0,
                                     ),
                               ),
@@ -1630,7 +1630,7 @@ class _AdultNinFilledFormCopyWidgetState
                               width: double.infinity,
                               height: 400.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                               ),
@@ -1642,7 +1642,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         0.0, 20.0, 0.0, 0.0),
                                     child: Text(
                                       'Have you registered for NIN?',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -1677,7 +1677,7 @@ class _AdultNinFilledFormCopyWidgetState
                                                   ),
                                                 ),
                                                 unselectedWidgetColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .secondaryText,
                                               ),
                                               child: Checkbox(
@@ -1690,22 +1690,22 @@ class _AdultNinFilledFormCopyWidgetState
                                                 },
                                                 side: BorderSide(
                                                   width: 2,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .secondaryText,
                                                 ),
                                                 activeColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 checkColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .info,
                                               ),
                                             ),
                                             Text(
                                               'Yes',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1733,7 +1733,7 @@ class _AdultNinFilledFormCopyWidgetState
                                                   ),
                                                 ),
                                                 unselectedWidgetColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .secondaryText,
                                               ),
                                               child: Checkbox(
@@ -1746,22 +1746,22 @@ class _AdultNinFilledFormCopyWidgetState
                                                 },
                                                 side: BorderSide(
                                                   width: 2,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .secondaryText,
                                                 ),
                                                 activeColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 checkColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .info,
                                               ),
                                             ),
                                             Text(
                                               'no',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1801,19 +1801,19 @@ class _AdultNinFilledFormCopyWidgetState
                                             decoration: InputDecoration(
                                               labelText: 'NIN Number',
                                               labelStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                               hintText: '1234 5678 900',
                                               hintStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1824,7 +1824,7 @@ class _AdultNinFilledFormCopyWidgetState
                                                       ),
                                               enabledBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .lineColor,
                                                   width: 1.0,
@@ -1834,7 +1834,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               focusedBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   width: 1.0,
@@ -1844,7 +1844,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               errorBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   width: 1.0,
@@ -1855,7 +1855,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               focusedErrorBorder:
                                                   OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   width: 1.0,
@@ -1865,16 +1865,16 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               filled: true,
                                               fillColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               contentPadding:
                                                   EdgeInsets.all(24.0),
                                             ),
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryText,
                                                   letterSpacing: 0.0,
@@ -1911,19 +1911,19 @@ class _AdultNinFilledFormCopyWidgetState
                                             decoration: InputDecoration(
                                               labelText: 'NIN Tracking Number',
                                               labelStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                               hintText: '1234 5678 9002 345',
                                               hintStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1934,7 +1934,7 @@ class _AdultNinFilledFormCopyWidgetState
                                                       ),
                                               enabledBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .lineColor,
                                                   width: 1.0,
@@ -1944,7 +1944,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               focusedBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   width: 1.0,
@@ -1954,7 +1954,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               errorBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   width: 1.0,
@@ -1965,7 +1965,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               focusedErrorBorder:
                                                   OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   width: 1.0,
@@ -1975,16 +1975,16 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               filled: true,
                                               fillColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               contentPadding:
                                                   EdgeInsets.all(24.0),
                                             ),
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryText,
                                                   letterSpacing: 0.0,
@@ -2022,19 +2022,19 @@ class _AdultNinFilledFormCopyWidgetState
                                               labelText:
                                                   'Past NIN Registration Phone\n Number',
                                               labelStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                               hintText: '+234 8057 080 889',
                                               hintStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -2045,7 +2045,7 @@ class _AdultNinFilledFormCopyWidgetState
                                                       ),
                                               enabledBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .lineColor,
                                                   width: 1.0,
@@ -2055,7 +2055,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               focusedBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   width: 1.0,
@@ -2065,7 +2065,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               errorBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   width: 1.0,
@@ -2076,7 +2076,7 @@ class _AdultNinFilledFormCopyWidgetState
                                               focusedErrorBorder:
                                                   OutlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   width: 1.0,
@@ -2086,16 +2086,16 @@ class _AdultNinFilledFormCopyWidgetState
                                               ),
                                               filled: true,
                                               fillColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               contentPadding:
                                                   EdgeInsets.all(24.0),
                                             ),
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryText,
                                                   letterSpacing: 0.0,
@@ -2132,16 +2132,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Marital Status',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Marital Status',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -2151,7 +2151,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -2159,7 +2159,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -2168,7 +2168,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -2176,21 +2176,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -2215,16 +2215,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Local Government',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Local Government',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -2234,7 +2234,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -2242,7 +2242,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -2251,7 +2251,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -2259,21 +2259,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -2302,16 +2302,16 @@ class _AdultNinFilledFormCopyWidgetState
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Local Government',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'phone_number',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -2321,7 +2321,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -2329,7 +2329,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -2338,7 +2338,7 @@ class _AdultNinFilledFormCopyWidgetState
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -2346,21 +2346,21 @@ class _AdultNinFilledFormCopyWidgetState
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     filled: true,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -2375,7 +2375,7 @@ class _AdultNinFilledFormCopyWidgetState
                               width: double.infinity,
                               height: 100.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                               ),
@@ -2388,7 +2388,7 @@ class _AdultNinFilledFormCopyWidgetState
                                   children: [
                                     Text(
                                       'Where you chose to be registerd ',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleSmall
                                           .override(
                                             fontFamily: 'Roboto',
@@ -2401,7 +2401,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           0.0, 12.0, 0.0, 0.0),
                                       child: Text(
                                         '[ Registration location ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2414,7 +2414,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           0.0, 12.0, 0.0, 0.0),
                                       child: Text(
                                         '[ Cost ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2430,7 +2430,7 @@ class _AdultNinFilledFormCopyWidgetState
                               width: double.infinity,
                               height: 100.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                               ),
@@ -2443,7 +2443,7 @@ class _AdultNinFilledFormCopyWidgetState
                                   children: [
                                     Text(
                                       'Appointment date & ime',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleSmall
                                           .override(
                                             fontFamily: 'Roboto',
@@ -2456,7 +2456,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           0.0, 12.0, 0.0, 0.0),
                                       child: Text(
                                         '[ DATE ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2469,7 +2469,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           0.0, 12.0, 0.0, 0.0),
                                       child: Text(
                                         '[ TIME ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2485,7 +2485,7 @@ class _AdultNinFilledFormCopyWidgetState
                               width: double.infinity,
                               height: 100.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                               ),
@@ -2498,7 +2498,7 @@ class _AdultNinFilledFormCopyWidgetState
                                   children: [
                                     Text(
                                       'Contact details you shared with us',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleSmall
                                           .override(
                                             fontFamily: 'Roboto',
@@ -2511,7 +2511,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           0.0, 12.0, 0.0, 0.0),
                                       child: Text(
                                         '[ Phone ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2524,7 +2524,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           0.0, 12.0, 0.0, 0.0),
                                       child: Text(
                                         '[ EMail ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2540,7 +2540,7 @@ class _AdultNinFilledFormCopyWidgetState
                               width: double.infinity,
                               height: 300.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                               ),
@@ -2553,7 +2553,7 @@ class _AdultNinFilledFormCopyWidgetState
                                   children: [
                                     Text(
                                       'Note you wrote to us',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleSmall
                                           .override(
                                             fontFamily: 'Roboto',
@@ -2566,7 +2566,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           0.0, 12.0, 0.0, 0.0),
                                       child: Text(
                                         '[ Note pulled from DB  ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2582,7 +2582,7 @@ class _AdultNinFilledFormCopyWidgetState
                               width: double.infinity,
                               height: 500.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                               ),
@@ -2595,7 +2595,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         16.0, 16.0, 0.0, 12.0),
                                     child: Text(
                                       'Prove you are a Nigerian',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -2603,7 +2603,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           ),
                                     ),
                                   ),
-                                  FlutterFlowPdfViewer(
+                                  AppPdfViewer(
                                     networkPath:
                                         'http://www.pdf995.com/samples/pdf.pdf',
                                     height: 300.0,
@@ -2616,7 +2616,7 @@ class _AdultNinFilledFormCopyWidgetState
                               width: double.infinity,
                               height: 300.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                               ),
@@ -2629,7 +2629,7 @@ class _AdultNinFilledFormCopyWidgetState
                                   children: [
                                     Text(
                                       'Payment detail',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleSmall
                                           .override(
                                             fontFamily: 'Roboto',
@@ -2648,7 +2648,7 @@ class _AdultNinFilledFormCopyWidgetState
                                           // TODO:  Show item if part of payment.
                                           Text(
                                             '[ I will come to the office  ]',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2664,7 +2664,7 @@ class _AdultNinFilledFormCopyWidgetState
                                             child: Text(
                                               '[ £ 0.00 ]',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -2685,7 +2685,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         children: [
                                           Text(
                                             '[ The office should come to me   ]',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2699,7 +2699,7 @@ class _AdultNinFilledFormCopyWidgetState
                                             child: Text(
                                               '[ £ 70.00  ]',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -2720,7 +2720,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         children: [
                                           Text(
                                             '[ NIN Registration  ]',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2734,7 +2734,7 @@ class _AdultNinFilledFormCopyWidgetState
                                             child: Text(
                                               '[ £ 50.00  ]',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -2755,7 +2755,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         children: [
                                           Text(
                                             '[ Vat  ]',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2769,7 +2769,7 @@ class _AdultNinFilledFormCopyWidgetState
                                             child: Text(
                                               '[ £ 0.14 ]',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -2788,7 +2788,7 @@ class _AdultNinFilledFormCopyWidgetState
                                         children: [
                                           Text(
                                             '[ Note pulled from DB  ]',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2803,7 +2803,7 @@ class _AdultNinFilledFormCopyWidgetState
                                             child: Text(
                                               '[ £ 134.00 ]',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',

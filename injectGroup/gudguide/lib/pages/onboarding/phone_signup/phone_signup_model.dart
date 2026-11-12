@@ -1,17 +1,17 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
 import 'dart:ui';
 import 'phone_signup_widget.dart' show PhoneSignupWidget;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-class PhoneSignupModel extends FlutterFlowModel<PhoneSignupWidget> {
+class PhoneSignupModel extends AppModel<PhoneSignupWidget> {
   ///  State fields for stateful widgets in this page.
 
   final formKey = GlobalKey<FormState>();

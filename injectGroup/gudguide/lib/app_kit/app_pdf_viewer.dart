@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:internet_file/internet_file.dart';
 import 'package:pdfx/pdfx.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_util.dart';
 
-class FlutterFlowPdfViewer extends StatefulWidget {
-  const FlutterFlowPdfViewer({
+class AppPdfViewer extends StatefulWidget {
+  const AppPdfViewer({
     super.key,
     this.networkPath,
     this.assetPath,
@@ -23,10 +23,10 @@ class FlutterFlowPdfViewer extends StatefulWidget {
   final bool horizontalScroll;
 
   @override
-  State<FlutterFlowPdfViewer> createState() => _FlutterFlowPdfViewerState();
+  State<AppPdfViewer> createState() => _AppPdfViewerState();
 }
 
-class _FlutterFlowPdfViewerState extends State<FlutterFlowPdfViewer> {
+class _AppPdfViewerState extends State<AppPdfViewer> {
   PdfController? controller;
   bool _isLoading = true;
   String get networkPath => widget.networkPath ?? '';
@@ -56,7 +56,7 @@ class _FlutterFlowPdfViewerState extends State<FlutterFlowPdfViewer> {
   }
 
   @override
-  void didUpdateWidget(FlutterFlowPdfViewer oldWidget) {
+  void didUpdateWidget(AppPdfViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.networkPath != widget.networkPath ||
         oldWidget.fileBytes != widget.fileBytes) {

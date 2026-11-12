@@ -1,8 +1,8 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -44,11 +44,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'settings',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -56,19 +56,19 @@ class _SettingsWidgetState extends State<SettingsWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+              backgroundColor: AppTheme.of(context).primaryBackground,
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsets.all(6.0),
-                child: FlutterFlowIconButton(
+                child: AppIconButton(
                   borderColor: Colors.transparent,
                   borderRadius: 30.0,
                   borderWidth: 0.0,
                   icon: Icon(
                     Icons.person_outline_rounded,
-                    color: FlutterFlowTheme.of(context).primary,
+                    color: AppTheme.of(context).primary,
                     size: 30.0,
                   ),
                   onPressed: () {
@@ -83,9 +83,9 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                   padding: EdgeInsets.all(6.0),
                   child: Text(
                     'Settings',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -96,14 +96,14 @@ class _SettingsWidgetState extends State<SettingsWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -121,7 +121,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                 width: double.infinity,
                 height: double.infinity,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).accent1,
+                  color: AppTheme.of(context).accent1,
                 ),
                 child: SingleChildScrollView(
                   child: Column(
@@ -135,7 +135,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                           width: double.infinity,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             boxShadow: [
                               BoxShadow(
                                 blurRadius: 0.0,
@@ -155,7 +155,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                               children: [
                                 Card(
                                   clipBehavior: Clip.antiAliasWithSaveLayer,
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   elevation: 0.0,
                                   shape: RoundedRectangleBorder(
@@ -201,12 +201,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           valueOrDefault(
                                               currentUserDocument?.firstName,
                                               ''),
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .headlineSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryText,
                                                 fontSize: 20.0,
                                                 letterSpacing: 0.0,
@@ -222,11 +222,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             valueOrDefault(
                                                 currentUserDocument?.lastName,
                                                 ''),
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodySmall
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryText,
                                                   fontSize: 14.0,
@@ -243,7 +243,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                         children: [
                                           Icon(
                                             Icons.star_border_rounded,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .customColor1,
                                             size: 24.0,
                                           ),
@@ -254,11 +254,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                       Row(
                                         mainAxisSize: MainAxisSize.max,
                                         children: [
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(0.0, 0.0, 3.0, 0.0),
-                                              child: FFButtonWidget(
+                                              child: AppButton(
                                                 onPressed: () {
                                                   print('Button pressed ...');
                                                 },
@@ -268,7 +268,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                       .moneyBillWave,
                                                   size: 15.0,
                                                 ),
-                                                options: FFButtonOptions(
+                                                options: AppButtonOptions(
                                                   height: 20.0,
                                                   padding: EdgeInsetsDirectional
                                                       .fromSTEB(
@@ -279,7 +279,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                               0.0, 0.0),
                                                   color: Color(0xFF1C8701),
                                                   textStyle: TextStyle(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .secondaryText,
                                                     fontSize: 9.0,
@@ -299,7 +299,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(3.0, 0.0, 0.0, 0.0),
-                                              child: FFButtonWidget(
+                                              child: AppButton(
                                                 onPressed: () {
                                                   print('Button pressed ...');
                                                 },
@@ -308,7 +308,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                   Icons.power,
                                                   size: 15.0,
                                                 ),
-                                                options: FFButtonOptions(
+                                                options: AppButtonOptions(
                                                   height: 20.0,
                                                   padding: EdgeInsetsDirectional
                                                       .fromSTEB(
@@ -319,7 +319,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                               0.0, 0.0),
                                                   color: Colors.black,
                                                   textStyle: TextStyle(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .secondaryText,
                                                     fontSize: 9.0,
@@ -360,12 +360,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.circular(12.0),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -386,7 +386,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Icon(
                                               Icons.mail_outline_rounded,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -398,12 +398,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Text(
                                               'Notifications',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -412,7 +412,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           ),
 
                                           // TODO: Add ability for notification count and icon turning red when new activity has been added to the content inside this section
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -420,7 +420,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Icon(
                                                 Icons.notifications_rounded,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .error,
                                                 size: 24.0,
                                               ),
@@ -434,11 +434,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           width: 40.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -452,7 +452,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -460,7 +460,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -503,12 +503,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(12.0),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -529,7 +529,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Icon(
                                                 Icons.person_outline_rounded,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 size: 24.0,
                                               ),
@@ -541,11 +541,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Text(
                                                 'Edit Profile',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
@@ -554,14 +554,14 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             ),
 
                                             // TODO: Add ability for notification count and icon turning red when new activity has been added to the content inside this section
-                                            if (FFAppState().hide == true)
+                                            if (AppState().hide == true)
                                               Padding(
                                                 padding: EdgeInsetsDirectional
                                                     .fromSTEB(
                                                         16.0, 0.0, 0.0, 0.0),
                                                 child: Icon(
                                                   Icons.notifications_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   size: 24.0,
@@ -578,11 +578,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             height: 50.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                               ),
                                             ),
@@ -596,7 +596,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                   Icon(
                                                     Icons
                                                         .arrow_forward_ios_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -604,7 +604,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 if (isiOS == false)
                                                   Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -626,12 +626,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.circular(12.0),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -650,7 +650,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: FaIcon(
                                               FontAwesomeIcons.poundSign,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -662,12 +662,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Text(
                                               'Payment & Purchases',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -676,7 +676,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           ),
 
                                           // TODO: Add ability for notification count and icon turning red when new activity has been added to the content inside this section
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -684,7 +684,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Icon(
                                                 Icons.notifications_rounded,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .error,
                                                 size: 24.0,
                                               ),
@@ -698,11 +698,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           width: 40.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -716,7 +716,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -724,7 +724,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -767,12 +767,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(12.0),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -793,7 +793,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                   padding: EdgeInsets.all(6.0),
                                                   child: Icon(
                                                     Icons.notifications_none,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 24.0,
@@ -805,19 +805,19 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                           16.0, 0.0, 0.0, 0.0),
                                                   child: Text(
                                                     'Notification Settings',
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
                                                         ),
                                                   ),
                                                 ),
-                                                if (FFAppState().hide == true)
+                                                if (AppState().hide == true)
                                                   Padding(
                                                     padding:
                                                         EdgeInsetsDirectional
@@ -827,7 +827,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                       Icons
                                                           .notifications_rounded,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       size: 24.0,
@@ -846,11 +846,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             height: 50.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                               ),
                                             ),
@@ -864,7 +864,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                   Icon(
                                                     Icons
                                                         .arrow_forward_ios_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -872,7 +872,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 if (isiOS == false)
                                                   Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -894,12 +894,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.circular(12.0),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -918,7 +918,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Icon(
                                               Icons.language_rounded,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -930,12 +930,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Text(
                                               'Language',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -944,7 +944,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           ),
 
                                           // TODO: Add ability for notification count and icon turning red when new activity has been added to the content inside this section
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -952,7 +952,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Icon(
                                                 Icons.notifications_rounded,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .error,
                                                 size: 24.0,
                                               ),
@@ -966,11 +966,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           width: 40.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -984,7 +984,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -992,7 +992,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -1013,12 +1013,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.circular(12.0),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -1037,7 +1037,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Icon(
                                               Icons.help_outline_rounded,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1049,19 +1049,19 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Text(
                                               'Support',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
                                                       ),
                                             ),
                                           ),
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -1069,7 +1069,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Icon(
                                                 Icons.notifications_rounded,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .error,
                                                 size: 24.0,
                                               ),
@@ -1083,11 +1083,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -1101,7 +1101,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -1109,7 +1109,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -1152,12 +1152,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(12.0),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -1176,7 +1176,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Icon(
                                                 Icons.menu_book_rounded,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 size: 24.0,
                                               ),
@@ -1188,25 +1188,25 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Text(
                                                 ' Legal documents',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
                                                         ),
                                               ),
                                             ),
-                                            if (FFAppState().hide == true)
+                                            if (AppState().hide == true)
                                               Padding(
                                                 padding: EdgeInsetsDirectional
                                                     .fromSTEB(
                                                         16.0, 0.0, 0.0, 0.0),
                                                 child: Icon(
                                                   Icons.notifications_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   size: 24.0,
@@ -1223,11 +1223,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             height: 50.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                               ),
                                             ),
@@ -1241,7 +1241,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                   Icon(
                                                     Icons
                                                         .arrow_forward_ios_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -1249,7 +1249,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 if (isiOS == false)
                                                   Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -1271,12 +1271,12 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.circular(12.0),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -1295,7 +1295,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Icon(
                                               Icons.ios_share,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 24.0,
                                             ),
@@ -1307,19 +1307,19 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                             child: Text(
                                               'Invite Friends',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
                                                       ),
                                             ),
                                           ),
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -1327,7 +1327,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               child: Icon(
                                                 Icons.notifications_rounded,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .error,
                                                 size: 24.0,
                                               ),
@@ -1341,11 +1341,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                           width: 40.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -1359,7 +1359,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -1367,7 +1367,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -1397,18 +1397,18 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.max,
                                 children: [
-                                  FlutterFlowIconButton(
-                                    borderColor: FlutterFlowTheme.of(context)
+                                  AppIconButton(
+                                    borderColor: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: 12.0,
                                     borderWidth: 1.0,
                                     buttonSize: 48.0,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     icon: FaIcon(
                                       FontAwesomeIcons.youtube,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                     onPressed: () async {
@@ -1419,18 +1419,18 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                       context.goNamed('youtube');
                                     },
                                   ),
-                                  FlutterFlowIconButton(
-                                    borderColor: FlutterFlowTheme.of(context)
+                                  AppIconButton(
+                                    borderColor: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: 12.0,
                                     borderWidth: 1.0,
                                     buttonSize: 48.0,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     icon: FaIcon(
                                       FontAwesomeIcons.instagram,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                     onPressed: () async {
@@ -1441,18 +1441,18 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                       context.goNamed('instagram');
                                     },
                                   ),
-                                  FlutterFlowIconButton(
-                                    borderColor: FlutterFlowTheme.of(context)
+                                  AppIconButton(
+                                    borderColor: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: 12.0,
                                     borderWidth: 1.0,
                                     buttonSize: 48.0,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     icon: FaIcon(
                                       FontAwesomeIcons.facebookF,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                     onPressed: () async {
@@ -1463,18 +1463,18 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                       context.goNamed('fb');
                                     },
                                   ),
-                                  FlutterFlowIconButton(
-                                    borderColor: FlutterFlowTheme.of(context)
+                                  AppIconButton(
+                                    borderColor: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: 12.0,
                                     borderWidth: 1.0,
                                     buttonSize: 48.0,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     icon: FaIcon(
                                       FontAwesomeIcons.linkedinIn,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                     onPressed: () async {
@@ -1485,18 +1485,18 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                       context.goNamed('linkedin');
                                     },
                                   ),
-                                  FlutterFlowIconButton(
-                                    borderColor: FlutterFlowTheme.of(context)
+                                  AppIconButton(
+                                    borderColor: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: 12.0,
                                     borderWidth: 1.0,
                                     buttonSize: 48.0,
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     icon: FaIcon(
                                       FontAwesomeIcons.tiktok,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                     onPressed: () async {
@@ -1518,11 +1518,11 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                             16.0, 50.0, 0.0, 0.0),
                         child: Text(
                           'App Version',
-                          style: FlutterFlowTheme.of(context)
+                          style: AppTheme.of(context)
                               .titleSmall
                               .override(
                                 fontFamily: 'Roboto',
-                                color: FlutterFlowTheme.of(context).alternate,
+                                color: AppTheme.of(context).alternate,
                                 letterSpacing: 0.0,
                               ),
                         ),
@@ -1533,9 +1533,9 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                         child: Text(
                           'V5',
                           style:
-                              FlutterFlowTheme.of(context).labelSmall.override(
+                              AppTheme.of(context).labelSmall.override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context).accent3,
+                                    color: AppTheme.of(context).accent3,
                                     letterSpacing: 0.0,
                                   ),
                         ),
@@ -1557,7 +1557,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                               Padding(
                                 padding: EdgeInsetsDirectional.fromSTEB(
                                     0.0, 0.0, 10.0, 0.0),
-                                child: FFButtonWidget(
+                                child: AppButton(
                                   onPressed: () async {
                                     logFirebaseEvent(
                                         'SETTINGS_PAGE_LOGOUT_BTN_ON_TAP');
@@ -1571,23 +1571,23 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                         'onboarding', context.mounted);
                                   },
                                   text: 'Logout',
-                                  options: FFButtonOptions(
+                                  options: AppButtonOptions(
                                     width: 150.0,
                                     height: 60.0,
                                     padding: EdgeInsets.all(20.0),
                                     iconPadding: EdgeInsets.all(0.0),
-                                    color: FlutterFlowTheme.of(context).primary,
-                                    textStyle: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context).primary,
+                                    textStyle: AppTheme.of(context)
                                         .titleSmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .secondaryText,
                                           letterSpacing: 0.0,
                                         ),
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(100.0),
@@ -1599,7 +1599,7 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                               Padding(
                                 padding: EdgeInsetsDirectional.fromSTEB(
                                     10.0, 0.0, 0.0, 0.0),
-                                child: FFButtonWidget(
+                                child: AppButton(
                                   onPressed: () async {
                                     logFirebaseEvent(
                                         'SETTINGS_PAGE_CLOSE_ACCOUNT_BTN_ON_TAP');
@@ -1610,24 +1610,24 @@ class _SettingsWidgetState extends State<SettingsWidget> {
                                         'services', context.mounted);
                                   },
                                   text: 'Close account',
-                                  options: FFButtonOptions(
+                                  options: AppButtonOptions(
                                     width: 170.0,
                                     height: 60.0,
                                     padding: EdgeInsets.all(20.0),
                                     iconPadding: EdgeInsetsDirectional.fromSTEB(
                                         0.0, 0.0, 0.0, 0.0),
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
-                                    textStyle: FlutterFlowTheme.of(context)
+                                    textStyle: AppTheme.of(context)
                                         .titleSmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .error,
                                           letterSpacing: 0.0,
                                         ),
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                       width: 1.0,
                                     ),

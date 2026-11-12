@@ -553,12 +553,11 @@ packages:
   flutter_credit_card:
     dependency: "direct main"
     description:
-      path: "."
-      ref: "v4.0.2"
-      resolved-ref: "0f55b11a7aa9651e14ec8491c105b2304a12c669"
-      url: "https://github.com/FlutterFlow/flutter_credit_card"
-    source: git
-    version: "4.0.1"
+      name: flutter_credit_card
+      sha256: a31154e62667e6e1f089ea357941e9285e4b42b9cb699392e55c978e19f864a0
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.1.0"
   flutter_facebook_auth:
     dependency: "direct main"
     description:

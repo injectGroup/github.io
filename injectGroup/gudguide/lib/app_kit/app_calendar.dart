@@ -12,8 +12,8 @@ extension DateTimeExtension on DateTime {
   DateTime get endOfDay => DateTime(year, month, day, 23, 59);
 }
 
-class FlutterFlowCalendar extends StatefulWidget {
-  const FlutterFlowCalendar({
+class AppCalendar extends StatefulWidget {
+  const AppCalendar({
     Key? key,
     required this.color,
     this.onChange,
@@ -47,10 +47,10 @@ class FlutterFlowCalendar extends StatefulWidget {
   final String? locale;
 
   @override
-  State<StatefulWidget> createState() => _FlutterFlowCalendarState();
+  State<StatefulWidget> createState() => _AppCalendarState();
 }
 
-class _FlutterFlowCalendarState extends State<FlutterFlowCalendar> {
+class _AppCalendarState extends State<AppCalendar> {
   late DateTime focusedDay;
   late DateTime selectedDay;
   late DateTimeRange selectedRange;

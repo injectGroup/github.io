@@ -7,9 +7,9 @@ import 'package:from_css_color/from_css_color.dart';
 import '/backend/backend.dart';
 import '/backend/schema/structs/index.dart';
 
-import '../../flutter_flow/lat_lng.dart';
-import '../../flutter_flow/place.dart';
-import '../../flutter_flow/uploaded_file.dart';
+import '../../app_kit/lat_lng.dart';
+import '../../app_kit/place.dart';
+import '../../app_kit/uploaded_file.dart';
 
 /// SERIALIZATION HELPERS
 
@@ -19,7 +19,7 @@ String dateTimeRangeToString(DateTimeRange dateTimeRange) {
   return '$startStr|$endStr';
 }
 
-String placeToString(FFPlace place) => jsonEncode({
+String placeToString(AppPlace place) => jsonEncode({
       'latLng': place.latLng.serialize(),
       'name': place.name,
       'address': place.address,
@@ -29,7 +29,7 @@ String placeToString(FFPlace place) => jsonEncode({
       'zipCode': place.zipCode,
     });
 
-String uploadedFileToString(FFUploadedFile uploadedFile) =>
+String uploadedFileToString(AppUploadedFile uploadedFile) =>
     uploadedFile.serialize();
 
 /// Converts the input value into a value that can be JSON encoded.
@@ -43,10 +43,10 @@ dynamic serializeParameter(dynamic value) {
       return (value as LatLng).serialize();
     case Color:
       return (value as Color).toCssString();
-    case FFPlace:
-      return placeToString(value as FFPlace);
-    case FFUploadedFile:
-      return uploadedFileToString(value as FFUploadedFile);
+    case AppPlace:
+      return placeToString(value as AppPlace);
+    case AppUploadedFile:
+      return uploadedFileToString(value as AppUploadedFile);
   }
 
   if (value is DocumentReference) {
@@ -105,7 +105,7 @@ LatLng? latLngFromString(String? latLngStr) {
   );
 }
 
-FFPlace placeFromString(String placeStr) {
+AppPlace placeFromString(String placeStr) {
   final serializedData = jsonDecode(placeStr) as Map<String, dynamic>;
   final latLngValue = serializedData['latLng'];
   final data = {
@@ -119,7 +119,7 @@ FFPlace placeFromString(String placeStr) {
     'country': serializedData['country'] ?? '',
     'zipCode': serializedData['zipCode'] ?? '',
   };
-  return FFPlace(
+  return AppPlace(
     latLng: data['latLng'] as LatLng,
     name: data['name'] as String,
     address: data['address'] as String,
@@ -130,8 +130,8 @@ FFPlace placeFromString(String placeStr) {
   );
 }
 
-FFUploadedFile uploadedFileFromString(String uploadedFileStr) =>
-    FFUploadedFile.deserialize(uploadedFileStr);
+AppUploadedFile uploadedFileFromString(String uploadedFileStr) =>
+    AppUploadedFile.deserialize(uploadedFileStr);
 
 T? getParameter<T>(Map<String, dynamic> data, String paramName) {
   try {
@@ -167,9 +167,9 @@ T? getParameter<T>(Map<String, dynamic> data, String paramName) {
         return (param is String ? latLngFromString(param) : null) as T?;
       case Color:
         return (param is String ? fromCssColor(param) : null) as T?;
-      case FFPlace:
+      case AppPlace:
         return (param is String ? placeFromString(param) : null) as T?;
-      case FFUploadedFile:
+      case AppUploadedFile:
         return (param is String ? uploadedFileFromString(param) : null) as T?;
     }
     if (param is String) {

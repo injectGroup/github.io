@@ -8,7 +8,7 @@
   "host": {
     "provider": "local-only",
     "status": "deferred",
-    "notes": "Local host while building and testing; Firebase gouldwallet deleted; connect goodguid Firebase later"
+    "notes": "Local host while building and testing; Legacy Firebase removed; connect goodguid Firebase later"
   },
   "ship": {
     "provider": "local-only",

@@ -2,17 +2,17 @@ import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/backend/stripe/payment_manager.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_radio_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_radio_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'nin_minor_widget.dart' show NinMinorWidget;
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
@@ -26,7 +26,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-class NinMinorModel extends FlutterFlowModel<NinMinorWidget> {
+class NinMinorModel extends AppModel<NinMinorWidget> {
   ///  Local state fields for this page.
 
   DateTime? startDate;
@@ -96,13 +96,13 @@ class NinMinorModel extends FlutterFlowModel<NinMinorWidget> {
   TextEditingController? postCodeTextController;
   String? Function(BuildContext, String?)? postCodeTextControllerValidator;
   bool isDataUploading1 = false;
-  FFUploadedFile uploadedLocalFile1 =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+  AppUploadedFile uploadedLocalFile1 =
+      AppUploadedFile(bytes: Uint8List.fromList([]));
   String uploadedFileUrl1 = '';
 
   bool isDataUploading2 = false;
-  FFUploadedFile uploadedLocalFile2 =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+  AppUploadedFile uploadedLocalFile2 =
+      AppUploadedFile(bytes: Uint8List.fromList([]));
   String uploadedFileUrl2 = '';
 
   // State field(s) for Calendar widget.

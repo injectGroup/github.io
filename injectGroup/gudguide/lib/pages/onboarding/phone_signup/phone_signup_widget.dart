@@ -1,10 +1,10 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,11 +47,11 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'phone_signup',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -59,7 +59,7 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -69,9 +69,9 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -104,7 +104,7 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -136,7 +136,7 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -151,9 +151,9 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                   label: 'Signup',
                   child: Text(
                     'Signup',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -164,14 +164,14 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -200,11 +200,11 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                             'We will need to verify your phone number please.',
                         child: Text(
                           'We will need to verify your phone number please.',
-                          style: FlutterFlowTheme.of(context)
+                          style: AppTheme.of(context)
                               .titleSmall
                               .override(
                                 fontFamily: 'Roboto',
-                                color: FlutterFlowTheme.of(context).primaryText,
+                                color: AppTheme.of(context).primaryText,
                                 letterSpacing: 0.0,
                                 fontWeight: FontWeight.normal,
                               ),
@@ -217,13 +217,13 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                       child: Row(
                         mainAxisSize: MainAxisSize.max,
                         children: [
-                          if (FFAppState().hide == true)
+                          if (AppState().hide == true)
                             Padding(
                               padding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 5.0, 0.0),
                               child: Semantics(
                                 label: 'Phone number country code',
-                                child: FlutterFlowDropDown<String>(
+                                child: AppDropDown<String>(
                                   controller: _model.dropDownValueController ??=
                                       FormFieldController<String>(null),
                                   options: ['+44', '+234'],
@@ -231,18 +231,18 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                                       () => _model.dropDownValue = val),
                                   width: 100.0,
                                   height: 60.0,
-                                  textStyle: FlutterFlowTheme.of(context)
+                                  textStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: '+44',
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   elevation: 2.0,
                                   borderColor:
-                                      FlutterFlowTheme.of(context).lineColor,
+                                      AppTheme.of(context).lineColor,
                                   borderWidth: 0.0,
                                   borderRadius: 8.0,
                                   margin: EdgeInsetsDirectional.fromSTEB(
@@ -254,7 +254,7 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                               ),
                             ),
 
-                          // TODO: Refer to the phone sign-in docs Phone sign in docs: internal docs (removed FlutterFlow link)
+                          // TODO: Refer to the phone sign-in docs Phone sign in docs: internal docs (removed App link)
                           Expanded(
                             child: Semantics(
                               label: 'Phone number input',
@@ -265,19 +265,19 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: '+4420 8040 5010',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Lexend Deca',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         fontSize: 14.0,
                                         letterSpacing: 0.0,
@@ -285,7 +285,7 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 0.0,
                                     ),
@@ -294,7 +294,7 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 0.0,
                                     ),
                                     borderRadius: BorderRadius.circular(5.0),
@@ -314,17 +314,17 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                                     borderRadius: BorderRadius.circular(5.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding:
                                       EdgeInsetsDirectional.fromSTEB(
                                           24.0, 24.0, 20.0, 24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       fontSize: 18.0,
                                       letterSpacing: 0.0,
@@ -348,7 +348,7 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                           EdgeInsetsDirectional.fromSTEB(20.0, 50.0, 20.0, 0.0),
                       child: Semantics(
                         label: 'Get Verification SMS button',
-                        child: FFButtonWidget(
+                        child: AppButton(
                           onPressed: () async {
                             logFirebaseEvent(
                                 'PHONE_SIGNUP_PAGE_Button-login_ON_TAP');
@@ -379,23 +379,23 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                             );
                           },
                           text: 'Get Verification SMS',
-                          options: FFButtonOptions(
+                          options: AppButtonOptions(
                             width: double.infinity,
                             height: 60.0,
                             padding: EdgeInsets.all(20.0),
                             iconPadding: EdgeInsetsDirectional.fromSTEB(
                                 0.0, 0.0, 0.0, 0.0),
-                            color: FlutterFlowTheme.of(context).primary,
-                            textStyle: FlutterFlowTheme.of(context)
+                            color: AppTheme.of(context).primary,
+                            textStyle: AppTheme.of(context)
                                 .titleSmall
                                 .override(
                                   fontFamily: 'Roboto',
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .secondaryText,
                                   letterSpacing: 0.0,
                                 ),
                             borderSide: BorderSide(
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               width: 1.0,
                             ),
                             borderRadius: BorderRadius.circular(8.0),

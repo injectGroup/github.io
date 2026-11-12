@@ -1,6 +1,6 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -40,7 +40,7 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'under_dev',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -48,9 +48,9 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).accent1,
+            backgroundColor: AppTheme.of(context).accent1,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).accent1,
+              backgroundColor: AppTheme.of(context).accent1,
               automaticallyImplyLeading: false,
               actions: [],
               centerTitle: false,
@@ -82,7 +82,7 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
                                 16.0, 0.0, 0.0, 0.0),
                             child: Text(
                               'Sorry, we are still fixing some nuts and bolts',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .displaySmall
                                   .override(
                                     fontFamily: 'Outfit',
@@ -98,7 +98,7 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
                                 16.0, 8.0, 0.0, 0.0),
                             child: Text(
                               'On a scale of indeferent  - super excited how excited are you about this feature?',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .labelLarge
                                   .override(
                                     fontFamily: 'Plus Jakarta Sans',
@@ -120,11 +120,11 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
                                   padding: EdgeInsets.all(6.0),
                                   child: Text(
                                     '😐',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .headlineMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           fontSize: 60.0,
                                           letterSpacing: 0.0,
@@ -136,11 +136,11 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
                                   padding: EdgeInsets.all(6.0),
                                   child: Text(
                                     '☺️',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .headlineMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           fontSize: 60.0,
                                           letterSpacing: 0.0,
@@ -152,11 +152,11 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
                                   padding: EdgeInsets.all(6.0),
                                   child: Text(
                                     '🤩',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .headlineMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           fontSize: 60.0,
                                           letterSpacing: 0.0,
@@ -171,7 +171,7 @@ class _UnderDevWidgetState extends State<UnderDevWidget> {
                             padding: EdgeInsetsDirectional.fromSTEB(
                                 16.0, 24.0, 16.0, 0.0),
                             child: Slider(
-                              activeColor: FlutterFlowTheme.of(context).primary,
+                              activeColor: AppTheme.of(context).primary,
                               inactiveColor: Color(0xFFE0E3E7),
                               min: 0.0,
                               max: 3.0,

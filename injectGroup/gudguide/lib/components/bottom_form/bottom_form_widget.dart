@@ -1,17 +1,17 @@
 import '/backend/firebase_storage/storage.dart';
 import '/components/secondary_menu/secondary_menu_widget.dart';
-import '/flutter_flow/flutter_flow_animations.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_radio_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_animations.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_radio_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
@@ -152,42 +152,42 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                   mainAxisSize: MainAxisSize.max,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    FlutterFlowIconButton(
+                    AppIconButton(
                       borderColor: Colors.transparent,
                       borderRadius: 30.0,
                       borderWidth: 1.0,
                       buttonSize: 60.0,
                       icon: Icon(
                         Icons.search_rounded,
-                        color: FlutterFlowTheme.of(context).primaryText,
+                        color: AppTheme.of(context).primaryText,
                         size: 30.0,
                       ),
                       onPressed: () {
                         print('IconButton pressed ...');
                       },
                     ),
-                    FlutterFlowIconButton(
+                    AppIconButton(
                       borderColor: Colors.transparent,
                       borderRadius: 30.0,
                       borderWidth: 1.0,
                       buttonSize: 60.0,
                       icon: Icon(
                         Icons.camera_alt_rounded,
-                        color: FlutterFlowTheme.of(context).primaryText,
+                        color: AppTheme.of(context).primaryText,
                         size: 30.0,
                       ),
                       onPressed: () {
                         print('IconButton pressed ...');
                       },
                     ),
-                    FlutterFlowIconButton(
+                    AppIconButton(
                       borderColor: Colors.transparent,
                       borderRadius: 30.0,
                       borderWidth: 1.0,
                       buttonSize: 60.0,
                       icon: Icon(
                         Icons.close_rounded,
-                        color: FlutterFlowTheme.of(context).primaryText,
+                        color: AppTheme.of(context).primaryText,
                         size: 30.0,
                       ),
                       onPressed: () async {
@@ -211,14 +211,14 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                     children: [
                       Padding(
                         padding: EdgeInsets.all(6.0),
-                        child: FlutterFlowIconButton(
-                          borderColor: FlutterFlowTheme.of(context).lineColor,
+                        child: AppIconButton(
+                          borderColor: AppTheme.of(context).lineColor,
                           borderRadius: 100.0,
                           borderWidth: 2.0,
                           buttonSize: 50.0,
                           icon: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                           onPressed: () async {
@@ -250,9 +250,9 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                         child: Text(
                           'Adult  registration form',
                           style:
-                              FlutterFlowTheme.of(context).titleMedium.override(
+                              AppTheme.of(context).titleMedium.override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     letterSpacing: 0.0,
                                   ),
                         ),
@@ -283,11 +283,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                     0.0, 6.0, 0.0, 0.0),
                                 child: Text(
                                   'Registration History',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .titleSmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                       ),
@@ -302,11 +302,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                               width: 400.0,
                               height: 300.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Padding(
@@ -324,12 +324,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             0.0, 6.0, 0.0, 0.0),
                                         child: Text(
                                           'have you registered for THIS  before?',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .labelLarge
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 letterSpacing: 0.0,
                                               ),
@@ -344,12 +344,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             0.0, 5.0, 0.0, 5.0),
                                         child: Text(
                                           'Registering twice will incure unecessary costs and take longer to resolve.',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodySmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .accent3,
                                                 letterSpacing: 0.0,
                                               ),
@@ -361,7 +361,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceEvenly,
                                       children: [
-                                        FlutterFlowRadioButton(
+                                        AppRadioButton(
                                           options: ['Yes', 'No'].toList(),
                                           onChanged: (val) =>
                                               safeSetState(() {}),
@@ -370,7 +370,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               FormFieldController<String>(null),
                                           optionHeight: 25.0,
                                           textStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Roboto',
@@ -381,7 +381,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               RadioButtonPosition.left,
                                           direction: Axis.horizontal,
                                           radioButtonColor:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .primary,
                                           inactiveRadioButtonColor:
                                               Color(0x8A000000),
@@ -403,19 +403,19 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                         obscureText: false,
                                         decoration: InputDecoration(
                                           labelText: 'THIS Number',
-                                          labelStyle: FlutterFlowTheme.of(
+                                          labelStyle: AppTheme.of(
                                                   context)
                                               .bodySmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                                 letterSpacing: 0.0,
                                               ),
                                           hintText: '1234 5678 000',
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodySmall
                                                   .override(
                                                     fontFamily: 'Roboto',
@@ -459,7 +459,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                           fillColor: Color(0xFFFAFAFA),
                                           contentPadding: EdgeInsets.all(24.0),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -490,11 +490,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                         0.0, 6.0, 0.0, 0.0),
                                     child: Text(
                                       'Enteryour personal information',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleSmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             letterSpacing: 0.0,
                                           ),
@@ -513,11 +513,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                         0.0, 6.0, 0.0, 0.0),
                                     child: Text(
                                       'Please fill in all the names.',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .accent3,
                                             letterSpacing: 0.0,
                                           ),
@@ -533,11 +533,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                             child: Container(
                               width: 400.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Padding(
@@ -552,18 +552,18 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                           10.0, 0.0, 0.0, 5.0),
                                       child: Text(
                                         'Tittle',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .labelLarge
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               letterSpacing: 0.0,
                                             ),
                                       ),
                                     ),
-                                    FlutterFlowDropDown<String>(
+                                    AppDropDown<String>(
                                       controller:
                                           _model.titleValueController ??=
                                               FormFieldController<String>(
@@ -581,23 +581,23 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       width: 400.0,
                                       height: 50.0,
                                       searchHintTextStyle:
-                                          FlutterFlowTheme.of(context)
+                                          AppTheme.of(context)
                                               .bodyLarge
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .secondaryText,
                                                 letterSpacing: 0.0,
                                               ),
                                       searchTextStyle:
-                                          FlutterFlowTheme.of(context)
+                                          AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 letterSpacing: 0.0,
                                               ),
-                                      textStyle: FlutterFlowTheme.of(context)
+                                      textStyle: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -607,7 +607,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       searchHintText: 'Search tittle...',
                                       fillColor: Color(0xFFFAFAFA),
                                       elevation: 2.0,
-                                      borderColor: FlutterFlowTheme.of(context)
+                                      borderColor: AppTheme.of(context)
                                           .primaryBackground,
                                       borderWidth: 0.0,
                                       borderRadius: 0.0,
@@ -635,16 +635,16 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'Legal given name',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: 'First name as written on passport',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -654,7 +654,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -663,35 +663,35 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -718,17 +718,17 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'Legal middle name',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText:
                                       'Middle name as written on passport',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -738,7 +738,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -747,35 +747,35 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -797,16 +797,16 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'Legal family name',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: 'Last name as written on passport',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -816,7 +816,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -825,35 +825,35 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -873,11 +873,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                 maxHeight: 840.0,
                               ),
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Column(
@@ -892,7 +892,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       padding: EdgeInsets.all(10.0),
                                       child: Text(
                                         'When were you born?',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -901,7 +901,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       ),
                                     ),
                                   ),
-                                  FFButtonWidget(
+                                  AppButton(
                                     onPressed: () async {
                                       logFirebaseEvent(
                                           'BOTTOM_FORM_COMP__BTN_ON_TAP');
@@ -928,21 +928,21 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                     text: '',
                                     icon: Icon(
                                       Icons.calendar_today_outlined,
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                       size: 60.0,
                                     ),
-                                    options: FFButtonOptions(
+                                    options: AppButtonOptions(
                                       padding: EdgeInsets.all(24.0),
                                       iconPadding:
                                           EdgeInsetsDirectional.fromSTEB(
                                               5.0, 0.0, 0.0, 0.0),
                                       color: Color(0xFF755B00),
-                                      textStyle: FlutterFlowTheme.of(context)
+                                      textStyle: AppTheme.of(context)
                                           .titleSmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryText,
                                             letterSpacing: 0.0,
                                           ),
@@ -960,13 +960,13 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                         dateTimeFormat(
                                           "yMMMd",
                                           _model.datePicked,
-                                          locale: FFLocalizations.of(context)
+                                          locale: AppLocalizations.of(context)
                                               .languageCode,
                                         ),
                                         'DD MM YY',
                                       ),
                                       textAlign: TextAlign.start,
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -990,11 +990,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                 maxHeight: 690.0,
                               ),
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Padding(
@@ -1016,11 +1016,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                   0.0, 6.0, 0.0, 0.0),
                                           child: Text(
                                             'Do you have former names?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .labelLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -1041,11 +1041,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                   0.0, 6.0, 0.0, 0.0),
                                           child: Text(
                                             'If you have changed your name in the past becasue of mariage or other reasons, please let us know.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodySmall
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .accent3,
                                                   letterSpacing: 0.0,
@@ -1064,19 +1064,19 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                         obscureText: false,
                                         decoration: InputDecoration(
                                           labelText: 'Former name',
-                                          labelStyle: FlutterFlowTheme.of(
+                                          labelStyle: AppTheme.of(
                                                   context)
                                               .bodySmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                                 letterSpacing: 0.0,
                                               ),
                                           hintText: 'Enter your former name',
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodySmall
                                                   .override(
                                                     fontFamily: 'Roboto',
@@ -1086,7 +1086,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                           enabledBorder: OutlineInputBorder(
                                             borderSide: BorderSide(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               width: 1.0,
                                             ),
@@ -1124,7 +1124,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               EdgeInsetsDirectional.fromSTEB(
                                                   24.0, 24.0, 24.0, 5.0),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1147,11 +1147,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                               width: 400.0,
                               height: 150.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Padding(
@@ -1169,12 +1169,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             0.0, 6.0, 0.0, 0.0),
                                         child: Text(
                                           'Are you maried?',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .labelLarge
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 letterSpacing: 0.0,
                                               ),
@@ -1189,12 +1189,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             0.0, 6.0, 0.0, 0.0),
                                         child: Text(
                                           'Registering twice will incure unecessary costs and take longer to resolve.',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodySmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .accent3,
                                                 letterSpacing: 0.0,
                                               ),
@@ -1206,7 +1206,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceEvenly,
                                       children: [
-                                        FlutterFlowRadioButton(
+                                        AppRadioButton(
                                           options: ['Yes', 'No'].toList(),
                                           onChanged: (val) =>
                                               safeSetState(() {}),
@@ -1215,7 +1215,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               FormFieldController<String>(null),
                                           optionHeight: 25.0,
                                           textStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Roboto',
@@ -1226,7 +1226,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               RadioButtonPosition.left,
                                           direction: Axis.horizontal,
                                           radioButtonColor:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .primary,
                                           inactiveRadioButtonColor:
                                               Color(0x8A000000),
@@ -1254,11 +1254,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                     0.0, 6.0, 0.0, 0.0),
                                 child: Text(
                                   'Enter your address',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .titleSmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                       ),
@@ -1269,7 +1269,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                           Padding(
                             padding: EdgeInsetsDirectional.fromSTEB(
                                 10.0, 24.0, 10.0, 24.0),
-                            child: FlutterFlowDropDown<String>(
+                            child: AppDropDown<String>(
                               controller: _model.stateValueController1 ??=
                                   FormFieldController<String>(
                                 _model.stateValue1 ??= '',
@@ -1280,21 +1280,21 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   safeSetState(() => _model.stateValue1 = val),
                               width: double.infinity,
                               height: 60.0,
-                              searchHintTextStyle: FlutterFlowTheme.of(context)
+                              searchHintTextStyle: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .secondaryText,
                                     letterSpacing: 0.0,
                                   ),
-                              searchTextStyle: FlutterFlowTheme.of(context)
+                              searchTextStyle: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
                                     letterSpacing: 0.0,
                                   ),
-                              textStyle: FlutterFlowTheme.of(context)
+                              textStyle: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -1302,11 +1302,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   ),
                               hintText: 'Choose your state of origin',
                               searchHintText: 'Search for an item...',
-                              fillColor: FlutterFlowTheme.of(context)
+                              fillColor: AppTheme.of(context)
                                   .primaryBackground,
                               elevation: 2.0,
                               borderColor:
-                                  FlutterFlowTheme.of(context).lineColor,
+                                  AppTheme.of(context).lineColor,
                               borderWidth: 0.0,
                               borderRadius: 8.0,
                               margin: EdgeInsetsDirectional.fromSTEB(
@@ -1319,7 +1319,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                           Padding(
                             padding: EdgeInsetsDirectional.fromSTEB(
                                 10.0, 24.0, 10.0, 24.0),
-                            child: FlutterFlowDropDown<String>(
+                            child: AppDropDown<String>(
                               controller: _model.stateValueController2 ??=
                                   FormFieldController<String>(
                                 _model.stateValue2 ??= '',
@@ -1330,21 +1330,21 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   safeSetState(() => _model.stateValue2 = val),
                               width: double.infinity,
                               height: 60.0,
-                              searchHintTextStyle: FlutterFlowTheme.of(context)
+                              searchHintTextStyle: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .secondaryText,
                                     letterSpacing: 0.0,
                                   ),
-                              searchTextStyle: FlutterFlowTheme.of(context)
+                              searchTextStyle: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
                                     letterSpacing: 0.0,
                                   ),
-                              textStyle: FlutterFlowTheme.of(context)
+                              textStyle: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -1352,11 +1352,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   ),
                               hintText: 'Choose your local government',
                               searchHintText: 'Search for an item...',
-                              fillColor: FlutterFlowTheme.of(context)
+                              fillColor: AppTheme.of(context)
                                   .primaryBackground,
                               elevation: 2.0,
                               borderColor:
-                                  FlutterFlowTheme.of(context).lineColor,
+                                  AppTheme.of(context).lineColor,
                               borderWidth: 0.0,
                               borderRadius: 8.0,
                               margin: EdgeInsetsDirectional.fromSTEB(
@@ -1373,11 +1373,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                               width: 400.0,
                               height: 600.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Stack(
@@ -1402,11 +1402,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               child: Text(
                                                 'Residential address',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
@@ -1425,12 +1425,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             child: Text(
                                               'The address of country you primarily live in',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .accent3,
                                                         letterSpacing: 0.0,
@@ -1487,7 +1487,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                           child: ListTile(
                                                             title: Text(
                                                               'Search',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodySmall
                                                                   .override(
@@ -1500,12 +1500,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                             trailing: Icon(
                                                               Icons
                                                                   .arrow_forward_ios,
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .accent2,
                                                               size: 20.0,
                                                             ),
-                                                            tileColor: FlutterFlowTheme
+                                                            tileColor: AppTheme
                                                                     .of(context)
                                                                 .secondaryBackground,
                                                             dense: false,
@@ -1537,18 +1537,18 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               decoration: InputDecoration(
                                                 labelText: 'Appartment number',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
                                                         ),
                                                 hintText: 'No 00',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1560,7 +1560,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 enabledBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -1572,7 +1572,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -1583,7 +1583,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 errorBorder: OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1595,7 +1595,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedErrorBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1610,12 +1610,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -1644,18 +1644,18 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               decoration: InputDecoration(
                                                 labelText: 'Your street',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
                                                         ),
                                                 hintText: 'Street ',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1667,7 +1667,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 enabledBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -1679,7 +1679,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -1690,7 +1690,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 errorBorder: OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1702,7 +1702,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedErrorBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1717,12 +1717,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -1751,18 +1751,18 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               decoration: InputDecoration(
                                                 labelText: 'City or town',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
                                                         ),
                                                 hintText: 'City',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1774,7 +1774,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 enabledBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -1786,7 +1786,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -1797,7 +1797,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 errorBorder: OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1809,7 +1809,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedErrorBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1824,12 +1824,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -1857,18 +1857,18 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               decoration: InputDecoration(
                                                 labelText: 'State or county',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
                                                         ),
                                                 hintText: 'State',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1880,7 +1880,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 enabledBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -1892,7 +1892,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -1903,7 +1903,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 errorBorder: OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1915,7 +1915,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 focusedErrorBorder:
                                                     OutlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1930,12 +1930,12 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -1964,11 +1964,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                     0.0, 6.0, 0.0, 0.0),
                                 child: Text(
                                   'Biometric supporting documents',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .titleSmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                       ),
@@ -1985,7 +1985,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Column(
@@ -1999,7 +1999,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       padding: EdgeInsets.all(10.0),
                                       child: Text(
                                         'Attach countries passport',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2012,7 +2012,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   // TOTO: Show uplaod progress / successfull or failed upload.
                                   Padding(
                                     padding: EdgeInsets.all(6.0),
-                                    child: FFButtonWidget(
+                                    child: AppButton(
                                       onPressed: () async {
                                         logFirebaseEvent(
                                             'BOTTOM_FORM_COMP__BTN_ON_TAP');
@@ -2026,7 +2026,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                           safeSetState(() =>
                                               _model.isDataUploading1 = true);
                                           var selectedUploadedFiles =
-                                              <FFUploadedFile>[];
+                                              <AppUploadedFile>[];
 
                                           var downloadUrls = <String>[];
                                           try {
@@ -2037,7 +2037,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             );
                                             selectedUploadedFiles =
                                                 selectedFiles
-                                                    .map((m) => FFUploadedFile(
+                                                    .map((m) => AppUploadedFile(
                                                           name: m.storagePath
                                                               .split('/')
                                                               .last,
@@ -2086,22 +2086,22 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       text: '',
                                       icon: Icon(
                                         Icons.attach_file_rounded,
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryBackground,
                                         size: 50.0,
                                       ),
-                                      options: FFButtonOptions(
+                                      options: AppButtonOptions(
                                         padding: EdgeInsets.all(24.0),
                                         iconPadding:
                                             EdgeInsetsDirectional.fromSTEB(
                                                 5.0, 0.0, 0.0, 0.0),
                                         color: Color(0xFF755B00),
-                                        textStyle: FlutterFlowTheme.of(context)
+                                        textStyle: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               letterSpacing: 0.0,
                                             ),
@@ -2115,7 +2115,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   ),
 
                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                  FlutterFlowPdfViewer(
+                                  AppPdfViewer(
                                     networkPath: _model.uploadedFileUrl1,
                                     height: 300.0,
                                     horizontalScroll: false,
@@ -2133,7 +2133,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Column(
@@ -2147,7 +2147,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       padding: EdgeInsets.all(10.0),
                                       child: Text(
                                         'Attach your birth certificate',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -2160,7 +2160,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   // TOTO: Show uplaod progress / snack bar on successfull ro failed upload.
                                   Padding(
                                     padding: EdgeInsets.all(6.0),
-                                    child: FFButtonWidget(
+                                    child: AppButton(
                                       onPressed: () async {
                                         logFirebaseEvent(
                                             'BOTTOM_FORM_COMP__BTN_ON_TAP');
@@ -2174,7 +2174,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                           safeSetState(() =>
                                               _model.isDataUploading2 = true);
                                           var selectedUploadedFiles =
-                                              <FFUploadedFile>[];
+                                              <AppUploadedFile>[];
 
                                           var downloadUrls = <String>[];
                                           try {
@@ -2185,7 +2185,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             );
                                             selectedUploadedFiles =
                                                 selectedFiles
-                                                    .map((m) => FFUploadedFile(
+                                                    .map((m) => AppUploadedFile(
                                                           name: m.storagePath
                                                               .split('/')
                                                               .last,
@@ -2234,22 +2234,22 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       text: '',
                                       icon: Icon(
                                         Icons.attach_file_rounded,
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryBackground,
                                         size: 50.0,
                                       ),
-                                      options: FFButtonOptions(
+                                      options: AppButtonOptions(
                                         padding: EdgeInsets.all(24.0),
                                         iconPadding:
                                             EdgeInsetsDirectional.fromSTEB(
                                                 5.0, 0.0, 0.0, 0.0),
                                         color: Color(0xFF755B00),
-                                        textStyle: FlutterFlowTheme.of(context)
+                                        textStyle: AppTheme.of(context)
                                             .titleSmall
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               letterSpacing: 0.0,
                                             ),
@@ -2263,7 +2263,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   ),
 
                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to the form.
-                                  FlutterFlowPdfViewer(
+                                  AppPdfViewer(
                                     networkPath: _model.uploadedFileUrl2,
                                     height: 300.0,
                                     horizontalScroll: false,
@@ -2285,11 +2285,11 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                 maxHeight: 1200.0,
                               ),
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Column(
@@ -2299,9 +2299,9 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                   Padding(
                                     padding: EdgeInsetsDirectional.fromSTEB(
                                         8.0, 0.0, 8.0, 24.0),
-                                    child: FlutterFlowCalendar(
+                                    child: AppCalendar(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       weekFormat: false,
                                       weekStartsMonday: false,
                                       rowHeight: 50.0,
@@ -2316,7 +2316,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                       dateStyle: TextStyle(),
                                       selectedDateStyle: TextStyle(),
                                       inactiveDateStyle: TextStyle(),
-                                      locale: FFLocalizations.of(context)
+                                      locale: AppLocalizations.of(context)
                                           .languageCode,
                                     ),
                                   ),
@@ -2333,7 +2333,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8.0),
                                 border: Border.all(
-                                  color: FlutterFlowTheme.of(context).lineColor,
+                                  color: AppTheme.of(context).lineColor,
                                 ),
                               ),
                               child: Padding(
@@ -2361,7 +2361,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                           10.0, 10.0, 0.0, 0.0),
                                                   child: Text(
                                                     'Choose appointment date ',
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .bodyMedium
                                                         .override(
@@ -2374,7 +2374,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 Text(
                                                   'Checkout',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .bodyMedium
                                                       .override(
@@ -2388,7 +2388,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                           0.0, 4.0, 0.0, 0.0),
                                                   child: Text(
                                                     'Fill in the information below to place your order.',
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .labelMedium
                                                         .override(
@@ -2424,7 +2424,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             padding:
                                                 EdgeInsetsDirectional.fromSTEB(
                                                     12.0, 0.0, 12.0, 0.0),
-                                            child: FlutterFlowCreditCardForm(
+                                            child: AppCreditCardForm(
                                               formKey: _model.creditCardFormKey,
                                               creditCardModel:
                                                   _model.creditCardInfo,
@@ -2432,7 +2432,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               obscureCvv: false,
                                               spacing: 10.0,
                                               textStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily:
@@ -2477,7 +2477,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               children: [
                                                 Text(
                                                   'Price Breakdown',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .bodySmall
                                                       .override(
@@ -2506,7 +2506,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               children: [
                                                 Text(
                                                   'Base Price',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .labelMedium
                                                       .override(
@@ -2522,7 +2522,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 Text(
                                                   '£120.00',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleLarge
                                                       .override(
@@ -2550,7 +2550,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               children: [
                                                 Text(
                                                   'Taxes',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .labelMedium
                                                       .override(
@@ -2566,7 +2566,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 Text(
                                                   '£24.20',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleLarge
                                                       .override(
@@ -2594,7 +2594,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                               children: [
                                                 Text(
                                                   'Sharp sharp Fee',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .labelMedium
                                                       .override(
@@ -2610,7 +2610,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 Text(
                                                   '£40.00',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleLarge
                                                       .override(
@@ -2642,7 +2642,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                   children: [
                                                     Text(
                                                       'Total',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .titleMedium
                                                           .override(
@@ -2657,7 +2657,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                                     .normal,
                                                           ),
                                                     ),
-                                                    FlutterFlowIconButton(
+                                                    AppIconButton(
                                                       borderColor:
                                                           Colors.transparent,
                                                       borderRadius: 30.0,
@@ -2678,7 +2678,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                 ),
                                                 Text(
                                                   '£230.20',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .displaySmall
                                                       .override(
@@ -2701,7 +2701,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                             child: Text(
                                               'Or use an option below',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .labelMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -2741,7 +2741,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                         height: 50.0,
                                                         decoration:
                                                             BoxDecoration(
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           shape:
@@ -2771,7 +2771,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                         height: 50.0,
                                                         decoration:
                                                             BoxDecoration(
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           shape:
@@ -2801,7 +2801,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                         height: 50.0,
                                                         decoration:
                                                             BoxDecoration(
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           shape:
@@ -2831,7 +2831,7 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                                                         height: 50.0,
                                                         decoration:
                                                             BoxDecoration(
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           shape:
@@ -2862,28 +2862,28 @@ class _BottomFormWidgetState extends State<BottomFormWidget>
                           ),
                           Padding(
                             padding: EdgeInsets.all(24.0),
-                            child: FFButtonWidget(
+                            child: AppButton(
                               onPressed: () {
                                 print('Button pressed ...');
                               },
                               text: 'Book appointment',
-                              options: FFButtonOptions(
+                              options: AppButtonOptions(
                                 width: double.infinity,
                                 height: 60.0,
                                 padding: EdgeInsets.all(20.0),
                                 iconPadding: EdgeInsetsDirectional.fromSTEB(
                                     0.0, 0.0, 0.0, 0.0),
-                                color: FlutterFlowTheme.of(context).primary,
-                                textStyle: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context).primary,
+                                textStyle: AppTheme.of(context)
                                     .titleSmall
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .secondaryText,
                                       letterSpacing: 0.0,
                                     ),
                                 borderSide: BorderSide(
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   width: 1.0,
                                 ),
                                 borderRadius: BorderRadius.circular(8.0),

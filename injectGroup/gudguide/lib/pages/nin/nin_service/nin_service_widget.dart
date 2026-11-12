@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -42,7 +42,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'nin_service',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -50,7 +50,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -60,9 +60,9 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -95,7 +95,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -127,7 +127,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -142,9 +142,9 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                   label: 'Services',
                   child: Text(
                     'Service',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -155,14 +155,14 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -192,11 +192,11 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                           maxHeight: 350.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(0.0),
                           border: Border.all(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                         ),
                         child: Column(
@@ -207,7 +207,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                   0.0, 10.0, 0.0, 20.0),
                               child: Text(
                                 'What is NIN and why must I register for NIN?',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -217,7 +217,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                             ),
                             Text(
                               'What is NIN and why must I register for NIN?\nThe National Identification Number (NIN) serves as a pivotal means of identification.\n\nThe Nigerian government leverages this cutting-edge technology to enhance economic security and expedite processes related to employment, travel, and other economic activities across the nation. \n\n It\'s mandatory for every Nigerian, whether residing at home or abroad, to complete their NIN registration.',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -259,10 +259,10 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -275,7 +275,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                   label: 'Icon of a grown man in suits',
                                   child: FaIcon(
                                     FontAwesomeIcons.userTie,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 50.0,
                                   ),
                                 ),
@@ -293,11 +293,11 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                           label: 'Adult registration form',
                                           child: Text(
                                             'Adult registration ',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   fontSize: 22.0,
@@ -314,11 +314,11 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -333,7 +333,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                                   child: Icon(
                                                     Icons
                                                         .arrow_forward_ios_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -345,7 +345,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                                       'Arrow forward rounded',
                                                   child: Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -366,11 +366,11 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                         'This form registers adults from the age of 17 for NIN',
                                     child: Text(
                                       'This form registers adults from the age of 17 for NIN. costs £120',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .secondary,
                                             letterSpacing: 0.0,
                                           ),
@@ -414,10 +414,10 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -430,7 +430,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                   label: 'Icon of a young woman',
                                   child: Icon(
                                     Icons.face_4,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 50.0,
                                   ),
                                 ),
@@ -448,11 +448,11 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                           label: 'Minor registration form',
                                           child: Text(
                                             'Minor registration ',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   fontSize: 22.0,
@@ -469,11 +469,11 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -488,7 +488,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                                   child: Icon(
                                                     Icons
                                                         .arrow_forward_ios_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -500,7 +500,7 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                                       'Arrow forward rounded',
                                                   child: Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -521,11 +521,11 @@ class _NinServiceWidgetState extends State<NinServiceWidget> {
                                         'This form registers minors below the age of 17 for NIN',
                                     child: Text(
                                       'This form registers minors below the age of 17 for NIN £80',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .secondary,
                                             letterSpacing: 0.0,
                                           ),

@@ -1,6 +1,6 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -53,7 +53,7 @@ class _SpeakAgentPopupWidgetState extends State<SpeakAgentPopupWidget> {
       width: double.infinity,
       height: double.infinity,
       decoration: BoxDecoration(
-        color: FlutterFlowTheme.of(context).accent4,
+        color: AppTheme.of(context).accent4,
         borderRadius: BorderRadius.circular(20.0),
       ),
       child: Column(
@@ -103,9 +103,9 @@ class _SpeakAgentPopupWidgetState extends State<SpeakAgentPopupWidget> {
             padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 20.0, 0.0),
             child: Text(
               'We are fixing some nuts and bolts',
-              style: FlutterFlowTheme.of(context).titleMedium.override(
+              style: AppTheme.of(context).titleMedium.override(
                     fontFamily: 'Roboto',
-                    color: FlutterFlowTheme.of(context).primaryText,
+                    color: AppTheme.of(context).primaryText,
                     letterSpacing: 0.0,
                   ),
             ),
@@ -114,7 +114,7 @@ class _SpeakAgentPopupWidgetState extends State<SpeakAgentPopupWidget> {
             padding: EdgeInsetsDirectional.fromSTEB(20.0, 0.0, 20.0, 0.0),
             child: Text(
               'Please speak with one of our consultants,  in the chat section and you will be sorted!',
-              style: FlutterFlowTheme.of(context).bodyMedium.override(
+              style: AppTheme.of(context).bodyMedium.override(
                     fontFamily: 'Roboto',
                     letterSpacing: 0.0,
                   ),
@@ -127,7 +127,7 @@ class _SpeakAgentPopupWidgetState extends State<SpeakAgentPopupWidget> {
               children: [
                 Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(0.0, 50.0, 0.0, 20.0),
-                  child: FFButtonWidget(
+                  child: AppButton(
                     onPressed: () async {
                       logFirebaseEvent(
                           'SPEAK_AGENT_POPUP_CHAT_WITH_CONSULTANT_B');
@@ -136,20 +136,20 @@ class _SpeakAgentPopupWidgetState extends State<SpeakAgentPopupWidget> {
                       context.goNamed('tawk_chat');
                     },
                     text: 'Chat with consultant',
-                    options: FFButtonOptions(
+                    options: AppButtonOptions(
                       height: 60.0,
                       padding: EdgeInsets.all(20.0),
                       iconPadding:
                           EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                       textStyle:
-                          FlutterFlowTheme.of(context).titleSmall.override(
+                          AppTheme.of(context).titleSmall.override(
                                 fontFamily: 'Roboto',
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 letterSpacing: 0.0,
                               ),
                       borderSide: BorderSide(
-                        color: FlutterFlowTheme.of(context).lineColor,
+                        color: AppTheme.of(context).lineColor,
                         width: 1.0,
                       ),
                       borderRadius: BorderRadius.circular(100.0),
@@ -161,7 +161,7 @@ class _SpeakAgentPopupWidgetState extends State<SpeakAgentPopupWidget> {
                   child: Padding(
                     padding:
                         EdgeInsetsDirectional.fromSTEB(6.0, 200.0, 6.0, 6.0),
-                    child: FFButtonWidget(
+                    child: AppButton(
                       onPressed: () async {
                         logFirebaseEvent('SPEAK_AGENT_POPUP_CLOSE_BTN_ON_TAP');
                         logFirebaseEvent('Button_close_dialog_drawer_etc');
@@ -172,16 +172,16 @@ class _SpeakAgentPopupWidgetState extends State<SpeakAgentPopupWidget> {
                         Icons.close_rounded,
                         size: 15.0,
                       ),
-                      options: FFButtonOptions(
+                      options: AppButtonOptions(
                         padding: EdgeInsets.all(24.0),
                         iconPadding:
                             EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
                         color: Color(0xFFF6E0BB),
-                        textStyle: FlutterFlowTheme.of(context)
+                        textStyle: AppTheme.of(context)
                             .titleSmall
                             .override(
                               fontFamily: 'Roboto',
-                              color: FlutterFlowTheme.of(context).primaryText,
+                              color: AppTheme.of(context).primaryText,
                               letterSpacing: 0.0,
                             ),
                         borderSide: BorderSide(

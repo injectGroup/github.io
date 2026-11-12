@@ -1,8 +1,8 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_web_view.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_web_view.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'passport_lost_typeform_widget.dart' show PassportLostTypeformWidget;
 import 'package:flutter/material.dart';
@@ -10,7 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 class PassportLostTypeformModel
-    extends FlutterFlowModel<PassportLostTypeformWidget> {
+    extends AppModel<PassportLostTypeformWidget> {
   @override
   void initState(BuildContext context) {}
 

@@ -1,9 +1,9 @@
-import '/flutter_flow/flutter_flow_choice_chips.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
+import '/app_kit/app_choice_chips.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -58,7 +58,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'BookAppointment',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -76,7 +76,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                 children: [
                   Text(
                     'Book Appointment',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Outfit',
                           color: Color(0xFF15161E),
                           fontSize: 24.0,
@@ -86,7 +86,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                   ),
                   Text(
                     'Please fill in the information below to continue.',
-                    style: FlutterFlowTheme.of(context).labelMedium.override(
+                    style: AppTheme.of(context).labelMedium.override(
                           fontFamily: 'Outfit',
                           color: Color(0xFF606A85),
                           fontSize: 14.0,
@@ -99,7 +99,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(0.0, 8.0, 12.0, 8.0),
-                  child: FlutterFlowIconButton(
+                  child: AppIconButton(
                     borderColor: Color(0xFFE5E7EB),
                     borderRadius: 12.0,
                     borderWidth: 1.0,
@@ -153,7 +153,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                     children: [
                                       Text(
                                         'Personal Information',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyLarge
                                             .override(
                                               fontFamily: 'Figtree',
@@ -174,7 +174,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                         decoration: InputDecoration(
                                           labelText: 'Full name*',
                                           labelStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .headlineMedium
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -184,7 +184,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .labelMedium
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -194,7 +194,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                           errorStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Figtree',
@@ -246,7 +246,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                               EdgeInsetsDirectional.fromSTEB(
                                                   16.0, 20.0, 16.0, 20.0),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .headlineMedium
                                             .override(
                                               fontFamily: 'Outfit',
@@ -270,7 +270,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                         decoration: InputDecoration(
                                           labelText: 'Age*',
                                           labelStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .labelLarge
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -280,7 +280,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .labelMedium
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -290,7 +290,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                           errorStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Figtree',
@@ -342,7 +342,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                               EdgeInsetsDirectional.fromSTEB(
                                                   16.0, 20.0, 16.0, 20.0),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyLarge
                                             .override(
                                               fontFamily: 'Figtree',
@@ -367,7 +367,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                         decoration: InputDecoration(
                                           labelText: 'Date of birth*',
                                           labelStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .labelLarge
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -377,7 +377,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .labelMedium
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -387,7 +387,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                           errorStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Figtree',
@@ -440,7 +440,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                               EdgeInsetsDirectional.fromSTEB(
                                                   16.0, 20.0, 16.0, 20.0),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyLarge
                                             .override(
                                               fontFamily: 'Figtree',
@@ -459,7 +459,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                       ),
                                       Text(
                                         'Gender',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .labelMedium
                                             .override(
                                               fontFamily: 'Outfit',
@@ -469,7 +469,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                               fontWeight: FontWeight.w500,
                                             ),
                                       ),
-                                      FlutterFlowChoiceChips(
+                                      AppChoiceChips(
                                         options: [
                                           ChipData('Female'),
                                           ChipData('Male'),
@@ -481,7 +481,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                         selectedChipStyle: ChipStyle(
                                           backgroundColor: Color(0x4C39D2C0),
                                           textStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Figtree',
@@ -501,7 +501,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                         unselectedChipStyle: ChipStyle(
                                           backgroundColor: Color(0xFFF1F4F8),
                                           textStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Figtree',
@@ -536,7 +536,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                       ),
                                       Text(
                                         'Appointment Information',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyLarge
                                             .override(
                                               fontFamily: 'Figtree',
@@ -558,7 +558,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                           labelText:
                                               'Please describe your symptoms...',
                                           labelStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .labelLarge
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -569,7 +569,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                   ),
                                           alignLabelWithHint: true,
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .labelMedium
                                                   .override(
                                                     fontFamily: 'Outfit',
@@ -579,7 +579,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                           errorStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Figtree',
@@ -632,7 +632,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                               EdgeInsetsDirectional.fromSTEB(
                                                   16.0, 16.0, 16.0, 16.0),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyLarge
                                             .override(
                                               fontFamily: 'Figtree',
@@ -659,7 +659,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                               children: [
                                                 Text(
                                                   'Start Date',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .labelMedium
                                                       .override(
@@ -704,7 +704,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                           headerForegroundColor:
                                                               Colors.white,
                                                           headerTextStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .headlineLarge
                                                                   .override(
@@ -755,7 +755,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                             headerForegroundColor:
                                                                 Colors.white,
                                                             headerTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .headlineLarge
                                                                     .override(
@@ -837,11 +837,11 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                           dateTimeFormat(
                                                             "MMMEd",
                                                             _model.datePicked,
-                                                            locale: FFLocalizations
+                                                            locale: AppLocalizations
                                                                     .of(context)
                                                                 .languageCode,
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyLarge
                                                               .override(
@@ -872,7 +872,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                               children: [
                                                 Text(
                                                   'Start Time',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .labelMedium
                                                       .override(
@@ -915,11 +915,11 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                                                           "jm",
                                                           _model.datePicked,
                                                           locale:
-                                                              FFLocalizations.of(
+                                                              AppLocalizations.of(
                                                                       context)
                                                                   .languageCode,
                                                         ),
-                                                        style: FlutterFlowTheme
+                                                        style: AppTheme
                                                                 .of(context)
                                                             .bodyLarge
                                                             .override(
@@ -962,7 +962,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                       child: Padding(
                         padding: EdgeInsetsDirectional.fromSTEB(
                             16.0, 12.0, 16.0, 12.0),
-                        child: FFButtonWidget(
+                        child: AppButton(
                           onPressed: () async {
                             logFirebaseEvent(
                                 'BOOK_APPOINTMENT_REQUEST_APPOINTMENT_BTN');
@@ -973,7 +973,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                             }
                           },
                           text: 'Request Appointment',
-                          options: FFButtonOptions(
+                          options: AppButtonOptions(
                             width: double.infinity,
                             height: 48.0,
                             padding: EdgeInsetsDirectional.fromSTEB(
@@ -981,7 +981,7 @@ class _BookAppointmentWidgetState extends State<BookAppointmentWidget> {
                             iconPadding: EdgeInsetsDirectional.fromSTEB(
                                 0.0, 0.0, 0.0, 0.0),
                             color: Color(0xFF6F61EF),
-                            textStyle: FlutterFlowTheme.of(context)
+                            textStyle: AppTheme.of(context)
                                 .titleSmall
                                 .override(
                                   fontFamily: 'Figtree',

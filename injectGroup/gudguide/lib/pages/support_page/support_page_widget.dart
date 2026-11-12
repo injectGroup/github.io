@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -52,7 +52,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'support_page',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -60,7 +60,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).accent1,
+            backgroundColor: AppTheme.of(context).accent1,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -90,9 +90,9 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                     width: 50.0,
                     height: 50.0,
                     decoration: BoxDecoration(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                       border: Border.all(
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                       ),
                     ),
                     child: Row(
@@ -101,13 +101,13 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                         if ((isAndroid == false) && (isWeb == false))
                           Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         if (isiOS == false)
                           Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                       ],
@@ -119,9 +119,9 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Settings',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -131,14 +131,14 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -162,7 +162,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           24.0, 16.0, 16.0, 16.0),
                       child: Text(
                         'Support',
-                        style: FlutterFlowTheme.of(context)
+                        style: AppTheme.of(context)
                             .headlineMedium
                             .override(
                               fontFamily: 'Readex Pro',
@@ -188,7 +188,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                               decoration: InputDecoration(
                                 labelText: 'Search',
                                 hintText: 'Search for help...',
-                                hintStyle: FlutterFlowTheme.of(context)
+                                hintStyle: AppTheme.of(context)
                                     .bodyLarge
                                     .override(
                                       fontFamily: 'Inter',
@@ -200,7 +200,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                 enabledBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
                                     color:
-                                        FlutterFlowTheme.of(context).lineColor,
+                                        AppTheme.of(context).lineColor,
                                     width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(10.0),
@@ -227,7 +227,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                   borderRadius: BorderRadius.circular(10.0),
                                 ),
                               ),
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Inter',
@@ -243,13 +243,13 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           Padding(
                             padding: EdgeInsetsDirectional.fromSTEB(
                                 0.0, 0.0, 0.0, 8.0),
-                            child: FlutterFlowIconButton(
+                            child: AppIconButton(
                               borderRadius: 30.0,
                               buttonSize: 50.0,
                               fillColor: Color(0xFFFBF9F5),
                               icon: FaIcon(
                                 FontAwesomeIcons.search,
-                                color: FlutterFlowTheme.of(context).primaryText,
+                                color: AppTheme.of(context).primaryText,
                                 size: 24.0,
                               ),
                               onPressed: () {
@@ -274,7 +274,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           children: [
                             Text(
                               'Quick Links',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .labelMedium
                                   .override(
                                     fontFamily: 'Inter',
@@ -303,12 +303,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'FAQs',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -328,12 +328,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'Contact Us',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -353,12 +353,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'Account Help',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -388,7 +388,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           children: [
                             Text(
                               'Suggested Links',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .labelMedium
                                   .override(
                                     fontFamily: 'Inter',
@@ -415,12 +415,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'How to reset password',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -440,12 +440,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'How to update account information',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -465,12 +465,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'How to track an order',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -500,7 +500,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           children: [
                             Text(
                               'I need help with a transaction',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .labelMedium
                                   .override(
                                     fontFamily: 'Inter',
@@ -521,7 +521,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                 decoration: InputDecoration(
                                   labelText: 'Order Number',
                                   hintText: 'Enter your order number or date',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyLarge
                                       .override(
                                         fontFamily: 'Inter',
@@ -532,7 +532,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 2.0,
                                     ),
@@ -560,7 +560,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                     borderRadius: BorderRadius.circular(10.0),
                                   ),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Inter',
@@ -584,7 +584,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                 decoration: InputDecoration(
                                   labelText: 'Issue Description',
                                   hintText: 'Enter a description of the issue',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyLarge
                                       .override(
                                         fontFamily: 'Inter',
@@ -595,7 +595,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 2.0,
                                     ),
@@ -623,7 +623,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                     borderRadius: BorderRadius.circular(10.0),
                                   ),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Inter',
@@ -638,22 +638,22 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                             ),
                             Padding(
                               padding: EdgeInsets.all(12.0),
-                              child: FFButtonWidget(
+                              child: AppButton(
                                 onPressed: () {
                                   print('Button pressed ...');
                                 },
                                 text: 'Find transaction',
-                                options: FFButtonOptions(
+                                options: AppButtonOptions(
                                   width: double.infinity,
                                   padding: EdgeInsets.all(24.0),
                                   iconPadding: EdgeInsetsDirectional.fromSTEB(
                                       0.0, 0.0, 0.0, 0.0),
                                   color: Color(0xFFF6E0BB),
-                                  textStyle: FlutterFlowTheme.of(context)
+                                  textStyle: AppTheme.of(context)
                                       .titleSmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -682,7 +682,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           children: [
                             Text(
                               'Browse Articles',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .labelMedium
                                   .override(
                                     fontFamily: 'Inter',
@@ -711,12 +711,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'Delivery',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -736,12 +736,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'Returns & Refunds',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -761,12 +761,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'Payment & Billing',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -796,7 +796,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           children: [
                             Text(
                               'Other Links',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .labelMedium
                                   .override(
                                     fontFamily: 'Inter',
@@ -825,12 +825,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'Privacy Policy',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -850,12 +850,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'Terms of Service',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -875,12 +875,12 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                       ),
                                       child: Text(
                                         'About Us',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodySmall
                                             .override(
                                               fontFamily: 'Inter',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 12.0,
                                               letterSpacing: 0.0,
@@ -910,7 +910,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                           children: [
                             Text(
                               'Chat',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .labelMedium
                                   .override(
                                     fontFamily: 'Inter',
@@ -925,7 +925,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                   8.0, 0.0, 8.0, 0.0),
                               child: Text(
                                 'Chat with a support representative for immediate assistance.',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodySmall
                                     .override(
                                       fontFamily: 'Inter',
@@ -938,7 +938,7 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                             ),
                             Padding(
                               padding: EdgeInsets.all(6.0),
-                              child: FFButtonWidget(
+                              child: AppButton(
                                 onPressed: () async {
                                   logFirebaseEvent(
                                       'SUPPORT_PAGE_PAGE_START_CHAT_BTN_ON_TAP');
@@ -957,23 +957,23 @@ class _SupportPageWidgetState extends State<SupportPageWidget> {
                                   );
                                 },
                                 text: 'Start chat',
-                                options: FFButtonOptions(
+                                options: AppButtonOptions(
                                   width: double.infinity,
                                   height: 60.0,
                                   padding: EdgeInsets.all(20.0),
                                   iconPadding: EdgeInsetsDirectional.fromSTEB(
                                       0.0, 0.0, 0.0, 0.0),
-                                  color: FlutterFlowTheme.of(context).primary,
-                                  textStyle: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context).primary,
+                                  textStyle: AppTheme.of(context)
                                       .titleSmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondaryText,
                                         letterSpacing: 0.0,
                                       ),
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(8.0),

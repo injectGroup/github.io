@@ -3,16 +3,16 @@ import '/backend/backend.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/backend/stripe/payment_manager.dart';
 import '/components/thanks_for_paying_popup/thanks_for_paying_popup_widget.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -120,11 +120,11 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'express_passport',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -132,7 +132,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -142,9 +142,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -177,7 +177,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -209,7 +209,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -224,9 +224,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                   label: 'Passport services',
                   child: Text(
                     'Passport services',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -237,14 +237,14 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -262,7 +262,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                 width: double.infinity,
                 height: double.infinity,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).secondaryBackground,
+                  color: AppTheme.of(context).secondaryBackground,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.max,
@@ -286,7 +286,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -306,7 +306,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -344,13 +344,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please  enter your passport number',
                                                             child: Text(
                                                               'Please  enter your passport number',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     fontSize:
@@ -366,7 +366,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'Please make sure your passport is still  valid for minimum of 7 months',
                                                           child: Text(
                                                             'Please make sure your passport is still  valid for minimum of 7 months',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -430,13 +430,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             labelText:
                                                                 'Enter passport number',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -445,7 +445,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             hintText:
                                                                 'Enter your passport number',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -475,7 +475,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -489,7 +489,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -503,7 +503,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -520,13 +520,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -567,13 +567,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             labelText:
                                                                 'remaining passport pages',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -582,7 +582,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             hintText:
                                                                 'Enter  available passport pages',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -612,7 +612,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -626,7 +626,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -640,7 +640,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -657,13 +657,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -689,7 +689,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -709,7 +709,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -747,13 +747,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please  enter your NIN number',
                                                             child: Text(
                                                               'Please  enter your NIN number',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -767,7 +767,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'You must have your NIN to be able to renew your passport',
                                                           child: Text(
                                                             'You must have your NIN be able to renew your passport',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -831,13 +831,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             labelText:
                                                                 'NIN number',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -846,7 +846,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             hintText:
                                                                 'Enter your NIN number',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -876,7 +876,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -890,7 +890,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -904,7 +904,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -921,13 +921,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -953,7 +953,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -973,7 +973,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1011,13 +1011,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'What is your title?',
                                                             child: Text(
                                                               'What is your title?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1031,7 +1031,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'Please choose your title',
                                                           child: Text(
                                                             'Please choose your title',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1056,7 +1056,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       label:
                                                           'tittle dropdown menu',
                                                       child:
-                                                          FlutterFlowDropDown<
+                                                          AppDropDown<
                                                               String>(
                                                         controller: _model
                                                                 .titleDropdownValueController ??=
@@ -1087,7 +1087,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         width: double.infinity,
                                                         height: 60.0,
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1098,12 +1098,12 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 ),
                                                         hintText: 'Mrs',
                                                         fillColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryBackground,
                                                         elevation: 2.0,
                                                         borderColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         borderWidth: 0.0,
@@ -1133,7 +1133,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1153,7 +1153,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1191,13 +1191,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please  enter your first name',
                                                             child: Text(
                                                               'Please  enter your first name',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1211,7 +1211,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'Make sure you spell your name exactly as it is on your legal documents, any mistakes costs time and money',
                                                           child: Text(
                                                             'Make sure you spell your name exactly as it is on your legal documents, any mistakes costs time and money',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1274,13 +1274,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             labelText:
                                                                 'Legal given name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -1289,7 +1289,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             hintText:
                                                                 'First name as written on passport',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -1319,7 +1319,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -1333,7 +1333,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1347,7 +1347,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1364,13 +1364,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -1396,7 +1396,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1416,7 +1416,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1454,13 +1454,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please  enter your middle name',
                                                             child: Text(
                                                               'Please  enter your middle name',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1474,7 +1474,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'Make sure you spell your name exactly as it is on the legal documents, any mistakes costs time and money',
                                                           child: Text(
                                                             'Make sure you spell your name exactly as it is on the legal documents, any mistakes costs time and money',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1515,13 +1515,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             labelText:
                                                                 'Legal middle name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -1530,7 +1530,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             hintText:
                                                                 'Middle name as written on passport',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -1560,7 +1560,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -1574,7 +1574,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1588,7 +1588,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1605,13 +1605,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -1637,7 +1637,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1657,7 +1657,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1695,13 +1695,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please  enter your last name',
                                                             child: Text(
                                                               'Please  enter your last name',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1723,7 +1723,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Make sure you spell your name exactly as it is on the legal documents, any mistakes costs time and money',
                                                             child: Text(
                                                               'Make sure you spell your name exactly as it is on the legal documents, any mistakes costs time and money',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1764,13 +1764,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             labelText:
                                                                 'Legal last name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -1779,7 +1779,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             hintText:
                                                                 'Last name as written on passport',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -1809,7 +1809,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -1823,7 +1823,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1837,7 +1837,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1854,13 +1854,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -1886,7 +1886,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1906,7 +1906,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1944,13 +1944,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Do you have a former name?',
                                                             child: Text(
                                                               'Do you have a former name?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1972,7 +1972,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'If you have changed your name before, please add them here',
                                                             child: Text(
                                                               'If you have changed your name before, please add them here',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -2036,13 +2036,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   ' Name',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -2050,7 +2050,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'Former name',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -2080,7 +2080,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -2094,7 +2094,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -2108,7 +2108,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -2126,13 +2126,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           24.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -2147,7 +2147,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       ),
                                                     ),
                                                   ),
-                                                  if (FFAppState().hide == true)
+                                                  if (AppState().hide == true)
                                                     Padding(
                                                       padding:
                                                           EdgeInsetsDirectional
@@ -2197,20 +2197,20 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 labelText:
                                                                     ' Name',
                                                                 labelStyle:
-                                                                    FlutterFlowTheme.of(
+                                                                    AppTheme.of(
                                                                             context)
                                                                         .bodySmall
                                                                         .override(
                                                                           fontFamily:
                                                                               'Roboto',
                                                                           color:
-                                                                              FlutterFlowTheme.of(context).lineColor,
+                                                                              AppTheme.of(context).lineColor,
                                                                           letterSpacing:
                                                                               0.0,
                                                                         ),
                                                                 hintText:
                                                                     'Former name',
-                                                                hintStyle: FlutterFlowTheme.of(
+                                                                hintStyle: AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2240,7 +2240,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     OutlineInputBorder(
                                                                   borderSide:
                                                                       BorderSide(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     width: 1.0,
@@ -2254,7 +2254,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     OutlineInputBorder(
                                                                   borderSide:
                                                                       BorderSide(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .error,
                                                                     width: 1.0,
@@ -2268,7 +2268,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     OutlineInputBorder(
                                                                   borderSide:
                                                                       BorderSide(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .error,
                                                                     width: 1.0,
@@ -2286,13 +2286,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         .all(
                                                                             24.0),
                                                               ),
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primaryText,
                                                                     letterSpacing:
@@ -2317,13 +2317,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     child: Semantics(
                                                       label:
                                                           'Add another former name button',
-                                                      child: FFButtonWidget(
+                                                      child: AppButton(
                                                         onPressed: () async {
                                                           logFirebaseEvent(
                                                               'EXPRESS_PASSPORT_add_more_name_ON_TAP');
                                                           logFirebaseEvent(
                                                               'add_more_name_update_app_state');
-                                                          FFAppState().hide =
+                                                          AppState().hide =
                                                               true;
                                                           safeSetState(() {});
                                                           logFirebaseEvent(
@@ -2334,7 +2334,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       3000));
                                                           logFirebaseEvent(
                                                               'add_more_name_update_app_state');
-                                                          FFAppState().hide =
+                                                          AppState().hide =
                                                               false;
                                                         },
                                                         text:
@@ -2344,7 +2344,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           size: 15.0,
                                                         ),
                                                         options:
-                                                            FFButtonOptions(
+                                                            AppButtonOptions(
                                                           width: 200.0,
                                                           height: 50.0,
                                                           padding:
@@ -2357,17 +2357,17 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                       0.0,
                                                                       0.0),
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .titleSmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .secondaryText,
                                                                     letterSpacing:
@@ -2375,7 +2375,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   ),
                                                           borderSide:
                                                               BorderSide(
-                                                            color: FlutterFlowTheme
+                                                            color: AppTheme
                                                                     .of(context)
                                                                 .primary,
                                                             width: 1.0,
@@ -2400,7 +2400,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2420,7 +2420,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2455,13 +2455,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your  gender?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -2474,7 +2474,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'What gender were you born with?',
                                                           child: Text(
                                                             'What gender were you born with?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2509,7 +2509,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           label:
                                                               'Choose your gender',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .sexValueController ??=
@@ -2527,7 +2527,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             width: 300.0,
                                                             height: 60.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2574,7 +2574,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2594,7 +2594,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2632,13 +2632,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'What is your marital status?',
                                                             child: Text(
                                                               'What is your marital status?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -2652,7 +2652,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'Knowing your marital status will help with our checks',
                                                           child: Text(
                                                             'Knowing your marital status will help with our checks',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2687,7 +2687,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           label:
                                                               'Choose your marital status drop down option',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .maritalStatusValueController ??=
@@ -2708,7 +2708,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             width: 300.0,
                                                             height: 60.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2755,7 +2755,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2775,7 +2775,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2813,13 +2813,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'When were you born?',
                                                             child: Text(
                                                               'When were you born?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -2841,7 +2841,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please click on the calendar and choose the date you were born',
                                                             child: Text(
                                                               'Please tap on the calendar and choose the date you were born',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -2865,7 +2865,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 0.0, 20.0),
                                                     child: Semantics(
                                                       label: 'Calendar button',
-                                                      child: FFButtonWidget(
+                                                      child: AppButton(
                                                         onPressed: () async {
                                                           logFirebaseEvent(
                                                               'EXPRESS_PASSPORT_PAGE_calendar_ON_TAP');
@@ -2901,13 +2901,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         icon: Icon(
                                                           Icons
                                                               .calendar_today_outlined,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryBackground,
                                                           size: 60.0,
                                                         ),
                                                         options:
-                                                            FFButtonOptions(
+                                                            AppButtonOptions(
                                                           width:
                                                               double.infinity,
                                                           padding:
@@ -2923,13 +2923,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           color:
                                                               Color(0xFF755B00),
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .titleSmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primaryText,
                                                                     letterSpacing:
@@ -2998,7 +2998,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   "yMMMd",
                                                                   _model
                                                                       .datePicked,
-                                                                  locale: FFLocalizations.of(
+                                                                  locale: AppLocalizations.of(
                                                                           context)
                                                                       .languageCode,
                                                                 ),
@@ -3007,7 +3007,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               textAlign:
                                                                   TextAlign
                                                                       .start,
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -3036,7 +3036,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3056,7 +3056,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3094,13 +3094,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'In which country were you born?',
                                                             child: Text(
                                                               'In which country were you born?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -3122,7 +3122,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please enter the country you were born in',
                                                             child: Text(
                                                               'Please enter the country you were born in',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -3164,13 +3164,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             labelText:
                                                                 'Country of birth',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3179,7 +3179,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             hintText:
                                                                 'Legal country of birth',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3209,7 +3209,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -3223,7 +3223,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3237,7 +3237,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3254,13 +3254,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -3286,7 +3286,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3306,7 +3306,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3344,13 +3344,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'What is your state of origin?',
                                                             child: Text(
                                                               'What is your state of origin?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -3364,7 +3364,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'This will be the state your Nigerian parent is from',
                                                           child: Text(
                                                             'This will be the state your Nigerian parent is from',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -3403,7 +3403,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -3419,7 +3419,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           label:
                                                               'Drop down form of 37 states in Nigeria',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .stateOfOriginValueController ??=
@@ -3442,9 +3442,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   'EXPRESS_PASSPORT_state_of_origin_ON_FORM');
                                                               logFirebaseEvent(
                                                                   'state_of_origin_update_app_state');
-                                                              FFAppState()
+                                                              AppState()
                                                                       .stateOfOrigin =
-                                                                  FFAppState()
+                                                                  AppState()
                                                                       .stateOfOrigin;
                                                               safeSetState(
                                                                   () {});
@@ -3452,7 +3452,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -3464,7 +3464,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3474,7 +3474,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3523,7 +3523,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3543,7 +3543,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3581,13 +3581,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'What is your  local government?',
                                                             child: Text(
                                                               'What is your  local government?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -3601,7 +3601,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'This will be the town your Nigerian parent is from',
                                                           child: Text(
                                                             'This will be the town your father or mother is from, in Nigeria',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -3640,7 +3640,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -3656,7 +3656,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           label:
                                                               'Drop down of local governments in Nigeria',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .titleValueController ??=
@@ -3677,7 +3677,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -3689,7 +3689,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3699,7 +3699,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3750,7 +3750,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3772,7 +3772,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3816,13 +3816,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   'Please what is your residential address?',
                                                               child: Text(
                                                                 'Please what is your residential address?',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       letterSpacing:
@@ -3836,7 +3836,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'The house address in the primary country you live in ',
                                                             child: Text(
                                                               'The house address in the primary country you live in ',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -3853,7 +3853,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       ),
                                                     ),
 
-                                                    // TODO: Use placepicker to create it: internal docs (removed FlutterFlow link)
+                                                    // TODO: Use placepicker to create it: internal docs (removed App link)
                                                     Padding(
                                                       padding:
                                                           EdgeInsetsDirectional
@@ -3890,7 +3890,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               12.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -3990,7 +3990,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               ),
                                                                             ),
                                                                           ),
-                                                                          style: FlutterFlowTheme.of(context)
+                                                                          style: AppTheme.of(context)
                                                                               .bodyMedium
                                                                               .override(
                                                                                 fontFamily: 'Roboto',
@@ -4043,7 +4043,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'Search result',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     letterSpacing: 0.0,
                                                                                   ),
@@ -4054,7 +4054,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 Colors.transparent,
                                                                             child:
                                                                                 ListTile(
-                                                                              tileColor: FlutterFlowTheme.of(context).secondaryBackground,
+                                                                              tileColor: AppTheme.of(context).secondaryBackground,
                                                                               dense: false,
                                                                             ),
                                                                           ),
@@ -4098,13 +4098,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'Appartment / House no &  street',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -4112,7 +4112,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'Room 3, 94 Burton avenue',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -4142,7 +4142,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -4156,7 +4156,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4170,7 +4170,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4188,13 +4188,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -4211,7 +4211,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4261,13 +4261,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'City or town',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -4275,7 +4275,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'Doncaster',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -4305,7 +4305,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -4319,7 +4319,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4333,7 +4333,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4351,13 +4351,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -4374,7 +4374,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4424,13 +4424,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'State or county',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -4438,7 +4438,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'South Yorkshire',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -4468,7 +4468,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -4482,7 +4482,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4496,7 +4496,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4514,13 +4514,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -4537,7 +4537,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4587,13 +4587,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'Post code',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -4601,7 +4601,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'DN48BB',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -4631,7 +4631,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -4645,7 +4645,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4659,7 +4659,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4677,13 +4677,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -4700,7 +4700,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4717,7 +4717,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -4739,7 +4739,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -4779,13 +4779,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         5.0),
                                                             child: Text(
                                                               'Please enter your next of kin details',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -4795,7 +4795,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           ),
                                                           Text(
                                                             'Give us the full details required below ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -4839,13 +4839,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'First and last name',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -4853,7 +4853,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'All names',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -4883,7 +4883,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -4897,7 +4897,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4911,7 +4911,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -4929,13 +4929,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -4952,7 +4952,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -5002,13 +5002,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'Phone',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -5016,7 +5016,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'Phone number',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -5046,7 +5046,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -5060,7 +5060,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -5074,7 +5074,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -5092,13 +5092,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5115,7 +5115,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -5165,13 +5165,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'Relationship',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -5179,7 +5179,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'enter how you are related',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -5209,7 +5209,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -5223,7 +5223,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -5237,7 +5237,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -5255,13 +5255,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5278,7 +5278,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -5328,13 +5328,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               labelText:
                                                                   'Full address',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -5342,7 +5342,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               hintText:
                                                                   'Enter full address',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -5372,7 +5372,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -5386,7 +5386,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -5400,7 +5400,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -5418,13 +5418,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5441,7 +5441,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -5458,7 +5458,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5478,7 +5478,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5516,13 +5516,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 'Please attach two recent photos',
                                                             child: Text(
                                                               'Please upload a recent copy of your passport photo',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -5536,7 +5536,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'A clear copy of your passport photograph. Bring a physical copy to the appointtment',
                                                           child: Text(
                                                             'A clear copy. Bring two physical copies to the appointtment',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -5555,14 +5555,14 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
                                                     child: Semantics(
                                                       label:
                                                           'Attach file button',
-                                                      child: FFButtonWidget(
+                                                      child: AppButton(
                                                         onPressed: () async {
                                                           logFirebaseEvent(
                                                               'EXPRESS_PASSPORT_PAGE_attach_file_ON_TAP');
@@ -5581,7 +5581,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 _model.isDataUploading1 =
                                                                     true);
                                                             var selectedUploadedFiles =
-                                                                <FFUploadedFile>[];
+                                                                <AppUploadedFile>[];
 
                                                             var downloadUrls =
                                                                 <String>[];
@@ -5595,7 +5595,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               selectedUploadedFiles =
                                                                   selectedFiles
                                                                       .map((m) =>
-                                                                          FFUploadedFile(
+                                                                          AppUploadedFile(
                                                                             name:
                                                                                 m.storagePath.split('/').last,
                                                                             bytes:
@@ -5662,13 +5662,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         icon: Icon(
                                                           Icons
                                                               .attach_file_rounded,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryBackground,
                                                           size: 50.0,
                                                         ),
                                                         options:
-                                                            FFButtonOptions(
+                                                            AppButtonOptions(
                                                           width:
                                                               double.infinity,
                                                           padding:
@@ -5684,13 +5684,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           color:
                                                               Color(0xFF755B00),
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .titleSmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primaryText,
                                                                     letterSpacing:
@@ -5713,7 +5713,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   Semantics(
                                                     label:
                                                         'Attached file display',
-                                                    child: FlutterFlowPdfViewer(
+                                                    child: AppPdfViewer(
                                                       networkPath: _model
                                                           .uploadedFileUrl1,
                                                       height: 300.0,
@@ -5732,7 +5732,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5752,7 +5752,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5787,13 +5787,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please...... provide a bill',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -5803,7 +5803,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                         Text(
                                                           'If you are a as big headed person you must provide ',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -5821,11 +5821,11 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'EXPRESS_PASSPORT_PAGE__BTN_ON_TAP');
@@ -5844,7 +5844,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               _model.isDataUploading2 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -5857,7 +5857,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -5924,12 +5924,12 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         width: double.infinity,
                                                         padding: EdgeInsets.all(
                                                             24.0),
@@ -5943,13 +5943,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5966,7 +5966,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl2,
                                                     height: 300.0,
@@ -5984,7 +5984,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6004,7 +6004,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6039,13 +6039,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please attach your ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6055,7 +6055,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                         Text(
                                                           'Also bring it. tothe appointment',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -6073,11 +6073,11 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'EXPRESS_PASSPORT_PAGE__BTN_ON_TAP');
@@ -6096,7 +6096,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               _model.isDataUploading3 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -6109,7 +6109,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -6176,12 +6176,12 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         padding: EdgeInsets.all(
                                                             24.0),
                                                         iconPadding:
@@ -6194,13 +6194,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -6217,7 +6217,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl3,
                                                     height: 300.0,
@@ -6235,7 +6235,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6255,7 +6255,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6290,13 +6290,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Book an appointment',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6314,7 +6314,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0),
                                                           child: Text(
                                                             'Add a clear copy please',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -6335,13 +6335,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         MainAxisSize.max,
                                                     children: [
                                                       // TODO 1: On selecting date and shiftt times you will get a sbackbar notification saying "Date" & "Shift" saved!
-                                                      FlutterFlowCalendar(
+                                                      AppCalendar(
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         iconColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         weekFormat: true,
@@ -6360,7 +6360,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'EXPRESS_PASSPORT_Calendar_el4zn9xo_ON_DA');
                                                           logFirebaseEvent(
                                                               'Calendar_update_app_state');
-                                                          FFAppState()
+                                                          AppState()
                                                                   .selectedDate =
                                                               _model
                                                                   .calendarSelectedDay1
@@ -6369,7 +6369,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           safeSetState(() {});
                                                         },
                                                         titleStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .headlineSmall
                                                                 .override(
@@ -6379,7 +6379,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         dayOfWeekStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelLarge
                                                                 .override(
@@ -6389,7 +6389,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         dateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
@@ -6399,7 +6399,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         selectedDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
@@ -6409,7 +6409,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         inactiveDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
@@ -6419,7 +6419,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         locale:
-                                                            FFLocalizations.of(
+                                                            AppLocalizations.of(
                                                                     context)
                                                                 .languageCode,
                                                       ),
@@ -6436,21 +6436,21 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               String>(
                                                             dateTimeFormat(
                                                               "MMMMEEEEd",
-                                                              FFAppState()
+                                                              AppState()
                                                                   .selectedDate,
-                                                              locale: FFLocalizations
+                                                              locale: AppLocalizations
                                                                       .of(context)
                                                                   .languageCode,
                                                             ),
                                                             'date',
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -6504,7 +6504,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -6513,7 +6513,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -6551,7 +6551,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'morning Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6561,7 +6561,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '8:00 am - 12:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6587,15 +6587,15 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('EXPRESS_PASSPORT_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningUnChecked = true;
+                                                                              AppState().morningUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = true;
+                                                                              AppState().morningChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = false;
+                                                                              AppState().afternoonChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -6605,24 +6605,24 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().morningChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().morningChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderColor: Colors.transparent,
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -6654,7 +6654,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -6717,7 +6717,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -6726,7 +6726,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -6761,7 +6761,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'Afternoon Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6771,7 +6771,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '12:00 pm - 10:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6797,15 +6797,15 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('EXPRESS_PASSPORT_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonUnChecked = true;
+                                                                              AppState().afternoonUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = true;
+                                                                              AppState().afternoonChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = false;
+                                                                              AppState().morningChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -6815,24 +6815,24 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().afternoonChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().afternoonChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderColor: Colors.transparent,
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -6864,7 +6864,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -6895,7 +6895,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6915,7 +6915,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6950,13 +6950,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please attach any document that proves  you are Nigerian',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6966,7 +6966,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                         Text(
                                                           'A clear copy of any of your 1. Birth certificate, 2. Declaration of age, 3. Nigerian passport, 4. Refugee I.D or certificate, 5. School I.D card',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -6984,11 +6984,11 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'EXPRESS_PASSPORT_PAGE__BTN_ON_TAP');
@@ -7007,7 +7007,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               _model.isDataUploading4 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -7020,7 +7020,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -7087,12 +7087,12 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         padding: EdgeInsets.all(
                                                             24.0),
                                                         iconPadding:
@@ -7105,13 +7105,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -7128,7 +7128,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl4,
                                                     height: 300.0,
@@ -7146,7 +7146,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -7167,7 +7167,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -7203,13 +7203,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Where would you like to be registered?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -7219,7 +7219,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                         Text(
                                                           'Would you like to come to our office or would you like our office to come to you. We have environmentaly friendly electric vans we use as mobile offices.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -7273,7 +7273,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     .circle,
                                                                 border:
                                                                     Border.all(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .lineColor,
                                                                   width: 3.0,
@@ -7281,7 +7281,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               ),
                                                               child: Visibility(
                                                                 visible:
-                                                                    FFAppState()
+                                                                    AppState()
                                                                             .meComeHide ==
                                                                         true,
                                                                 child:
@@ -7290,7 +7290,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   height: 30.0,
                                                                   decoration:
                                                                       BoxDecoration(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     shape: BoxShape
@@ -7298,7 +7298,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     border:
                                                                         Border
                                                                             .all(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primaryBackground,
                                                                       width:
@@ -7317,7 +7317,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -7359,35 +7359,35 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     'EXPRESS_PASSPORT_PAGE_you_come_ON_TAP');
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -7408,7 +7408,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -7417,7 +7417,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .youComeHide ==
                                                                           true,
                                                                   child:
@@ -7427,7 +7427,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -7435,7 +7435,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -7454,7 +7454,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -7472,7 +7472,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       ],
                                                     ),
                                                   ),
-                                                  if (FFAppState().meComeCost ==
+                                                  if (AppState().meComeCost ==
                                                       true)
                                                     Column(
                                                       mainAxisSize:
@@ -7480,13 +7480,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       children: [
                                                         Text(
                                                           'Cost £0.00',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -7495,13 +7495,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                         Text(
                                                           'No cost to you, as you will be  coming to us',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -7510,7 +7510,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                       ],
                                                     ),
-                                                  if (FFAppState()
+                                                  if (AppState()
                                                           .OfficeComeCost ==
                                                       true)
                                                     Column(
@@ -7519,13 +7519,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                       children: [
                                                         Text(
                                                           'Cost £20.00',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -7534,13 +7534,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                         Text(
                                                           'Our service charge, it will be added to the total cost at checkout',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -7561,7 +7561,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -7581,7 +7581,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -7616,13 +7616,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Book an appointment',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -7640,7 +7640,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0),
                                                           child: Text(
                                                             'Add a clear copy please',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -7661,13 +7661,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         MainAxisSize.max,
                                                     children: [
                                                       // TODO 1: On selecting date and shiftt times you will get a sbackbar notification saying "Date" & "Shift" saved!
-                                                      FlutterFlowCalendar(
+                                                      AppCalendar(
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         iconColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         weekFormat: true,
@@ -7686,7 +7686,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               'EXPRESS_PASSPORT_Calendar_6tf0wrtj_ON_DA');
                                                           logFirebaseEvent(
                                                               'Calendar_update_app_state');
-                                                          FFAppState()
+                                                          AppState()
                                                                   .selectedDate =
                                                               _model
                                                                   .calendarSelectedDay2
@@ -7695,7 +7695,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           safeSetState(() {});
                                                         },
                                                         titleStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .headlineSmall
                                                                 .override(
@@ -7705,7 +7705,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         dayOfWeekStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelLarge
                                                                 .override(
@@ -7715,7 +7715,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         dateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
@@ -7725,7 +7725,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         selectedDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
@@ -7735,7 +7735,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         inactiveDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
@@ -7745,7 +7745,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       0.0,
                                                                 ),
                                                         locale:
-                                                            FFLocalizations.of(
+                                                            AppLocalizations.of(
                                                                     context)
                                                                 .languageCode,
                                                       ),
@@ -7762,21 +7762,21 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               String>(
                                                             dateTimeFormat(
                                                               "MMMMEEEEd",
-                                                              FFAppState()
+                                                              AppState()
                                                                   .selectedDate,
-                                                              locale: FFLocalizations
+                                                              locale: AppLocalizations
                                                                       .of(context)
                                                                   .languageCode,
                                                             ),
                                                             'date',
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -7830,7 +7830,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -7839,7 +7839,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -7877,7 +7877,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'morning Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -7887,7 +7887,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '8:00 am - 12:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -7913,15 +7913,15 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('EXPRESS_PASSPORT_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningUnChecked = true;
+                                                                              AppState().morningUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = true;
+                                                                              AppState().morningChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = false;
+                                                                              AppState().afternoonChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -7931,23 +7931,23 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().morningChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().morningChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -7979,7 +7979,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -8042,7 +8042,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -8051,7 +8051,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -8086,7 +8086,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'Afternoon Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -8096,7 +8096,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '12:00 pm - 10:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -8122,15 +8122,15 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('EXPRESS_PASSPORT_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonUnChecked = true;
+                                                                              AppState().afternoonUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = true;
+                                                                              AppState().afternoonChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = false;
+                                                                              AppState().morningChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -8140,24 +8140,24 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().afternoonChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().afternoonChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderColor: Colors.transparent,
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -8189,7 +8189,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -8220,7 +8220,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -8241,7 +8241,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -8277,13 +8277,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Pages?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -8293,7 +8293,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                         ),
                                                         Text(
                                                           'How many pages.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -8354,14 +8354,14 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 // Action 3
                                                                 logFirebaseEvent(
                                                                     'me_come_Action3');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     true;
                                                                 safeSetState(
@@ -8369,21 +8369,21 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 // Action 5
                                                                 logFirebaseEvent(
                                                                     'me_come_Action5');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .officeRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -8404,7 +8404,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -8413,7 +8413,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .meComeHide ==
                                                                           true,
                                                                   child:
@@ -8423,7 +8423,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -8431,7 +8431,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -8450,7 +8450,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -8492,35 +8492,35 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     'EXPRESS_PASSPORT_PAGE_you_come_ON_TAP');
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -8535,7 +8535,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -8544,7 +8544,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .youComeHide ==
                                                                           true,
                                                                   child:
@@ -8554,7 +8554,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -8562,7 +8562,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -8581,7 +8581,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -8611,7 +8611,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -8631,7 +8631,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -8666,13 +8666,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please share contact details',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -8690,7 +8690,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'We can communicate withing the app, leave your contact details,  if you would prefer other means of communication',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -8727,13 +8727,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             InputDecoration(
                                                           labelText: 'Phone',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -8742,7 +8742,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           hintText:
                                                               '+4479 9992 9504',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -8772,7 +8772,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -8786,7 +8786,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8800,7 +8800,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8818,13 +8818,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -8860,13 +8860,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             InputDecoration(
                                                           labelText: 'Email',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -8875,7 +8875,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                           hintText:
                                                               'me@domain.com',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -8905,7 +8905,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -8919,7 +8919,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8933,7 +8933,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8951,13 +8951,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -8988,7 +8988,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                       maxWidth: 600.0,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -9011,7 +9011,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -9050,7 +9050,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             children: [
                                                               Text(
                                                                 'Checkout',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -9070,7 +9070,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                             0.0),
                                                                 child: Text(
                                                                   'Review your form and make all necessary corrections before you checkout',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .labelMedium
                                                                       .override(
@@ -9125,7 +9125,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             children: [
                                                               Text(
                                                                 'Price Breakdown',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
@@ -9145,7 +9145,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             ],
                                                           ),
                                                         ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .officeRowTotal ==
                                                             true)
                                                           Padding(
@@ -9171,21 +9171,21 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   children: [
                                                                     Text(
                                                                       'I will come to the office',
-                                                                      style: FlutterFlowTheme.of(
+                                                                      style: AppTheme.of(
                                                                               context)
                                                                           .labelMedium
                                                                           .override(
                                                                             fontFamily:
                                                                                 'Roboto',
                                                                             color:
-                                                                                FlutterFlowTheme.of(context).lineColor,
+                                                                                AppTheme.of(context).lineColor,
                                                                             fontSize:
                                                                                 14.0,
                                                                             letterSpacing:
                                                                                 0.0,
                                                                           ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -9214,7 +9214,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 ),
                                                                 Text(
                                                                   '£00.00',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -9233,7 +9233,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               ],
                                                             ),
                                                           ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .youRowTotal ==
                                                             true)
                                                           Padding(
@@ -9259,21 +9259,21 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   children: [
                                                                     Text(
                                                                       'The office should come to me',
-                                                                      style: FlutterFlowTheme.of(
+                                                                      style: AppTheme.of(
                                                                               context)
                                                                           .labelMedium
                                                                           .override(
                                                                             fontFamily:
                                                                                 'Roboto',
                                                                             color:
-                                                                                FlutterFlowTheme.of(context).lineColor,
+                                                                                AppTheme.of(context).lineColor,
                                                                             fontSize:
                                                                                 14.0,
                                                                             letterSpacing:
                                                                                 0.0,
                                                                           ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -9302,7 +9302,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 ),
                                                                 Text(
                                                                   '£20.00',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -9339,13 +9339,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             children: [
                                                               Text(
                                                                 'NIN Registration',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       fontSize:
@@ -9361,7 +9361,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               // TODO: Change this to display price in DB.
                                                               Text(
                                                                 '£50.00',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
@@ -9399,13 +9399,13 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             children: [
                                                               Text(
                                                                 'VAT',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       fontSize:
@@ -9421,7 +9421,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               // TODO: after customer selects their choice, show total tax.
                                                               Text(
                                                                 '£14',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
@@ -9464,21 +9464,21 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                 children: [
                                                                   Text(
                                                                     'Total',
-                                                                    style: FlutterFlowTheme.of(
+                                                                    style: AppTheme.of(
                                                                             context)
                                                                         .labelMedium
                                                                         .override(
                                                                           fontFamily:
                                                                               'Roboto',
                                                                           color:
-                                                                              FlutterFlowTheme.of(context).lineColor,
+                                                                              AppTheme.of(context).lineColor,
                                                                           fontSize:
                                                                               14.0,
                                                                           letterSpacing:
                                                                               0.0,
                                                                         ),
                                                                   ),
-                                                                  FlutterFlowIconButton(
+                                                                  AppIconButton(
                                                                     borderColor:
                                                                         Colors
                                                                             .transparent,
@@ -9508,7 +9508,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               // TODO: Calculate total price based on customers selection.
                                                               Text(
                                                                 '£50.00',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .displaySmall
                                                                     .override(
@@ -9537,7 +9537,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       12.0,
                                                                       0.0),
                                                           child:
-                                                              FlutterFlowCreditCardForm(
+                                                              AppCreditCardForm(
                                                             formKey: _model
                                                                 .creditCardFormKey,
                                                             creditCardModel: _model
@@ -9546,7 +9546,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             obscureCvv: false,
                                                             spacing: 10.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -9597,7 +9597,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                             onTapHint:
                                                                 'You have chosen to pay for your purchase.',
                                                             child:
-                                                                FFButtonWidget(
+                                                                AppButton(
                                                               onPressed:
                                                                   () async {
                                                                 logFirebaseEvent(
@@ -9632,7 +9632,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       ThemeMode
                                                                           .system,
                                                                   buttonColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                 );
@@ -9704,7 +9704,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                               text:
                                                                   'Pay with card',
                                                               options:
-                                                                  FFButtonOptions(
+                                                                  AppButtonOptions(
                                                                 width: double
                                                                     .infinity,
                                                                 height: 60.0,
@@ -9719,16 +9719,16 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                             0.0,
                                                                             0.0,
                                                                             0.0),
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
-                                                                textStyle: FlutterFlowTheme.of(
+                                                                textStyle: AppTheme.of(
                                                                         context)
                                                                     .titleSmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .secondaryText,
                                                                       letterSpacing:
@@ -9736,7 +9736,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                     ),
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -9759,7 +9759,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                       10.0),
                                                           child: Text(
                                                             'Or use an option below',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .labelMedium
                                                                 .override(
@@ -9800,9 +9800,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                           .all(
                                                                               6.0),
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -9814,7 +9814,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         FaIcon(
                                                                       FontAwesomeIcons
                                                                           .googlePay,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -9834,9 +9834,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                           .all(
                                                                               6.0),
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -9848,7 +9848,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         FaIcon(
                                                                       FontAwesomeIcons
                                                                           .applePay,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -9867,9 +9867,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         .all(
                                                                             6.0),
                                                                 child:
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                   borderColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                   borderRadius:
@@ -9881,7 +9881,7 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   icon: FaIcon(
                                                                     FontAwesomeIcons
                                                                         .paypal,
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     size: 30.0,
@@ -9899,9 +9899,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                         .all(
                                                                             6.0),
                                                                 child:
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                   borderColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                   borderRadius:
@@ -9911,9 +9911,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                                                   buttonSize:
                                                                       50.0,
                                                                   icon: Icon(
-                                                                    FFIcons
+                                                                    AppIcons
                                                                         .keNaira,
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     size: 30.0,
@@ -9969,9 +9969,9 @@ class _ExpressPassportWidgetState extends State<ExpressPassportWidget> {
                                       dotWidth: 5.0,
                                       dotHeight: 5.0,
                                       dotColor:
-                                          FlutterFlowTheme.of(context).accent2,
+                                          AppTheme.of(context).accent2,
                                       activeDotColor:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       paintStyle: PaintingStyle.fill,
                                     ),
                                   ),

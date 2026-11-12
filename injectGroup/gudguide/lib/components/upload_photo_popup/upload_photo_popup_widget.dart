@@ -1,10 +1,10 @@
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/firebase_storage/storage.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -52,7 +52,7 @@ class _UploadPhotoPopupWidgetState extends State<UploadPhotoPopupWidget> {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: FlutterFlowTheme.of(context).accent4,
+          color: AppTheme.of(context).accent4,
           borderRadius: BorderRadius.circular(20.0),
         ),
         child: Column(
@@ -133,12 +133,12 @@ class _UploadPhotoPopupWidgetState extends State<UploadPhotoPopupWidget> {
                         selectedMedia.every((m) =>
                             validateFileFormat(m.storagePath, context))) {
                       safeSetState(() => _model.isDataUploading = true);
-                      var selectedUploadedFiles = <FFUploadedFile>[];
+                      var selectedUploadedFiles = <AppUploadedFile>[];
 
                       var downloadUrls = <String>[];
                       try {
                         selectedUploadedFiles = selectedMedia
-                            .map((m) => FFUploadedFile(
+                            .map((m) => AppUploadedFile(
                                   name: m.storagePath.split('/').last,
                                   bytes: m.bytes,
                                   height: m.dimensions?.height,
@@ -175,7 +175,7 @@ class _UploadPhotoPopupWidgetState extends State<UploadPhotoPopupWidget> {
                   },
                   child: Icon(
                     Icons.camera_alt_rounded,
-                    color: FlutterFlowTheme.of(context).secondaryBackground,
+                    color: AppTheme.of(context).secondaryBackground,
                     size: 24.0,
                   ),
                 ),
@@ -185,9 +185,9 @@ class _UploadPhotoPopupWidgetState extends State<UploadPhotoPopupWidget> {
               padding: EdgeInsetsDirectional.fromSTEB(20.0, 0.0, 20.0, 0.0),
               child: Text(
                 'Change Photo',
-                style: FlutterFlowTheme.of(context).titleMedium.override(
+                style: AppTheme.of(context).titleMedium.override(
                       fontFamily: 'Roboto',
-                      color: FlutterFlowTheme.of(context).primaryText,
+                      color: AppTheme.of(context).primaryText,
                       letterSpacing: 0.0,
                     ),
               ),
@@ -196,7 +196,7 @@ class _UploadPhotoPopupWidgetState extends State<UploadPhotoPopupWidget> {
               padding: EdgeInsetsDirectional.fromSTEB(20.0, 12.0, 20.0, 12.0),
               child: Text(
                 'Upload a clear passport style photo as you can also use it on legal documents',
-                style: FlutterFlowTheme.of(context).bodyMedium.override(
+                style: AppTheme.of(context).bodyMedium.override(
                       fontFamily: 'Roboto',
                       letterSpacing: 0.0,
                     ),
@@ -217,7 +217,7 @@ class _UploadPhotoPopupWidgetState extends State<UploadPhotoPopupWidget> {
                       children: [
                         Padding(
                           padding: EdgeInsets.all(6.0),
-                          child: FFButtonWidget(
+                          child: AppButton(
                             onPressed: () async {
                               logFirebaseEvent(
                                   'UPLOAD_PHOTO_POPUP_SAVE_CHANGES_BTN_ON_T');
@@ -229,23 +229,23 @@ class _UploadPhotoPopupWidgetState extends State<UploadPhotoPopupWidget> {
                               ));
                             },
                             text: 'Save Changes',
-                            options: FFButtonOptions(
+                            options: AppButtonOptions(
                               height: 50.0,
                               padding: EdgeInsets.all(15.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
-                              color: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context)
                                   .primaryBackground,
-                              textStyle: FlutterFlowTheme.of(context)
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     fontSize: 16.0,
                                     letterSpacing: 0.0,
                                   ),
                               borderSide: BorderSide(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                               ),
                               borderRadius: BorderRadius.circular(100.0),

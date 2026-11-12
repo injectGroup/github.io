@@ -3,16 +3,16 @@ import '/backend/backend.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/backend/stripe/payment_manager.dart';
 import '/components/thanks_for_paying_popup/thanks_for_paying_popup_widget.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -26,7 +26,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:webviewx_plus/webviewx_plus.dart';
 
-class TravelCertificateModel extends FlutterFlowModel<TravelCertificateWidget> {
+class TravelCertificateModel extends AppModel<TravelCertificateWidget> {
   ///  Local state fields for this page.
 
   DateTime? startDate;
@@ -132,25 +132,25 @@ class TravelCertificateModel extends FlutterFlowModel<TravelCertificateWidget> {
   TextEditingController? addressTextController;
   String? Function(BuildContext, String?)? addressTextControllerValidator;
   bool isDataUploading1 = false;
-  FFUploadedFile uploadedLocalFile1 =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+  AppUploadedFile uploadedLocalFile1 =
+      AppUploadedFile(bytes: Uint8List.fromList([]));
   String uploadedFileUrl1 = '';
 
   bool isDataUploading2 = false;
-  FFUploadedFile uploadedLocalFile2 =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+  AppUploadedFile uploadedLocalFile2 =
+      AppUploadedFile(bytes: Uint8List.fromList([]));
   String uploadedFileUrl2 = '';
 
   bool isDataUploading3 = false;
-  FFUploadedFile uploadedLocalFile3 =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+  AppUploadedFile uploadedLocalFile3 =
+      AppUploadedFile(bytes: Uint8List.fromList([]));
   String uploadedFileUrl3 = '';
 
   // State field(s) for Calendar widget.
   DateTimeRange? calendarSelectedDay1;
   bool isDataUploading4 = false;
-  FFUploadedFile uploadedLocalFile4 =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+  AppUploadedFile uploadedLocalFile4 =
+      AppUploadedFile(bytes: Uint8List.fromList([]));
   String uploadedFileUrl4 = '';
 
   // State field(s) for Calendar widget.

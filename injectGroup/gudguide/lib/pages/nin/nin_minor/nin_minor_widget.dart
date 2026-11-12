@@ -2,17 +2,17 @@ import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/backend/stripe/payment_manager.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_radio_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_radio_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -90,11 +90,11 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'nin_minor',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -102,7 +102,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -112,9 +112,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -147,7 +147,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -179,7 +179,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -194,9 +194,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                   label: 'Nin services',
                   child: Text(
                     'Nin service',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -207,14 +207,14 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -232,7 +232,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                 width: double.infinity,
                 height: double.infinity,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).secondaryBackground,
+                  color: AppTheme.of(context).secondaryBackground,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.max,
@@ -256,7 +256,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -264,10 +264,10 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        if (FFAppState().hide == true)
+                                        if (AppState().hide == true)
                                           Text(
                                             'Minor NIN Registration',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -287,7 +287,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -325,13 +325,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Parents NIN',
                                                             child: Text(
                                                               'Parents NIN',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     fontSize:
@@ -355,7 +355,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 TextSpan(
                                                                   text:
                                                                       'Please enter parents (father or mother)or guardians  NIN ',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -370,7 +370,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       ),
                                                                 )
                                                               ],
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -419,13 +419,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               InputDecoration(
                                                             labelText: 'NIN',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -434,7 +434,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             hintText:
                                                                 '123 456 7890',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -464,7 +464,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -478,7 +478,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -492,7 +492,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -509,13 +509,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -541,7 +541,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -561,7 +561,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -599,13 +599,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'What is your child\'s title?',
                                                             child: Text(
                                                               'What is your child\'s title?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -619,7 +619,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'Please choose your title',
                                                           child: Text(
                                                             'Please choose your title',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -644,7 +644,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                       label:
                                                           'Choose your tittle',
                                                       child:
-                                                          FlutterFlowDropDown<
+                                                          AppDropDown<
                                                               String>(
                                                         controller: _model
                                                                 .titleDropdownValueController ??=
@@ -661,7 +661,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                         width: double.infinity,
                                                         height: 60.0,
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
@@ -672,12 +672,12 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 ),
                                                         hintText: 'Mrs',
                                                         fillColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryBackground,
                                                         elevation: 2.0,
                                                         borderColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         borderWidth: 0.0,
@@ -707,7 +707,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -727,7 +727,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -765,13 +765,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please  enter your child\'s first name',
                                                             child: Text(
                                                               'Please  enter your child\'s first name',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -785,7 +785,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'Make sure you spell your name exactly as it is on your passport, any mistakes costs time and money',
                                                           child: Text(
                                                             'Make sure you spell your name exactly as it is on your passport, any mistakes costs time and money',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -837,13 +837,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             labelText:
                                                                 'Legal given name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -852,7 +852,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             hintText:
                                                                 'First name as written on passport',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -882,7 +882,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -896,7 +896,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -910,7 +910,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -927,13 +927,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -959,7 +959,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -979,7 +979,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1017,13 +1017,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please  enter your child\'s middle name',
                                                             child: Text(
                                                               'Please  enter your child\'s middle name',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1037,7 +1037,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
                                                           child: Text(
                                                             'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1078,13 +1078,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             labelText:
                                                                 'Legal middle name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -1093,7 +1093,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             hintText:
                                                                 'Middle name as written on passport',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -1123,7 +1123,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -1137,7 +1137,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1151,7 +1151,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1168,13 +1168,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -1200,7 +1200,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1220,7 +1220,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1258,13 +1258,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please  enter your child\'s last name',
                                                             child: Text(
                                                               'Please  enter your child\'s last name',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1286,7 +1286,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
                                                             child: Text(
                                                               'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1328,13 +1328,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             labelText:
                                                                 'Legal last name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -1343,7 +1343,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             hintText:
                                                                 'Last name as written on passport',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -1373,7 +1373,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -1387,7 +1387,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1401,7 +1401,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -1418,13 +1418,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -1450,7 +1450,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1470,7 +1470,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1508,13 +1508,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'What is your  childs sex?',
                                                             child: Text(
                                                               'What is your  childs sex?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1528,7 +1528,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'What sex were they asigned to at birth?',
                                                           child: Text(
                                                             'What sex were they asigned to at birth?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1563,7 +1563,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                           label:
                                                               'Choose your childs sex',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .sexValueController ??=
@@ -1581,7 +1581,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             width: 300.0,
                                                             height: 60.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -1628,7 +1628,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1648,7 +1648,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1686,13 +1686,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'When was your child born?',
                                                             child: Text(
                                                               'When was your child born?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1714,7 +1714,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please click on the calendar and choose the date',
                                                             child: Text(
                                                               'Please click on the calendar and choose the date',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1739,7 +1739,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                     child: Semantics(
                                                       label:
                                                           'Choose your  birthday',
-                                                      child: FFButtonWidget(
+                                                      child: AppButton(
                                                         onPressed: () async {
                                                           logFirebaseEvent(
                                                               'NIN_MINOR_PAGE__BTN_ON_TAP');
@@ -1775,13 +1775,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                         icon: Icon(
                                                           Icons
                                                               .calendar_today_outlined,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryBackground,
                                                           size: 60.0,
                                                         ),
                                                         options:
-                                                            FFButtonOptions(
+                                                            AppButtonOptions(
                                                           width:
                                                               double.infinity,
                                                           padding:
@@ -1797,13 +1797,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                           color:
                                                               Color(0xFF755B00),
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .titleSmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primaryText,
                                                                     letterSpacing:
@@ -1871,7 +1871,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   "yMMMd",
                                                                   _model
                                                                       .datePicked,
-                                                                  locale: FFLocalizations.of(
+                                                                  locale: AppLocalizations.of(
                                                                           context)
                                                                       .languageCode,
                                                                 ),
@@ -1880,7 +1880,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               textAlign:
                                                                   TextAlign
                                                                       .start,
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1909,7 +1909,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1929,7 +1929,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1967,13 +1967,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'In which country was your child born?',
                                                             child: Text(
                                                               'In which country was your child born?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -1995,7 +1995,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please enter the country you were born in',
                                                             child: Text(
                                                               'Please enter the country you were born in',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -2037,13 +2037,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             labelText:
                                                                 'Country of birth',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -2052,7 +2052,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             hintText:
                                                                 'Legal country of birth',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2082,7 +2082,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -2096,7 +2096,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -2110,7 +2110,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -2127,13 +2127,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -2157,7 +2157,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                   ),
                                   Container(
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2177,7 +2177,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2215,13 +2215,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'What is your child\'s state of origin?',
                                                             child: Text(
                                                               'What is your child\'s state of origin?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -2235,7 +2235,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'This will be the state your father or mother is from, in Nigeria',
                                                           child: Text(
                                                             'This will be the state your father or mother is from, in Nigeria',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2274,7 +2274,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -2290,7 +2290,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                           label:
                                                               'Choose your state of origin',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .stateOfOriginValueController ??=
@@ -2311,7 +2311,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -2323,7 +2323,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2333,7 +2333,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2382,7 +2382,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2402,7 +2402,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2440,13 +2440,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'What is your  child\'s local government?',
                                                             child: Text(
                                                               'What is your  child\'s local government?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -2460,7 +2460,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'This will be the town your father or mother is from, in Nigeria',
                                                           child: Text(
                                                             'This will be the town your father or mother is from, in Nigeria',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2499,7 +2499,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -2515,7 +2515,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                           label:
                                                               'Choose your local government',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .titleValueController ??=
@@ -2536,7 +2536,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -2548,7 +2548,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2558,7 +2558,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2607,11 +2607,11 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                   // TODO:  Use Uk address forrmat. Use post code search, so customer can easily find their address and it populates.
                                   Container(
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                       borderRadius: BorderRadius.circular(0.0),
                                       border: Border.all(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryBackground,
                                       ),
                                     ),
@@ -2634,7 +2634,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2678,13 +2678,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   'What is your residential address?',
                                                               child: Text(
                                                                 'What is your residential address?',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       letterSpacing:
@@ -2698,7 +2698,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'The house address in the primary country you live in ',
                                                             child: Text(
                                                               'The house address in the primary country you live in ',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -2715,7 +2715,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                       ),
                                                     ),
 
-                                                    // TODO: Use placepicker to create it: internal docs (removed FlutterFlow link)
+                                                    // TODO: Use placepicker to create it: internal docs (removed App link)
                                                     Padding(
                                                       padding:
                                                           EdgeInsetsDirectional
@@ -2752,7 +2752,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                               12.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -2853,7 +2853,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                 ),
                                                                               ),
                                                                             ),
-                                                                            style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                            style: AppTheme.of(context).bodyMedium.override(
                                                                                   fontFamily: 'Roboto',
                                                                                   color: Color(0xFF95A1AC),
                                                                                   fontSize: 14.0,
@@ -2904,7 +2904,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'Search result',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     letterSpacing: 0.0,
                                                                                   ),
@@ -2915,7 +2915,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                 Colors.transparent,
                                                                             child:
                                                                                 ListTile(
-                                                                              tileColor: FlutterFlowTheme.of(context).secondaryBackground,
+                                                                              tileColor: AppTheme.of(context).secondaryBackground,
                                                                               dense: false,
                                                                             ),
                                                                           ),
@@ -2959,13 +2959,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               labelText:
                                                                   'Appartment / House no &  street',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -2973,7 +2973,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               hintText:
                                                                   'Room 3, 94 Burton avenue',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -3003,7 +3003,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -3017,7 +3017,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3031,7 +3031,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3049,13 +3049,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -3072,7 +3072,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3105,13 +3105,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               labelText:
                                                                   'City or town',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -3119,7 +3119,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               hintText:
                                                                   'Doncaster',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -3149,7 +3149,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -3163,7 +3163,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3177,7 +3177,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3195,13 +3195,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -3218,7 +3218,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3251,13 +3251,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               labelText:
                                                                   'State or county',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -3265,7 +3265,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               hintText:
                                                                   'South Yorkshire',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -3295,7 +3295,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -3309,7 +3309,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3323,7 +3323,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3341,13 +3341,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -3364,7 +3364,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3397,13 +3397,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               labelText:
                                                                   'Post code',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -3411,7 +3411,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               hintText:
                                                                   'DN48BB',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -3441,7 +3441,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -3455,7 +3455,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3469,7 +3469,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -3487,13 +3487,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       .all(
                                                                           15.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -3510,7 +3510,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3527,7 +3527,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3547,7 +3547,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3585,13 +3585,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please attach any document that proves  your child is a Nigerian',
                                                             child: Text(
                                                               'Please attach any document that proves  your child is a Nigerian',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -3605,7 +3605,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'A clear copy of any of your child\'s 1. Birth certificate',
                                                           child: Text(
                                                             'A clear copy of any of your child\'s 1. Birth certificate',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -3624,13 +3624,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
                                                     child: Semantics(
                                                       label: 'upload file',
-                                                      child: FFButtonWidget(
+                                                      child: AppButton(
                                                         onPressed: () async {
                                                           logFirebaseEvent(
                                                               'NIN_MINOR_PAGE__BTN_ON_TAP');
@@ -3649,7 +3649,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 _model.isDataUploading1 =
                                                                     true);
                                                             var selectedUploadedFiles =
-                                                                <FFUploadedFile>[];
+                                                                <AppUploadedFile>[];
 
                                                             var downloadUrls =
                                                                 <String>[];
@@ -3663,7 +3663,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               selectedUploadedFiles =
                                                                   selectedFiles
                                                                       .map((m) =>
-                                                                          FFUploadedFile(
+                                                                          AppUploadedFile(
                                                                             name:
                                                                                 m.storagePath.split('/').last,
                                                                             bytes:
@@ -3730,13 +3730,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                         icon: Icon(
                                                           Icons
                                                               .attach_file_rounded,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryBackground,
                                                           size: 50.0,
                                                         ),
                                                         options:
-                                                            FFButtonOptions(
+                                                            AppButtonOptions(
                                                           width:
                                                               double.infinity,
                                                           padding:
@@ -3752,13 +3752,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                           color:
                                                               Color(0xFF755B00),
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .titleSmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primaryText,
                                                                     letterSpacing:
@@ -3778,7 +3778,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl1,
                                                     height: 300.0,
@@ -3796,7 +3796,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3816,7 +3816,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3854,13 +3854,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please attach any document that proves  you are the parent or guardian of the minor',
                                                             child: Text(
                                                               'Please attach any document that proves  you are the parent or guardian of the minor',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -3874,7 +3874,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'A clear copy of any of your passport ',
                                                           child: Text(
                                                             'A clear copy of any of your passport ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -3893,13 +3893,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
                                                     child: Semantics(
                                                       label: 'Upload file',
-                                                      child: FFButtonWidget(
+                                                      child: AppButton(
                                                         onPressed: () async {
                                                           logFirebaseEvent(
                                                               'NIN_MINOR_PAGE__BTN_ON_TAP');
@@ -3918,7 +3918,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 _model.isDataUploading2 =
                                                                     true);
                                                             var selectedUploadedFiles =
-                                                                <FFUploadedFile>[];
+                                                                <AppUploadedFile>[];
 
                                                             var downloadUrls =
                                                                 <String>[];
@@ -3932,7 +3932,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               selectedUploadedFiles =
                                                                   selectedFiles
                                                                       .map((m) =>
-                                                                          FFUploadedFile(
+                                                                          AppUploadedFile(
                                                                             name:
                                                                                 m.storagePath.split('/').last,
                                                                             bytes:
@@ -3999,13 +3999,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                         icon: Icon(
                                                           Icons
                                                               .attach_file_rounded,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryBackground,
                                                           size: 50.0,
                                                         ),
                                                         options:
-                                                            FFButtonOptions(
+                                                            AppButtonOptions(
                                                           width:
                                                               double.infinity,
                                                           padding:
@@ -4021,13 +4021,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                           color:
                                                               Color(0xFF755B00),
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .titleSmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primaryText,
                                                                     letterSpacing:
@@ -4047,7 +4047,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl2,
                                                     height: 300.0,
@@ -4063,10 +4063,10 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                   ),
                                   Container(
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                       border: Border.all(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryBackground,
                                       ),
                                     ),
@@ -4085,13 +4085,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                             height: 650.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .secondary,
                                               ),
                                             ),
@@ -4130,13 +4130,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Where would you like to be registered?',
                                                             child: Text(
                                                               'Where would you like to be registered?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -4150,7 +4150,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'Would you like to come to our office or would you like our office to come to you. We have environmentaly friendly electric vans we use as mobile offices.',
                                                           child: Text(
                                                             'Would you like to come to our office or would you like our office to come to you. We have environmentaly friendly electric vans we use as mobile offices.',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -4212,14 +4212,14 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 // Action 3
                                                                 logFirebaseEvent(
                                                                     'me_come_Action3');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     true;
                                                                 safeSetState(
@@ -4227,21 +4227,21 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 // Action 5
                                                                 logFirebaseEvent(
                                                                     'me_come_Action5');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .officeRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -4262,7 +4262,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -4271,7 +4271,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .meComeHide ==
                                                                           true,
                                                                   child:
@@ -4281,7 +4281,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -4289,7 +4289,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -4311,7 +4311,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   textAlign:
                                                                       TextAlign
                                                                           .center,
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .labelLarge
                                                                       .override(
@@ -4354,35 +4354,35 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     'NIN_MINOR_PAGE_you_come_ON_TAP');
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -4403,7 +4403,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -4412,7 +4412,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .youComeHide ==
                                                                           true,
                                                                   child:
@@ -4422,7 +4422,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -4430,7 +4430,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -4452,7 +4452,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   textAlign:
                                                                       TextAlign
                                                                           .center,
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .labelLarge
                                                                       .override(
@@ -4471,7 +4471,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                       ],
                                                     ),
                                                   ),
-                                                  if (FFAppState().meComeCost ==
+                                                  if (AppState().meComeCost ==
                                                       true)
                                                     Column(
                                                       mainAxisSize:
@@ -4481,13 +4481,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                           label: 'Cost [£0.00]',
                                                           child: Text(
                                                             'Cost [£0.00]',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -4500,13 +4500,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'No cost to you, as you will be  coming to us',
                                                           child: Text(
                                                             'No cost to you, as you will be  coming to us',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .accent3,
                                                                   letterSpacing:
@@ -4516,7 +4516,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                         ),
                                                       ],
                                                     ),
-                                                  if (FFAppState()
+                                                  if (AppState()
                                                           .OfficeComeCost ==
                                                       true)
                                                     Column(
@@ -4528,13 +4528,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'Cost [£20.00]',
                                                           child: Text(
                                                             'Cost [£20.00]',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -4547,13 +4547,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               'Our service charge, it will be added to the total cost at checkout',
                                                           child: Text(
                                                             'Our service charge, it will be added to the total cost at checkout',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .accent3,
                                                                   letterSpacing:
@@ -4573,10 +4573,10 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                   ),
                                   Container(
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                       border: Border.all(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryBackground,
                                       ),
                                     ),
@@ -4597,7 +4597,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -4635,13 +4635,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Book an appointment',
                                                             child: Text(
                                                               'Book an appointment',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -4663,7 +4663,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Add a clear copy please',
                                                             child: Text(
                                                               'Add a clear copy please',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -4688,12 +4688,12 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                       Semantics(
                                                         label: 'Calendar',
                                                         child:
-                                                            FlutterFlowCalendar(
-                                                          color: FlutterFlowTheme
+                                                            AppCalendar(
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           iconColor:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .secondaryText,
                                                           weekFormat: true,
@@ -4713,7 +4713,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'NIN_MINOR_Calendar_h9cr69rc_ON_DATE_SELE');
                                                             logFirebaseEvent(
                                                                 'Calendar_update_app_state');
-                                                            FFAppState()
+                                                            AppState()
                                                                     .selectedDate =
                                                                 _model
                                                                     .calendarSelectedDay
@@ -4722,7 +4722,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             safeSetState(() {});
                                                           },
                                                           titleStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .headlineSmall
                                                                   .override(
@@ -4732,7 +4732,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         0.0,
                                                                   ),
                                                           dayOfWeekStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .labelLarge
                                                                   .override(
@@ -4742,7 +4742,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         0.0,
                                                                   ),
                                                           dateStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -4752,7 +4752,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         0.0,
                                                                   ),
                                                           selectedDateStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .titleSmall
                                                                   .override(
@@ -4762,7 +4762,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         0.0,
                                                                   ),
                                                           inactiveDateStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .labelMedium
                                                                   .override(
@@ -4772,7 +4772,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         0.0,
                                                                   ),
                                                           locale:
-                                                              FFLocalizations.of(
+                                                              AppLocalizations.of(
                                                                       context)
                                                                   .languageCode,
                                                         ),
@@ -4793,21 +4793,21 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 String>(
                                                               dateTimeFormat(
                                                                 "MMMMEEEEd",
-                                                                FFAppState()
+                                                                AppState()
                                                                     .selectedDate,
-                                                                locale: FFLocalizations.of(
+                                                                locale: AppLocalizations.of(
                                                                         context)
                                                                     .languageCode,
                                                               ),
                                                               'date',
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -4862,7 +4862,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -4871,7 +4871,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -4911,7 +4911,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                   label: 'morning Shift',
                                                                                   child: Text(
                                                                                     'morning Shift',
-                                                                                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                    style: AppTheme.of(context).headlineMedium.override(
                                                                                           fontFamily: 'Roboto',
                                                                                           letterSpacing: 0.0,
                                                                                         ),
@@ -4924,7 +4924,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                   label: '8:00 am - 12:00 pm',
                                                                                   child: Text(
                                                                                     '8:00 am - 12:00 pm',
-                                                                                    style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                    style: AppTheme.of(context).titleSmall.override(
                                                                                           fontFamily: 'Roboto',
                                                                                           letterSpacing: 0.0,
                                                                                         ),
@@ -4951,15 +4951,15 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('NIN_MINOR_PAGE_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningUnChecked = true;
+                                                                              AppState().morningUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = true;
+                                                                              AppState().morningChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = false;
+                                                                              AppState().afternoonChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -4969,25 +4969,25 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().morningChecked == true,
+                                                                                visible: AppState().morningChecked == true,
                                                                                 child: Semantics(
                                                                                   label: 'Check mark',
-                                                                                  child: FlutterFlowIconButton(
+                                                                                  child: AppIconButton(
                                                                                     borderRadius: 20.0,
                                                                                     borderWidth: 1.0,
                                                                                     buttonSize: 20.0,
-                                                                                    fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                    fillColor: AppTheme.of(context).primary,
                                                                                     icon: Icon(
                                                                                       Icons.check_rounded,
-                                                                                      color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                      color: AppTheme.of(context).primaryBackground,
                                                                                       size: 50.0,
                                                                                     ),
                                                                                     onPressed: () {
@@ -5022,7 +5022,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                               label: 'We will come sort you out between these times',
                                                                               child: Text(
                                                                                 'We will come sort you out between these times',
-                                                                                style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                                style: AppTheme.of(context).bodyMedium.override(
                                                                                       fontFamily: 'Roboto',
                                                                                       color: Color(0x806C6357),
                                                                                       letterSpacing: 0.0,
@@ -5086,7 +5086,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -5095,7 +5095,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -5132,7 +5132,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                   label: 'Afternoon Shift',
                                                                                   child: Text(
                                                                                     'Afternoon Shift',
-                                                                                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                    style: AppTheme.of(context).headlineMedium.override(
                                                                                           fontFamily: 'Roboto',
                                                                                           letterSpacing: 0.0,
                                                                                         ),
@@ -5145,7 +5145,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                   label: '12:00 pm - 10:00 pm',
                                                                                   child: Text(
                                                                                     '12:00 pm - 10:00 pm',
-                                                                                    style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                    style: AppTheme.of(context).titleSmall.override(
                                                                                           fontFamily: 'Roboto',
                                                                                           letterSpacing: 0.0,
                                                                                         ),
@@ -5172,15 +5172,15 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('NIN_MINOR_PAGE_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonUnChecked = true;
+                                                                              AppState().afternoonUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = true;
+                                                                              AppState().afternoonChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = false;
+                                                                              AppState().morningChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -5190,26 +5190,26 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().afternoonChecked == true,
+                                                                                visible: AppState().afternoonChecked == true,
                                                                                 child: Semantics(
                                                                                   label: 'Check mark',
-                                                                                  child: FlutterFlowIconButton(
+                                                                                  child: AppIconButton(
                                                                                     borderColor: Colors.transparent,
                                                                                     borderRadius: 20.0,
                                                                                     borderWidth: 1.0,
                                                                                     buttonSize: 20.0,
-                                                                                    fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                    fillColor: AppTheme.of(context).primary,
                                                                                     icon: Icon(
                                                                                       Icons.check_rounded,
-                                                                                      color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                      color: AppTheme.of(context).primaryBackground,
                                                                                       size: 50.0,
                                                                                     ),
                                                                                     onPressed: () {
@@ -5244,7 +5244,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                               label: 'We will come sort you out between these times',
                                                                               child: Text(
                                                                                 'We will come sort you out between these times',
-                                                                                style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                                style: AppTheme.of(context).bodyMedium.override(
                                                                                       fontFamily: 'Roboto',
                                                                                       color: Color(0x806C6357),
                                                                                       letterSpacing: 0.0,
@@ -5276,7 +5276,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5296,7 +5296,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5334,13 +5334,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Please share contact details',
                                                             child: Text(
                                                               'Please share contact details',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -5362,7 +5362,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'We can communicate withing the app, leave your contact details,  if you would prefer other means of communication',
                                                             child: Text(
                                                               'I consent to sharing my information for the intended purpose only.',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -5381,7 +5381,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               AlignmentDirectional(
                                                                   0.0, 0.0),
                                                           child:
-                                                              FlutterFlowRadioButton(
+                                                              AppRadioButton(
                                                             options: [
                                                               'Yes',
                                                               'No'
@@ -5396,7 +5396,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     null),
                                                             optionHeight: 32.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
@@ -5406,7 +5406,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           0.0,
                                                                     ),
                                                             selectedTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -5426,11 +5426,11 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             direction:
                                                                 Axis.horizontal,
                                                             radioButtonColor:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                             inactiveRadioButtonColor:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .secondaryText,
                                                             toggleable: false,
@@ -5457,7 +5457,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5477,7 +5477,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5514,13 +5514,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             label: 'Note to us',
                                                             child: Text(
                                                               'Note to us',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -5542,7 +5542,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 TextSpan(
                                                                   text:
                                                                       'Please write us a note if anything is missing, ',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -5561,7 +5561,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       'or chat us up here before you pay',
                                                                   style:
                                                                       TextStyle(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     decoration:
@@ -5570,7 +5570,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   ),
                                                                 )
                                                               ],
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -5604,7 +5604,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   false,
                                                               decoration:
                                                                   InputDecoration(
-                                                                labelStyle: FlutterFlowTheme.of(
+                                                                labelStyle: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
@@ -5615,7 +5615,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     ),
                                                                 hintText:
                                                                     'Write a note to us if something is missing',
-                                                                hintStyle: FlutterFlowTheme.of(
+                                                                hintStyle: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
@@ -5643,7 +5643,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     OutlineInputBorder(
                                                                   borderSide:
                                                                       BorderSide(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     width: 2.0,
@@ -5657,7 +5657,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     OutlineInputBorder(
                                                                   borderSide:
                                                                       BorderSide(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .error,
                                                                     width: 2.0,
@@ -5671,7 +5671,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     OutlineInputBorder(
                                                                   borderSide:
                                                                       BorderSide(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .error,
                                                                     width: 2.0,
@@ -5692,7 +5692,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                             16.0,
                                                                             12.0),
                                                               ),
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .bodyMedium
                                                                   .override(
@@ -5704,7 +5704,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               maxLines: 20,
                                                               minLines: 6,
                                                               cursorColor:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                               validator: _model
@@ -5730,10 +5730,10 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                       maxWidth: 600.0,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                       border: Border.all(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryBackground,
                                       ),
                                     ),
@@ -5760,7 +5760,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5802,7 +5802,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     'Checkout',
                                                                 child: Text(
                                                                   'Checkout',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -5827,7 +5827,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       'Review your form and make all necessary corrections before you checkout',
                                                                   child: Text(
                                                                     'Review your form and make all necessary corrections before you checkout',
-                                                                    style: FlutterFlowTheme.of(
+                                                                    style: AppTheme.of(
                                                                             context)
                                                                         .labelMedium
                                                                         .override(
@@ -5886,7 +5886,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     'Price Breakdown',
                                                                 child: Text(
                                                                   'Price Breakdown',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
@@ -5906,7 +5906,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             ],
                                                           ),
                                                         ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .officeRowTotal ==
                                                             true)
                                                           Padding(
@@ -5936,17 +5936,17 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       child:
                                                                           Text(
                                                                         'I will come to the office',
-                                                                        style: FlutterFlowTheme.of(context)
+                                                                        style: AppTheme.of(context)
                                                                             .labelMedium
                                                                             .override(
                                                                               fontFamily: 'Roboto',
-                                                                              color: FlutterFlowTheme.of(context).lineColor,
+                                                                              color: AppTheme.of(context).lineColor,
                                                                               fontSize: 14.0,
                                                                               letterSpacing: 0.0,
                                                                             ),
                                                                       ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -5978,7 +5978,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       'Office cost',
                                                                   child: Text(
                                                                     '[£00.00]',
-                                                                    style: FlutterFlowTheme.of(
+                                                                    style: AppTheme.of(
                                                                             context)
                                                                         .titleLarge
                                                                         .override(
@@ -5998,7 +5998,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               ],
                                                             ),
                                                           ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .youRowTotal ==
                                                             true)
                                                           Padding(
@@ -6028,17 +6028,17 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       child:
                                                                           Text(
                                                                         'The office should come to me',
-                                                                        style: FlutterFlowTheme.of(context)
+                                                                        style: AppTheme.of(context)
                                                                             .labelMedium
                                                                             .override(
                                                                               fontFamily: 'Roboto',
-                                                                              color: FlutterFlowTheme.of(context).lineColor,
+                                                                              color: AppTheme.of(context).lineColor,
                                                                               fontSize: 14.0,
                                                                               letterSpacing: 0.0,
                                                                             ),
                                                                       ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -6070,7 +6070,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       'Travel Cost',
                                                                   child: Text(
                                                                     '[£20.00]',
-                                                                    style: FlutterFlowTheme.of(
+                                                                    style: AppTheme.of(
                                                                             context)
                                                                         .titleLarge
                                                                         .override(
@@ -6111,13 +6111,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     'NIN Registration',
                                                                 child: Text(
                                                                   'NIN Registration',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .labelMedium
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         fontSize:
                                                                             14.0,
@@ -6135,7 +6135,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     'NIN Cost',
                                                                 child: Text(
                                                                   '[£50.00]',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -6173,13 +6173,13 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             children: [
                                                               Text(
                                                                 'VAT',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       fontSize:
@@ -6197,7 +6197,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 label: 'VAT',
                                                                 child: Text(
                                                                   '[£14]',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -6243,14 +6243,14 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         'Total',
                                                                     child: Text(
                                                                       'Total',
-                                                                      style: FlutterFlowTheme.of(
+                                                                      style: AppTheme.of(
                                                                               context)
                                                                           .labelMedium
                                                                           .override(
                                                                             fontFamily:
                                                                                 'Roboto',
                                                                             color:
-                                                                                FlutterFlowTheme.of(context).lineColor,
+                                                                                AppTheme.of(context).lineColor,
                                                                             fontSize:
                                                                                 14.0,
                                                                             letterSpacing:
@@ -6258,7 +6258,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           ),
                                                                     ),
                                                                   ),
-                                                                  FlutterFlowIconButton(
+                                                                  AppIconButton(
                                                                     borderColor:
                                                                         Colors
                                                                             .transparent,
@@ -6291,7 +6291,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     'Total cost',
                                                                 child: Text(
                                                                   '[£50.00]',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .displaySmall
                                                                       .override(
@@ -6320,7 +6320,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       12.0,
                                                                       0.0),
                                                           child:
-                                                              FlutterFlowCreditCardForm(
+                                                              AppCreditCardForm(
                                                             formKey: _model
                                                                 .creditCardFormKey,
                                                             creditCardModel: _model
@@ -6329,7 +6329,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             obscureCvv: false,
                                                             spacing: 10.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -6382,7 +6382,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                             onTapHint:
                                                                 'You have chosen to pay for your purchase.',
                                                             child:
-                                                                FFButtonWidget(
+                                                                AppButton(
                                                               onPressed:
                                                                   () async {
                                                                 logFirebaseEvent(
@@ -6417,7 +6417,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                       ThemeMode
                                                                           .system,
                                                                   buttonColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                 );
@@ -6443,7 +6443,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                               text:
                                                                   'Pay with card',
                                                               options:
-                                                                  FFButtonOptions(
+                                                                  AppButtonOptions(
                                                                 width: double
                                                                     .infinity,
                                                                 height: 60.0,
@@ -6458,16 +6458,16 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                             0.0,
                                                                             0.0,
                                                                             0.0),
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
-                                                                textStyle: FlutterFlowTheme.of(
+                                                                textStyle: AppTheme.of(
                                                                         context)
                                                                     .titleSmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .secondaryText,
                                                                       letterSpacing:
@@ -6475,7 +6475,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     ),
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -6501,7 +6501,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                 'Or use an option below',
                                                             child: Text(
                                                               'Or use an option below',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .labelMedium
                                                                   .override(
@@ -6547,9 +6547,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     label:
                                                                         'Google Pay Button',
                                                                     child:
-                                                                        FlutterFlowIconButton(
+                                                                        AppIconButton(
                                                                       borderColor:
-                                                                          FlutterFlowTheme.of(context)
+                                                                          AppTheme.of(context)
                                                                               .primary,
                                                                       borderRadius:
                                                                           30.0,
@@ -6561,7 +6561,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           FaIcon(
                                                                         FontAwesomeIcons
                                                                             .googlePay,
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primary,
                                                                         size:
                                                                             30.0,
@@ -6585,9 +6585,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     label:
                                                                         'Apple Pay Button',
                                                                     child:
-                                                                        FlutterFlowIconButton(
+                                                                        AppIconButton(
                                                                       borderColor:
-                                                                          FlutterFlowTheme.of(context)
+                                                                          AppTheme.of(context)
                                                                               .primary,
                                                                       borderRadius:
                                                                           30.0,
@@ -6599,7 +6599,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                           FaIcon(
                                                                         FontAwesomeIcons
                                                                             .applePay,
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primary,
                                                                         size:
                                                                             30.0,
@@ -6622,9 +6622,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   label:
                                                                       'Paypal Payment Button',
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -6636,7 +6636,7 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                         FaIcon(
                                                                       FontAwesomeIcons
                                                                           .paypal,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -6660,9 +6660,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                   label:
                                                                       'E Naira Payment Button',
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -6671,9 +6671,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                                                     buttonSize:
                                                                         50.0,
                                                                     icon: Icon(
-                                                                      FFIcons
+                                                                      AppIcons
                                                                           .keNaira,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -6731,9 +6731,9 @@ class _NinMinorWidgetState extends State<NinMinorWidget> {
                                       dotWidth: 5.0,
                                       dotHeight: 5.0,
                                       dotColor:
-                                          FlutterFlowTheme.of(context).accent2,
+                                          AppTheme.of(context).accent2,
                                       activeDotColor:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       paintStyle: PaintingStyle.fill,
                                     ),
                                   ),

@@ -1,8 +1,8 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:flutter/gestures.dart';
@@ -46,7 +46,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'phone_verification',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -54,7 +54,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -64,9 +64,9 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -99,7 +99,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -131,7 +131,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -146,9 +146,9 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                   label: 'Phone signup',
                   child: Text(
                     'Phone signup',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -162,13 +162,13 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                   children: [
                     Padding(
                       padding: EdgeInsets.all(6.0),
-                      child: FlutterFlowIconButton(
+                      child: AppIconButton(
                         borderColor: Colors.transparent,
                         borderRadius: 30.0,
                         borderWidth: 0.0,
                         icon: Icon(
                           Icons.more_vert_rounded,
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           size: 30.0,
                         ),
                         onPressed: () {
@@ -203,10 +203,10 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                               child: Container(
                                 width: 380.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -221,12 +221,12 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                                         TextSpan(
                                           text:
                                               'Please enter the 4 digit verification code we sent to ',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryText,
                                                 letterSpacing: 0.0,
                                                 fontWeight: FontWeight.normal,
@@ -235,12 +235,12 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                                         TextSpan(
                                           text: currentPhoneNumber,
                                           style: TextStyle(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                           ),
                                         )
                                       ],
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -265,7 +265,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                           maxHeight: 210.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                         ),
                         child:
@@ -278,12 +278,12 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                               autoDisposeControllers: false,
                               appContext: context,
                               length: 6,
-                              textStyle: FlutterFlowTheme.of(context)
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
                                     color:
-                                        FlutterFlowTheme.of(context).secondary,
+                                        AppTheme.of(context).secondary,
                                     letterSpacing: 0.0,
                                   ),
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -292,7 +292,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                               enablePinAutofill: false,
                               errorTextSpace: 16.0,
                               showCursor: true,
-                              cursorColor: FlutterFlowTheme.of(context).primary,
+                              cursorColor: AppTheme.of(context).primary,
                               obscureText: false,
                               hintCharacter: '●',
                               keyboardType: TextInputType.number,
@@ -308,10 +308,10 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                                 ),
                                 shape: PinCodeFieldShape.box,
                                 activeColor:
-                                    FlutterFlowTheme.of(context).primary,
+                                    AppTheme.of(context).primary,
                                 inactiveColor: Color(0xFFFAFAFA),
                                 selectedColor:
-                                    FlutterFlowTheme.of(context).secondaryText,
+                                    AppTheme.of(context).secondaryText,
                               ),
                               controller: _model.pinCodeController,
                               onChanged: (_) {},
@@ -336,7 +336,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                                 0.0, 0.0, 5.0, 0.0),
                             child: Semantics(
                               label: 'Resend code button',
-                              child: FFButtonWidget(
+                              child: AppButton(
                                 onPressed: () async {
                                   logFirebaseEvent(
                                       'PHONE_VERIFICATION_resend_code_ON_TAP');
@@ -355,24 +355,24 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                                   );
                                 },
                                 text: 'Resend code',
-                                options: FFButtonOptions(
+                                options: AppButtonOptions(
                                   height: 60.0,
                                   padding: EdgeInsets.all(20.0),
                                   iconPadding: EdgeInsetsDirectional.fromSTEB(
                                       0.0, 0.0, 0.0, 0.0),
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
-                                  textStyle: FlutterFlowTheme.of(context)
+                                  textStyle: AppTheme.of(context)
                                       .titleSmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                       ),
                                   borderSide: BorderSide(
                                     color:
-                                        FlutterFlowTheme.of(context).lineColor,
+                                        AppTheme.of(context).lineColor,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(100.0),
@@ -387,7 +387,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                                 5.0, 0.0, 0.0, 0.0),
                             child: Semantics(
                               label: 'Verify code button',
-                              child: FFButtonWidget(
+                              child: AppButton(
                                 onPressed: () async {
                                   logFirebaseEvent(
                                       'PHONE_VERIFICATION_verify_sms_code_ON_TA');
@@ -418,22 +418,22 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                                       'services', context.mounted);
                                 },
                                 text: 'Verify code',
-                                options: FFButtonOptions(
+                                options: AppButtonOptions(
                                   height: 60.0,
                                   padding: EdgeInsets.all(20.0),
                                   iconPadding: EdgeInsetsDirectional.fromSTEB(
                                       0.0, 0.0, 0.0, 0.0),
-                                  color: FlutterFlowTheme.of(context).primary,
-                                  textStyle: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context).primary,
+                                  textStyle: AppTheme.of(context)
                                       .titleSmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondaryText,
                                         letterSpacing: 0.0,
                                       ),
                                   borderSide: BorderSide(
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     width: 1.0,
                                   ),
                                   borderRadius: BorderRadius.circular(100.0),

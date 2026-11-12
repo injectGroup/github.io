@@ -57,15 +57,15 @@ class MarkerImage {
   int get hashCode => Object.hash(imagePath, isAssetImage, size);
 }
 
-class FlutterFlowMarker {
-  const FlutterFlowMarker(this.markerId, this.location, [this.onTap]);
+class AppMapMarker {
+  const AppMapMarker(this.markerId, this.location, [this.onTap]);
   final String markerId;
   final latlng.LatLng location;
   final Future Function()? onTap;
 }
 
-class FlutterFlowGoogleMap extends StatefulWidget {
-  const FlutterFlowGoogleMap({
+class AppGoogleMap extends StatefulWidget {
+  const AppGoogleMap({
     required this.controller,
     this.onCameraIdle,
     this.initialLocation,
@@ -89,7 +89,7 @@ class FlutterFlowGoogleMap extends StatefulWidget {
   final Completer<GoogleMapController> controller;
   final Function(latlng.LatLng)? onCameraIdle;
   final latlng.LatLng? initialLocation;
-  final Iterable<FlutterFlowMarker> markers;
+  final Iterable<AppMapMarker> markers;
   final GoogleMarkerColor markerColor;
   final MarkerImage? markerImage;
   final MapType mapType;
@@ -105,10 +105,10 @@ class FlutterFlowGoogleMap extends StatefulWidget {
   final bool centerMapOnMarkerTap;
 
   @override
-  State<StatefulWidget> createState() => _FlutterFlowGoogleMapState();
+  State<StatefulWidget> createState() => _AppGoogleMapState();
 }
 
-class _FlutterFlowGoogleMapState extends State<FlutterFlowGoogleMap> {
+class _AppGoogleMapState extends State<AppGoogleMap> {
   double get initialZoom => max(double.minPositive, widget.initialZoom);
   LatLng get initialPosition =>
       widget.initialLocation?.toGoogleMaps() ?? const LatLng(0.0, 0.0);
@@ -173,7 +173,7 @@ class _FlutterFlowGoogleMapState extends State<FlutterFlowGoogleMap> {
   }
 
   @override
-  void didUpdateWidget(FlutterFlowGoogleMap oldWidget) {
+  void didUpdateWidget(AppGoogleMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Rebuild the marker bitmap if the marker image changes.
     if (widget.markerImage != oldWidget.markerImage) {

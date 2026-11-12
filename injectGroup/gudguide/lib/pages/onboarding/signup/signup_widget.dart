@@ -1,8 +1,8 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/gestures.dart';
@@ -52,11 +52,11 @@ class _SignupWidgetState extends State<SignupWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'signup',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -64,9 +64,9 @@ class _SignupWidgetState extends State<SignupWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+              backgroundColor: AppTheme.of(context).primaryBackground,
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(10.0, 0.0, 0.0, 0.0),
@@ -74,9 +74,9 @@ class _SignupWidgetState extends State<SignupWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -109,7 +109,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -141,7 +141,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -154,9 +154,9 @@ class _SignupWidgetState extends State<SignupWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Onboarding',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -169,16 +169,16 @@ class _SignupWidgetState extends State<SignupWidget> {
                   children: [
                     Padding(
                       padding: EdgeInsets.all(6.0),
-                      child: FlutterFlowIconButton(
+                      child: AppIconButton(
                         borderColor:
-                            FlutterFlowTheme.of(context).primaryBackground,
+                            AppTheme.of(context).primaryBackground,
                         borderRadius: 30.0,
                         borderWidth: 0.0,
                         fillColor:
-                            FlutterFlowTheme.of(context).primaryBackground,
+                            AppTheme.of(context).primaryBackground,
                         icon: Icon(
                           Icons.more_vert_rounded,
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           size: 30.0,
                         ),
                         onPressed: () {
@@ -217,7 +217,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                   maxHeight: 120.0,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                 ),
                                 child: Semantics(
@@ -266,26 +266,26 @@ class _SignupWidgetState extends State<SignupWidget> {
                                     obscureText: false,
                                     decoration: InputDecoration(
                                       labelText: 'Email Adress',
-                                      labelStyle: FlutterFlowTheme.of(context)
+                                      labelStyle: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .lineColor,
                                             letterSpacing: 0.0,
                                           ),
                                       hintText: 'Email',
-                                      hintStyle: FlutterFlowTheme.of(context)
+                                      hintStyle: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .lineColor,
                                             letterSpacing: 0.0,
                                           ),
                                       enabledBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           width: 1.0,
                                         ),
@@ -294,7 +294,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       ),
                                       focusedBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           width: 1.0,
                                         ),
@@ -303,10 +303,10 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       ),
                                       errorBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FFAppState().emailError
-                                              ? FlutterFlowTheme.of(context)
+                                          color: AppState().emailError
+                                              ? AppTheme.of(context)
                                                   .error
-                                              : FlutterFlowTheme.of(context)
+                                              : AppTheme.of(context)
                                                   .success,
                                           width: 1.0,
                                         ),
@@ -315,10 +315,10 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       ),
                                       focusedErrorBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FFAppState().emailError
-                                              ? FlutterFlowTheme.of(context)
+                                          color: AppState().emailError
+                                              ? AppTheme.of(context)
                                                   .error
-                                              : FlutterFlowTheme.of(context)
+                                              : AppTheme.of(context)
                                                   .success,
                                           width: 1.0,
                                         ),
@@ -327,7 +327,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       ),
                                       contentPadding: EdgeInsets.all(24.0),
                                     ),
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -348,7 +348,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                   maxHeight: 120.0,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                 ),
                                 child: Semantics(
@@ -365,26 +365,26 @@ class _SignupWidgetState extends State<SignupWidget> {
                                     obscureText: !_model.passwordVisibility,
                                     decoration: InputDecoration(
                                       labelText: 'Password',
-                                      labelStyle: FlutterFlowTheme.of(context)
+                                      labelStyle: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .lineColor,
                                             letterSpacing: 0.0,
                                           ),
                                       hintText: 'Password',
-                                      hintStyle: FlutterFlowTheme.of(context)
+                                      hintStyle: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .lineColor,
                                             letterSpacing: 0.0,
                                           ),
                                       enabledBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           width: 1.0,
                                         ),
@@ -393,7 +393,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       ),
                                       focusedBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           width: 1.0,
                                         ),
@@ -403,10 +403,10 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       errorBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
                                           color:
-                                              FFAppState().confirmPasswordError
-                                                  ? FlutterFlowTheme.of(context)
+                                              AppState().confirmPasswordError
+                                                  ? AppTheme.of(context)
                                                       .error
-                                                  : FlutterFlowTheme.of(context)
+                                                  : AppTheme.of(context)
                                                       .success,
                                           width: 1.0,
                                         ),
@@ -416,10 +416,10 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       focusedErrorBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
                                           color:
-                                              FFAppState().confirmPasswordError
-                                                  ? FlutterFlowTheme.of(context)
+                                              AppState().confirmPasswordError
+                                                  ? AppTheme.of(context)
                                                       .error
-                                                  : FlutterFlowTheme.of(context)
+                                                  : AppTheme.of(context)
                                                       .success,
                                           width: 1.0,
                                         ),
@@ -438,13 +438,13 @@ class _SignupWidgetState extends State<SignupWidget> {
                                           _model.passwordVisibility
                                               ? Icons.visibility_outlined
                                               : Icons.visibility_off_outlined,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           size: 22.0,
                                         ),
                                       ),
                                     ),
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -466,7 +466,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                   maxHeight: 120.0,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                 ),
                                 child: Semantics(
@@ -485,26 +485,26 @@ class _SignupWidgetState extends State<SignupWidget> {
                                         !_model.confirmPasswordVisibility,
                                     decoration: InputDecoration(
                                       labelText: 'Confirm  Password',
-                                      labelStyle: FlutterFlowTheme.of(context)
+                                      labelStyle: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .lineColor,
                                             letterSpacing: 0.0,
                                           ),
                                       hintText: 'Confirm password',
-                                      hintStyle: FlutterFlowTheme.of(context)
+                                      hintStyle: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .lineColor,
                                             letterSpacing: 0.0,
                                           ),
                                       enabledBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           width: 1.0,
                                         ),
@@ -513,7 +513,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       ),
                                       focusedBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           width: 1.0,
                                         ),
@@ -523,10 +523,10 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       errorBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
                                           color:
-                                              FFAppState().confirmPasswordError
-                                                  ? FlutterFlowTheme.of(context)
+                                              AppState().confirmPasswordError
+                                                  ? AppTheme.of(context)
                                                       .error
-                                                  : FlutterFlowTheme.of(context)
+                                                  : AppTheme.of(context)
                                                       .success,
                                           width: 1.0,
                                         ),
@@ -536,10 +536,10 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       focusedErrorBorder: OutlineInputBorder(
                                         borderSide: BorderSide(
                                           color:
-                                              FFAppState().confirmPasswordError
-                                                  ? FlutterFlowTheme.of(context)
+                                              AppState().confirmPasswordError
+                                                  ? AppTheme.of(context)
                                                       .error
-                                                  : FlutterFlowTheme.of(context)
+                                                  : AppTheme.of(context)
                                                       .success,
                                           width: 1.0,
                                         ),
@@ -559,13 +559,13 @@ class _SignupWidgetState extends State<SignupWidget> {
                                           _model.confirmPasswordVisibility
                                               ? Icons.visibility_outlined
                                               : Icons.visibility_off_outlined,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           size: 22.0,
                                         ),
                                       ),
                                     ),
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -597,11 +597,11 @@ class _SignupWidgetState extends State<SignupWidget> {
                                 ),
                                 TextSpan(
                                   text: 'Privacy Policy',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -620,17 +620,17 @@ class _SignupWidgetState extends State<SignupWidget> {
                                 TextSpan(
                                   text: ' and ',
                                   style: TextStyle(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryText,
                                   ),
                                 ),
                                 TextSpan(
                                   text: 'Terms of Service, ',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -656,11 +656,11 @@ class _SignupWidgetState extends State<SignupWidget> {
                                 ),
                                 TextSpan(
                                   text: 'Terms of Service.',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -677,7 +677,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                     },
                                 )
                               ],
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -693,7 +693,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                             20.0, 15.0, 20.0, 15.0),
                         child: Semantics(
                           label: 'Get started button',
-                          child: FFButtonWidget(
+                          child: AppButton(
                             onPressed: ((_model.emailTextController.text ==
                                             null ||
                                         _model
@@ -745,33 +745,33 @@ class _SignupWidgetState extends State<SignupWidget> {
                                     logFirebaseEvent('Button_wait__delay');
                                     await Future.delayed(
                                         const Duration(milliseconds: 3000));
-                                    if (FFAppState().emailError == true) {
+                                    if (AppState().emailError == true) {
                                       logFirebaseEvent(
                                           'Button_update_app_state');
-                                      FFAppState().emailError = true;
+                                      AppState().emailError = true;
                                       safeSetState(() {});
                                     } else {
                                       logFirebaseEvent(
                                           'Button_update_app_state');
-                                      FFAppState().emailError = false;
+                                      AppState().emailError = false;
                                       safeSetState(() {});
                                     }
 
                                     _navigate();
                                   },
                             text: 'Get Started',
-                            options: FFButtonOptions(
+                            options: AppButtonOptions(
                               width: double.infinity,
                               height: 60.0,
                               padding: EdgeInsets.all(0.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
-                              color: FlutterFlowTheme.of(context).primary,
-                              textStyle: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context).primary,
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .secondaryText,
                                     letterSpacing: 0.0,
                                   ),
@@ -781,7 +781,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                               ),
                               borderRadius: BorderRadius.circular(8.0),
                               disabledColor:
-                                  FlutterFlowTheme.of(context).accent3,
+                                  AppTheme.of(context).accent3,
                             ),
                           ),
                         ),
@@ -793,7 +793,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                           label: 'Other Signup Options',
                           child: Text(
                             'Other Signup Options',
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .bodyMedium
                                 .override(
                                   fontFamily: 'Roboto',
@@ -814,15 +814,15 @@ class _SignupWidgetState extends State<SignupWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Google sign up',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: FaIcon(
                                     FontAwesomeIcons.google,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -847,15 +847,15 @@ class _SignupWidgetState extends State<SignupWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Apple sign up',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: FaIcon(
                                     FontAwesomeIcons.apple,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -880,15 +880,15 @@ class _SignupWidgetState extends State<SignupWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Facebook sign up',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: FaIcon(
                                     FontAwesomeIcons.facebookF,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -913,15 +913,15 @@ class _SignupWidgetState extends State<SignupWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Phone sign up',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: Icon(
                                     Icons.phone_rounded,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -964,7 +964,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                 TextSpan(
                                   text: 'reCAPTCHA',
                                   style: TextStyle(
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     decoration: TextDecoration.underline,
                                   ),
                                   mouseCursor: SystemMouseCursors.click,
@@ -984,11 +984,11 @@ class _SignupWidgetState extends State<SignupWidget> {
                                 ),
                                 TextSpan(
                                   text: 'Privacy Policy',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -1010,11 +1010,11 @@ class _SignupWidgetState extends State<SignupWidget> {
                                 ),
                                 TextSpan(
                                   text: 'Terms of Service.',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -1030,7 +1030,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                                     },
                                 )
                               ],
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',

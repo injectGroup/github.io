@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -42,7 +42,7 @@ class _BvnWidgetState extends State<BvnWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'bvn',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -50,7 +50,7 @@ class _BvnWidgetState extends State<BvnWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -60,9 +60,9 @@ class _BvnWidgetState extends State<BvnWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -94,7 +94,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -125,7 +125,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -140,9 +140,9 @@ class _BvnWidgetState extends State<BvnWidget> {
                   label: 'Services',
                   child: Text(
                     'Services',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -153,14 +153,14 @@ class _BvnWidgetState extends State<BvnWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -190,11 +190,11 @@ class _BvnWidgetState extends State<BvnWidget> {
                           maxHeight: 200.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(0.0),
                           border: Border.all(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                         ),
                         child: Column(
@@ -206,7 +206,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                                   0.0, 10.0, 0.0, 20.0),
                               child: Text(
                                 'How does BVN  work?',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -216,7 +216,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                             ),
                             Text(
                               'The Bank Verification Number (BVN) in Nigeria is a unique identification number assigned to every individual with a bank account in the country. It was introduced by the Central Bank of Nigeria (CBN) to enhance security and prevent fraud within the banking system.',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -258,10 +258,10 @@ class _BvnWidgetState extends State<BvnWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -274,7 +274,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                                   label: 'Icon of a grown man in suits',
                                   child: FaIcon(
                                     FontAwesomeIcons.userShield,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 50.0,
                                   ),
                                 ),
@@ -292,11 +292,11 @@ class _BvnWidgetState extends State<BvnWidget> {
                                           label: 'Adult registration form',
                                           child: Text(
                                             'BVN registration',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   fontSize: 22.0,
@@ -313,11 +313,11 @@ class _BvnWidgetState extends State<BvnWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -332,7 +332,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                                                   child: Icon(
                                                     Icons
                                                         .arrow_forward_ios_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -344,7 +344,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                                                       'Arrow forward rounded',
                                                   child: Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -365,11 +365,11 @@ class _BvnWidgetState extends State<BvnWidget> {
                                         'This form registers adults from the age of 17 for NIN',
                                     child: Text(
                                       'This form registers adults from the age of 17 for BVN',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .secondary,
                                             letterSpacing: 0.0,
                                           ),
@@ -413,10 +413,10 @@ class _BvnWidgetState extends State<BvnWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -429,7 +429,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                                   label: 'Icon of a young woman',
                                   child: Icon(
                                     Icons.location_searching_outlined,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 50.0,
                                   ),
                                 ),
@@ -447,11 +447,11 @@ class _BvnWidgetState extends State<BvnWidget> {
                                           label: 'Minor registration form',
                                           child: Text(
                                             'BVN retrival',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   fontSize: 22.0,
@@ -468,11 +468,11 @@ class _BvnWidgetState extends State<BvnWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -487,7 +487,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                                                   child: Icon(
                                                     Icons
                                                         .arrow_forward_ios_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -499,7 +499,7 @@ class _BvnWidgetState extends State<BvnWidget> {
                                                       'Arrow forward rounded',
                                                   child: Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -520,11 +520,11 @@ class _BvnWidgetState extends State<BvnWidget> {
                                         'This form registers minors below the age of 17 for NIN',
                                     child: Text(
                                       'This form is used to retrieve BVN',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .secondary,
                                             letterSpacing: 0.0,
                                           ),

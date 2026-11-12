@@ -1,8 +1,8 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -62,7 +62,7 @@ class _CardWidgetState extends State<CardWidget> {
         width: double.infinity,
         height: 300.0,
         decoration: BoxDecoration(
-          color: FlutterFlowTheme.of(context).accent4,
+          color: AppTheme.of(context).accent4,
           borderRadius: BorderRadius.circular(8.0),
         ),
         child: Form(
@@ -82,7 +82,7 @@ class _CardWidgetState extends State<CardWidget> {
                     Text(
                       'Customer name',
                       style:
-                          FlutterFlowTheme.of(context).headlineSmall.override(
+                          AppTheme.of(context).headlineSmall.override(
                                 fontFamily: 'Roboto',
                                 fontSize: 16.0,
                                 letterSpacing: 0.0,
@@ -100,7 +100,7 @@ class _CardWidgetState extends State<CardWidget> {
                           alignment: AlignmentDirectional(0.0, 0.0),
                           child: FaIcon(
                             FontAwesomeIcons.ccMastercard,
-                            color: FlutterFlowTheme.of(context).customColor1,
+                            color: AppTheme.of(context).customColor1,
                             size: 24.0,
                           ),
                         ),
@@ -111,11 +111,11 @@ class _CardWidgetState extends State<CardWidget> {
                           alignment: AlignmentDirectional(0.0, 0.0),
                           child: Text(
                             'Bank name',
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .bodyMedium
                                 .override(
                                   fontFamily: 'Roboto',
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   letterSpacing: 0.0,
                                 ),
                           ),
@@ -133,7 +133,7 @@ class _CardWidgetState extends State<CardWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: FlutterFlowCreditCardForm(
+                      child: AppCreditCardForm(
                         formKey: _model.creditCardFormKey,
                         creditCardModel: _model.creditCardInfo,
                         obscureNumber: true,
@@ -141,21 +141,21 @@ class _CardWidgetState extends State<CardWidget> {
                         spacing: 10.0,
                         textStyle: GoogleFonts.getFont(
                           'Roboto',
-                          color: FlutterFlowTheme.of(context).primaryText,
+                          color: AppTheme.of(context).primaryText,
                           fontWeight: FontWeight.normal,
                           fontSize: 14.0,
                         ),
                         inputDecoration: InputDecoration(
                           enabledBorder: OutlineInputBorder(
                             borderSide: BorderSide(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                               width: 1.0,
                             ),
                             borderRadius: BorderRadius.circular(8.0),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderSide: BorderSide(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                               width: 1.0,
                             ),
                             borderRadius: BorderRadius.circular(8.0),
@@ -178,7 +178,7 @@ class _CardWidgetState extends State<CardWidget> {
                       children: [
                         Padding(
                           padding: EdgeInsets.all(6.0),
-                          child: FFButtonWidget(
+                          child: AppButton(
                             onPressed: () {
                               print('Button pressed ...');
                             },
@@ -187,22 +187,22 @@ class _CardWidgetState extends State<CardWidget> {
                               Icons.save_outlined,
                               size: 15.0,
                             ),
-                            options: FFButtonOptions(
+                            options: AppButtonOptions(
                               height: 50.0,
                               padding: EdgeInsets.all(15.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
-                              color: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context)
                                   .primaryBackground,
-                              textStyle: FlutterFlowTheme.of(context)
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     letterSpacing: 0.0,
                                   ),
                               borderSide: BorderSide(
-                                color: FlutterFlowTheme.of(context).lineColor,
+                                color: AppTheme.of(context).lineColor,
                                 width: 1.0,
                               ),
                               borderRadius: BorderRadius.circular(100.0),
@@ -211,7 +211,7 @@ class _CardWidgetState extends State<CardWidget> {
                         ),
                         Padding(
                           padding: EdgeInsets.all(6.0),
-                          child: FFButtonWidget(
+                          child: AppButton(
                             onPressed: () async {
                               logFirebaseEvent('CARD_COMP_PAY_BTN_ON_TAP');
                               logFirebaseEvent('Button_auth');
@@ -222,22 +222,22 @@ class _CardWidgetState extends State<CardWidget> {
                               Icons.lock_outlined,
                               size: 15.0,
                             ),
-                            options: FFButtonOptions(
+                            options: AppButtonOptions(
                               height: 50.0,
                               padding: EdgeInsets.all(15.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
-                              color: FlutterFlowTheme.of(context).primary,
-                              textStyle: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context).primary,
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .secondaryText,
                                     letterSpacing: 0.0,
                                   ),
                               borderSide: BorderSide(
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 width: 1.0,
                               ),
                               borderRadius: BorderRadius.circular(100.0),

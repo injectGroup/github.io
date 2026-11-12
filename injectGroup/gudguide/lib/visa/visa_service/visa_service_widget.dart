@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -43,7 +43,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'visa_service',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -51,7 +51,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -61,9 +61,9 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -94,7 +94,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -123,7 +123,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -135,9 +135,9 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Services',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -147,14 +147,14 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -184,11 +184,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                           maxHeight: 200.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(0.0),
                           border: Border.all(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                         ),
                         child: Column(
@@ -200,7 +200,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                   0.0, 10.0, 0.0, 20.0),
                               child: Text(
                                 'How does  Nigerian visa services work?',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -210,7 +210,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                             ),
                             Text(
                               'Visa services for Nigeria, like those of most countries, involve a formal application process where foreign nationals request permission to enter Nigeria for a specific purpose and duration. ',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -253,10 +253,10 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -267,11 +267,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                               children: [
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .secondaryBackground,
                                     ),
                                   ),
@@ -297,12 +297,12 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Tourist Visa ',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -317,11 +317,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -333,7 +333,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -341,7 +341,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -355,11 +355,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                 ),
                                 Text(
                                   'Passport must be valid for at least 7 months and have minimum of two blank pages',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),
@@ -402,10 +402,10 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -435,12 +435,12 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Visa On Arrival',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -455,11 +455,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -471,7 +471,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -479,7 +479,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -493,11 +493,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                 ),
                                 Text(
                                   'Available for individuals who do not possess a Nigerian passport',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),
@@ -540,10 +540,10 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -573,12 +573,12 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Visiting Visa',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -593,11 +593,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -609,7 +609,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -617,7 +617,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -634,11 +634,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                       20.0, 0.0, 20.0, 0.0),
                                   child: Text(
                                     'Get a visa in 48 - 72 hours',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .secondary,
                                           letterSpacing: 0.0,
                                         ),
@@ -682,10 +682,10 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -715,12 +715,12 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Premium Service',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -735,11 +735,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -751,7 +751,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -759,7 +759,7 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -776,11 +776,11 @@ class _VisaServiceWidgetState extends State<VisaServiceWidget> {
                                       20.0, 0.0, 20.0, 0.0),
                                   child: Text(
                                     'Airpot priority exit',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .secondary,
                                           letterSpacing: 0.0,
                                         ),

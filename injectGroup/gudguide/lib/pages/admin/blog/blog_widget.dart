@@ -1,6 +1,6 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -43,7 +43,7 @@ class _BlogWidgetState extends State<BlogWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'blog',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -51,9 +51,9 @@ class _BlogWidgetState extends State<BlogWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primary,
+              backgroundColor: AppTheme.of(context).primary,
               automaticallyImplyLeading: false,
               leading: InkWell(
                 splashColor: Colors.transparent,
@@ -83,13 +83,13 @@ class _BlogWidgetState extends State<BlogWidget> {
                       if ((isAndroid == false) && (isWeb == false))
                         Icon(
                           Icons.arrow_back_ios_rounded,
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           size: 30.0,
                         ),
                       if (isiOS == false)
                         Icon(
                           Icons.arrow_back_rounded,
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           size: 30.0,
                         ),
                     ],
@@ -100,9 +100,9 @@ class _BlogWidgetState extends State<BlogWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Admin',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -129,7 +129,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(0.0),
                         border: Border.all(
-                          color: FlutterFlowTheme.of(context).lineColor,
+                          color: AppTheme.of(context).lineColor,
                         ),
                       ),
                       child: Stack(
@@ -166,11 +166,11 @@ class _BlogWidgetState extends State<BlogWidget> {
                                                   0.0, 6.0, 0.0, 0.0),
                                           child: Text(
                                             'what is a blog page and how does it work?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   fontSize: 22.0,
@@ -199,7 +199,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                                                 text:
                                                     'THis is another tye pof.  ',
                                                 style: TextStyle(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryText,
                                                 ),
@@ -212,7 +212,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                                               TextSpan(
                                                 text: 'Learn more',
                                                 style: TextStyle(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .customColor1,
                                                   decoration:
@@ -220,7 +220,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                                                 ),
                                               )
                                             ],
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -256,11 +256,11 @@ class _BlogWidgetState extends State<BlogWidget> {
                                                   0.0, 6.0, 0.0, 0.0),
                                           child: Text(
                                             'How does registration work?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   fontSize: 22.0,
@@ -278,12 +278,12 @@ class _BlogWidgetState extends State<BlogWidget> {
                                             10.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .labelLarge
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 letterSpacing: 0.0,
                                               ),
@@ -316,11 +316,11 @@ class _BlogWidgetState extends State<BlogWidget> {
                                                   0.0, 6.0, 0.0, 0.0),
                                           child: Text(
                                             'How is my data protected?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   fontSize: 22.0,
@@ -338,12 +338,12 @@ class _BlogWidgetState extends State<BlogWidget> {
                                             10.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .labelLarge
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 letterSpacing: 0.0,
                                               ),
@@ -381,10 +381,10 @@ class _BlogWidgetState extends State<BlogWidget> {
                                   radius: 16.0,
                                   dotWidth: 16.0,
                                   dotHeight: 4.0,
-                                  dotColor: FlutterFlowTheme.of(context)
+                                  dotColor: AppTheme.of(context)
                                       .primaryBtnText,
                                   activeDotColor:
-                                      FlutterFlowTheme.of(context).lineColor,
+                                      AppTheme.of(context).lineColor,
                                   paintStyle: PaintingStyle.fill,
                                 ),
                               ),
@@ -403,10 +403,10 @@ class _BlogWidgetState extends State<BlogWidget> {
                           maxWidth: 400.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                           border: Border.all(
-                            color: FlutterFlowTheme.of(context).lineColor,
+                            color: AppTheme.of(context).lineColor,
                           ),
                         ),
                         child: Padding(
@@ -417,7 +417,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                             children: [
                               Icon(
                                 Icons.comment_rounded,
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 size: 50.0,
                               ),
                               Padding(
@@ -432,12 +432,12 @@ class _BlogWidgetState extends State<BlogWidget> {
                                           0.0, 0.0, 10.0, 0.0),
                                       child: Text(
                                         'New commet ',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               fontSize: 22.0,
                                               letterSpacing: 0.0,
@@ -448,7 +448,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                                     Icon(
                                       Icons.arrow_forward_rounded,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                   ],
@@ -459,11 +459,11 @@ class _BlogWidgetState extends State<BlogWidget> {
                                     20.0, 0.0, 20.0, 0.0),
                                 child: Text(
                                   'View, respond, delete,  comments',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),
@@ -484,10 +484,10 @@ class _BlogWidgetState extends State<BlogWidget> {
                           maxWidth: 700.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                           border: Border.all(
-                            color: FlutterFlowTheme.of(context).lineColor,
+                            color: AppTheme.of(context).lineColor,
                           ),
                         ),
                         child: Padding(
@@ -498,7 +498,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                             children: [
                               Icon(
                                 Icons.post_add,
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 size: 50.0,
                               ),
                               Padding(
@@ -513,12 +513,12 @@ class _BlogWidgetState extends State<BlogWidget> {
                                           0.0, 0.0, 10.0, 0.0),
                                       child: Text(
                                         'Add new post',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               fontSize: 22.0,
                                               letterSpacing: 0.0,
@@ -529,7 +529,7 @@ class _BlogWidgetState extends State<BlogWidget> {
                                     Icon(
                                       Icons.arrow_forward_rounded,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                   ],
@@ -540,11 +540,11 @@ class _BlogWidgetState extends State<BlogWidget> {
                                     20.0, 0.0, 20.0, 0.0),
                                 child: Text(
                                   'Add, edit, delete post here',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),

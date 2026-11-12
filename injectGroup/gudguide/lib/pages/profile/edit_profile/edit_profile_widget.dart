@@ -1,12 +1,12 @@
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/components/upload_photo_popup/upload_photo_popup_widget.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -81,11 +81,11 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'edit_profile',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -93,7 +93,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -103,9 +103,9 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -136,7 +136,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -165,7 +165,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -180,9 +180,9 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                   padding: EdgeInsets.all(6.0),
                   child: Text(
                     'Settings',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -193,13 +193,13 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
+                  child: AppIconButton(
                     borderColor: Colors.transparent,
                     borderRadius: 30.0,
                     borderWidth: 1.0,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -220,7 +220,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                   width: double.infinity,
                   height: double.infinity,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).accent1,
+                    color: AppTheme.of(context).accent1,
                   ),
                   child: SingleChildScrollView(
                     child: Column(
@@ -253,7 +253,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 children: [
                                   Card(
                                     clipBehavior: Clip.antiAliasWithSaveLayer,
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(50.0),
@@ -355,7 +355,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                             valueOrDefault(
                                                 currentUserDocument?.firstName,
                                                 ''),
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .headlineSmall
                                                 .override(
                                                   fontFamily:
@@ -377,7 +377,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                                         ?.lastName,
                                                     ''),
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -398,7 +398,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                             Icon(
                                               Icons.star_half,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .customColor1,
                                               size: 24.0,
                                             ),
@@ -406,7 +406,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                         ),
 
                                         // TODO: The investor and tester icons only show when a customer was a tester or becomes an investor. Also these elements should be pulled from the firebase database.
-                                        if (FFAppState().hide == true)
+                                        if (AppState().hide == true)
                                           Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
@@ -414,7 +414,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                                 padding: EdgeInsetsDirectional
                                                     .fromSTEB(
                                                         0.0, 0.0, 3.0, 0.0),
-                                                child: FFButtonWidget(
+                                                child: AppButton(
                                                   onPressed: () {
                                                     print(
                                                         'investor_btn pressed ...');
@@ -425,7 +425,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                                         .moneyBillWave,
                                                     size: 15.0,
                                                   ),
-                                                  options: FFButtonOptions(
+                                                  options: AppButtonOptions(
                                                     height: 20.0,
                                                     padding:
                                                         EdgeInsetsDirectional
@@ -438,7 +438,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                                     color: Color(0xFF1C8701),
                                                     textStyle: TextStyle(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .secondaryText,
                                                       fontSize: 9.0,
@@ -459,7 +459,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                                   padding: EdgeInsetsDirectional
                                                       .fromSTEB(
                                                           3.0, 0.0, 0.0, 0.0),
-                                                  child: FFButtonWidget(
+                                                  child: AppButton(
                                                     onPressed: () {
                                                       print(
                                                           'tester_btn pressed ...');
@@ -469,7 +469,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                                       Icons.power,
                                                       size: 15.0,
                                                     ),
-                                                    options: FFButtonOptions(
+                                                    options: AppButtonOptions(
                                                       height: 20.0,
                                                       padding:
                                                           EdgeInsetsDirectional
@@ -488,7 +488,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                                       color: Colors.black,
                                                       textStyle: TextStyle(
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         fontSize: 9.0,
@@ -522,12 +522,12 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                             decoration: BoxDecoration(),
                             child: Text(
                               'My details',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .titleMedium
                                   .override(
                                     fontFamily: 'Roboto',
                                     color:
-                                        FlutterFlowTheme.of(context).alternate,
+                                        AppTheme.of(context).alternate,
                                     letterSpacing: 0.0,
                                   ),
                             ),
@@ -541,7 +541,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                             decoration: BoxDecoration(),
                             child: Text(
                               'If you complete your profile, using our services will be easier as your information will be auto filled in the forms',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodySmall
                                   .override(
                                     fontFamily: 'Roboto',
@@ -559,7 +559,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                           alignment: AlignmentDirectional(0.0, 0.0),
                           child: Padding(
                             padding: EdgeInsets.all(24.0),
-                            child: FlutterFlowDropDown<String>(
+                            child: AppDropDown<String>(
                               controller: _model.titleValueController ??=
                                   FormFieldController<String>(null),
                               options: ['Mr', 'Mrs', 'Miss', 'ms'],
@@ -567,16 +567,16 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   safeSetState(() => _model.titleValue = val),
                               width: double.infinity,
                               height: 60.0,
-                              textStyle: FlutterFlowTheme.of(context)
+                              textStyle: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryText,
                                     letterSpacing: 0.0,
                                   ),
                               hintText: 'Select your title',
-                              fillColor: FlutterFlowTheme.of(context)
+                              fillColor: AppTheme.of(context)
                                   .primaryBackground,
                               elevation: 2.0,
                               borderColor: Colors.transparent,
@@ -609,16 +609,16 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'first name',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: 'Enter text here...',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -628,7 +628,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -637,35 +637,35 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -695,16 +695,16 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'middle name',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: 'middle name',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -714,7 +714,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -723,35 +723,35 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -781,16 +781,16 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'Last name',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: 'Last name',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -800,7 +800,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -809,35 +809,35 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -854,7 +854,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                             width: double.infinity,
                             height: 60.0,
                             decoration: BoxDecoration(
-                              color: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context)
                                   .primaryBackground,
                               borderRadius: BorderRadius.circular(8.0),
                             ),
@@ -889,13 +889,13 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                           dateTimeFormat(
                                             "yMMMd",
                                             _model.datePicked,
-                                            locale: FFLocalizations.of(context)
+                                            locale: AppLocalizations.of(context)
                                                 .languageCode,
                                           ),
                                           'MM/DD/YY',
                                         ),
                                         textAlign: TextAlign.start,
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -944,12 +944,12 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                               "yMMMd",
                                               currentUserDocument?.birthday,
                                               locale:
-                                                  FFLocalizations.of(context)
+                                                  AppLocalizations.of(context)
                                                       .languageCode,
                                             ),
                                             'Enter Birthday',
                                           ),
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -982,16 +982,16 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'phone number',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: '+442 080 405 010',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -1001,7 +1001,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -1010,35 +1010,35 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -1069,16 +1069,16 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'Nin Number',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: 'NIN Number',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -1088,7 +1088,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -1097,35 +1097,35 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -1140,7 +1140,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                         // TODO: Statte of origin is hidden currently
                         //
                         // TODO: Set it up to save
-                        if (FFAppState().hide == true)
+                        if (AppState().hide == true)
                           Padding(
                             padding: EdgeInsets.all(24.0),
                             child: StreamBuilder<List<StatesNigeriaRecord>>(
@@ -1155,7 +1155,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       child: CircularProgressIndicator(
                                         valueColor:
                                             AlwaysStoppedAnimation<Color>(
-                                          FlutterFlowTheme.of(context)
+                                          AppTheme.of(context)
                                               .customColor1,
                                         ),
                                       ),
@@ -1168,7 +1168,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
 
                                 return Semantics(
                                   label: 'form of 37 states in Nigeria',
-                                  child: FlutterFlowDropDown<String>(
+                                  child: AppDropDown<String>(
                                     controller:
                                         _model.stateOfOriginValueController ??=
                                             FormFieldController<String>(null),
@@ -1181,7 +1181,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                     width: double.infinity,
                                     height: 60.0,
                                     searchHintTextStyle:
-                                        FlutterFlowTheme.of(context)
+                                        AppTheme.of(context)
                                             .bodyLarge
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1189,13 +1189,13 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                               letterSpacing: 0.0,
                                             ),
                                     searchTextStyle:
-                                        FlutterFlowTheme.of(context)
+                                        AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
                                               letterSpacing: 0.0,
                                             ),
-                                    textStyle: FlutterFlowTheme.of(context)
+                                    textStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -1203,7 +1203,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                         ),
                                     hintText: 'Choose your state of origin',
                                     searchHintText: 'Search state...',
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     elevation: 2.0,
                                     borderColor: Colors.transparent,
@@ -1223,7 +1223,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                         // TODO: Local government  is hidden currently
                         //
                         // TODO: Fix it to be able to save details
-                        if (FFAppState().hide == true)
+                        if (AppState().hide == true)
                           Padding(
                             padding: EdgeInsets.all(24.0),
                             child: StreamBuilder<
@@ -1239,7 +1239,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       child: CircularProgressIndicator(
                                         valueColor:
                                             AlwaysStoppedAnimation<Color>(
-                                          FlutterFlowTheme.of(context)
+                                          AppTheme.of(context)
                                               .customColor1,
                                         ),
                                       ),
@@ -1252,7 +1252,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
 
                                 return Semantics(
                                   label: 'Jigawa',
-                                  child: FlutterFlowDropDown<String>(
+                                  child: AppDropDown<String>(
                                     controller: _model
                                             .localGovernmentValueController ??=
                                         FormFieldController<String>(null),
@@ -1265,7 +1265,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                     width: double.infinity,
                                     height: 60.0,
                                     searchHintTextStyle:
-                                        FlutterFlowTheme.of(context)
+                                        AppTheme.of(context)
                                             .bodyLarge
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1273,13 +1273,13 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                               letterSpacing: 0.0,
                                             ),
                                     searchTextStyle:
-                                        FlutterFlowTheme.of(context)
+                                        AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
                                               letterSpacing: 0.0,
                                             ),
-                                    textStyle: FlutterFlowTheme.of(context)
+                                    textStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -1287,7 +1287,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                         ),
                                     hintText: 'Choose your local government ',
                                     searchHintText: 'Search local government',
-                                    fillColor: FlutterFlowTheme.of(context)
+                                    fillColor: AppTheme.of(context)
                                         .primaryBackground,
                                     elevation: 2.0,
                                     borderColor: Colors.transparent,
@@ -1322,16 +1322,16 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'Current country of residence',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText: 'Enter country of residence',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -1341,7 +1341,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -1350,35 +1350,35 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -1405,17 +1405,17 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: 'Full address',
-                                  labelStyle: FlutterFlowTheme.of(context)
+                                  labelStyle: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
                                   hintText:
                                       'No 94 Burton Avenue, Doncaster, DN48bb',
-                                  hintStyle: FlutterFlowTheme.of(context)
+                                  hintStyle: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -1425,7 +1425,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       ),
                                   enabledBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                       width: 1.0,
                                     ),
@@ -1434,35 +1434,35 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   focusedBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   errorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   focusedErrorBorder: OutlineInputBorder(
                                     borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
+                                      color: AppTheme.of(context).error,
                                       width: 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(8.0),
                                   ),
                                   filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
+                                  fillColor: AppTheme.of(context)
                                       .primaryBackground,
                                   contentPadding: EdgeInsets.all(24.0),
                                 ),
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
@@ -1481,7 +1481,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                               20.0, 24.0, 20.0, 50.0),
                           child: Semantics(
                             label: 'Save all content edited on this page',
-                            child: FFButtonWidget(
+                            child: AppButton(
                               onPressed: () async {
                                 logFirebaseEvent(
                                     'EDIT_PROFILE_PAGE_SAVE_BTN_ON_TAP');
@@ -1519,34 +1519,34 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                       'all details saved !',
                                       style: GoogleFonts.getFont(
                                         'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                       ),
                                     ),
                                     duration: Duration(milliseconds: 4000),
                                     backgroundColor:
-                                        FlutterFlowTheme.of(context).accent4,
+                                        AppTheme.of(context).accent4,
                                   ),
                                 );
                               },
                               text: 'Save',
-                              options: FFButtonOptions(
+                              options: AppButtonOptions(
                                 width: double.infinity,
                                 height: 60.0,
                                 padding: EdgeInsets.all(20.0),
                                 iconPadding: EdgeInsetsDirectional.fromSTEB(
                                     0.0, 0.0, 0.0, 0.0),
-                                color: FlutterFlowTheme.of(context).primary,
-                                textStyle: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context).primary,
+                                textStyle: AppTheme.of(context)
                                     .titleSmall
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .secondaryText,
                                       letterSpacing: 0.0,
                                     ),
                                 borderSide: BorderSide(
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   width: 1.0,
                                 ),
                                 borderRadius: BorderRadius.circular(8.0),

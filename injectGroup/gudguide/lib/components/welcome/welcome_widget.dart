@@ -1,6 +1,6 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,7 +47,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: FlutterFlowTheme.of(context).accent4,
+          color: AppTheme.of(context).accent4,
           borderRadius: BorderRadius.circular(20.0),
         ),
         child: Column(
@@ -103,9 +103,9 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                     child: Text(
                       'Welcome to Good Guid',
                       textAlign: TextAlign.start,
-                      style: FlutterFlowTheme.of(context).titleMedium.override(
+                      style: AppTheme.of(context).titleMedium.override(
                             fontFamily: 'Roboto',
-                            color: FlutterFlowTheme.of(context).primaryText,
+                            color: AppTheme.of(context).primaryText,
                             letterSpacing: 0.0,
                           ),
                     ),
@@ -123,7 +123,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                       child: Text(
                         'Setting up your  will make filling out forms easier. Please complete your profile now.',
                         textAlign: TextAlign.start,
-                        style: FlutterFlowTheme.of(context).bodyMedium.override(
+                        style: AppTheme.of(context).bodyMedium.override(
                               fontFamily: 'Roboto',
                               letterSpacing: 0.0,
                               fontWeight: FontWeight.w500,
@@ -142,7 +142,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                   Padding(
                     padding:
                         EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 20.0),
-                    child: FFButtonWidget(
+                    child: AppButton(
                       onPressed: () async {
                         logFirebaseEvent(
                             'WELCOME_COMPLETE_MY_PROFILE_BTN_ON_TAP');
@@ -160,20 +160,20 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                         );
                       },
                       text: 'Complete my profile',
-                      options: FFButtonOptions(
+                      options: AppButtonOptions(
                         height: 60.0,
                         padding: EdgeInsets.all(20.0),
                         iconPadding:
                             EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                         textStyle:
-                            FlutterFlowTheme.of(context).titleSmall.override(
+                            AppTheme.of(context).titleSmall.override(
                                   fontFamily: 'Roboto',
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   letterSpacing: 0.0,
                                 ),
                         borderSide: BorderSide(
-                          color: FlutterFlowTheme.of(context).lineColor,
+                          color: AppTheme.of(context).lineColor,
                           width: 1.0,
                         ),
                         borderRadius: BorderRadius.circular(100.0),
@@ -182,7 +182,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                   ),
                   Padding(
                     padding: EdgeInsets.all(6.0),
-                    child: FFButtonWidget(
+                    child: AppButton(
                       onPressed: () async {
                         logFirebaseEvent('WELCOME_COMP_CLOSE_PAGE_BTN_ON_TAP');
                         logFirebaseEvent('Button_close_dialog_drawer_etc');
@@ -193,16 +193,16 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                         Icons.close_rounded,
                         size: 24.0,
                       ),
-                      options: FFButtonOptions(
+                      options: AppButtonOptions(
                         padding: EdgeInsets.all(24.0),
                         iconPadding:
                             EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
                         color: Color(0xFFF6E0BB),
-                        textStyle: FlutterFlowTheme.of(context)
+                        textStyle: AppTheme.of(context)
                             .titleSmall
                             .override(
                               fontFamily: 'Roboto',
-                              color: FlutterFlowTheme.of(context).primaryText,
+                              color: AppTheme.of(context).primaryText,
                               letterSpacing: 0.0,
                             ),
                         borderSide: BorderSide(

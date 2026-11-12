@@ -1,7 +1,7 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
@@ -55,7 +55,7 @@ class _ResendEmailWidgetState extends State<ResendEmailWidget> {
       width: double.infinity,
       height: double.infinity,
       decoration: BoxDecoration(
-        color: FlutterFlowTheme.of(context).accent4,
+        color: AppTheme.of(context).accent4,
         borderRadius: BorderRadius.circular(20.0),
       ),
       child: Column(
@@ -75,7 +75,7 @@ class _ResendEmailWidgetState extends State<ResendEmailWidget> {
                     child: AutoSizeText(
                       'Email verification reminder',
                       style:
-                          FlutterFlowTheme.of(context).headlineSmall.override(
+                          AppTheme.of(context).headlineSmall.override(
                                 fontFamily: 'Roboto',
                                 letterSpacing: 0.0,
                               ),
@@ -109,7 +109,7 @@ class _ResendEmailWidgetState extends State<ResendEmailWidget> {
             padding: EdgeInsetsDirectional.fromSTEB(20.0, 0.0, 20.0, 0.0),
             child: Text(
               'Verify your email to be able to login',
-              style: FlutterFlowTheme.of(context).bodyMedium.override(
+              style: AppTheme.of(context).bodyMedium.override(
                     fontFamily: 'Roboto',
                     letterSpacing: 0.0,
                   ),
@@ -123,7 +123,7 @@ class _ResendEmailWidgetState extends State<ResendEmailWidget> {
               children: [
                 Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 10.0, 0.0),
-                  child: FFButtonWidget(
+                  child: AppButton(
                     onPressed: () {
                       print('Button pressed ...');
                     },
@@ -132,21 +132,21 @@ class _ResendEmailWidgetState extends State<ResendEmailWidget> {
                       Icons.arrow_back_rounded,
                       size: 15.0,
                     ),
-                    options: FFButtonOptions(
+                    options: AppButtonOptions(
                       height: 30.0,
                       padding: EdgeInsets.all(10.0),
                       iconPadding:
                           EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                       textStyle:
-                          FlutterFlowTheme.of(context).titleSmall.override(
+                          AppTheme.of(context).titleSmall.override(
                                 fontFamily: 'Roboto',
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 fontSize: 14.0,
                                 letterSpacing: 0.0,
                               ),
                       borderSide: BorderSide(
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                         width: 1.0,
                       ),
                       borderRadius: BorderRadius.circular(100.0),
@@ -155,28 +155,28 @@ class _ResendEmailWidgetState extends State<ResendEmailWidget> {
                 ),
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FFButtonWidget(
+                  child: AppButton(
                     onPressed: () async {
                       logFirebaseEvent('RESEND_EMAIL_RESEND_EMAIL_BTN_ON_TAP');
                       logFirebaseEvent('Button_auth');
                       await authManager.sendEmailVerification();
                     },
                     text: 'Resend email',
-                    options: FFButtonOptions(
+                    options: AppButtonOptions(
                       height: 50.0,
                       padding: EdgeInsets.all(15.0),
                       iconPadding:
                           EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
-                      color: FlutterFlowTheme.of(context).primary,
-                      textStyle: FlutterFlowTheme.of(context)
+                      color: AppTheme.of(context).primary,
+                      textStyle: AppTheme.of(context)
                           .titleSmall
                           .override(
                             fontFamily: 'Roboto',
-                            color: FlutterFlowTheme.of(context).secondaryText,
+                            color: AppTheme.of(context).secondaryText,
                             letterSpacing: 0.0,
                           ),
                       borderSide: BorderSide(
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         width: 1.0,
                       ),
                       borderRadius: BorderRadius.circular(100.0),

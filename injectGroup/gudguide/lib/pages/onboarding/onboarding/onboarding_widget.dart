@@ -1,8 +1,8 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_animations.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_animations.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:math';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
@@ -72,7 +72,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
   Widget build(BuildContext context) {
     return Title(
         title: 'onboarding',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -80,7 +80,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             body: Column(
               mainAxisSize: MainAxisSize.max,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,7 +128,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                                 'Document and Digital Asset Management Services',
                                             child: Text(
                                               'Document & travel management services',
-                                              style: FlutterFlowTheme.of(
+                                              style: AppTheme.of(
                                                       context)
                                                   .headlineMedium
                                                   .override(
@@ -157,7 +157,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                             child: Text(
                                               'Unlock Premium Services for the hassle-free registration renewal and management of your personal and business credentials, including travel documents, licenses, and certificates. This includes passports, National Identification Numbers, driver\'s licenses, and business certificates. Register, renew, and recover with ease.',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -210,7 +210,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                             child: Text(
                                               'We bring our services directly to you',
                                               textAlign: TextAlign.start,
-                                              style: FlutterFlowTheme.of(
+                                              style: AppTheme.of(
                                                       context)
                                                   .headlineMedium
                                                   .override(
@@ -239,7 +239,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                             child: Text(
                                               'Say goodbye to travel, long lines, surprise expenses, delays, or interruptions. We\'re here to capture your biometrics and deliver your documents right to your doorstep using our eco-friendly electric mobile office vans. ',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -288,7 +288,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                             child: Text(
                                               'Free and Secure Document Scanner',
                                               textAlign: TextAlign.start,
-                                              style: FlutterFlowTheme.of(
+                                              style: AppTheme.of(
                                                       context)
                                                   .headlineMedium
                                                   .override(
@@ -318,7 +318,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                               'Our advanced encryption keeps your files safe. Scan, save, and share effortlessly. Never worry about lost or misplaced documents again.',
                                               textAlign: TextAlign.start,
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -366,7 +366,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                                 'Document and Digital Asset Management Services',
                                             child: Text(
                                               'Built primarily to protect you',
-                                              style: FlutterFlowTheme.of(
+                                              style: AppTheme.of(
                                                       context)
                                                   .headlineMedium
                                                   .override(
@@ -395,7 +395,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                             child: Text(
                                               'Your document privacy is paramount. Good Guid provides a secure and private way to transfer and store government documents, ensuring your document remains yours and yours alone.',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -442,9 +442,9 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                                 dotWidth: 16.0,
                                 dotHeight: 4.0,
                                 dotColor:
-                                    FlutterFlowTheme.of(context).primaryBtnText,
+                                    AppTheme.of(context).primaryBtnText,
                                 activeDotColor:
-                                    FlutterFlowTheme.of(context).lineColor,
+                                    AppTheme.of(context).lineColor,
                                 paintStyle: PaintingStyle.fill,
                               ),
                             ),
@@ -465,7 +465,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                             EdgeInsetsDirectional.fromSTEB(6.0, 6.0, 16.0, 6.0),
                         child: Semantics(
                           label: 'Sign up button',
-                          child: FFButtonWidget(
+                          child: AppButton(
                             onPressed: () async {
                               logFirebaseEvent(
                                   'ONBOARDING_PAGE_SIGN_UP_BTN_ON_TAP');
@@ -475,23 +475,23 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                               context.goNamed('signup');
                             },
                             text: 'Sign up',
-                            options: FFButtonOptions(
+                            options: AppButtonOptions(
                               width: 150.0,
                               height: 60.0,
                               padding: EdgeInsets.all(15.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
-                              color: FlutterFlowTheme.of(context).primary,
-                              textStyle: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context).primary,
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .secondaryText,
                                     letterSpacing: 0.0,
                                   ),
                               borderSide: BorderSide(
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 width: 1.0,
                               ),
                               borderRadius: BorderRadius.circular(100.0),
@@ -506,7 +506,7 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                             EdgeInsetsDirectional.fromSTEB(16.0, 6.0, 6.0, 6.0),
                         child: Semantics(
                           label: 'Login button',
-                          child: FFButtonWidget(
+                          child: AppButton(
                             onPressed: () async {
                               logFirebaseEvent(
                                   'ONBOARDING_PAGE_LOGIN_BTN_ON_TAP');
@@ -523,23 +523,23 @@ class _OnboardingWidgetState extends State<OnboardingWidget>
                               }
                             },
                             text: 'Login',
-                            options: FFButtonOptions(
+                            options: AppButtonOptions(
                               width: 150.0,
                               height: 60.0,
                               padding: EdgeInsets.all(15.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
-                              color: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context)
                                   .primaryBackground,
-                              textStyle: FlutterFlowTheme.of(context)
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     letterSpacing: 0.0,
                                   ),
                               borderSide: BorderSide(
-                                color: FlutterFlowTheme.of(context).lineColor,
+                                color: AppTheme.of(context).lineColor,
                                 width: 1.0,
                               ),
                               borderRadius: BorderRadius.circular(100.0),

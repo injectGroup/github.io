@@ -1,7 +1,7 @@
 import '/components/downloadappbanner/downloadappbanner_widget.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:sticky_headers/sticky_headers.dart';
 import 'package:flutter/gestures.dart';
@@ -43,7 +43,7 @@ class _AboutWidgetState extends State<AboutWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'about',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: Scaffold(
           key: scaffoldKey,
           backgroundColor: Colors.white,
@@ -56,9 +56,9 @@ class _AboutWidgetState extends State<AboutWidget> {
                 width: 50.0,
                 height: 50.0,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).primaryBackground,
+                  color: AppTheme.of(context).primaryBackground,
                   border: Border.all(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                   ),
                 ),
                 child: Row(
@@ -90,7 +90,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -121,7 +121,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -137,9 +137,9 @@ class _AboutWidgetState extends State<AboutWidget> {
                     'Legal list label, taking you back to the legal list  og Good Guid',
                 child: Text(
                   'Legal list',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -152,7 +152,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Icon(
                   Icons.more_vert_rounded,
-                  color: FlutterFlowTheme.of(context).primary,
+                  color: AppTheme.of(context).primary,
                   size: 24.0,
                 ),
               ),
@@ -171,7 +171,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                     width: double.infinity,
                     height: 50.0,
                     decoration: BoxDecoration(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                     alignment: AlignmentDirectional(-1.0, 0.0),
                   ),
@@ -204,10 +204,10 @@ class _AboutWidgetState extends State<AboutWidget> {
                                   width: MediaQuery.sizeOf(context).width * 0.5,
                                   height: 600.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -218,7 +218,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                     children: [
                                       Text(
                                         'Let\'s build a service that will fullfill all your document requirements together',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .displayMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -237,11 +237,11 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                 text:
                                                     'By solving your problems, treating you fairly, protecting you from unecessary stress, spending, travel, and making sure your documents and private informaton flows through one source, we believe we can make document regitstration and management bettter. \n',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryText,
                                                           letterSpacing: 0.0,
@@ -253,18 +253,18 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                 text:
                                                     '\n2024- 2025 Serving Nigerian  🇳🇬 Diasporans in the UK 🇬🇧. 2026 Serving the world  🌏',
                                                 style: TextStyle(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryText,
                                                   fontWeight: FontWeight.w500,
                                                 ),
                                               )
                                             ],
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryBackground,
                                                   letterSpacing: 0.0,
@@ -322,7 +322,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           'Let\'s build a service that will fullfill all your document requirements together',
                                       child: Text(
                                         'Let\'s build a service that will fullfill all your document requirements together',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .displaySmall
                                             .override(
                                               fontFamily: 'Roboto',
@@ -346,7 +346,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           'By solving your problems, treating you fairly, protecting you from unecessary stress, spending, travel, and making sure your documents and private informaton flows through one source, we believe we can make document regitstration and management bettter. \n\n\n2024- 2025 Serving Nigerian  🇳🇬 Diasporans in the UK 🇬🇧. 2026 Serving the world  🌏',
                                       child: Text(
                                         'By solving your problems, treating you fairly, protecting you from unecessary stress, spending, travel, and making sure your documents and private informaton flows through one source, we believe we can make document regitstration and management bettter. \n\n\n2024- 2025 Serving Nigerian  🇳🇬 Diasporans in the UK 🇬🇧. 2026 Serving the world  🌏',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -369,7 +369,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           TextSpan(
                                             text:
                                                 'Good Guid is your trusted, all-in-one solution for effortless document management. We specialize in the seamless registration, renewal, recovery, and secure management of vital documents. Our comprehensive service encompasses a wide range of personal and corporate items, including identification, licenses, credentials, cards, and even keys. We take pride in delivering an all-encompassing solution that caters to both government-issued and corporate documents.\n\n\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -382,7 +382,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                             style: GoogleFonts.getFont(
                                               'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontWeight: FontWeight.w600,
                                               fontSize: 16.0,
@@ -394,7 +394,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                             style: GoogleFonts.getFont(
                                               'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontSize: 16.0,
                                             ),
@@ -415,7 +415,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                             style: GoogleFonts.getFont(
                                               'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontWeight: FontWeight.w600,
                                               fontSize: 16.0,
@@ -432,7 +432,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                             style: GoogleFonts.getFont(
                                               'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               fontWeight: FontWeight.w600,
                                               fontSize: 16.0,
@@ -445,7 +445,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           ),
                                           TextSpan(
                                             text: 'OUR ROADMAP\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .headlineLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -460,7 +460,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           TextSpan(
                                             text:
                                                 'Our Services covers these categories\n\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -477,14 +477,14 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                 'Our services will continue to grow within these categories, you can find the list of services in our app.\n\n',
                                             style: TextStyle(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .lineColor,
                                             ),
                                           ),
                                           TextSpan(
                                             text:
                                                 'Diasporans we plan to cater to by population\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .headlineMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -492,12 +492,12 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                 ),
                                           )
                                         ],
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               letterSpacing: 0.0,
                                             ),
@@ -518,7 +518,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               MaterialTapTargetSize.shrinkWrap,
                                         ),
                                         unselectedWidgetColor:
-                                            FlutterFlowTheme.of(context)
+                                            AppTheme.of(context)
                                                 .secondaryText,
                                       ),
                                       child: CheckboxListTile(
@@ -531,7 +531,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                         },
                                         title: Text(
                                           'Nigeria: 580,000',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .titleLarge
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -540,20 +540,20 @@ class _AboutWidgetState extends State<AboutWidget> {
                                         ),
                                         subtitle: Text(
                                           '🇳🇬',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .labelMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 letterSpacing: 0.0,
                                               ),
                                         ),
-                                        tileColor: FlutterFlowTheme.of(context)
+                                        tileColor: AppTheme.of(context)
                                             .primaryBackground,
                                         activeColor:
-                                            FlutterFlowTheme.of(context)
+                                            AppTheme.of(context)
                                                 .primary,
                                         checkColor:
-                                            FlutterFlowTheme.of(context).info,
+                                            AppTheme.of(context).info,
                                         dense: false,
                                         controlAffinity:
                                             ListTileControlAffinity.trailing,
@@ -571,7 +571,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                   children: [
                                     Text(
                                       'Hello World',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -596,7 +596,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -609,7 +609,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'India: 896,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -619,7 +619,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇮🇳🕉 🇮🇴 🍛 🐘',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -627,13 +627,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -662,7 +662,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -675,7 +675,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Germany: 347,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -685,7 +685,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇩🇪🥨',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -693,13 +693,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -728,7 +728,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -741,7 +741,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Italy: 280,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -751,7 +751,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇮🇹🍕',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -759,13 +759,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -794,7 +794,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -807,7 +807,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'China: 246,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -817,7 +817,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇨🇳 ️️🀄️  🥮 ',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -825,13 +825,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -860,7 +860,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -874,7 +874,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Bangladesh: 223,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -884,7 +884,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇧🇩',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -892,13 +892,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -927,7 +927,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -940,7 +940,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'France: 169,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -950,7 +950,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇫🇷 ⚜️ 🥐 🥖 🫕',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -958,13 +958,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -993,7 +993,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -1006,7 +1006,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Kenya: 144,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1016,7 +1016,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇰🇪',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1024,13 +1024,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -1059,7 +1059,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -1072,7 +1072,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Ghana: 130,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1082,7 +1082,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇬🇭',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1090,13 +1090,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -1125,7 +1125,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -1138,7 +1138,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Jamaica: 122,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1148,7 +1148,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇯🇲 🌺',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1156,13 +1156,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -1191,7 +1191,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -1204,7 +1204,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Canada: 121,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1214,7 +1214,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇨🇦🍁',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1222,13 +1222,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -1257,7 +1257,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -1270,7 +1270,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Brazil: 119,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1280,7 +1280,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇧🇷',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1288,13 +1288,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -1323,7 +1323,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -1337,7 +1337,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Australia: 165,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1347,7 +1347,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇦🇺  🪃 🐨 🦘',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1355,13 +1355,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -1390,7 +1390,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         .shrinkWrap,
                                               ),
                                               unselectedWidgetColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .secondaryText,
                                             ),
                                             child: CheckboxListTile(
@@ -1403,7 +1403,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               title: Text(
                                                 'Hungary: 116,000',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .titleLarge
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1413,7 +1413,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                               subtitle: Text(
                                                 '🇭🇺',
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .labelMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1421,13 +1421,13 @@ class _AboutWidgetState extends State<AboutWidget> {
                                                         ),
                                               ),
                                               tileColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               activeColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               checkColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .info,
                                               dense: false,
                                               controlAffinity:
@@ -1453,7 +1453,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                         children: [
                                           TextSpan(
                                             text: 'Legal and Compliance\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .headlineMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1467,7 +1467,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           ),
                                           TextSpan(
                                             text: 'Document Handling\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .headlineMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1481,7 +1481,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           ),
                                           TextSpan(
                                             text: '\n\nMobile Office\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .headlineMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1495,7 +1495,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                           ),
                                           TextSpan(
                                             text: 'Partnership\n',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .headlineMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1508,7 +1508,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                                             style: TextStyle(),
                                           )
                                         ],
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -1523,7 +1523,7 @@ class _AboutWidgetState extends State<AboutWidget> {
                           ),
                           Divider(
                             height: 50.0,
-                            color: FlutterFlowTheme.of(context).accent4,
+                            color: AppTheme.of(context).accent4,
                           ),
                         ],
                       ),

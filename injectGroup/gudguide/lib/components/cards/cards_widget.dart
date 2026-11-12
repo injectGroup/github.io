@@ -1,6 +1,6 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,7 +47,7 @@ class _CardsWidgetState extends State<CardsWidget> {
         width: double.infinity,
         height: 270.0,
         decoration: BoxDecoration(
-          color: FlutterFlowTheme.of(context).accent1,
+          color: AppTheme.of(context).accent1,
           borderRadius: BorderRadius.circular(0.0),
         ),
         child: Column(
@@ -58,9 +58,9 @@ class _CardsWidgetState extends State<CardsWidget> {
               padding: EdgeInsetsDirectional.fromSTEB(16.0, 12.0, 0.0, 0.0),
               child: Text(
                 'Your Saved Cards',
-                style: FlutterFlowTheme.of(context).headlineMedium.override(
+                style: AppTheme.of(context).headlineMedium.override(
                       fontFamily: 'Outfit',
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       fontSize: 24.0,
                       letterSpacing: 0.0,
                       fontWeight: FontWeight.normal,
@@ -71,9 +71,9 @@ class _CardsWidgetState extends State<CardsWidget> {
               padding: EdgeInsetsDirectional.fromSTEB(16.0, 4.0, 0.0, 12.0),
               child: Text(
                 'You will find your quote options below.',
-                style: FlutterFlowTheme.of(context).bodyMedium.override(
+                style: AppTheme.of(context).bodyMedium.override(
                       fontFamily: 'Plus Jakarta Sans',
-                      color: FlutterFlowTheme.of(context).alternate,
+                      color: AppTheme.of(context).alternate,
                       fontSize: 14.0,
                       letterSpacing: 0.0,
                       fontWeight: FontWeight.w500,
@@ -119,7 +119,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                 Expanded(
                                   child: Text(
                                     'Company Name',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyLarge
                                         .override(
                                           fontFamily: 'Plus Jakarta Sans',
@@ -140,7 +140,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                       0.0, 0.0, 4.0, 0.0),
                                   child: Text(
                                     '4.5',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Plus Jakarta Sans',
@@ -153,7 +153,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                 ),
                                 Text(
                                   '(242)',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Plus Jakarta Sans',
@@ -167,7 +167,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                             ),
                             Card(
                               clipBehavior: Clip.antiAliasWithSaveLayer,
-                              color: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context)
                                   .primaryBackground,
                               elevation: 4.0,
                               shape: RoundedRectangleBorder(
@@ -210,7 +210,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                 Expanded(
                                   child: Text(
                                     'Company Name',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyLarge
                                         .override(
                                           fontFamily: 'Plus Jakarta Sans',
@@ -231,7 +231,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                       0.0, 0.0, 4.0, 0.0),
                                   child: Text(
                                     '4.5',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Plus Jakarta Sans',
@@ -244,7 +244,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                 ),
                                 Text(
                                   '(242)',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodySmall
                                       .override(
                                         fontFamily: 'Plus Jakarta Sans',
@@ -265,7 +265,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                 children: [
                                   Text(
                                     '\$194.25',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .displaySmall
                                         .override(
                                           fontFamily: 'Outfit',
@@ -278,7 +278,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                   Expanded(
                                     child: Text(
                                       '/mo',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodySmall
                                           .override(
                                             fontFamily: 'Plus Jakarta Sans',
@@ -289,7 +289,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                           ),
                                     ),
                                   ),
-                                  FlutterFlowIconButton(
+                                  AppIconButton(
                                     borderColor: Color(0xFFF1F4F8),
                                     borderRadius: 30.0,
                                     borderWidth: 2.0,
@@ -316,7 +316,7 @@ class _CardsWidgetState extends State<CardsWidget> {
                                 ),
                                 Text(
                                   '\$124.29 yearly savings',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Plus Jakarta Sans',

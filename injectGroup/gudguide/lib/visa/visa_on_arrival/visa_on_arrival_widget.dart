@@ -3,16 +3,16 @@ import '/backend/backend.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/backend/stripe/payment_manager.dart';
 import '/components/thanks_for_paying_popup/thanks_for_paying_popup_widget.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -120,11 +120,11 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'visa_on_arrival',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -132,7 +132,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -142,9 +142,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -175,7 +175,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -204,7 +204,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -216,9 +216,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Visa services',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -228,14 +228,14 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -253,7 +253,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                 width: double.infinity,
                 height: double.infinity,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).primaryBackground,
+                  color: AppTheme.of(context).primaryBackground,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.max,
@@ -277,7 +277,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -297,7 +297,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -332,13 +332,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your THIS number',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -348,7 +348,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Please it should be valid and still has 7 months.....',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -408,13 +408,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           labelText:
                                                               'THIs number?',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -423,7 +423,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'Enter your THIS number',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -453,7 +453,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -467,7 +467,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -481,7 +481,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -499,13 +499,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -563,13 +563,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           labelText:
                                                               'THIs pages?',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -578,7 +578,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'Enter your THIS available pages',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -608,7 +608,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -622,7 +622,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -636,7 +636,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -654,13 +654,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -685,7 +685,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -705,7 +705,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -740,13 +740,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your THIS number',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -756,7 +756,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Please you must have THIS to be able to renew',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -804,13 +804,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           labelText:
                                                               'THIs number',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -819,7 +819,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'Enter your THIS number',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -849,7 +849,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -863,7 +863,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -877,7 +877,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -895,13 +895,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -926,7 +926,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -946,7 +946,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -981,13 +981,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your title?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -997,7 +997,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Please choose your title',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -1017,7 +1017,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         EdgeInsetsDirectional
                                                             .fromSTEB(0.0, 50.0,
                                                                 0.0, 0.0),
-                                                    child: FlutterFlowDropDown<
+                                                    child: AppDropDown<
                                                         String>(
                                                       controller: _model
                                                               .titleDropdownValueController ??=
@@ -1048,7 +1048,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       width: double.infinity,
                                                       height: 60.0,
                                                       textStyle:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .bodyMedium
                                                               .override(
@@ -1059,12 +1059,12 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               ),
                                                       hintText: 'Mrs',
                                                       fillColor:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primaryBackground,
                                                       elevation: 2.0,
                                                       borderColor:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                       borderWidth: 0.0,
@@ -1093,7 +1093,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1113,7 +1113,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1148,13 +1148,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your first name',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1164,7 +1164,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Make sure you spell your name exactly as it is on your passport, any mistakes costs time and money',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -1224,13 +1224,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           labelText:
                                                               'Legal given name',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -1239,7 +1239,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'First name as written on passport',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1269,7 +1269,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -1283,7 +1283,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1297,7 +1297,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1315,13 +1315,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -1346,7 +1346,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1366,7 +1366,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1401,13 +1401,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your middle name',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1417,7 +1417,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -1471,13 +1471,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           labelText:
                                                               'Legal middle name',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -1486,7 +1486,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'Middle name as written on passport',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1516,7 +1516,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -1530,7 +1530,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1544,7 +1544,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1562,13 +1562,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -1593,7 +1593,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1613,7 +1613,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1648,13 +1648,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your last name',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1672,7 +1672,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1727,13 +1727,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           labelText:
                                                               'Legal last name',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -1742,7 +1742,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'Last name as written on passport',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1772,7 +1772,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -1786,7 +1786,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1800,7 +1800,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1818,13 +1818,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -1849,7 +1849,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1869,7 +1869,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1904,13 +1904,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Do you have a former name?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1928,7 +1928,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'If you have changed your name before, please add them here',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1987,13 +1987,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               InputDecoration(
                                                             labelText: ' Name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -2002,7 +2002,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'Former name',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2032,7 +2032,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -2046,7 +2046,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -2060,7 +2060,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -2077,13 +2077,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     24.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -2097,7 +2097,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       ),
                                                     ),
                                                   ),
-                                                  if (FFAppState().hide == true)
+                                                  if (AppState().hide == true)
                                                     Padding(
                                                       padding:
                                                           EdgeInsetsDirectional
@@ -2142,13 +2142,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               labelText:
                                                                   ' Name',
                                                               labelStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodySmall
                                                                       .override(
                                                                         fontFamily:
                                                                             'Roboto',
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .lineColor,
                                                                         letterSpacing:
                                                                             0.0,
@@ -2156,7 +2156,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               hintText:
                                                                   'Former name',
                                                               hintStyle:
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .bodyMedium
                                                                       .override(
@@ -2186,7 +2186,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -2200,7 +2200,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -2214,7 +2214,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   OutlineInputBorder(
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .error,
                                                                   width: 1.0,
@@ -2232,13 +2232,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       .all(
                                                                           24.0),
                                                             ),
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -2259,13 +2259,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         EdgeInsetsDirectional
                                                             .fromSTEB(0.0, 20.0,
                                                                 0.0, 0.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'VISA_ON_ARRIVAL_add_more_name_ON_TAP');
                                                         logFirebaseEvent(
                                                             'add_more_name_update_app_state');
-                                                        FFAppState().hide =
+                                                        AppState().hide =
                                                             true;
                                                         safeSetState(() {});
                                                         logFirebaseEvent(
@@ -2276,7 +2276,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     3000));
                                                         logFirebaseEvent(
                                                             'add_more_name_update_app_state');
-                                                        FFAppState().hide =
+                                                        AppState().hide =
                                                             false;
                                                       },
                                                       text: 'Add another name',
@@ -2284,7 +2284,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         Icons.add_rounded,
                                                         size: 15.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         width: 200.0,
                                                         height: 50.0,
                                                         padding: EdgeInsets.all(
@@ -2297,24 +2297,24 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     0.0,
                                                                     0.0),
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .secondaryText,
                                                                   letterSpacing:
                                                                       0.0,
                                                                 ),
                                                         borderSide: BorderSide(
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           width: 1.0,
@@ -2337,7 +2337,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2357,7 +2357,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2392,13 +2392,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your  sex?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -2408,7 +2408,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'What sex are you asigned to at birth?',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -2439,7 +2439,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     0.0,
                                                                     0.0),
                                                         child:
-                                                            FlutterFlowDropDown<
+                                                            AppDropDown<
                                                                 String>(
                                                           controller: _model
                                                                   .sexValueController ??=
@@ -2456,7 +2456,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           width: 300.0,
                                                           height: 60.0,
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -2500,7 +2500,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2520,7 +2520,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2555,13 +2555,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your marital status?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -2571,7 +2571,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Knowing your marital status will help with our checks',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -2602,7 +2602,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     0.0,
                                                                     0.0),
                                                         child:
-                                                            FlutterFlowDropDown<
+                                                            AppDropDown<
                                                                 String>(
                                                           controller: _model
                                                                   .maritalStatusValueController ??=
@@ -2622,7 +2622,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           width: 300.0,
                                                           height: 60.0,
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -2666,7 +2666,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2686,7 +2686,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2721,13 +2721,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'When were you born?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -2745,7 +2745,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'Please click on the calendar and choose the date you were born',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2766,7 +2766,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         EdgeInsetsDirectional
                                                             .fromSTEB(0.0, 20.0,
                                                                 0.0, 20.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'VISA_ON_ARRIVAL_PAGE__BTN_ON_TAP');
@@ -2802,12 +2802,12 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .calendar_today_outlined,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 60.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         padding: EdgeInsets.all(
                                                             24.0),
                                                         iconPadding:
@@ -2820,13 +2820,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -2887,7 +2887,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 "yMMMd",
                                                                 _model
                                                                     .datePicked,
-                                                                locale: FFLocalizations.of(
+                                                                locale: AppLocalizations.of(
                                                                         context)
                                                                     .languageCode,
                                                               ),
@@ -2895,7 +2895,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             ),
                                                             textAlign:
                                                                 TextAlign.start,
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2923,7 +2923,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2943,7 +2943,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2978,13 +2978,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'In which country were you born?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -3002,7 +3002,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'Please enter the country you were born in',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -3040,13 +3040,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           labelText:
                                                               'Country of birth',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -3055,7 +3055,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'Legal country of birth',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -3085,7 +3085,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -3099,7 +3099,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -3113,7 +3113,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -3131,13 +3131,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -3162,7 +3162,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3182,7 +3182,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3217,13 +3217,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your state of origin?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -3233,7 +3233,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'This will be the state your father or mother is from, in Nigeria',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -3271,7 +3271,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -3287,7 +3287,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           label:
                                                               'form of 37 states in Nigeria',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .stateOfOriginValueController ??=
@@ -3310,9 +3310,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   'VISA_ON_ARRIVAL_state_of_origin_ON_FORM_');
                                                               logFirebaseEvent(
                                                                   'state_of_origin_update_app_state');
-                                                              FFAppState()
+                                                              AppState()
                                                                       .stateOfOrigin =
-                                                                  FFAppState()
+                                                                  AppState()
                                                                       .stateOfOrigin;
                                                               safeSetState(
                                                                   () {});
@@ -3320,7 +3320,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -3332,7 +3332,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3342,7 +3342,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3391,7 +3391,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3411,7 +3411,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3446,13 +3446,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your  local government?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -3462,7 +3462,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'This will be the town your father or mother is from, in Nigeria',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -3500,7 +3500,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -3515,7 +3515,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         return Semantics(
                                                           label: 'Jigawa',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .titleValueController ??=
@@ -3536,7 +3536,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -3548,7 +3548,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3558,7 +3558,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3609,7 +3609,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3631,7 +3631,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3672,13 +3672,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         5.0),
                                                             child: Text(
                                                               'Please what is your residential address?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -3688,7 +3688,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           ),
                                                           Text(
                                                             'The house address in the primary country you live in ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -3704,7 +3704,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       ),
                                                     ),
 
-                                                    // TODO: Use placepicker to create it: internal docs (removed FlutterFlow link)
+                                                    // TODO: Use placepicker to create it: internal docs (removed App link)
                                                     Padding(
                                                       padding:
                                                           EdgeInsetsDirectional
@@ -3741,7 +3741,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               12.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -3841,7 +3841,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               ),
                                                                             ),
                                                                           ),
-                                                                          style: FlutterFlowTheme.of(context)
+                                                                          style: AppTheme.of(context)
                                                                               .bodyMedium
                                                                               .override(
                                                                                 fontFamily: 'Roboto',
@@ -3890,7 +3890,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         children: [
                                                                           Text(
                                                                             'Search result',
-                                                                            style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                            style: AppTheme.of(context).bodyMedium.override(
                                                                                   fontFamily: 'Roboto',
                                                                                   letterSpacing: 0.0,
                                                                                 ),
@@ -3900,7 +3900,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 Colors.transparent,
                                                                             child:
                                                                                 ListTile(
-                                                                              tileColor: FlutterFlowTheme.of(context).secondaryBackground,
+                                                                              tileColor: AppTheme.of(context).secondaryBackground,
                                                                               dense: false,
                                                                             ),
                                                                           ),
@@ -3940,13 +3940,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             labelText:
                                                                 'Appartment / House no &  street',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3955,7 +3955,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'Room 3, 94 Burton avenue',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3985,7 +3985,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -3999,7 +3999,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4013,7 +4013,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4030,13 +4030,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4052,7 +4052,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4098,13 +4098,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             labelText:
                                                                 'City or town',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4113,7 +4113,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'Doncaster',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4143,7 +4143,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4157,7 +4157,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4171,7 +4171,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4188,13 +4188,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4210,7 +4210,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4256,13 +4256,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             labelText:
                                                                 'State or county',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4271,7 +4271,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'South Yorkshire',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4301,7 +4301,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4315,7 +4315,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4329,7 +4329,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4346,13 +4346,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4368,7 +4368,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4414,13 +4414,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             labelText:
                                                                 'Post code',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4428,7 +4428,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     ),
                                                             hintText: 'DN48BB',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4458,7 +4458,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4472,7 +4472,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4486,7 +4486,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4503,13 +4503,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4525,7 +4525,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4542,7 +4542,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -4564,7 +4564,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -4604,13 +4604,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         5.0),
                                                             child: Text(
                                                               'Next?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -4620,7 +4620,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           ),
                                                           Text(
                                                             'The house address in the primary country you live in ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -4660,13 +4660,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             labelText:
                                                                 'First and last name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4675,7 +4675,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'All names',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4705,7 +4705,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4719,7 +4719,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4733,7 +4733,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4750,13 +4750,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4772,7 +4772,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4817,13 +4817,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               InputDecoration(
                                                             labelText: 'Phone',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4832,7 +4832,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'Phone number',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4862,7 +4862,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4876,7 +4876,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4890,7 +4890,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4907,13 +4907,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4929,7 +4929,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4975,13 +4975,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             labelText:
                                                                 'Relationship',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4990,7 +4990,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'enter how you are related',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -5020,7 +5020,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -5034,7 +5034,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -5048,7 +5048,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -5065,13 +5065,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -5087,7 +5087,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -5133,13 +5133,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             labelText:
                                                                 'Full address',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -5148,7 +5148,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             hintText:
                                                                 'Enter full address',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -5178,7 +5178,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -5192,7 +5192,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -5206,7 +5206,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -5223,13 +5223,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -5245,7 +5245,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -5262,7 +5262,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5282,7 +5282,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5317,13 +5317,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please attach two recent photos',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -5333,7 +5333,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'A clear copy that ids taken for ...Bring it to the appointment',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -5351,11 +5351,11 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'VISA_ON_ARRIVAL_PAGE__BTN_ON_TAP');
@@ -5374,7 +5374,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               _model.isDataUploading1 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -5387,7 +5387,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -5454,12 +5454,12 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         padding: EdgeInsets.all(
                                                             24.0),
                                                         iconPadding:
@@ -5472,13 +5472,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5495,7 +5495,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl1,
                                                     height: 300.0,
@@ -5513,7 +5513,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5533,7 +5533,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5568,13 +5568,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please...... provide a bill',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -5584,7 +5584,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'If you are a as big headed person you must provide ',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -5602,11 +5602,11 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'VISA_ON_ARRIVAL_PAGE__BTN_ON_TAP');
@@ -5625,7 +5625,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               _model.isDataUploading2 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -5638,7 +5638,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -5705,12 +5705,12 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         padding: EdgeInsets.all(
                                                             24.0),
                                                         iconPadding:
@@ -5723,13 +5723,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5746,7 +5746,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl2,
                                                     height: 300.0,
@@ -5764,7 +5764,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5784,7 +5784,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5819,13 +5819,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please attach your ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -5835,7 +5835,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Also bring it. tothe appointment',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -5853,11 +5853,11 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'VISA_ON_ARRIVAL_PAGE__BTN_ON_TAP');
@@ -5876,7 +5876,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               _model.isDataUploading3 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -5889,7 +5889,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -5956,12 +5956,12 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         padding: EdgeInsets.all(
                                                             24.0),
                                                         iconPadding:
@@ -5974,13 +5974,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5997,7 +5997,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl3,
                                                     height: 300.0,
@@ -6015,7 +6015,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6035,7 +6035,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6070,13 +6070,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Book an appointment',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6094,7 +6094,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0),
                                                           child: Text(
                                                             'Add a clear copy please',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -6115,13 +6115,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         MainAxisSize.max,
                                                     children: [
                                                       // TODO 1: On selecting date and shiftt times you will get a sbackbar notification saying "Date" & "Shift" saved!
-                                                      FlutterFlowCalendar(
+                                                      AppCalendar(
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         iconColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         weekFormat: true,
@@ -6140,7 +6140,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               'VISA_ON_ARRIVAL_Calendar_hlpauxb4_ON_DAT');
                                                           logFirebaseEvent(
                                                               'Calendar_update_app_state');
-                                                          FFAppState()
+                                                          AppState()
                                                                   .selectedDate =
                                                               _model
                                                                   .calendarSelectedDay1
@@ -6149,7 +6149,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           safeSetState(() {});
                                                         },
                                                         titleStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .headlineSmall
                                                                 .override(
@@ -6159,7 +6159,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         dayOfWeekStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelLarge
                                                                 .override(
@@ -6169,7 +6169,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         dateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
@@ -6179,7 +6179,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         selectedDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
@@ -6189,7 +6189,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         inactiveDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
@@ -6199,7 +6199,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         locale:
-                                                            FFLocalizations.of(
+                                                            AppLocalizations.of(
                                                                     context)
                                                                 .languageCode,
                                                       ),
@@ -6216,21 +6216,21 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               String>(
                                                             dateTimeFormat(
                                                               "MMMMEEEEd",
-                                                              FFAppState()
+                                                              AppState()
                                                                   .selectedDate,
-                                                              locale: FFLocalizations
+                                                              locale: AppLocalizations
                                                                       .of(context)
                                                                   .languageCode,
                                                             ),
                                                             'date',
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -6284,7 +6284,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -6293,7 +6293,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -6331,7 +6331,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'morning Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6341,7 +6341,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '8:00 am - 12:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6367,15 +6367,15 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('VISA_ON_ARRIVAL_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningUnChecked = true;
+                                                                              AppState().morningUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = true;
+                                                                              AppState().morningChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = false;
+                                                                              AppState().afternoonChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -6385,24 +6385,24 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().morningChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().morningChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderColor: Colors.transparent,
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -6434,7 +6434,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -6497,7 +6497,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -6506,7 +6506,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -6541,7 +6541,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'Afternoon Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6551,7 +6551,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '12:00 pm - 10:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6577,15 +6577,15 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('VISA_ON_ARRIVAL_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonUnChecked = true;
+                                                                              AppState().afternoonUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = true;
+                                                                              AppState().afternoonChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = false;
+                                                                              AppState().morningChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -6595,24 +6595,24 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().afternoonChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().afternoonChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderColor: Colors.transparent,
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -6644,7 +6644,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -6675,7 +6675,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6695,7 +6695,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6730,13 +6730,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please attach any document that proves  you are Nigerian',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6746,7 +6746,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'A clear copy of any of your 1. Birth certificate, 2. Declaration of age, 3. Nigerian passport, 4. Refugee I.D or certificate, 5. School I.D card',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -6764,11 +6764,11 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'VISA_ON_ARRIVAL_PAGE__BTN_ON_TAP');
@@ -6787,7 +6787,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               _model.isDataUploading4 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -6800,7 +6800,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -6867,12 +6867,12 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         padding: EdgeInsets.all(
                                                             24.0),
                                                         iconPadding:
@@ -6885,13 +6885,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -6908,7 +6908,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl4,
                                                     height: 300.0,
@@ -6926,7 +6926,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6947,7 +6947,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6983,13 +6983,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Where would you like to be registered?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6999,7 +6999,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Would you like to come to our office or would you like our office to come to you. We have environmentaly friendly electric vans we use as mobile offices.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -7053,7 +7053,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     .circle,
                                                                 border:
                                                                     Border.all(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .lineColor,
                                                                   width: 3.0,
@@ -7061,7 +7061,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               ),
                                                               child: Visibility(
                                                                 visible:
-                                                                    FFAppState()
+                                                                    AppState()
                                                                             .meComeHide ==
                                                                         true,
                                                                 child:
@@ -7070,7 +7070,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   height: 30.0,
                                                                   decoration:
                                                                       BoxDecoration(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     shape: BoxShape
@@ -7078,7 +7078,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     border:
                                                                         Border
                                                                             .all(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primaryBackground,
                                                                       width:
@@ -7097,7 +7097,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -7139,35 +7139,35 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     'VISA_ON_ARRIVAL_PAGE_you_come_ON_TAP');
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -7188,7 +7188,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -7197,7 +7197,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .youComeHide ==
                                                                           true,
                                                                   child:
@@ -7207,7 +7207,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -7215,7 +7215,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -7234,7 +7234,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -7252,7 +7252,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       ],
                                                     ),
                                                   ),
-                                                  if (FFAppState().meComeCost ==
+                                                  if (AppState().meComeCost ==
                                                       true)
                                                     Column(
                                                       mainAxisSize:
@@ -7260,13 +7260,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       children: [
                                                         Text(
                                                           'Cost £0.00',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -7275,13 +7275,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'No cost to you, as you will be  coming to us',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -7290,7 +7290,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                       ],
                                                     ),
-                                                  if (FFAppState()
+                                                  if (AppState()
                                                           .OfficeComeCost ==
                                                       true)
                                                     Column(
@@ -7299,13 +7299,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                       children: [
                                                         Text(
                                                           'Cost £20.00',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -7314,13 +7314,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'Our service charge, it will be added to the total cost at checkout',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -7341,7 +7341,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -7361,7 +7361,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -7396,13 +7396,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Book an appointment',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -7420,7 +7420,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0),
                                                           child: Text(
                                                             'Add a clear copy please',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -7441,13 +7441,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         MainAxisSize.max,
                                                     children: [
                                                       // TODO 1: On selecting date and shiftt times you will get a sbackbar notification saying "Date" & "Shift" saved!
-                                                      FlutterFlowCalendar(
+                                                      AppCalendar(
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         iconColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         weekFormat: true,
@@ -7466,7 +7466,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               'VISA_ON_ARRIVAL_Calendar_x6fj5cip_ON_DAT');
                                                           logFirebaseEvent(
                                                               'Calendar_update_app_state');
-                                                          FFAppState()
+                                                          AppState()
                                                                   .selectedDate =
                                                               _model
                                                                   .calendarSelectedDay2
@@ -7475,7 +7475,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           safeSetState(() {});
                                                         },
                                                         titleStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .headlineSmall
                                                                 .override(
@@ -7485,7 +7485,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         dayOfWeekStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelLarge
                                                                 .override(
@@ -7495,7 +7495,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         dateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
@@ -7505,7 +7505,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         selectedDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
@@ -7515,7 +7515,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         inactiveDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
@@ -7525,7 +7525,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       0.0,
                                                                 ),
                                                         locale:
-                                                            FFLocalizations.of(
+                                                            AppLocalizations.of(
                                                                     context)
                                                                 .languageCode,
                                                       ),
@@ -7542,21 +7542,21 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               String>(
                                                             dateTimeFormat(
                                                               "MMMMEEEEd",
-                                                              FFAppState()
+                                                              AppState()
                                                                   .selectedDate,
-                                                              locale: FFLocalizations
+                                                              locale: AppLocalizations
                                                                       .of(context)
                                                                   .languageCode,
                                                             ),
                                                             'date',
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -7610,7 +7610,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -7619,7 +7619,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -7657,7 +7657,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'morning Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -7667,7 +7667,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '8:00 am - 12:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -7693,15 +7693,15 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('VISA_ON_ARRIVAL_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningUnChecked = true;
+                                                                              AppState().morningUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = true;
+                                                                              AppState().morningChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = false;
+                                                                              AppState().afternoonChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -7711,23 +7711,23 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().morningChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().morningChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -7759,7 +7759,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -7822,7 +7822,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -7831,7 +7831,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -7866,7 +7866,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'Afternoon Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -7876,7 +7876,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '12:00 pm - 10:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -7902,15 +7902,15 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('VISA_ON_ARRIVAL_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonUnChecked = true;
+                                                                              AppState().afternoonUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = true;
+                                                                              AppState().afternoonChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = false;
+                                                                              AppState().morningChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -7920,24 +7920,24 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().afternoonChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().afternoonChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderColor: Colors.transparent,
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -7969,7 +7969,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -8000,7 +8000,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -8021,7 +8021,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -8057,13 +8057,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Pages?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -8073,7 +8073,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                         ),
                                                         Text(
                                                           'How many pages.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -8134,14 +8134,14 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 // Action 3
                                                                 logFirebaseEvent(
                                                                     'me_come_Action3');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     true;
                                                                 safeSetState(
@@ -8149,21 +8149,21 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 // Action 5
                                                                 logFirebaseEvent(
                                                                     'me_come_Action5');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'me_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .officeRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -8184,7 +8184,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -8193,7 +8193,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .meComeHide ==
                                                                           true,
                                                                   child:
@@ -8203,7 +8203,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -8211,7 +8211,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -8230,7 +8230,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -8272,35 +8272,35 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     'VISA_ON_ARRIVAL_PAGE_you_come_ON_TAP');
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -8321,7 +8321,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -8330,7 +8330,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .youComeHide ==
                                                                           true,
                                                                   child:
@@ -8340,7 +8340,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -8348,7 +8348,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -8367,7 +8367,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -8397,7 +8397,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -8417,7 +8417,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -8452,13 +8452,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please share contact details',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -8476,7 +8476,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'We can communicate withing the app, leave your contact details,  if you would prefer other means of communication',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -8513,13 +8513,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             InputDecoration(
                                                           labelText: 'Phone',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -8528,7 +8528,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               '+4479 9992 9504',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -8558,7 +8558,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -8572,7 +8572,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8586,7 +8586,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8604,13 +8604,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -8646,13 +8646,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             InputDecoration(
                                                           labelText: 'Email',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -8661,7 +8661,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                           hintText:
                                                               'me@domain.com',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -8691,7 +8691,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -8705,7 +8705,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8719,7 +8719,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -8737,13 +8737,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -8774,7 +8774,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                       maxWidth: 600.0,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -8797,7 +8797,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -8836,7 +8836,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             children: [
                                                               Text(
                                                                 'Checkout',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -8856,7 +8856,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                             0.0),
                                                                 child: Text(
                                                                   'Review your form and make all necessary corrections before you checkout',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .labelMedium
                                                                       .override(
@@ -8911,7 +8911,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             children: [
                                                               Text(
                                                                 'Price Breakdown',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
@@ -8931,7 +8931,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             ],
                                                           ),
                                                         ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .officeRowTotal ==
                                                             true)
                                                           Padding(
@@ -8957,21 +8957,21 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   children: [
                                                                     Text(
                                                                       'I will come to the office',
-                                                                      style: FlutterFlowTheme.of(
+                                                                      style: AppTheme.of(
                                                                               context)
                                                                           .labelMedium
                                                                           .override(
                                                                             fontFamily:
                                                                                 'Roboto',
                                                                             color:
-                                                                                FlutterFlowTheme.of(context).lineColor,
+                                                                                AppTheme.of(context).lineColor,
                                                                             fontSize:
                                                                                 14.0,
                                                                             letterSpacing:
                                                                                 0.0,
                                                                           ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -9000,7 +9000,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 ),
                                                                 Text(
                                                                   '£00.00',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -9019,7 +9019,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               ],
                                                             ),
                                                           ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .youRowTotal ==
                                                             true)
                                                           Padding(
@@ -9045,21 +9045,21 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   children: [
                                                                     Text(
                                                                       'The office should come to me',
-                                                                      style: FlutterFlowTheme.of(
+                                                                      style: AppTheme.of(
                                                                               context)
                                                                           .labelMedium
                                                                           .override(
                                                                             fontFamily:
                                                                                 'Roboto',
                                                                             color:
-                                                                                FlutterFlowTheme.of(context).lineColor,
+                                                                                AppTheme.of(context).lineColor,
                                                                             fontSize:
                                                                                 14.0,
                                                                             letterSpacing:
                                                                                 0.0,
                                                                           ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -9088,7 +9088,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 ),
                                                                 Text(
                                                                   '£20.00',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -9125,13 +9125,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             children: [
                                                               Text(
                                                                 'NIN Registration',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       fontSize:
@@ -9147,7 +9147,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               // TODO: Change this to display price in DB.
                                                               Text(
                                                                 '£50.00',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
@@ -9185,13 +9185,13 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             children: [
                                                               Text(
                                                                 'VAT',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       fontSize:
@@ -9207,7 +9207,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               // TODO: after customer selects their choice, show total tax.
                                                               Text(
                                                                 '£14',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
@@ -9250,21 +9250,21 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                 children: [
                                                                   Text(
                                                                     'Total',
-                                                                    style: FlutterFlowTheme.of(
+                                                                    style: AppTheme.of(
                                                                             context)
                                                                         .labelMedium
                                                                         .override(
                                                                           fontFamily:
                                                                               'Roboto',
                                                                           color:
-                                                                              FlutterFlowTheme.of(context).lineColor,
+                                                                              AppTheme.of(context).lineColor,
                                                                           fontSize:
                                                                               14.0,
                                                                           letterSpacing:
                                                                               0.0,
                                                                         ),
                                                                   ),
-                                                                  FlutterFlowIconButton(
+                                                                  AppIconButton(
                                                                     borderColor:
                                                                         Colors
                                                                             .transparent,
@@ -9294,7 +9294,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               // TODO: Calculate total price based on customers selection.
                                                               Text(
                                                                 '£50.00',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .displaySmall
                                                                     .override(
@@ -9323,7 +9323,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       12.0,
                                                                       0.0),
                                                           child:
-                                                              FlutterFlowCreditCardForm(
+                                                              AppCreditCardForm(
                                                             formKey: _model
                                                                 .creditCardFormKey,
                                                             creditCardModel: _model
@@ -9332,7 +9332,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             obscureCvv: false,
                                                             spacing: 10.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -9383,7 +9383,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                             onTapHint:
                                                                 'You have chosen to pay for your purchase.',
                                                             child:
-                                                                FFButtonWidget(
+                                                                AppButton(
                                                               onPressed:
                                                                   () async {
                                                                 logFirebaseEvent(
@@ -9418,7 +9418,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       ThemeMode
                                                                           .system,
                                                                   buttonColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                 );
@@ -9490,7 +9490,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                               text:
                                                                   'Pay with card',
                                                               options:
-                                                                  FFButtonOptions(
+                                                                  AppButtonOptions(
                                                                 width: double
                                                                     .infinity,
                                                                 height: 60.0,
@@ -9505,16 +9505,16 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                             0.0,
                                                                             0.0,
                                                                             0.0),
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
-                                                                textStyle: FlutterFlowTheme.of(
+                                                                textStyle: AppTheme.of(
                                                                         context)
                                                                     .titleSmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .secondaryText,
                                                                       letterSpacing:
@@ -9522,7 +9522,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                     ),
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -9545,7 +9545,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                       10.0),
                                                           child: Text(
                                                             'Or use an option below',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .labelMedium
                                                                 .override(
@@ -9586,9 +9586,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                           .all(
                                                                               6.0),
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -9600,7 +9600,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         FaIcon(
                                                                       FontAwesomeIcons
                                                                           .googlePay,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -9620,9 +9620,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                           .all(
                                                                               6.0),
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -9634,7 +9634,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         FaIcon(
                                                                       FontAwesomeIcons
                                                                           .applePay,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -9653,9 +9653,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         .all(
                                                                             6.0),
                                                                 child:
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                   borderColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                   borderRadius:
@@ -9667,7 +9667,7 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   icon: FaIcon(
                                                                     FontAwesomeIcons
                                                                         .paypal,
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     size: 30.0,
@@ -9685,9 +9685,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                         .all(
                                                                             6.0),
                                                                 child:
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                   borderColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                   borderRadius:
@@ -9697,9 +9697,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                                                   buttonSize:
                                                                       50.0,
                                                                   icon: Icon(
-                                                                    FFIcons
+                                                                    AppIcons
                                                                         .keNaira,
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     size: 30.0,
@@ -9755,9 +9755,9 @@ class _VisaOnArrivalWidgetState extends State<VisaOnArrivalWidget> {
                                       dotWidth: 5.0,
                                       dotHeight: 5.0,
                                       dotColor:
-                                          FlutterFlowTheme.of(context).accent2,
+                                          AppTheme.of(context).accent2,
                                       activeDotColor:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       paintStyle: PaintingStyle.fill,
                                     ),
                                   ),

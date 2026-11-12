@@ -13,10 +13,10 @@ import '/backend/push_notifications/push_notifications_handler.dart'
     show PushNotificationsHandler;
 import '/index.dart';
 import '/main.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/lat_lng.dart';
-import '/flutter_flow/place.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/lat_lng.dart';
+import '/app_kit/place.dart';
+import '/app_kit/app_util.dart';
 import 'serialization_util.dart';
 
 export 'package:go_router/go_router.dart';
@@ -87,62 +87,62 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
       errorBuilder: (context, state) =>
           appStateNotifier.loggedIn ? NavBarPage() : OnboardingWidget(),
       routes: [
-        FFRoute(
+        AppRoute(
           name: '_initialize',
           path: '/',
           builder: (context, _) =>
               appStateNotifier.loggedIn ? NavBarPage() : OnboardingWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'onboarding',
           path: '/onboarding',
           builder: (context, params) => OnboardingWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'signup',
           path: '/signup',
           builder: (context, params) => SignupWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'phone_signup',
           path: '/phone_signup',
           builder: (context, params) => PhoneSignupWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'phone_verification',
           path: '/phoneVerification',
           builder: (context, params) => PhoneVerificationWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'email_login',
           path: '/emailLogin',
           builder: (context, params) => EmailLoginWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'services',
           path: '/services',
           builder: (context, params) => params.isEmpty
               ? NavBarPage(initialPage: 'services')
               : ServicesWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'settings',
           path: '/me',
           builder: (context, params) => params.isEmpty
               ? NavBarPage(initialPage: 'settings')
               : SettingsWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'edit_profile',
           path: '/profile',
           builder: (context, params) => EditProfileWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'nin_service',
           path: '/ninService',
           builder: (context, params) => NinServiceWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'nin_adult',
           path: '/ninAdult',
           builder: (context, params) => NinAdultWidget(
@@ -154,259 +154,259 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
             ),
           ),
         ),
-        FFRoute(
+        AppRoute(
           name: 'nin_minor',
           path: '/ninMinor',
           builder: (context, params) => NinMinorWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'passport_service',
           path: '/passportService',
           builder: (context, params) => PassportServiceWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'first_passport',
           path: '/firstPassport',
           builder: (context, params) => FirstPassportWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'lost_passport',
           path: '/lostPassport',
           builder: (context, params) => LostPassportWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'visa_on_arrival',
           path: '/visaOnArrival',
           builder: (context, params) => VisaOnArrivalWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'express_passport',
           path: '/expressPassport',
           builder: (context, params) => ExpressPassportWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'travel_certificate',
           path: '/travelCertificate',
           builder: (context, params) => TravelCertificateWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'passport_renewal',
           path: '/passportRenewal',
           builder: (context, params) => PassportRenewalWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'admin',
           path: '/admin',
           builder: (context, params) => AdminWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'appointments',
           path: '/appointments',
           builder: (context, params) => AppointmentsWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'appointment_detail',
           path: '/appointmentDetail',
           builder: (context, params) => AppointmentDetailWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'support_page',
           path: '/supportPage',
           builder: (context, params) => SupportPageWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'blog',
           path: '/blog',
           builder: (context, params) => BlogWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'sms_multifactor_auth',
           path: '/smsMultifactorAuth',
           builder: (context, params) => SmsMultifactorAuthWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'adult_nin_filled_form',
           path: '/adultNinFilledForm',
           builder: (context, params) => AdultNinFilledFormWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'payment',
           path: '/payment',
           builder: (context, params) => PaymentWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'purchase_history',
           path: '/purchaseHistory',
           builder: (context, params) => PurchaseHistoryWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'tawk_chat',
           path: '/tawkChat',
           builder: (context, params) => params.isEmpty
               ? NavBarPage(initialPage: 'tawk_chat')
               : TawkChatWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'scan',
           path: '/scan',
           builder: (context, params) => ScanWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'under_dev',
           path: '/underDev',
           builder: (context, params) => UnderDevWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'under_negotiations',
           path: '/underNegotiations',
           builder: (context, params) => UnderNegotiationsWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'speak_to_agent',
           path: '/speakToAgent',
           builder: (context, params) => SpeakToAgentWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'push_notification',
           path: '/pushNotification',
           builder: (context, params) => PushNotificationWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'adult_nin_filled_formCopy',
           path: '/adultNinFilledFormCopy',
           builder: (context, params) => AdultNinFilledFormCopyWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'terms',
           path: '/terms',
           builder: (context, params) => TermsWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'legallist',
           path: '/legal',
           builder: (context, params) => LegallistWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'privacy',
           path: '/privacy',
           builder: (context, params) => PrivacyWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'enduser',
           path: '/enduser',
           builder: (context, params) => EnduserWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'cookies',
           path: '/cookies',
           builder: (context, params) => CookiesWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'about',
           path: '/about',
           builder: (context, params) => AboutWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'nin_under_negotiation',
           path: '/ninUnderNegotiation',
           builder: (context, params) => NinUnderNegotiationWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'passport_speak_to_agent',
           path: '/passportSpeakToAgent',
           builder: (context, params) => PassportSpeakToAgentWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'fb',
           path: '/fb',
           builder: (context, params) => FbWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'youtube',
           path: '/youtube',
           builder: (context, params) => YoutubeWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'instagram',
           path: '/instagram',
           builder: (context, params) => InstagramWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'linkedin',
           path: '/linkedin',
           builder: (context, params) => LinkedinWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'tiktok',
           path: '/tiktok',
           builder: (context, params) => TiktokWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'bvn',
           path: '/bvn',
           builder: (context, params) => BvnWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'BookAppointment',
           path: '/bookAppointment',
           builder: (context, params) => BookAppointmentWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'adult_nin_typeform',
           path: '/adultNinTypeform',
           builder: (context, params) => AdultNinTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'passport_renewal_typeform',
           path: '/passportRenewalTypeform',
           builder: (context, params) => PassportRenewalTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'passport_lost_typeform',
           path: '/passportLostTypeform',
           builder: (context, params) => PassportLostTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'passport_first_adult_typeform',
           path: '/passportFirstAdultTypeform',
           builder: (context, params) => PassportFirstAdultTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'passport_first_minor_typeform',
           path: '/passportFirstMinorTypeform',
           builder: (context, params) => PassportFirstMinorTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'visa_on_arrival_typeform',
           path: '/visaOnArrivalTypeform',
           builder: (context, params) => VisaOnArrivalTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'visiting_visa_typeform',
           path: '/visitingVisaTypeform',
           builder: (context, params) => VisitingVisaTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'minor_nin_typeform',
           path: '/minorNinTypeform',
           builder: (context, params) => MinorNinTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'travel_cert_typeform',
           path: '/travelCertTypeform',
           builder: (context, params) => TravelCertTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'tourist_visa_typeform',
           path: '/touristVisaTypeform',
           builder: (context, params) => TouristVisaTypeformWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'travel_cert_service',
           path: '/travelCertService',
           builder: (context, params) => TravelCertServiceWidget(),
         ),
-        FFRoute(
+        AppRoute(
           name: 'visa_service',
           path: '/visaService',
           builder: (context, params) => VisaServiceWidget(),
@@ -493,8 +493,8 @@ extension _GoRouterStateExtensions on GoRouterState {
       : TransitionInfo.appDefault();
 }
 
-class FFParameters {
-  FFParameters(this.state, [this.asyncParams = const {}]);
+class AppParameters {
+  AppParameters(this.state, [this.asyncParams = const {}]);
 
   final GoRouterState state;
   final Map<String, Future<dynamic> Function(String)> asyncParams;
@@ -553,8 +553,8 @@ class FFParameters {
   }
 }
 
-class FFRoute {
-  const FFRoute({
+class AppRoute {
+  const AppRoute({
     required this.name,
     required this.path,
     required this.builder,
@@ -567,7 +567,7 @@ class FFRoute {
   final String path;
   final bool requireAuth;
   final Map<String, Future<dynamic> Function(String)> asyncParams;
-  final Widget Function(BuildContext, FFParameters) builder;
+  final Widget Function(BuildContext, AppParameters) builder;
   final List<GoRoute> routes;
 
   GoRoute toRoute(AppStateNotifier appStateNotifier) => GoRoute(
@@ -588,7 +588,7 @@ class FFRoute {
         },
         pageBuilder: (context, state) {
           fixStatusBarOniOS16AndBelow(context);
-          final ffParams = FFParameters(state, asyncParams);
+          final ffParams = AppParameters(state, asyncParams);
           final page = ffParams.hasFutures
               ? FutureBuilder(
                   future: ffParams.completeFutures(),
@@ -597,7 +597,7 @@ class FFRoute {
               : builder(context, ffParams);
           final child = appStateNotifier.loading
               ? Container(
-                  color: FlutterFlowTheme.of(context).accent4,
+                  color: AppTheme.of(context).accent4,
                   child: Center(
                     child: Image.asset(
                       'assets/images/goodguid_tag_light.png',

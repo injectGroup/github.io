@@ -1,5 +1,5 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -43,9 +43,9 @@ class _BackTextWidgetState extends State<BackTextWidget> {
       padding: EdgeInsetsDirectional.fromSTEB(4.0, 0.0, 0.0, 0.0),
       child: Text(
         'Back text',
-        style: FlutterFlowTheme.of(context).headlineMedium.override(
+        style: AppTheme.of(context).headlineMedium.override(
               fontFamily: 'Roboto',
-              color: FlutterFlowTheme.of(context).primary,
+              color: AppTheme.of(context).primary,
               fontSize: 22.0,
               letterSpacing: 0.0,
               fontWeight: FontWeight.w500,

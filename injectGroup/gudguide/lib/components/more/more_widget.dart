@@ -1,5 +1,5 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -45,7 +45,7 @@ class _MoreWidgetState extends State<MoreWidget> {
       children: [
         Icon(
           Icons.more_vert_rounded,
-          color: FlutterFlowTheme.of(context).primary,
+          color: AppTheme.of(context).primary,
           size: 24.0,
         ),
       ],

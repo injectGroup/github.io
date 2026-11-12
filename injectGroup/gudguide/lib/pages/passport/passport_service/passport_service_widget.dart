@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -43,7 +43,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'passport_service',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -51,7 +51,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -61,9 +61,9 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -94,7 +94,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -123,7 +123,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -135,9 +135,9 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Services',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -147,14 +147,14 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -183,11 +183,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                           maxWidth: 400.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(0.0),
                           border: Border.all(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                         ),
                         child: Column(
@@ -199,7 +199,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                   0.0, 10.0, 0.0, 20.0),
                               child: Text(
                                 'How does Passport  services work?',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -209,7 +209,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                             ),
                             Text(
                               'Passport registration, renewal, or recovery is facilitated by the Nigerian Immigration Service in collaboration with the Nigerian High Commission.\n\nAgencies assist Nigerians throughout this process, ensuring that applicants meet all requirements. These agencies then work closely with the embassy and immigration authorities to ensure timely and error-free document processing. Good Guid plays a pivotal role by providing advanced technology to support these agencies and ensure the security of our customers\' documents.',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
@@ -252,10 +252,10 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -285,12 +285,12 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Passport Renewal',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -305,11 +305,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -321,7 +321,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -329,7 +329,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -343,11 +343,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                 ),
                                 Text(
                                   'You will need your previous passport and your (NIN)',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),
@@ -390,10 +390,10 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -423,12 +423,12 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Recover Lost Passport',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -443,11 +443,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -459,7 +459,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -467,7 +467,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -481,11 +481,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                 ),
                                 Text(
                                   'You will need a copy of your previous passport and your NIN',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),
@@ -528,10 +528,10 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -561,12 +561,12 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Adult First Passport',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -581,11 +581,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -597,7 +597,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -605,7 +605,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -619,11 +619,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                 ),
                                 Text(
                                   'First adult passport: You must have a National Identification Number (NIN).',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),
@@ -666,10 +666,10 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             borderRadius: BorderRadius.circular(8.0),
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context).lineColor,
+                              color: AppTheme.of(context).lineColor,
                             ),
                           ),
                           child: Padding(
@@ -699,12 +699,12 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                             0.0, 0.0, 10.0, 0.0),
                                         child: Text(
                                           'Minor First  Passport',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 22.0,
                                                 letterSpacing: 0.0,
@@ -719,11 +719,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                           width: 50.0,
                                           height: 50.0,
                                           decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             border: Border.all(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                             ),
                                           ),
@@ -735,7 +735,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                                 Icon(
                                                   Icons
                                                       .arrow_forward_ios_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -743,7 +743,7 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                               if (isiOS == false)
                                                 Icon(
                                                   Icons.arrow_forward_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   size: 30.0,
@@ -757,11 +757,11 @@ class _PassportServiceWidgetState extends State<PassportServiceWidget> {
                                 ),
                                 Text(
                                   'At least one parent must be a Nigerian citizen, and child must have a NIN.',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),

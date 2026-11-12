@@ -1,15 +1,15 @@
 import '/backend/firebase_storage/storage.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_radio_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_radio_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -91,7 +91,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
             width: double.infinity,
             height: 100.0,
             decoration: BoxDecoration(
-              color: FlutterFlowTheme.of(context).primaryBackground,
+              color: AppTheme.of(context).primaryBackground,
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(0.0),
                 bottomRight: Radius.circular(0.0),
@@ -117,26 +117,26 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 50.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             border: Border.all(
-                              color: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context)
                                   .primaryBackground,
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.max,
                             children: [
-                              FlutterFlowIconButton(
-                                borderColor: FlutterFlowTheme.of(context)
+                              AppIconButton(
+                                borderColor: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: 30.0,
                                 borderWidth: 0.0,
                                 buttonSize: 60.0,
-                                fillColor: FlutterFlowTheme.of(context)
+                                fillColor: AppTheme.of(context)
                                     .primaryBackground,
                                 icon: Icon(
                                   Icons.arrow_back_rounded,
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   size: 30.0,
                                 ),
                                 onPressed: () async {
@@ -157,17 +157,17 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   );
                                 },
                               ),
-                              FlutterFlowIconButton(
-                                borderColor: FlutterFlowTheme.of(context)
+                              AppIconButton(
+                                borderColor: AppTheme.of(context)
                                     .primaryBackground,
                                 borderRadius: 30.0,
                                 borderWidth: 0.0,
                                 buttonSize: 60.0,
-                                fillColor: FlutterFlowTheme.of(context)
+                                fillColor: AppTheme.of(context)
                                     .primaryBackground,
                                 icon: Icon(
                                   Icons.arrow_back_ios_rounded,
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   size: 30.0,
                                 ),
                                 onPressed: () {
@@ -185,11 +185,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                               0.0, 6.0, 0.0, 0.0),
                           child: Text(
                             'Adult NIN form',
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .titleMedium
                                 .override(
                                   fontFamily: 'Roboto',
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   letterSpacing: 0.0,
                                 ),
                           ),
@@ -198,14 +198,14 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                       Padding(
                         padding:
                             EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 5.0, 0.0),
-                        child: FlutterFlowIconButton(
+                        child: AppIconButton(
                           borderColor: Colors.transparent,
                           borderRadius: 30.0,
                           borderWidth: 0.0,
                           buttonSize: 60.0,
                           icon: Icon(
                             Icons.close_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                           onPressed: () async {
@@ -242,7 +242,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -256,7 +256,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -275,11 +275,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Have you registered for THIS before?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -292,7 +292,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'Registering twice will incure unecessary costs and take longer to resolve.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -301,7 +301,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                           ),
                                         ),
-                                        FlutterFlowRadioButton(
+                                        AppRadioButton(
                                           options: ['Yes', 'No'].toList(),
                                           onChanged: (val) =>
                                               safeSetState(() {}),
@@ -310,7 +310,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               FormFieldController<String>(null),
                                           optionHeight: 25.0,
                                           textStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Roboto',
@@ -321,7 +321,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               RadioButtonPosition.left,
                                           direction: Axis.horizontal,
                                           radioButtonColor:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .primary,
                                           inactiveRadioButtonColor:
                                               Color(0x8A000000),
@@ -344,19 +344,19 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             decoration: InputDecoration(
                                               labelText: 'THIS Number',
                                               labelStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                               hintText: '1234 5678 000',
                                               hintStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -367,7 +367,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               enabledBorder:
                                                   UnderlineInputBorder(
                                                 borderSide: BorderSide(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .lineColor,
                                                   width: 1.0,
@@ -403,12 +403,12 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               ),
                                               filled: true,
                                               fillColor:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               contentPadding:
                                                   EdgeInsets.all(24.0),
                                             ),
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -433,7 +433,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -446,7 +446,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -465,11 +465,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'What is your tittle?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -482,7 +482,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'What tittle would you prefer to be called?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -495,7 +495,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                           padding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   0.0, 24.0, 0.0, 0.0),
-                                          child: FlutterFlowDropDown<String>(
+                                          child: AppDropDown<String>(
                                             controller:
                                                 _model.titleValueController1 ??=
                                                     FormFieldController<String>(
@@ -513,25 +513,25 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             width: 400.0,
                                             height: 60.0,
                                             searchHintTextStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyLarge
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .secondaryText,
                                                       letterSpacing: 0.0,
                                                     ),
                                             searchTextStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyMedium
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       letterSpacing: 0.0,
                                                     ),
                                             textStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyMedium
                                                     .override(
                                                       fontFamily: 'Roboto',
@@ -540,11 +540,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             hintText: 'Tittle',
                                             searchHintText: 'Search tittle...',
                                             fillColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             elevation: 2.0,
                                             borderColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             borderWidth: 0.0,
                                             borderRadius: 0.0,
@@ -569,7 +569,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -582,7 +582,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -601,11 +601,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Please  enter your first name',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -618,7 +618,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -645,11 +645,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               decoration: InputDecoration(
                                                 labelText: 'Legal given name',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
@@ -657,7 +657,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 hintText:
                                                     'First name as written on passport',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -669,7 +669,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 enabledBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -681,7 +681,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -693,7 +693,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 errorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -705,7 +705,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedErrorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -716,18 +716,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                                 filled: true,
                                                 fillColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 contentPadding:
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -751,7 +751,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -764,7 +764,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -783,11 +783,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Please  enter your middle name',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -800,7 +800,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -827,11 +827,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               decoration: InputDecoration(
                                                 labelText: 'Legal middle name',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
@@ -839,7 +839,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 hintText:
                                                     'Middle name as written on passport',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -851,7 +851,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 enabledBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -863,7 +863,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -875,7 +875,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 errorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -887,7 +887,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedErrorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -898,18 +898,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                                 filled: true,
                                                 fillColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 contentPadding:
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -933,7 +933,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -946,7 +946,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -965,11 +965,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Please  enter your last name',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -982,7 +982,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1009,11 +1009,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               decoration: InputDecoration(
                                                 labelText: 'Legal last name',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
@@ -1021,7 +1021,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 hintText:
                                                     'Last name as written on passport',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1033,7 +1033,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 enabledBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -1045,7 +1045,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -1057,7 +1057,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 errorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1069,7 +1069,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedErrorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1080,18 +1080,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                                 filled: true,
                                                 fillColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 contentPadding:
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -1115,7 +1115,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -1128,7 +1128,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -1147,11 +1147,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Do you have a former name?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -1164,7 +1164,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'If you have changed your name before, please. add them here, we need to do a thorough check.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1191,18 +1191,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               decoration: InputDecoration(
                                                 labelText: ' Name',
                                                 labelStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodySmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .lineColor,
                                                           letterSpacing: 0.0,
                                                         ),
                                                 hintText: 'Former name',
                                                 hintStyle:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1214,7 +1214,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 enabledBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .lineColor,
                                                     width: 1.0,
@@ -1226,7 +1226,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -1238,7 +1238,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 errorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1250,7 +1250,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 focusedErrorBorder:
                                                     UnderlineInputBorder(
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     width: 1.0,
@@ -1261,18 +1261,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                                 filled: true,
                                                 fillColor:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 contentPadding:
                                                     EdgeInsets.all(24.0),
                                               ),
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -1290,7 +1290,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                           children: [
                                             Padding(
                                               padding: EdgeInsets.all(6.0),
-                                              child: FFButtonWidget(
+                                              child: AppButton(
                                                 onPressed: () {
                                                   print('Button pressed ...');
                                                 },
@@ -1299,7 +1299,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   Icons.add_rounded,
                                                   size: 15.0,
                                                 ),
-                                                options: FFButtonOptions(
+                                                options: AppButtonOptions(
                                                   width: double.infinity,
                                                   height: 60.0,
                                                   padding: EdgeInsets.all(20.0),
@@ -1307,22 +1307,22 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       EdgeInsetsDirectional
                                                           .fromSTEB(0.0, 0.0,
                                                               0.0, 0.0),
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
-                                                  textStyle: FlutterFlowTheme
+                                                  textStyle: AppTheme
                                                           .of(context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         letterSpacing: 0.0,
                                                       ),
                                                   borderSide: BorderSide(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     width: 1.0,
@@ -1348,7 +1348,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -1361,7 +1361,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -1380,11 +1380,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'When were you born',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -1397,7 +1397,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'Please click on the calendar and choose the date you were born.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1410,7 +1410,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                           padding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   0.0, 20.0, 0.0, 20.0),
-                                          child: FFButtonWidget(
+                                          child: AppButton(
                                             onPressed: () async {
                                               logFirebaseEvent(
                                                   'NIN_BTM_COMP__BTN_ON_TAP');
@@ -1439,22 +1439,22 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             icon: Icon(
                                               Icons.calendar_today_outlined,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               size: 60.0,
                                             ),
-                                            options: FFButtonOptions(
+                                            options: AppButtonOptions(
                                               padding: EdgeInsets.all(24.0),
                                               iconPadding: EdgeInsetsDirectional
                                                   .fromSTEB(5.0, 0.0, 0.0, 0.0),
                                               color: Color(0xFF755B00),
                                               textStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -1481,7 +1481,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   dateTimeFormat(
                                                     "yMMMd",
                                                     _model.datePicked,
-                                                    locale: FFLocalizations.of(
+                                                    locale: AppLocalizations.of(
                                                             context)
                                                         .languageCode,
                                                   ),
@@ -1489,7 +1489,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                                 textAlign: TextAlign.start,
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
@@ -1513,7 +1513,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -1526,7 +1526,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -1545,11 +1545,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Are you maried?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -1562,7 +1562,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'We would like to know if you are maried please.',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1571,7 +1571,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                           ),
                                         ),
-                                        FlutterFlowRadioButton(
+                                        AppRadioButton(
                                           options: ['Yes', 'No'].toList(),
                                           onChanged: (val) =>
                                               safeSetState(() {}),
@@ -1580,7 +1580,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               FormFieldController<String>(null),
                                           optionHeight: 25.0,
                                           textStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Roboto',
@@ -1591,7 +1591,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                               RadioButtonPosition.left,
                                           direction: Axis.horizontal,
                                           radioButtonColor:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .primary,
                                           inactiveRadioButtonColor:
                                               Color(0x8A000000),
@@ -1614,7 +1614,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -1627,7 +1627,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -1646,11 +1646,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'What is your state of origin?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -1663,7 +1663,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'We require this detail for our checks?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1676,7 +1676,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                           padding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   0.0, 24.0, 0.0, 0.0),
-                                          child: FlutterFlowDropDown<String>(
+                                          child: AppDropDown<String>(
                                             controller:
                                                 _model.titleValueController2 ??=
                                                     FormFieldController<String>(
@@ -1693,25 +1693,25 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             width: 400.0,
                                             height: 60.0,
                                             searchHintTextStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyLarge
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .secondaryText,
                                                       letterSpacing: 0.0,
                                                     ),
                                             searchTextStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyMedium
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       letterSpacing: 0.0,
                                                     ),
                                             textStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyMedium
                                                     .override(
                                                       fontFamily: 'Roboto',
@@ -1721,11 +1721,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 'Choose your state of origin',
                                             searchHintText: 'Search tittle...',
                                             fillColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             elevation: 2.0,
                                             borderColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             borderWidth: 0.0,
                                             borderRadius: 0.0,
@@ -1750,7 +1750,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -1763,7 +1763,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -1782,11 +1782,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'What is your  local government?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -1799,7 +1799,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'We require this detail for our checks',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -1812,7 +1812,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                           padding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   0.0, 24.0, 0.0, 0.0),
-                                          child: FlutterFlowDropDown<String>(
+                                          child: AppDropDown<String>(
                                             controller:
                                                 _model.titleValueController3 ??=
                                                     FormFieldController<String>(
@@ -1829,25 +1829,25 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             width: 400.0,
                                             height: 60.0,
                                             searchHintTextStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyLarge
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .secondaryText,
                                                       letterSpacing: 0.0,
                                                     ),
                                             searchTextStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyMedium
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       letterSpacing: 0.0,
                                                     ),
                                             textStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .bodyMedium
                                                     .override(
                                                       fontFamily: 'Roboto',
@@ -1857,11 +1857,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 'Choose your local government',
                                             searchHintText: 'Search tittle...',
                                             fillColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             elevation: 2.0,
                                             borderColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             borderWidth: 0.0,
                                             borderRadius: 0.0,
@@ -1886,7 +1886,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -1899,7 +1899,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -1921,12 +1921,12 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             child: Text(
                                               'Please what is your residential address?',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -1940,7 +1940,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             child: Text(
                                               'The address of the country you live in ',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .bodyMedium
                                                       .override(
                                                         fontFamily: 'Roboto',
@@ -1955,7 +1955,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             decoration: BoxDecoration(
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2003,7 +2003,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                             child: ListTile(
                                                               title: Text(
                                                                 'Search address',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
@@ -2016,12 +2016,12 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                               trailing: Icon(
                                                                 Icons
                                                                     .arrow_forward_ios,
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent2,
                                                                 size: 20.0,
                                                               ),
-                                                              tileColor: FlutterFlowTheme
+                                                              tileColor: AppTheme
                                                                       .of(context)
                                                                   .secondaryBackground,
                                                               dense: false,
@@ -2053,20 +2053,20 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 decoration: InputDecoration(
                                                   labelText:
                                                       'Appartment no &  street',
-                                                  labelStyle: FlutterFlowTheme
+                                                  labelStyle: AppTheme
                                                           .of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                                   hintText:
                                                       'No 29 Adebola Street, Off Adeniran Ogunsanya',
-                                                  hintStyle: FlutterFlowTheme
+                                                  hintStyle: AppTheme
                                                           .of(context)
                                                       .bodyMedium
                                                       .override(
@@ -2080,7 +2080,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                       width: 1.0,
@@ -2093,7 +2093,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       width: 1.0,
@@ -2106,7 +2106,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2119,7 +2119,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2130,18 +2130,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   ),
                                                   filled: true,
                                                   fillColor:
-                                                      FlutterFlowTheme.of(
+                                                      AppTheme.of(
                                                               context)
                                                           .primaryBackground,
                                                   contentPadding:
                                                       EdgeInsets.all(15.0),
                                                 ),
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryText,
                                                           letterSpacing: 0.0,
@@ -2169,19 +2169,19 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 obscureText: false,
                                                 decoration: InputDecoration(
                                                   labelText: 'City or town',
-                                                  labelStyle: FlutterFlowTheme
+                                                  labelStyle: AppTheme
                                                           .of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                                   hintText: 'Surulere',
-                                                  hintStyle: FlutterFlowTheme
+                                                  hintStyle: AppTheme
                                                           .of(context)
                                                       .bodyMedium
                                                       .override(
@@ -2195,7 +2195,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                       width: 1.0,
@@ -2208,7 +2208,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       width: 1.0,
@@ -2221,7 +2221,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2234,7 +2234,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2245,18 +2245,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   ),
                                                   filled: true,
                                                   fillColor:
-                                                      FlutterFlowTheme.of(
+                                                      AppTheme.of(
                                                               context)
                                                           .primaryBackground,
                                                   contentPadding:
                                                       EdgeInsets.all(15.0),
                                                 ),
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryText,
                                                           letterSpacing: 0.0,
@@ -2284,19 +2284,19 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 obscureText: false,
                                                 decoration: InputDecoration(
                                                   labelText: 'State or county',
-                                                  labelStyle: FlutterFlowTheme
+                                                  labelStyle: AppTheme
                                                           .of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                                   hintText: 'Lagos',
-                                                  hintStyle: FlutterFlowTheme
+                                                  hintStyle: AppTheme
                                                           .of(context)
                                                       .bodyMedium
                                                       .override(
@@ -2310,7 +2310,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                       width: 1.0,
@@ -2323,7 +2323,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       width: 1.0,
@@ -2336,7 +2336,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2349,7 +2349,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2360,18 +2360,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   ),
                                                   filled: true,
                                                   fillColor:
-                                                      FlutterFlowTheme.of(
+                                                      AppTheme.of(
                                                               context)
                                                           .primaryBackground,
                                                   contentPadding:
                                                       EdgeInsets.all(15.0),
                                                 ),
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryText,
                                                           letterSpacing: 0.0,
@@ -2399,19 +2399,19 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 obscureText: false,
                                                 decoration: InputDecoration(
                                                   labelText: 'Your post code',
-                                                  labelStyle: FlutterFlowTheme
+                                                  labelStyle: AppTheme
                                                           .of(context)
                                                       .bodySmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .lineColor,
                                                         letterSpacing: 0.0,
                                                       ),
                                                   hintText: '101283',
-                                                  hintStyle: FlutterFlowTheme
+                                                  hintStyle: AppTheme
                                                           .of(context)
                                                       .bodyMedium
                                                       .override(
@@ -2425,7 +2425,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                       width: 1.0,
@@ -2438,7 +2438,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       width: 1.0,
@@ -2451,7 +2451,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2464,7 +2464,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       UnderlineInputBorder(
                                                     borderSide: BorderSide(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .error,
                                                       width: 1.0,
@@ -2475,18 +2475,18 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   ),
                                                   filled: true,
                                                   fillColor:
-                                                      FlutterFlowTheme.of(
+                                                      AppTheme.of(
                                                               context)
                                                           .primaryBackground,
                                                   contentPadding:
                                                       EdgeInsets.all(15.0),
                                                 ),
                                                 style:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .bodyMedium
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryText,
                                                           letterSpacing: 0.0,
@@ -2511,7 +2511,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -2524,7 +2524,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -2543,11 +2543,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Please attach your passport',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -2560,7 +2560,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'a clear copy please, if you have it saved in your wallet its already attached',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2573,7 +2573,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                         // TOTO: Show uplaod progress / successfull or failed upload.
                                         Padding(
                                           padding: EdgeInsets.all(6.0),
-                                          child: FFButtonWidget(
+                                          child: AppButton(
                                             onPressed: () async {
                                               logFirebaseEvent(
                                                   'NIN_BTM_COMP__BTN_ON_TAP');
@@ -2588,7 +2588,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 safeSetState(() => _model
                                                     .isDataUploading1 = true);
                                                 var selectedUploadedFiles =
-                                                    <FFUploadedFile>[];
+                                                    <AppUploadedFile>[];
 
                                                 var downloadUrls = <String>[];
                                                 try {
@@ -2600,7 +2600,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   selectedUploadedFiles =
                                                       selectedFiles
                                                           .map((m) =>
-                                                              FFUploadedFile(
+                                                              AppUploadedFile(
                                                                 name: m
                                                                     .storagePath
                                                                     .split('/')
@@ -2658,22 +2658,22 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             icon: Icon(
                                               Icons.attach_file_rounded,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               size: 50.0,
                                             ),
-                                            options: FFButtonOptions(
+                                            options: AppButtonOptions(
                                               padding: EdgeInsets.all(24.0),
                                               iconPadding: EdgeInsetsDirectional
                                                   .fromSTEB(5.0, 0.0, 0.0, 0.0),
                                               color: Color(0xFF755B00),
                                               textStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -2688,7 +2688,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                         ),
 
                                         // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                        FlutterFlowPdfViewer(
+                                        AppPdfViewer(
                                           networkPath: _model.uploadedFileUrl1,
                                           height: 300.0,
                                           horizontalScroll: false,
@@ -2706,7 +2706,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -2719,7 +2719,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -2738,11 +2738,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Please attach your birth certificate',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -2755,7 +2755,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'a clear copy please, if you have it saved in your wallet its already attached',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2768,7 +2768,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                         // TOTO: Show uplaod progress / successfull or failed upload.
                                         Padding(
                                           padding: EdgeInsets.all(6.0),
-                                          child: FFButtonWidget(
+                                          child: AppButton(
                                             onPressed: () async {
                                               logFirebaseEvent(
                                                   'NIN_BTM_COMP__BTN_ON_TAP');
@@ -2783,7 +2783,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 safeSetState(() => _model
                                                     .isDataUploading2 = true);
                                                 var selectedUploadedFiles =
-                                                    <FFUploadedFile>[];
+                                                    <AppUploadedFile>[];
 
                                                 var downloadUrls = <String>[];
                                                 try {
@@ -2795,7 +2795,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   selectedUploadedFiles =
                                                       selectedFiles
                                                           .map((m) =>
-                                                              FFUploadedFile(
+                                                              AppUploadedFile(
                                                                 name: m
                                                                     .storagePath
                                                                     .split('/')
@@ -2853,22 +2853,22 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                             icon: Icon(
                                               Icons.attach_file_rounded,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               size: 50.0,
                                             ),
-                                            options: FFButtonOptions(
+                                            options: AppButtonOptions(
                                               padding: EdgeInsets.all(24.0),
                                               iconPadding: EdgeInsetsDirectional
                                                   .fromSTEB(5.0, 0.0, 0.0, 0.0),
                                               color: Color(0xFF755B00),
                                               textStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,
@@ -2883,7 +2883,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                         ),
 
                                         // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                        FlutterFlowPdfViewer(
+                                        AppPdfViewer(
                                           networkPath: _model.uploadedFileUrl2,
                                           height: 300.0,
                                           horizontalScroll: false,
@@ -2901,7 +2901,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -2914,7 +2914,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -2933,11 +2933,11 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 5.0),
                                           child: Text(
                                             'Book an appointment',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .titleLarge
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   letterSpacing: 0.0,
@@ -2950,7 +2950,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   0.0, 0.0, 0.0, 20.0),
                                           child: Text(
                                             'We require this detail for our checks?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -2959,8 +2959,8 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                 ),
                                           ),
                                         ),
-                                        FlutterFlowCalendar(
-                                          color: FlutterFlowTheme.of(context)
+                                        AppCalendar(
+                                          color: AppTheme.of(context)
                                               .primary,
                                           weekFormat: false,
                                           weekStartsMonday: false,
@@ -2975,7 +2975,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                           dateStyle: TextStyle(),
                                           selectedDateStyle: TextStyle(),
                                           inactiveDateStyle: TextStyle(),
-                                          locale: FFLocalizations.of(context)
+                                          locale: AppLocalizations.of(context)
                                               .languageCode,
                                         ),
                                       ],
@@ -2991,7 +2991,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                           height: 100.0,
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.max,
@@ -3005,7 +3005,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(8.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -3033,7 +3033,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   children: [
                                                     Text(
                                                       'Checkout',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .bodyMedium
                                                           .override(
@@ -3052,7 +3052,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                                   0.0),
                                                       child: Text(
                                                         'Fill in the information below to place your order.',
-                                                        style: FlutterFlowTheme
+                                                        style: AppTheme
                                                                 .of(context)
                                                             .labelMedium
                                                             .override(
@@ -3092,7 +3092,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                     .fromSTEB(
                                                         12.0, 0.0, 12.0, 0.0),
                                                 child:
-                                                    FlutterFlowCreditCardForm(
+                                                    AppCreditCardForm(
                                                   formKey:
                                                       _model.creditCardFormKey,
                                                   creditCardModel:
@@ -3100,7 +3100,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   obscureNumber: true,
                                                   obscureCvv: false,
                                                   spacing: 10.0,
-                                                  textStyle: FlutterFlowTheme
+                                                  textStyle: AppTheme
                                                           .of(context)
                                                       .bodyMedium
                                                       .override(
@@ -3150,7 +3150,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   children: [
                                                     Text(
                                                       'Price Breakdown',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .bodySmall
                                                           .override(
@@ -3180,7 +3180,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   children: [
                                                     Text(
                                                       'Base Price',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .labelMedium
                                                           .override(
@@ -3197,7 +3197,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                     ),
                                                     Text(
                                                       '£120.00',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .titleLarge
                                                           .override(
@@ -3227,7 +3227,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   children: [
                                                     Text(
                                                       'Taxes',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .labelMedium
                                                           .override(
@@ -3244,7 +3244,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                     ),
                                                     Text(
                                                       '£24.20',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .titleLarge
                                                           .override(
@@ -3274,7 +3274,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                   children: [
                                                     Text(
                                                       'Sharp sharp Fee',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .labelMedium
                                                           .override(
@@ -3291,7 +3291,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                     ),
                                                     Text(
                                                       '£40.00',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .titleLarge
                                                           .override(
@@ -3325,7 +3325,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                       children: [
                                                         Text(
                                                           'Total',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleMedium
                                                               .override(
@@ -3341,7 +3341,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                                         .normal,
                                                               ),
                                                         ),
-                                                        FlutterFlowIconButton(
+                                                        AppIconButton(
                                                           borderColor: Colors
                                                               .transparent,
                                                           borderRadius: 30.0,
@@ -3362,7 +3362,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                     ),
                                                     Text(
                                                       '£230.20',
-                                                      style: FlutterFlowTheme
+                                                      style: AppTheme
                                                               .of(context)
                                                           .displaySmall
                                                           .override(
@@ -3385,7 +3385,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                         0.0, 24.0, 0.0, 10.0),
                                                 child: Text(
                                                   'Or use an option below',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .labelMedium
                                                       .override(
@@ -3427,7 +3427,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                             height: 50.0,
                                                             decoration:
                                                                 BoxDecoration(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               shape: BoxShape
@@ -3458,7 +3458,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                             height: 50.0,
                                                             decoration:
                                                                 BoxDecoration(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               shape: BoxShape
@@ -3489,7 +3489,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                             height: 50.0,
                                                             decoration:
                                                                 BoxDecoration(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               shape: BoxShape
@@ -3520,7 +3520,7 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                                                             height: 50.0,
                                                             decoration:
                                                                 BoxDecoration(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               shape: BoxShape
@@ -3580,9 +3580,9 @@ class _NinBtmWidgetState extends State<NinBtmWidget> {
                             radius: 16.0,
                             dotWidth: 5.0,
                             dotHeight: 5.0,
-                            dotColor: FlutterFlowTheme.of(context).accent2,
+                            dotColor: AppTheme.of(context).accent2,
                             activeDotColor:
-                                FlutterFlowTheme.of(context).primary,
+                                AppTheme.of(context).primary,
                             paintStyle: PaintingStyle.fill,
                           ),
                         ),

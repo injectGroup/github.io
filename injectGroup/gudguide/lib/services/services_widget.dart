@@ -1,6 +1,6 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -46,11 +46,11 @@ class _ServicesWidgetState extends State<ServicesWidget>
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'services',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -58,25 +58,25 @@ class _ServicesWidgetState extends State<ServicesWidget>
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+              backgroundColor: AppTheme.of(context).primaryBackground,
               iconTheme: IconThemeData(
-                  color: FlutterFlowTheme.of(context).primaryText),
+                  color: AppTheme.of(context).primaryText),
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(10.0, 10.0, 0.0, 0.0),
                 child: FaIcon(
                   FontAwesomeIcons.businessTime,
-                  color: FlutterFlowTheme.of(context).primary,
+                  color: AppTheme.of(context).primary,
                   size: 30.0,
                 ),
               ),
               title: Text(
                 'Services',
-                style: FlutterFlowTheme.of(context).headlineMedium.override(
+                style: AppTheme.of(context).headlineMedium.override(
                       fontFamily: 'Roboto',
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       fontSize: 22.0,
                       letterSpacing: 0.0,
                       fontWeight: FontWeight.w500,
@@ -119,7 +119,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                           maxWidth: 600.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                         ),
                         child: RichText(
@@ -132,7 +132,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                 style: TextStyle(),
                               )
                             ],
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .bodyMedium
                                 .override(
                                   fontFamily: 'Roboto',
@@ -146,7 +146,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                       width: 600.0,
                       height: 500.0,
                       decoration: BoxDecoration(
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                       ),
                       child: Column(
                         children: [
@@ -155,10 +155,10 @@ class _ServicesWidgetState extends State<ServicesWidget>
                             child: TabBar(
                               isScrollable: true,
                               labelColor:
-                                  FlutterFlowTheme.of(context).primaryText,
+                                  AppTheme.of(context).primaryText,
                               unselectedLabelColor:
-                                  FlutterFlowTheme.of(context).alternate,
-                              labelStyle: FlutterFlowTheme.of(context)
+                                  AppTheme.of(context).alternate,
+                              labelStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
@@ -166,7 +166,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                   ),
                               unselectedLabelStyle: TextStyle(),
                               indicatorColor:
-                                  FlutterFlowTheme.of(context).primary,
+                                  AppTheme.of(context).primary,
                               tabs: [
                                 Tab(
                                   text: 'Individual',
@@ -224,7 +224,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                     maxHeight: 390.0,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primaryBackground,
                                                     borderRadius:
@@ -232,7 +232,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                             8.0),
                                                     border: Border.all(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -276,7 +276,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                     maxHeight: 390.0,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primaryBackground,
                                                     borderRadius:
@@ -284,7 +284,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                             8.0),
                                                     border: Border.all(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -335,7 +335,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                     maxHeight: 390.0,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primaryBackground,
                                                     borderRadius:
@@ -343,7 +343,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                             8.0),
                                                     border: Border.all(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -387,7 +387,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                     maxHeight: 201.0,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primaryBackground,
                                                     borderRadius:
@@ -395,7 +395,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                             8.0),
                                                     border: Border.all(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -446,7 +446,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                     maxHeight: 201.0,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primaryBackground,
                                                     borderRadius:
@@ -454,7 +454,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                             8.0),
                                                     border: Border.all(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -498,7 +498,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                     maxHeight: 201.0,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primaryBackground,
                                                     borderRadius:
@@ -506,7 +506,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                             8.0),
                                                     border: Border.all(
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -573,13 +573,13 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                             ),
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -622,13 +622,13 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                             ),
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -669,7 +669,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                         width: double.infinity,
                         height: 1000.0,
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.only(
                             bottomLeft: Radius.circular(0.0),
                             bottomRight: Radius.circular(0.0),
@@ -717,14 +717,14 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                               ),
 
                                               // TODO:  Notification shows when a new article is posted, Customer also gets it by in app notification and also by email.
-                                              if (FFAppState().hide == true)
+                                              if (AppState().hide == true)
                                                 Align(
                                                   alignment:
                                                       AlignmentDirectional(
                                                           -1.5, -0.76),
                                                   child: Icon(
                                                     Icons.notifications,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     size: 24.0,
@@ -736,12 +736,12 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                             padding: EdgeInsets.all(5.0),
                                             child: Text(
                                               'Info',
-                                              style: FlutterFlowTheme.of(
+                                              style: AppTheme.of(
                                                       context)
                                                   .bodyMedium
                                                   .override(
                                                     fontFamily: 'Roboto',
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primaryText,
                                                     letterSpacing: 0.0,
@@ -762,7 +762,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                         borderRadius:
                                             BorderRadius.circular(5.0),
                                         border: Border.all(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                         ),
                                       ),
@@ -789,7 +789,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                       title: Text(
                                                         'Search',
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodySmall
                                                                 .override(
@@ -799,7 +799,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                                       0.0,
                                                                 ),
                                                       ),
-                                                      tileColor: FlutterFlowTheme
+                                                      tileColor: AppTheme
                                                               .of(context)
                                                           .secondaryBackground,
                                                       dense: false,
@@ -818,7 +818,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                             ),
 
                             // TODO: Turn this into a placeholder so the news articles can be managed from a CMS. Also, the full news page will be generated on a new page and the article pulled from the server of goodguid.com
-                            if (FFAppState().hide == true)
+                            if (AppState().hide == true)
                               Padding(
                                 padding: EdgeInsetsDirectional.fromSTEB(
                                     5.0, 50.0, 5.0, 0.0),
@@ -830,11 +830,11 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                     maxHeight: 400.0,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(5.0),
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .lineColor,
                                     ),
                                   ),
@@ -865,14 +865,14 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                         maxWidth: 700.0,
                                                       ),
                                                       decoration: BoxDecoration(
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         borderRadius:
                                                             BorderRadius
                                                                 .circular(0.0),
                                                         border: Border.all(
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primaryBackground,
                                                         ),
@@ -887,13 +887,13 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                                     0.0),
                                                         child: Text(
                                                           'Good Guid is disrupting the  travel agency industry',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -906,7 +906,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                       width: 160.0,
                                                       height: 140.0,
                                                       decoration: BoxDecoration(
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                       ),
@@ -923,13 +923,13 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                         child: Text(
                                                           'A new startup is disrupting the travel agecy industry by building a platform that serves customers ..',
                                                           maxLines: 4,
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodySmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -980,23 +980,23 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                         ),
                                         Padding(
                                           padding: EdgeInsets.all(6.0),
-                                          child: FFButtonWidget(
+                                          child: AppButton(
                                             onPressed: () {
                                               print('Button pressed ...');
                                             },
                                             text: 'Continue reading',
-                                            options: FFButtonOptions(
+                                            options: AppButtonOptions(
                                               padding: EdgeInsets.all(24.0),
                                               iconPadding: EdgeInsetsDirectional
                                                   .fromSTEB(0.0, 0.0, 0.0, 0.0),
                                               color: Color(0xFFF6E0BB),
                                               textStyle:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primaryText,
                                                         letterSpacing: 0.0,

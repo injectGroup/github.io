@@ -1,8 +1,8 @@
-import '/flutter_flow/flutter_flow_animations.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_animations.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -46,7 +46,7 @@ class _AdminWidgetState extends State<AdminWidget>
   Widget build(BuildContext context) {
     return Title(
         title: 'admin',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -54,9 +54,9 @@ class _AdminWidgetState extends State<AdminWidget>
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+              backgroundColor: AppTheme.of(context).primaryBackground,
               automaticallyImplyLeading: false,
               leading:
                   // TODO: Add company Icon
@@ -75,9 +75,9 @@ class _AdminWidgetState extends State<AdminWidget>
                   label: 'Header tittled Good Guid Administrator',
                   child: Text(
                     'Good Guid Administrator',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -88,14 +88,14 @@ class _AdminWidgetState extends State<AdminWidget>
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 100.0,
                     borderWidth: 2.0,
                     buttonSize: 50.0,
                     icon: Icon(
                       Icons.fingerprint,
-                      color: FlutterFlowTheme.of(context).accent1,
+                      color: AppTheme.of(context).accent1,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -114,7 +114,7 @@ class _AdminWidgetState extends State<AdminWidget>
                 children: [
                   Container(
                     decoration: BoxDecoration(
-                      color: FlutterFlowTheme.of(context).accent1,
+                      color: AppTheme.of(context).accent1,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.max,
@@ -141,12 +141,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                         child: Text(
                                           'Abdulkadir Mohammed',
                                           textAlign: TextAlign.center,
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .headlineSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .secondaryBackground,
                                                 letterSpacing: 0.0,
                                               ),
@@ -155,12 +155,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                       Text(
                                         'Employee I.D: Moha09082023',
                                         textAlign: TextAlign.center,
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .labelMedium
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryText,
                                               letterSpacing: 0.0,
                                             ),
@@ -186,7 +186,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                         width: 70.0,
                                         height: 70.0,
                                         decoration: BoxDecoration(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           shape: BoxShape.circle,
                                         ),
@@ -217,12 +217,12 @@ class _AdminWidgetState extends State<AdminWidget>
                           child: Text(
                             'You started work with us on [23/09/23.] You have got [4 years, 3 months and 345 hours] to be promoted to [ Capture Manager. ]   ',
                             textAlign: TextAlign.start,
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .bodyMedium
                                 .override(
                                   fontFamily: 'Roboto',
                                   color:
-                                      FlutterFlowTheme.of(context).primaryText,
+                                      AppTheme.of(context).primaryText,
                                   letterSpacing: 0.0,
                                 ),
                           ),
@@ -235,7 +235,7 @@ class _AdminWidgetState extends State<AdminWidget>
                       width: double.infinity,
                       height: 400.0,
                       decoration: BoxDecoration(
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                         boxShadow: [
                           BoxShadow(
                             blurRadius: 3.0,
@@ -269,26 +269,26 @@ class _AdminWidgetState extends State<AdminWidget>
                                       children: [
                                         Text(
                                           'Dashboard',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .headlineMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 letterSpacing: 0.0,
                                               ),
                                         ),
-                                        FlutterFlowIconButton(
+                                        AppIconButton(
                                           borderColor:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .primary,
                                           borderRadius: 20.0,
                                           borderWidth: 1.0,
                                           buttonSize: 40.0,
                                           fillColor:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .accent1,
                                           icon: Icon(
                                             Icons.search_rounded,
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryText,
                                             size: 24.0,
                                           ),
@@ -349,12 +349,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                               height: 160.0,
                                               decoration: BoxDecoration(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 borderRadius:
                                                     BorderRadius.circular(24.0),
                                                 border: Border.all(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .lineColor,
                                                 ),
@@ -371,7 +371,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       Icons
                                                           .notifications_rounded,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       size: 44.0,
@@ -389,13 +389,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                         textAlign:
                                                             TextAlign.center,
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -408,13 +408,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       textAlign:
                                                           TextAlign.center,
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .labelSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -433,13 +433,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                             height: 160.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(24.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -452,7 +452,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                                 children: [
                                                   Icon(
                                                     Icons.dashboard_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 44.0,
@@ -467,13 +467,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       textAlign:
                                                           TextAlign.center,
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -484,12 +484,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                                   Text(
                                                     'Add or delete a service',
                                                     textAlign: TextAlign.center,
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .labelSmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
@@ -506,13 +506,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                             height: 160.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(24.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -525,7 +525,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                                 children: [
                                                   Icon(
                                                     Icons.ballot,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 44.0,
@@ -540,13 +540,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       textAlign:
                                                           TextAlign.center,
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -557,12 +557,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                                   Text(
                                                     'add, eid tor delete a Blog',
                                                     textAlign: TextAlign.center,
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .labelSmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
@@ -581,13 +581,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                             height: 160.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(24.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -600,7 +600,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                                 children: [
                                                   Icon(
                                                     Icons.support_agent_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 44.0,
@@ -615,13 +615,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       textAlign:
                                                           TextAlign.center,
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -632,12 +632,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                                   Text(
                                                     'Reply customer queries',
                                                     textAlign: TextAlign.center,
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .labelSmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
@@ -654,13 +654,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                             height: 160.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(24.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -674,7 +674,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                                   Icon(
                                                     Icons
                                                         .account_balance_wallet_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 44.0,
@@ -689,13 +689,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       textAlign:
                                                           TextAlign.center,
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -706,12 +706,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                                   Text(
                                                     'Purchase our services at discounts',
                                                     textAlign: TextAlign.center,
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .labelSmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
@@ -728,13 +728,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                             height: 160.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(24.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -747,7 +747,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                                 children: [
                                                   Icon(
                                                     Icons.query_stats_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 44.0,
@@ -762,13 +762,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       textAlign:
                                                           TextAlign.center,
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -779,12 +779,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                                   Text(
                                                     'work details',
                                                     textAlign: TextAlign.center,
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .labelSmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,
@@ -801,13 +801,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                             height: 160.0,
                                             decoration: BoxDecoration(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primaryBackground,
                                               borderRadius:
                                                   BorderRadius.circular(24.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -820,7 +820,7 @@ class _AdminWidgetState extends State<AdminWidget>
                                                 children: [
                                                   Icon(
                                                     Icons.info_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 44.0,
@@ -835,13 +835,13 @@ class _AdminWidgetState extends State<AdminWidget>
                                                       textAlign:
                                                           TextAlign.center,
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleSmall
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -852,12 +852,12 @@ class _AdminWidgetState extends State<AdminWidget>
                                                   Text(
                                                     'Company Information',
                                                     textAlign: TextAlign.center,
-                                                    style: FlutterFlowTheme.of(
+                                                    style: AppTheme.of(
                                                             context)
                                                         .labelSmall
                                                         .override(
                                                           fontFamily: 'Roboto',
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           letterSpacing: 0.0,

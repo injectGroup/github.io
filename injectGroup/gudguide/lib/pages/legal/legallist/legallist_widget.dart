@@ -1,6 +1,6 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -38,11 +38,11 @@ class _LegallistWidgetState extends State<LegallistWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'legallist',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -50,7 +50,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -60,9 +60,9 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -95,7 +95,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -127,7 +127,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -145,9 +145,9 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                     child: Text(
                       'Settings',
                       style:
-                          FlutterFlowTheme.of(context).headlineMedium.override(
+                          AppTheme.of(context).headlineMedium.override(
                                 fontFamily: 'Roboto',
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 fontSize: 22.0,
                                 letterSpacing: 0.0,
                                 fontWeight: FontWeight.w500,
@@ -161,7 +161,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                   padding: EdgeInsets.all(6.0),
                   child: Icon(
                     Icons.more_vert_rounded,
-                    color: FlutterFlowTheme.of(context).primary,
+                    color: AppTheme.of(context).primary,
                     size: 24.0,
                   ),
                 ),
@@ -175,7 +175,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                 width: double.infinity,
                 height: double.infinity,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).accent1,
+                  color: AppTheme.of(context).accent1,
                 ),
                 child: SingleChildScrollView(
                   child: Column(
@@ -198,11 +198,11 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                 label: 'Good Guid',
                                 child: Text(
                                   'Good Guid',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .titleLarge
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         fontSize: 20.0,
                                         letterSpacing: 0.0,
@@ -241,7 +241,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.only(
                                       bottomLeft: Radius.circular(0.0),
@@ -251,7 +251,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                     ),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -273,13 +273,13 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 label: 'About Good Guid',
                                                 child: Text(
                                                   'About Good Guid',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -291,7 +291,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                             ),
 
                                             // TODO: Add ability for notification count and icon turning red when new activity has been added to the content inside this section
-                                            if (FFAppState().hide == true)
+                                            if (AppState().hide == true)
                                               Padding(
                                                 padding: EdgeInsetsDirectional
                                                     .fromSTEB(
@@ -300,7 +300,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                   label: 'Bell icon',
                                                   child: Icon(
                                                     Icons.notifications_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     size: 24.0,
@@ -342,7 +342,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                           child: Icon(
                                                             Icons
                                                                 .arrow_forward_ios_rounded,
-                                                            color: FlutterFlowTheme
+                                                            color: AppTheme
                                                                     .of(context)
                                                                 .primary,
                                                             size: 30.0,
@@ -355,7 +355,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       size: 30.0,
@@ -401,12 +401,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(0.0),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -426,13 +426,13 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 label: 'Terms & Conditions',
                                                 child: Text(
                                                   'Terms & Conditions',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -444,7 +444,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                             ),
 
                                             // TODO: Add ability for notification count and icon turning red when new activity has been added to the content inside this section
-                                            if (FFAppState().hide == true)
+                                            if (AppState().hide == true)
                                               Padding(
                                                 padding: EdgeInsetsDirectional
                                                     .fromSTEB(
@@ -453,7 +453,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                   label: 'Bell icon',
                                                   child: Icon(
                                                     Icons.notifications_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .error,
                                                     size: 24.0,
@@ -495,7 +495,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                           child: Icon(
                                                             Icons
                                                                 .arrow_forward_ios_rounded,
-                                                            color: FlutterFlowTheme
+                                                            color: AppTheme
                                                                     .of(context)
                                                                 .primary,
                                                             size: 30.0,
@@ -508,7 +508,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       size: 30.0,
@@ -553,12 +553,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(0.0),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -582,13 +582,13 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                     child: Text(
                                                       'Privacy Policy',
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -600,7 +600,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                     ),
                                                   ),
                                                 ),
-                                                if (FFAppState().hide == true)
+                                                if (AppState().hide == true)
                                                   Padding(
                                                     padding:
                                                         EdgeInsetsDirectional
@@ -612,7 +612,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                         Icons
                                                             .notifications_rounded,
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .error,
                                                         size: 24.0,
@@ -656,7 +656,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                           child: Icon(
                                                             Icons
                                                                 .arrow_forward_ios_rounded,
-                                                            color: FlutterFlowTheme
+                                                            color: AppTheme
                                                                     .of(context)
                                                                 .primary,
                                                             size: 30.0,
@@ -669,7 +669,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       size: 30.0,
@@ -705,12 +705,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(0.0),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -734,13 +734,13 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                     child: Text(
                                                       'End User Licence',
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -752,7 +752,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                     ),
                                                   ),
                                                 ),
-                                                if (FFAppState().hide == true)
+                                                if (AppState().hide == true)
                                                   Padding(
                                                     padding:
                                                         EdgeInsetsDirectional
@@ -764,7 +764,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                         Icons
                                                             .notifications_rounded,
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .error,
                                                         size: 24.0,
@@ -808,7 +808,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                           child: Icon(
                                                             Icons
                                                                 .arrow_forward_ios_rounded,
-                                                            color: FlutterFlowTheme
+                                                            color: AppTheme
                                                                     .of(context)
                                                                 .primary,
                                                             size: 30.0,
@@ -821,7 +821,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       size: 30.0,
@@ -866,12 +866,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   width: double.infinity,
                                   height: 60.0,
                                   decoration: BoxDecoration(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                     borderRadius: BorderRadius.circular(0.0),
                                     shape: BoxShape.rectangle,
                                     border: Border.all(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                   ),
@@ -895,13 +895,13 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                     child: Text(
                                                       'Cookies',
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -913,7 +913,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                     ),
                                                   ),
                                                 ),
-                                                if (FFAppState().hide == true)
+                                                if (AppState().hide == true)
                                                   Padding(
                                                     padding:
                                                         EdgeInsetsDirectional
@@ -925,7 +925,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                         Icons
                                                             .notifications_rounded,
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .error,
                                                         size: 24.0,
@@ -969,7 +969,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                           child: Icon(
                                                             Icons
                                                                 .arrow_forward_ios_rounded,
-                                                            color: FlutterFlowTheme
+                                                            color: AppTheme
                                                                     .of(context)
                                                                 .primary,
                                                             size: 30.0,
@@ -982,7 +982,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       size: 30.0,
@@ -1005,7 +1005,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.only(
                                     bottomLeft: Radius.circular(12.0),
@@ -1015,7 +1015,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   ),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -1034,12 +1034,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                             child: Text(
                                               '-',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -1050,7 +1050,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                           ),
 
                                           // TODO: Add ability for notification count and icon turning red when new activity has been added to the content inside this section
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -1059,7 +1059,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 label: 'Bell icon',
                                                 child: Icon(
                                                   Icons.notifications_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   size: 24.0,
@@ -1101,7 +1101,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                         child: Icon(
                                                           Icons
                                                               .arrow_forward_ios_rounded,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           size: 30.0,
@@ -1112,7 +1112,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 if (isiOS == false)
                                                   Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -1134,11 +1134,11 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                 label: 'Partners',
                                 child: Text(
                                   'Partners',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .titleLarge
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         fontSize: 20.0,
                                         letterSpacing: 0.0,
@@ -1154,7 +1154,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.only(
                                     bottomLeft: Radius.circular(0.0),
@@ -1164,7 +1164,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   ),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -1183,12 +1183,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                             child: Text(
                                               '-',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -1197,7 +1197,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       ),
                                             ),
                                           ),
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -1206,7 +1206,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 label: 'Bell icon',
                                                 child: Icon(
                                                   Icons.notifications_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   size: 24.0,
@@ -1248,7 +1248,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                         child: Icon(
                                                           Icons
                                                               .arrow_forward_ios_rounded,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           size: 30.0,
@@ -1259,7 +1259,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 if (isiOS == false)
                                                   Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -1281,12 +1281,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.circular(0.0),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -1305,12 +1305,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                             child: Text(
                                               '-',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -1319,7 +1319,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       ),
                                             ),
                                           ),
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -1328,7 +1328,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 label: 'Bell icon',
                                                 child: Icon(
                                                   Icons.notifications_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   size: 24.0,
@@ -1370,7 +1370,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                         child: Icon(
                                                           Icons
                                                               .arrow_forward_ios_rounded,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           size: 30.0,
@@ -1381,7 +1381,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 if (isiOS == false)
                                                   Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -1403,7 +1403,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                 width: double.infinity,
                                 height: 60.0,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   borderRadius: BorderRadius.only(
                                     bottomLeft: Radius.circular(12.0),
@@ -1413,7 +1413,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                   ),
                                   shape: BoxShape.rectangle,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -1432,12 +1432,12 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                             child: Text(
                                               '-',
                                               style:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .titleLarge
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         letterSpacing: 0.0,
@@ -1446,7 +1446,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                       ),
                                             ),
                                           ),
-                                          if (FFAppState().hide == true)
+                                          if (AppState().hide == true)
                                             Padding(
                                               padding: EdgeInsetsDirectional
                                                   .fromSTEB(
@@ -1455,7 +1455,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 label: 'Bell icon',
                                                 child: Icon(
                                                   Icons.notifications_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .error,
                                                   size: 24.0,
@@ -1497,7 +1497,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                         child: Icon(
                                                           Icons
                                                               .arrow_forward_ios_rounded,
-                                                          color: FlutterFlowTheme
+                                                          color: AppTheme
                                                                   .of(context)
                                                               .primary,
                                                           size: 30.0,
@@ -1508,7 +1508,7 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                                                 if (isiOS == false)
                                                   Icon(
                                                     Icons.arrow_forward_rounded,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .primary,
                                                     size: 30.0,
@@ -1531,11 +1531,11 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                             16.0, 50.0, 0.0, 6.0),
                         child: Text(
                           'App Version',
-                          style: FlutterFlowTheme.of(context)
+                          style: AppTheme.of(context)
                               .titleSmall
                               .override(
                                 fontFamily: 'Roboto',
-                                color: FlutterFlowTheme.of(context).alternate,
+                                color: AppTheme.of(context).alternate,
                                 letterSpacing: 0.0,
                               ),
                         ),
@@ -1547,11 +1547,11 @@ class _LegallistWidgetState extends State<LegallistWidget> {
                           label: 'V5',
                           child: Text(
                             'V5',
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .labelSmall
                                 .override(
                                   fontFamily: 'Roboto',
-                                  color: FlutterFlowTheme.of(context).accent3,
+                                  color: AppTheme.of(context).accent3,
                                   letterSpacing: 0.0,
                                 ),
                           ),

@@ -1,8 +1,8 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_radio_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/form_field_controller.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_radio_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/form_field_controller.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -77,7 +77,7 @@ class _VerticalSlideTemplatePopupWidgetState
                         width: 100.0,
                         height: 100.0,
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.only(
                             bottomLeft: Radius.circular(0.0),
                             bottomRight: Radius.circular(0.0),
@@ -104,10 +104,10 @@ class _VerticalSlideTemplatePopupWidgetState
                                       width: 50.0,
                                       height: 50.0,
                                       decoration: BoxDecoration(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryBackground,
                                         border: Border.all(
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                         ),
                                       ),
@@ -116,7 +116,7 @@ class _VerticalSlideTemplatePopupWidgetState
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
                                         children: [
-                                          FlutterFlowIconButton(
+                                          AppIconButton(
                                             borderColor: Colors.transparent,
                                             borderRadius: 100.0,
                                             borderWidth: 2.0,
@@ -124,7 +124,7 @@ class _VerticalSlideTemplatePopupWidgetState
                                             icon: Icon(
                                               Icons.arrow_back_rounded,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 30.0,
                                             ),
@@ -136,19 +136,19 @@ class _VerticalSlideTemplatePopupWidgetState
                                               context.safePop();
                                             },
                                           ),
-                                          FlutterFlowIconButton(
+                                          AppIconButton(
                                             borderColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             borderRadius: 30.0,
                                             borderWidth: 0.0,
                                             fillColor:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .primaryBackground,
                                             icon: Icon(
                                               Icons.arrow_back_ios_rounded,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               size: 30.0,
                                             ),
@@ -172,11 +172,11 @@ class _VerticalSlideTemplatePopupWidgetState
                                         0.0, 6.0, 0.0, 0.0),
                                     child: Text(
                                       'back',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleMedium
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             letterSpacing: 0.0,
                                           ),
@@ -185,14 +185,14 @@ class _VerticalSlideTemplatePopupWidgetState
                                   Padding(
                                     padding: EdgeInsetsDirectional.fromSTEB(
                                         0.0, 0.0, 5.0, 0.0),
-                                    child: FlutterFlowIconButton(
+                                    child: AppIconButton(
                                       borderColor: Colors.transparent,
                                       borderRadius: 100.0,
                                       borderWidth: 2.0,
                                       buttonSize: 50.0,
                                       icon: Icon(
                                         Icons.close_rounded,
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         size: 30.0,
                                       ),
@@ -219,7 +219,7 @@ class _VerticalSlideTemplatePopupWidgetState
                                         0.0, 6.0, 0.0, 0.0),
                                     child: Text(
                                       'Tittle of menu',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .titleMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -240,7 +240,7 @@ class _VerticalSlideTemplatePopupWidgetState
                                   borderRadius: BorderRadius.circular(8.0),
                                   border: Border.all(
                                     color:
-                                        FlutterFlowTheme.of(context).lineColor,
+                                        AppTheme.of(context).lineColor,
                                   ),
                                 ),
                                 child: Padding(
@@ -256,12 +256,12 @@ class _VerticalSlideTemplatePopupWidgetState
                                             0.0, 0.0, 0.0, 5.0),
                                         child: Text(
                                           'Have you registered for THIS before?',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .titleLarge
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 letterSpacing: 0.0,
                                               ),
@@ -272,7 +272,7 @@ class _VerticalSlideTemplatePopupWidgetState
                                             0.0, 0.0, 0.0, 20.0),
                                         child: Text(
                                           'Registering twice will incure unecessary costs and take longer to resolve.',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -281,14 +281,14 @@ class _VerticalSlideTemplatePopupWidgetState
                                               ),
                                         ),
                                       ),
-                                      FlutterFlowRadioButton(
+                                      AppRadioButton(
                                         options: ['Yes', 'No'].toList(),
                                         onChanged: (val) => safeSetState(() {}),
                                         controller: _model
                                                 .radioButtonValueController ??=
                                             FormFieldController<String>(null),
                                         optionHeight: 25.0,
-                                        textStyle: FlutterFlowTheme.of(context)
+                                        textStyle: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -344,8 +344,8 @@ class _VerticalSlideTemplatePopupWidgetState
                           radius: 16.0,
                           dotWidth: 5.0,
                           dotHeight: 5.0,
-                          dotColor: FlutterFlowTheme.of(context).accent2,
-                          activeDotColor: FlutterFlowTheme.of(context).primary,
+                          dotColor: AppTheme.of(context).accent2,
+                          activeDotColor: AppTheme.of(context).primary,
                           paintStyle: PaintingStyle.fill,
                         ),
                       ),

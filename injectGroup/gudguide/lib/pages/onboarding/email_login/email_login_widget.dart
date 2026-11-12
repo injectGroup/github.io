@@ -1,8 +1,8 @@
 import '/auth/firebase_auth/auth_util.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/gestures.dart';
@@ -52,7 +52,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'email_login',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -60,11 +60,11 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               iconTheme:
-                  IconThemeData(color: FlutterFlowTheme.of(context).primary),
+                  IconThemeData(color: AppTheme.of(context).primary),
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(10.0, 0.0, 0.0, 0.0),
@@ -72,9 +72,9 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -107,7 +107,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_ios_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -139,7 +139,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                             },
                             child: Icon(
                               Icons.arrow_back_rounded,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 30.0,
                             ),
                           ),
@@ -158,9 +158,9 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                     child: Text(
                       'Onboarding',
                       style:
-                          FlutterFlowTheme.of(context).headlineMedium.override(
+                          AppTheme.of(context).headlineMedium.override(
                                 fontFamily: 'Roboto',
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 fontSize: 22.0,
                                 letterSpacing: 0.0,
                                 fontWeight: FontWeight.w500,
@@ -172,14 +172,14 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -237,16 +237,16 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Email',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Enter your email...',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -256,7 +256,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -264,7 +264,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -273,7 +273,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -281,18 +281,18 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
                                     ),
                                     contentPadding: EdgeInsets.all(24.0),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -338,16 +338,16 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   obscureText: !_model.passwordVisibility,
                                   decoration: InputDecoration(
                                     labelText: 'Password',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: 'Enter your password...',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
@@ -357,7 +357,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                         ),
                                     enabledBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         width: 1.0,
                                       ),
@@ -365,7 +365,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         width: 1.0,
                                       ),
@@ -374,7 +374,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     errorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -382,7 +382,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderSide: BorderSide(
                                         color:
-                                            FlutterFlowTheme.of(context).error,
+                                            AppTheme.of(context).error,
                                         width: 1.0,
                                       ),
                                       borderRadius: BorderRadius.circular(8.0),
@@ -398,17 +398,17 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                         _model.passwordVisibility
                                             ? Icons.visibility_outlined
                                             : Icons.visibility_off_outlined,
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         size: 20.0,
                                       ),
                                     ),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primaryText,
                                         letterSpacing: 0.0,
                                       ),
@@ -432,7 +432,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                           child: Semantics(
                             label:
@@ -448,11 +448,11 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   ),
                                   TextSpan(
                                     text: 'tech@goodguid.com',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           letterSpacing: 0.0,
                                           decoration: TextDecoration.underline,
@@ -479,7 +479,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                       },
                                   )
                                 ],
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -496,7 +496,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                         padding: EdgeInsets.all(6.0),
                         child: Semantics(
                           label: 'Login',
-                          child: FFButtonWidget(
+                          child: AppButton(
                             onPressed: ((_model.emailAddressTextController
                                                 .text ==
                                             null ||
@@ -528,18 +528,18 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                         'services', context.mounted);
                                   },
                             text: 'Login',
-                            options: FFButtonOptions(
+                            options: AppButtonOptions(
                               width: double.infinity,
                               height: 60.0,
                               padding: EdgeInsets.all(20.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
-                              color: FlutterFlowTheme.of(context).primary,
-                              textStyle: FlutterFlowTheme.of(context)
+                              color: AppTheme.of(context).primary,
+                              textStyle: AppTheme.of(context)
                                   .titleSmall
                                   .override(
                                     fontFamily: 'Roboto',
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .secondaryText,
                                     letterSpacing: 0.0,
                                   ),
@@ -549,7 +549,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                               ),
                               borderRadius: BorderRadius.circular(8.0),
                               disabledColor:
-                                  FlutterFlowTheme.of(context).alternate,
+                                  AppTheme.of(context).alternate,
                             ),
                           ),
                         ),
@@ -563,12 +563,12 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                           label: 'Other Login Options',
                           child: Text(
                             'Other Login Options',
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .titleSmall
                                 .override(
                                   fontFamily: 'Roboto',
                                   color:
-                                      FlutterFlowTheme.of(context).primaryText,
+                                      AppTheme.of(context).primaryText,
                                   letterSpacing: 0.0,
                                   fontWeight: FontWeight.normal,
                                 ),
@@ -587,15 +587,15 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Google Login',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: FaIcon(
                                     FontAwesomeIcons.google,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -620,15 +620,15 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Apple login',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: FaIcon(
                                     FontAwesomeIcons.apple,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -653,15 +653,15 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Facebook login',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: FaIcon(
                                     FontAwesomeIcons.facebookF,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -686,15 +686,15 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   10.0, 0.0, 10.0, 0.0),
                               child: Semantics(
                                 label: 'Phone number login',
-                                child: FlutterFlowIconButton(
+                                child: AppIconButton(
                                   borderColor:
-                                      FlutterFlowTheme.of(context).primary,
+                                      AppTheme.of(context).primary,
                                   borderRadius: 30.0,
                                   borderWidth: 2.0,
                                   buttonSize: 60.0,
                                   icon: Icon(
                                     Icons.phone_rounded,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 30.0,
                                   ),
                                   onPressed: () async {
@@ -752,7 +752,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     style: GoogleFonts.getFont(
                                       'Roboto',
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       decoration: TextDecoration.underline,
                                     ),
                                     mouseCursor: SystemMouseCursors.click,
@@ -778,7 +778,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                       },
                                   )
                                 ],
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodyMedium
                                     .override(
                                       fontFamily: 'Roboto',
@@ -805,11 +805,11 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                 ),
                                 TextSpan(
                                   text: 'reCAPTCHA',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -831,11 +831,11 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                 ),
                                 TextSpan(
                                   text: 'Privacy Policy',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -857,11 +857,11 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                 ),
                                 TextSpan(
                                   text: 'Terms of Service.',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .primary,
                                         letterSpacing: 0.0,
                                         decoration: TextDecoration.underline,
@@ -878,7 +878,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                     },
                                 )
                               ],
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',

@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -48,7 +48,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
   Widget build(BuildContext context) {
     return Title(
         title: 'appointments',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -56,9 +56,9 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primary,
+            backgroundColor: AppTheme.of(context).primary,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primary,
+              backgroundColor: AppTheme.of(context).primary,
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(10.0, 0.0, 0.0, 0.0),
@@ -93,14 +93,14 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                           Icon(
                             Icons.arrow_back_ios_rounded,
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             size: 30.0,
                           ),
                         if (isiOS == false)
                           Icon(
                             Icons.arrow_back_rounded,
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                             size: 30.0,
                           ),
                       ],
@@ -112,9 +112,9 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'admin',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -122,7 +122,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                 ),
               ),
               actions: [
-                FlutterFlowIconButton(
+                AppIconButton(
                   borderColor: Colors.transparent,
                   borderRadius: 30.0,
                   borderWidth: 1.0,
@@ -152,12 +152,12 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                           labelColor: Colors.white,
                           unselectedLabelColor: Color(0xB3FFFFFF),
                           labelStyle:
-                              FlutterFlowTheme.of(context).titleMedium.override(
+                              AppTheme.of(context).titleMedium.override(
                                     fontFamily: 'Roboto',
                                     letterSpacing: 0.0,
                                   ),
                           unselectedLabelStyle: TextStyle(),
-                          indicatorColor: FlutterFlowTheme.of(context).primary,
+                          indicatorColor: AppTheme.of(context).primary,
                           indicatorWeight: 3.0,
                           tabs: [
                             Tab(
@@ -184,7 +184,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                               width: 100.0,
                               height: 100.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                               ),
                               child: ListView(
@@ -274,13 +274,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                       child: Text(
                                                         'Passport renewal',
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .secondaryText,
                                                                   letterSpacing:
@@ -299,13 +299,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                       child: Text(
                                                         'DN48bb',
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .secondaryText,
                                                                   letterSpacing:
@@ -322,7 +322,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                         0.0, 0.0, 16.0, 0.0),
                                                 child: Icon(
                                                   Icons.notifications_active,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryBackground,
                                                   size: 24.0,
@@ -331,7 +331,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                               Icon(
                                                 Icons.arrow_forward,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 size: 24.0,
                                               ),
@@ -348,7 +348,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                               width: 100.0,
                               height: 100.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                               ),
                               child: ListView(
@@ -425,13 +425,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                       child: Text(
                                                         'Nin Registration',
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .secondaryText,
                                                                   letterSpacing:
@@ -450,13 +450,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                       child: Text(
                                                         'Processing [ Abdul ]',
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .secondaryText,
                                                                   letterSpacing:
@@ -473,7 +473,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                         0.0, 0.0, 16.0, 0.0),
                                                 child: Icon(
                                                   Icons.pending_actions_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryBackground,
                                                   size: 24.0,
@@ -482,7 +482,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                               Icon(
                                                 Icons.arrow_forward,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 size: 24.0,
                                               ),
@@ -564,13 +564,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                       child: Text(
                                                         'Nin Registraion',
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .secondaryText,
                                                                   letterSpacing:
@@ -589,13 +589,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                       child: Text(
                                                         'Issues [ Abdul]',
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .secondaryText,
                                                                   letterSpacing:
@@ -612,7 +612,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                         0.0, 0.0, 16.0, 0.0),
                                                 child: Icon(
                                                   Icons.priority_high_rounded,
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primaryBackground,
                                                   size: 24.0,
@@ -621,7 +621,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                               Icon(
                                                 Icons.arrow_forward,
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primaryBackground,
                                                 size: 24.0,
                                               ),
@@ -638,7 +638,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                               width: 100.0,
                               height: 100.0,
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
+                                color: AppTheme.of(context)
                                     .primaryBackground,
                               ),
                               child: ListView(
@@ -652,7 +652,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                     child: Container(
                                       width: double.infinity,
                                       decoration: BoxDecoration(
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .accent3,
                                         boxShadow: [
                                           BoxShadow(
@@ -699,13 +699,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                     child: Text(
                                                       'Inspector Name',
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .bodyLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -721,13 +721,13 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                                     child: Text(
                                                       'Title',
                                                       style:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .labelMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -741,7 +741,7 @@ class _AppointmentsWidgetState extends State<AppointmentsWidget>
                                             Icon(
                                               Icons.arrow_forward,
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .accent3,
                                               size: 24.0,
                                             ),

@@ -1,7 +1,7 @@
 import '/components/nin_btm/nin_btm_widget.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -91,28 +91,28 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                   mainAxisSize: MainAxisSize.max,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    FlutterFlowIconButton(
+                    AppIconButton(
                       borderColor: Colors.transparent,
                       borderRadius: 30.0,
                       borderWidth: 1.0,
                       buttonSize: 60.0,
                       icon: Icon(
                         Icons.search_rounded,
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         size: 30.0,
                       ),
                       onPressed: () {
                         print('IconButton pressed ...');
                       },
                     ),
-                    FlutterFlowIconButton(
+                    AppIconButton(
                       borderColor: Colors.transparent,
                       borderRadius: 30.0,
                       borderWidth: 0.0,
                       buttonSize: 60.0,
                       icon: Icon(
                         Icons.close_rounded,
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         size: 30.0,
                       ),
                       onPressed: () async {
@@ -136,7 +136,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                     children: [
                       Text(
                         'NIN Registration ',
-                        style: FlutterFlowTheme.of(context).bodyMedium.override(
+                        style: AppTheme.of(context).bodyMedium.override(
                               fontFamily: 'Roboto',
                               fontSize: 24.0,
                               letterSpacing: 0.0,
@@ -157,7 +157,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8.0),
                           border: Border.all(
-                            color: FlutterFlowTheme.of(context).lineColor,
+                            color: AppTheme.of(context).lineColor,
                           ),
                         ),
                         child: Stack(
@@ -195,7 +195,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                           decoration: BoxDecoration(),
                                           child: Text(
                                             'Why do i need THIS 🤔?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -227,7 +227,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                                 text:
                                                     'Read about Recaptures Licences, and  terms of use.',
                                                 style: TextStyle(
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .primary,
                                                   decoration:
@@ -235,7 +235,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                                 ),
                                               )
                                             ],
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -271,7 +271,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                           decoration: BoxDecoration(),
                                           child: Text(
                                             'How does registration work?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -287,7 +287,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                         decoration: BoxDecoration(),
                                         child: Text(
                                           'You pre-register on one of the forms below by giving us the necessary information to do our checks, you then choose an appointment date. You come to us or we come to you to capture your biometrics. We send it to NIMC, and they process it and send it directly into your account in your phone\'s memory, we can\'t see or access your NIN, Unlike other companies that see and keep it.',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -322,7 +322,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                           decoration: BoxDecoration(),
                                           child: Text(
                                             'How is my data protected?',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
@@ -338,7 +338,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                         decoration: BoxDecoration(),
                                         child: Text(
                                           'We designed our system in a way that we cannot access any data you do not share with us. Your NIN is sent directly to your phone\'s memory to protect your private data, If you delete the NIN or your phone gets lost your NIN is lost forever, you will have to apply to recover it. We give you the option to save all your files to our cloud servers, which is only accessed by you.',
-                                          style: FlutterFlowTheme.of(context)
+                                          style: AppTheme.of(context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
@@ -379,10 +379,10 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                     radius: 16.0,
                                     dotWidth: 16.0,
                                     dotHeight: 4.0,
-                                    dotColor: FlutterFlowTheme.of(context)
+                                    dotColor: AppTheme.of(context)
                                         .primaryBtnText,
                                     activeDotColor:
-                                        FlutterFlowTheme.of(context).lineColor,
+                                        AppTheme.of(context).lineColor,
                                     paintStyle: PaintingStyle.fill,
                                   ),
                                 ),
@@ -427,10 +427,10 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                         maxWidth: 700.0,
                       ),
                       decoration: BoxDecoration(
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                         borderRadius: BorderRadius.circular(8.0),
                         border: Border.all(
-                          color: FlutterFlowTheme.of(context).lineColor,
+                          color: AppTheme.of(context).lineColor,
                         ),
                       ),
                       child: Padding(
@@ -441,7 +441,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                           children: [
                             FaIcon(
                               FontAwesomeIcons.userTie,
-                              color: FlutterFlowTheme.of(context).primary,
+                              color: AppTheme.of(context).primary,
                               size: 50.0,
                             ),
                             Padding(
@@ -457,11 +457,11 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                         0.0, 0.0, 10.0, 0.0),
                                     child: Text(
                                       'Adult registration form',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primary,
                                             fontSize: 22.0,
                                             letterSpacing: 0.0,
@@ -471,7 +471,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                   ),
                                   Icon(
                                     Icons.arrow_forward_rounded,
-                                    color: FlutterFlowTheme.of(context).primary,
+                                    color: AppTheme.of(context).primary,
                                     size: 24.0,
                                   ),
                                 ],
@@ -479,12 +479,12 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                             ),
                             Text(
                               'This form registers adults from tthe age of 18 for THIS',
-                              style: FlutterFlowTheme.of(context)
+                              style: AppTheme.of(context)
                                   .bodyMedium
                                   .override(
                                     fontFamily: 'Roboto',
                                     color:
-                                        FlutterFlowTheme.of(context).secondary,
+                                        AppTheme.of(context).secondary,
                                     letterSpacing: 0.0,
                                   ),
                             ),
@@ -504,10 +504,10 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                       maxWidth: 700.0,
                     ),
                     decoration: BoxDecoration(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                       borderRadius: BorderRadius.circular(8.0),
                       border: Border.all(
-                        color: FlutterFlowTheme.of(context).lineColor,
+                        color: AppTheme.of(context).lineColor,
                       ),
                     ),
                     child: Padding(
@@ -518,7 +518,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                         children: [
                           Icon(
                             Icons.face_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 50.0,
                           ),
                           Padding(
@@ -533,11 +533,11 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                       0.0, 0.0, 10.0, 0.0),
                                   child: Text(
                                     'Minor registration form',
-                                    style: FlutterFlowTheme.of(context)
+                                    style: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primary,
                                           fontSize: 22.0,
                                           letterSpacing: 0.0,
@@ -547,7 +547,7 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                                 ),
                                 Icon(
                                   Icons.arrow_forward_rounded,
-                                  color: FlutterFlowTheme.of(context).primary,
+                                  color: AppTheme.of(context).primary,
                                   size: 24.0,
                                 ),
                               ],
@@ -555,11 +555,11 @@ class _SecondaryMenuWidgetState extends State<SecondaryMenuWidget> {
                           ),
                           Text(
                             'This form registers minors below the age of 18 for THIS.',
-                            style: FlutterFlowTheme.of(context)
+                            style: AppTheme.of(context)
                                 .bodyMedium
                                 .override(
                                   fontFamily: 'Roboto',
-                                  color: FlutterFlowTheme.of(context).secondary,
+                                  color: AppTheme.of(context).secondary,
                                   letterSpacing: 0.0,
                                 ),
                           ),

@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -42,7 +42,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'push_notification',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: Scaffold(
           key: scaffoldKey,
           backgroundColor: Colors.white,
@@ -55,9 +55,9 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                 width: 50.0,
                 height: 50.0,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).primaryBackground,
+                  color: AppTheme.of(context).primaryBackground,
                   border: Border.all(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                   ),
                 ),
                 child: Row(
@@ -87,7 +87,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                         },
                         child: Icon(
                           Icons.arrow_back_ios_rounded,
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           size: 30.0,
                         ),
                       ),
@@ -115,7 +115,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                         },
                         child: Icon(
                           Icons.arrow_back_rounded,
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           size: 30.0,
                         ),
                       ),
@@ -127,9 +127,9 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
               padding: EdgeInsets.all(6.0),
               child: Text(
                 'Settings',
-                style: FlutterFlowTheme.of(context).headlineMedium.override(
+                style: AppTheme.of(context).headlineMedium.override(
                       fontFamily: 'Roboto',
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       fontSize: 22.0,
                       letterSpacing: 0.0,
                       fontWeight: FontWeight.w500,
@@ -139,14 +139,14 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
             actions: [
               Padding(
                 padding: EdgeInsets.all(6.0),
-                child: FlutterFlowIconButton(
-                  borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                child: AppIconButton(
+                  borderColor: AppTheme.of(context).primaryBackground,
                   borderRadius: 30.0,
                   borderWidth: 0.0,
-                  fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                  fillColor: AppTheme.of(context).primaryBackground,
                   icon: Icon(
                     Icons.more_vert_rounded,
-                    color: FlutterFlowTheme.of(context).primary,
+                    color: AppTheme.of(context).primary,
                     size: 30.0,
                   ),
                   onPressed: () {
@@ -170,7 +170,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                       child: Text(
                         'Choose what notifcations you want to recieve below and we will update the settings.',
                         style:
-                            FlutterFlowTheme.of(context).labelMedium.override(
+                            AppTheme.of(context).labelMedium.override(
                                   fontFamily: 'Plus Jakarta Sans',
                                   color: Color(0xFF57636C),
                                   fontSize: 14.0,
@@ -194,7 +194,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                     },
                     title: Text(
                       'Push Notifications',
-                      style: FlutterFlowTheme.of(context).bodyLarge.override(
+                      style: AppTheme.of(context).bodyLarge.override(
                             fontFamily: 'Plus Jakarta Sans',
                             color: Color(0xFF14181B),
                             fontSize: 16.0,
@@ -205,7 +205,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                     ),
                     subtitle: Text(
                       'Receive Push notifications from our application on a semi regular basis.',
-                      style: FlutterFlowTheme.of(context).bodyMedium.override(
+                      style: AppTheme.of(context).bodyMedium.override(
                             fontFamily: 'Plus Jakarta Sans',
                             color: Color(0xFF8B97A2),
                             fontSize: 14.0,
@@ -214,8 +214,8 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                           ),
                     ),
                     tileColor: Colors.white,
-                    activeColor: FlutterFlowTheme.of(context).primary,
-                    activeTrackColor: FlutterFlowTheme.of(context).secondary,
+                    activeColor: AppTheme.of(context).primary,
+                    activeTrackColor: AppTheme.of(context).secondary,
                     dense: false,
                     controlAffinity: ListTileControlAffinity.trailing,
                     contentPadding:
@@ -232,7 +232,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                   },
                   title: Text(
                     'Email Notifications',
-                    style: FlutterFlowTheme.of(context).bodyLarge.override(
+                    style: AppTheme.of(context).bodyLarge.override(
                           fontFamily: 'Plus Jakarta Sans',
                           color: Color(0xFF14181B),
                           fontSize: 16.0,
@@ -243,7 +243,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                   ),
                   subtitle: Text(
                     'Receive email notifications from our marketing team about new features.',
-                    style: FlutterFlowTheme.of(context).bodyMedium.override(
+                    style: AppTheme.of(context).bodyMedium.override(
                           fontFamily: 'Plus Jakarta Sans',
                           color: Color(0xFF8B97A2),
                           fontSize: 14.0,
@@ -252,8 +252,8 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                         ),
                   ),
                   tileColor: Colors.white,
-                  activeColor: FlutterFlowTheme.of(context).primary,
-                  activeTrackColor: FlutterFlowTheme.of(context).secondary,
+                  activeColor: AppTheme.of(context).primary,
+                  activeTrackColor: AppTheme.of(context).secondary,
                   dense: false,
                   controlAffinity: ListTileControlAffinity.trailing,
                   contentPadding:
@@ -269,7 +269,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                   },
                   title: Text(
                     'Location Services',
-                    style: FlutterFlowTheme.of(context).bodyLarge.override(
+                    style: AppTheme.of(context).bodyLarge.override(
                           fontFamily: 'Plus Jakarta Sans',
                           color: Color(0xFF14181B),
                           fontSize: 16.0,
@@ -280,7 +280,7 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                   ),
                   subtitle: Text(
                     'Allow us to track your location, this helps keep track of spending and keeps you safe.',
-                    style: FlutterFlowTheme.of(context).bodyMedium.override(
+                    style: AppTheme.of(context).bodyMedium.override(
                           fontFamily: 'Plus Jakarta Sans',
                           color: Color(0xFF8B97A2),
                           fontSize: 14.0,
@@ -289,8 +289,8 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
                         ),
                   ),
                   tileColor: Colors.white,
-                  activeColor: FlutterFlowTheme.of(context).primary,
-                  activeTrackColor: FlutterFlowTheme.of(context).secondary,
+                  activeColor: AppTheme.of(context).primary,
+                  activeTrackColor: AppTheme.of(context).secondary,
                   dense: false,
                   controlAffinity: ListTileControlAffinity.trailing,
                   contentPadding:
@@ -299,26 +299,26 @@ class _PushNotificationWidgetState extends State<PushNotificationWidget> {
               ),
               Padding(
                 padding: EdgeInsets.all(6.0),
-                child: FFButtonWidget(
+                child: AppButton(
                   onPressed: () async {
                     logFirebaseEvent('PUSH_NOTIFICATION_Button-Login_ON_TAP');
                     logFirebaseEvent('Button-Login_navigate_back');
                     context.pop();
                   },
                   text: 'Change Changes',
-                  options: FFButtonOptions(
+                  options: AppButtonOptions(
                     height: 50.0,
                     padding: EdgeInsets.all(15.0),
                     iconPadding:
                         EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
-                    color: FlutterFlowTheme.of(context).primary,
-                    textStyle: FlutterFlowTheme.of(context).titleSmall.override(
+                    color: AppTheme.of(context).primary,
+                    textStyle: AppTheme.of(context).titleSmall.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).secondaryText,
+                          color: AppTheme.of(context).secondaryText,
                           letterSpacing: 0.0,
                         ),
                     borderSide: BorderSide(
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       width: 1.0,
                     ),
                     borderRadius: BorderRadius.circular(100.0),

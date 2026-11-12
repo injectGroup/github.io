@@ -3,16 +3,16 @@ import '/backend/backend.dart';
 import '/backend/firebase_storage/storage.dart';
 import '/backend/stripe/payment_manager.dart';
 import '/components/thanks_for_paying_popup/thanks_for_paying_popup_widget.dart';
-import '/flutter_flow/flutter_flow_calendar.dart';
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_drop_down.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_pdf_viewer.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
-import '/flutter_flow/form_field_controller.dart';
-import '/flutter_flow/upload_data.dart';
+import '/app_kit/app_calendar.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_drop_down.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_pdf_viewer.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
+import '/app_kit/form_field_controller.dart';
+import '/app_kit/upload_data.dart';
 import 'dart:ui';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart'
     as smooth_page_indicator;
@@ -106,11 +106,11 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<FFAppState>();
+    context.watch<AppState>();
 
     return Title(
         title: 'passport_renewal',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -118,7 +118,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+            backgroundColor: AppTheme.of(context).primaryBackground,
             appBar: AppBar(
               backgroundColor: Colors.white,
               automaticallyImplyLeading: false,
@@ -128,9 +128,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -161,7 +161,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -190,7 +190,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -202,9 +202,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                 padding: EdgeInsets.all(6.0),
                 child: Text(
                   'Passport services',
-                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                  style: AppTheme.of(context).headlineMedium.override(
                         fontFamily: 'Roboto',
-                        color: FlutterFlowTheme.of(context).primary,
+                        color: AppTheme.of(context).primary,
                         fontSize: 22.0,
                         letterSpacing: 0.0,
                         fontWeight: FontWeight.w500,
@@ -214,14 +214,14 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -239,7 +239,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                 width: double.infinity,
                 height: double.infinity,
                 decoration: BoxDecoration(
-                  color: FlutterFlowTheme.of(context).secondaryBackground,
+                  color: AppTheme.of(context).secondaryBackground,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.max,
@@ -263,7 +263,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -281,7 +281,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -323,13 +323,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               textAlign:
                                                                   TextAlign
                                                                       .start,
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -340,7 +340,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'National Identification Number (NIN). Passport. Passport photo \n.Birth Certificate or Sworn Affidavit for Declaration of Age.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -367,7 +367,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -387,7 +387,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -422,13 +422,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your NIN number',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -438,7 +438,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Please you must have your National Identification Number to be able to renew your passport',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -486,13 +486,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           labelText:
                                                               'NIN number',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -501,7 +501,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           hintText:
                                                               'Enter your NIN number',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -531,7 +531,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -545,7 +545,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -559,7 +559,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -577,13 +577,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -608,7 +608,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -628,7 +628,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -663,13 +663,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your title?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -679,7 +679,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Please choose your title',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -699,7 +699,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         EdgeInsetsDirectional
                                                             .fromSTEB(0.0, 50.0,
                                                                 0.0, 0.0),
-                                                    child: FlutterFlowDropDown<
+                                                    child: AppDropDown<
                                                         String>(
                                                       controller: _model
                                                               .titleDropdownValueController ??=
@@ -730,7 +730,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       width: double.infinity,
                                                       height: 60.0,
                                                       textStyle:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .bodyMedium
                                                               .override(
@@ -741,12 +741,12 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               ),
                                                       hintText: 'Mrs',
                                                       fillColor:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primaryBackground,
                                                       elevation: 2.0,
                                                       borderColor:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                       borderWidth: 0.0,
@@ -775,7 +775,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -795,7 +795,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -830,13 +830,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your first name',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -846,7 +846,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Make sure you spell your name exactly as it is on your passport, any mistakes costs time and money',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -894,13 +894,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           labelText:
                                                               'Legal given name',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -909,7 +909,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           hintText:
                                                               'First name as written on passport',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -939,7 +939,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -953,7 +953,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -967,7 +967,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -985,13 +985,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -1016,7 +1016,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1036,7 +1036,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1071,13 +1071,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your middle name',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1087,7 +1087,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -1124,13 +1124,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           labelText:
                                                               'Legal middle name',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -1139,7 +1139,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           hintText:
                                                               'Middle name as written on passport',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1169,7 +1169,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -1183,7 +1183,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1197,7 +1197,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1215,13 +1215,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -1246,7 +1246,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1266,7 +1266,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1301,13 +1301,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please  enter your last name',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1325,7 +1325,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'Make sure you spell your name exactly as it is on the passport, any mistakes costs time and money',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1363,13 +1363,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           labelText:
                                                               'Legal last name',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -1378,7 +1378,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           hintText:
                                                               'Last name as written on passport',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1408,7 +1408,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -1422,7 +1422,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1436,7 +1436,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -1454,13 +1454,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -1485,7 +1485,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1505,7 +1505,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1540,13 +1540,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your  sex?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1556,7 +1556,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'What sex are you asigned to at birth?',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -1587,7 +1587,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     0.0,
                                                                     0.0),
                                                         child:
-                                                            FlutterFlowDropDown<
+                                                            AppDropDown<
                                                                 String>(
                                                           controller: _model
                                                                   .sexValueController1 ??=
@@ -1604,7 +1604,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           width: 300.0,
                                                           height: 60.0,
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1648,7 +1648,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1668,7 +1668,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1703,13 +1703,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your marital status?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1719,7 +1719,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Knowing your marital status will help with our checks',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -1750,7 +1750,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     0.0,
                                                                     0.0),
                                                         child:
-                                                            FlutterFlowDropDown<
+                                                            AppDropDown<
                                                                 String>(
                                                           controller: _model
                                                                   .maritalStatusValueController ??=
@@ -1770,7 +1770,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           width: 300.0,
                                                           height: 60.0,
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -1814,7 +1814,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -1834,7 +1834,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -1869,13 +1869,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'When were you born?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -1893,7 +1893,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'Please click on the calendar and choose the date you were born',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -1914,7 +1914,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         EdgeInsetsDirectional
                                                             .fromSTEB(0.0, 20.0,
                                                                 0.0, 20.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'PASSPORT_RENEWAL_PAGE__BTN_ON_TAP');
@@ -1950,12 +1950,12 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .calendar_today_outlined,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 60.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         width: double.infinity,
                                                         padding: EdgeInsets.all(
                                                             24.0),
@@ -1969,13 +1969,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -2036,7 +2036,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 "yMMMd",
                                                                 _model
                                                                     .datePicked,
-                                                                locale: FFLocalizations.of(
+                                                                locale: AppLocalizations.of(
                                                                         context)
                                                                     .languageCode,
                                                               ),
@@ -2044,7 +2044,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             ),
                                                             textAlign:
                                                                 TextAlign.start,
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2072,7 +2072,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2092,7 +2092,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2127,13 +2127,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your occupation?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -2151,7 +2151,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'Please describe your current occupation.',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2189,13 +2189,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           labelText:
                                                               'Occupation',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -2204,7 +2204,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           hintText:
                                                               'Occupation',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -2234,7 +2234,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -2248,7 +2248,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -2262,7 +2262,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -2280,13 +2280,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -2311,7 +2311,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2331,7 +2331,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2366,13 +2366,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your state of origin?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -2382,7 +2382,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'This refers to the Nigerian state your father or mother originates from.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -2420,7 +2420,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -2436,7 +2436,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           label:
                                                               'form of 37 states in Nigeria',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .stateOfOriginValueController ??=
@@ -2459,9 +2459,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   'PASSPORT_RENEWAL_state_of_origin_ON_FORM');
                                                               logFirebaseEvent(
                                                                   'state_of_origin_update_app_state');
-                                                              FFAppState()
+                                                              AppState()
                                                                       .stateOfOrigin =
-                                                                  FFAppState()
+                                                                  AppState()
                                                                       .stateOfOrigin;
                                                               safeSetState(
                                                                   () {});
@@ -2469,7 +2469,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -2481,7 +2481,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2491,7 +2491,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2540,7 +2540,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2560,7 +2560,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2595,13 +2595,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'What is your  local government?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -2611,7 +2611,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'This refers to the Nigerian local government in the state your father or mother originates from.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -2649,7 +2649,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 valueColor:
                                                                     AlwaysStoppedAnimation<
                                                                         Color>(
-                                                                  FlutterFlowTheme.of(
+                                                                  AppTheme.of(
                                                                           context)
                                                                       .customColor1,
                                                                 ),
@@ -2664,7 +2664,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         return Semantics(
                                                           label: 'Jigawa',
                                                           child:
-                                                              FlutterFlowDropDown<
+                                                              AppDropDown<
                                                                   String>(
                                                             controller: _model
                                                                     .titleValueController ??=
@@ -2683,7 +2683,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             width: 400.0,
                                                             height: 60.0,
                                                             searchHintTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyLarge
                                                                     .override(
@@ -2695,7 +2695,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                           0.0,
                                                                     ),
                                                             searchTextStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2705,7 +2705,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                           0.0,
                                                                     ),
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -2756,7 +2756,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -2778,7 +2778,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -2819,13 +2819,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         5.0),
                                                             child: Text(
                                                               'Please what is your residential address?',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -2835,7 +2835,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           ),
                                                           Text(
                                                             'The house address in the primary country you live in ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -2851,7 +2851,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       ),
                                                     ),
 
-                                                    // TODO: Use placepicker to create it: internal docs (removed FlutterFlow link)
+                                                    // TODO: Use placepicker to create it: internal docs (removed App link)
                                                     Padding(
                                                       padding:
                                                           EdgeInsetsDirectional
@@ -2888,7 +2888,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                               12.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -2988,7 +2988,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                               ),
                                                                             ),
                                                                           ),
-                                                                          style: FlutterFlowTheme.of(context)
+                                                                          style: AppTheme.of(context)
                                                                               .bodyMedium
                                                                               .override(
                                                                                 fontFamily: 'Roboto',
@@ -3037,7 +3037,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         children: [
                                                                           Text(
                                                                             'Search result',
-                                                                            style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                            style: AppTheme.of(context).bodyMedium.override(
                                                                                   fontFamily: 'Roboto',
                                                                                   letterSpacing: 0.0,
                                                                                 ),
@@ -3047,7 +3047,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                                 Colors.transparent,
                                                                             child:
                                                                                 ListTile(
-                                                                              tileColor: FlutterFlowTheme.of(context).secondaryBackground,
+                                                                              tileColor: AppTheme.of(context).secondaryBackground,
                                                                               dense: false,
                                                                             ),
                                                                           ),
@@ -3087,13 +3087,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             labelText:
                                                                 'Appartment / House no &  street',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3102,7 +3102,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             hintText:
                                                                 'Room 3, 94 Burton avenue',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3132,7 +3132,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -3146,7 +3146,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3160,7 +3160,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3177,13 +3177,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -3199,7 +3199,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3245,13 +3245,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             labelText:
                                                                 'City or town',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3260,7 +3260,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             hintText:
                                                                 'Doncaster',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3290,7 +3290,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -3304,7 +3304,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3318,7 +3318,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3335,13 +3335,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -3357,7 +3357,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3403,13 +3403,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             labelText:
                                                                 'State or county',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3418,7 +3418,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             hintText:
                                                                 'South Yorkshire',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3448,7 +3448,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -3462,7 +3462,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3476,7 +3476,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3493,13 +3493,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -3515,7 +3515,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3561,13 +3561,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             labelText:
                                                                 'Post code',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3575,7 +3575,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     ),
                                                             hintText: 'DN48BB',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3605,7 +3605,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -3619,7 +3619,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3633,7 +3633,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3650,13 +3650,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -3672,7 +3672,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3689,7 +3689,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -3711,7 +3711,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -3751,13 +3751,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         5.0),
                                                             child: Text(
                                                               'Your next ok kin\'s details',
-                                                              style: FlutterFlowTheme
+                                                              style: AppTheme
                                                                       .of(context)
                                                                   .titleLarge
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     letterSpacing:
@@ -3767,7 +3767,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           ),
                                                           Text(
                                                             'Please provide the details of your next of kin',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -3807,13 +3807,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             labelText:
                                                                 'First and last name',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3822,7 +3822,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             hintText:
                                                                 'All names',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -3852,7 +3852,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -3866,7 +3866,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3880,7 +3880,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -3897,13 +3897,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -3919,7 +3919,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -3964,13 +3964,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               InputDecoration(
                                                             labelText: 'Phone',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -3979,7 +3979,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             hintText:
                                                                 'Phone number',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4009,7 +4009,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4023,7 +4023,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4037,7 +4037,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4054,13 +4054,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4076,7 +4076,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4122,13 +4122,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             labelText:
                                                                 'Relationship',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4137,7 +4137,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             hintText:
                                                                 'enter how you are related',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4167,7 +4167,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4181,7 +4181,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4195,7 +4195,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4212,13 +4212,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4234,7 +4234,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4280,13 +4280,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             labelText:
                                                                 'Full address',
                                                             labelStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       letterSpacing:
@@ -4295,7 +4295,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             hintText:
                                                                 'Enter full address',
                                                             hintStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -4325,7 +4325,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 width: 1.0,
@@ -4339,7 +4339,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4353,7 +4353,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 OutlineInputBorder(
                                                               borderSide:
                                                                   BorderSide(
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .error,
                                                                 width: 1.0,
@@ -4370,13 +4370,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 EdgeInsets.all(
                                                                     15.0),
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primaryText,
                                                                 letterSpacing:
@@ -4392,7 +4392,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                     Divider(
                                                       thickness: 1.0,
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .lineColor,
                                                     ),
@@ -4409,7 +4409,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -4429,7 +4429,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -4464,13 +4464,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please attach a copy of your passport    ',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -4480,7 +4480,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Please upload a clear copy of your passport\'s data page.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -4498,11 +4498,11 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'PASSPORT_RENEWAL_PAGE__BTN_ON_TAP');
@@ -4521,7 +4521,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               _model.isDataUploading1 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -4534,7 +4534,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -4601,12 +4601,12 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         width: double.infinity,
                                                         padding: EdgeInsets.all(
                                                             24.0),
@@ -4620,13 +4620,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -4643,7 +4643,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl1,
                                                     height: 300.0,
@@ -4661,7 +4661,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -4681,7 +4681,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -4716,13 +4716,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Passport sized photo',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -4732,7 +4732,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Please upload a clear copy of a passport-sized photo to be used for your passport.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -4750,11 +4750,11 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'PASSPORT_RENEWAL_PAGE__BTN_ON_TAP');
@@ -4773,7 +4773,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               _model.isDataUploading2 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -4786,7 +4786,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -4853,12 +4853,12 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         width: double.infinity,
                                                         padding: EdgeInsets.all(
                                                             24.0),
@@ -4872,13 +4872,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -4895,7 +4895,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl2,
                                                     height: 300.0,
@@ -4913,7 +4913,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -4933,7 +4933,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -4968,13 +4968,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Birth certificate',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -4984,7 +4984,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'A clear copy of any of your 1. Birth certificateor attestation of birth 2. Sworn affidavit or delcaration of age. ',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -5002,11 +5002,11 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
 
                                                   // TOTO: Show uplaod progress / successfull or failed upload. Add option to quickly atach content already in app.
                                                   //
-                                                  // TODO: save on attach; internal docs (removed FlutterFlow link)
+                                                  // TODO: save on attach; internal docs (removed App link)
                                                   Padding(
                                                     padding:
                                                         EdgeInsets.all(6.0),
-                                                    child: FFButtonWidget(
+                                                    child: AppButton(
                                                       onPressed: () async {
                                                         logFirebaseEvent(
                                                             'PASSPORT_RENEWAL_PAGE__BTN_ON_TAP');
@@ -5025,7 +5025,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               _model.isDataUploading3 =
                                                                   true);
                                                           var selectedUploadedFiles =
-                                                              <FFUploadedFile>[];
+                                                              <AppUploadedFile>[];
 
                                                           var downloadUrls =
                                                               <String>[];
@@ -5038,7 +5038,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             selectedUploadedFiles =
                                                                 selectedFiles
                                                                     .map((m) =>
-                                                                        FFUploadedFile(
+                                                                        AppUploadedFile(
                                                                           name: m
                                                                               .storagePath
                                                                               .split('/')
@@ -5105,12 +5105,12 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       icon: Icon(
                                                         Icons
                                                             .attach_file_rounded,
-                                                        color: FlutterFlowTheme
+                                                        color: AppTheme
                                                                 .of(context)
                                                             .primaryBackground,
                                                         size: 50.0,
                                                       ),
-                                                      options: FFButtonOptions(
+                                                      options: AppButtonOptions(
                                                         width: double.infinity,
                                                         padding: EdgeInsets.all(
                                                             24.0),
@@ -5124,13 +5124,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         color:
                                                             Color(0xFF755B00),
                                                         textStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -5147,7 +5147,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   ),
 
                                                   // TODO: Show preview thumbnail and ability for custoemr to click and see the full document on aother page, with back button taking them back to this form in the same location and state.
-                                                  FlutterFlowPdfViewer(
+                                                  AppPdfViewer(
                                                     networkPath:
                                                         _model.uploadedFileUrl3,
                                                     height: 300.0,
@@ -5165,7 +5165,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5186,7 +5186,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5222,13 +5222,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Where would you like to be registered?',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -5238,7 +5238,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Would you like to come to our office or would you like our office to come to you. We have environmentaly friendly electric vans we use as mobile offices.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -5292,7 +5292,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     .circle,
                                                                 border:
                                                                     Border.all(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .lineColor,
                                                                   width: 3.0,
@@ -5300,7 +5300,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               ),
                                                               child: Visibility(
                                                                 visible:
-                                                                    FFAppState()
+                                                                    AppState()
                                                                             .meComeHide ==
                                                                         true,
                                                                 child:
@@ -5309,7 +5309,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   height: 30.0,
                                                                   decoration:
                                                                       BoxDecoration(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     shape: BoxShape
@@ -5317,7 +5317,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     border:
                                                                         Border
                                                                             .all(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primaryBackground,
                                                                       width:
@@ -5336,7 +5336,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -5378,35 +5378,35 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     'PASSPORT_RENEWAL_PAGE_you_come_ON_TAP');
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youComeHide =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .OfficeComeCost =
                                                                     true;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeHide =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .meComeCost =
                                                                     false;
                                                                 safeSetState(
                                                                     () {});
                                                                 logFirebaseEvent(
                                                                     'you_come_update_app_state');
-                                                                FFAppState()
+                                                                AppState()
                                                                         .youRowTotal =
                                                                     true;
                                                                 safeSetState(
@@ -5427,7 +5427,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       .circle,
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     width: 3.0,
@@ -5436,7 +5436,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 child:
                                                                     Visibility(
                                                                   visible:
-                                                                      FFAppState()
+                                                                      AppState()
                                                                               .youComeHide ==
                                                                           true,
                                                                   child:
@@ -5446,7 +5446,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         30.0,
                                                                     decoration:
                                                                         BoxDecoration(
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       shape: BoxShape
@@ -5454,7 +5454,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       border:
                                                                           Border
                                                                               .all(
-                                                                        color: FlutterFlowTheme.of(context)
+                                                                        color: AppTheme.of(context)
                                                                             .primaryBackground,
                                                                         width:
                                                                             5.0,
@@ -5473,7 +5473,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 textAlign:
                                                                     TextAlign
                                                                         .center,
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelLarge
                                                                     .override(
@@ -5491,7 +5491,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       ],
                                                     ),
                                                   ),
-                                                  if (FFAppState().meComeCost ==
+                                                  if (AppState().meComeCost ==
                                                       true)
                                                     Column(
                                                       mainAxisSize:
@@ -5499,13 +5499,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       children: [
                                                         Text(
                                                           'Cost £0.00',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -5514,13 +5514,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'No cost to you, as you will be  coming to us',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -5529,7 +5529,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                       ],
                                                     ),
-                                                  if (FFAppState()
+                                                  if (AppState()
                                                           .OfficeComeCost ==
                                                       true)
                                                     Column(
@@ -5538,13 +5538,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                       children: [
                                                         Text(
                                                           'Cost £20.00',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -5553,13 +5553,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Our service charge, it will be added to the total cost at checkout',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .accent3,
                                                                 letterSpacing:
@@ -5580,7 +5580,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -5600,7 +5600,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -5635,13 +5635,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Book an appointment',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -5659,7 +5659,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       0.0),
                                                           child: Text(
                                                             'Add a clear copy please',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -5680,13 +5680,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         MainAxisSize.max,
                                                     children: [
                                                       // TODO 1: On selecting date and shiftt times you will get a sbackbar notification saying "Date" & "Shift" saved!
-                                                      FlutterFlowCalendar(
+                                                      AppCalendar(
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .primary,
                                                         iconColor:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         weekFormat: true,
@@ -5705,7 +5705,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               'PASSPORT_RENEWAL_Calendar_q7kli6y9_ON_DA');
                                                           logFirebaseEvent(
                                                               'Calendar_update_app_state');
-                                                          FFAppState()
+                                                          AppState()
                                                                   .selectedDate =
                                                               _model
                                                                   .calendarSelectedDay
@@ -5714,7 +5714,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           safeSetState(() {});
                                                         },
                                                         titleStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .headlineSmall
                                                                 .override(
@@ -5724,7 +5724,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       0.0,
                                                                 ),
                                                         dayOfWeekStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelLarge
                                                                 .override(
@@ -5734,7 +5734,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       0.0,
                                                                 ),
                                                         dateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
@@ -5744,7 +5744,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       0.0,
                                                                 ),
                                                         selectedDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .titleSmall
                                                                 .override(
@@ -5754,7 +5754,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       0.0,
                                                                 ),
                                                         inactiveDateStyle:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .labelMedium
                                                                 .override(
@@ -5764,7 +5764,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       0.0,
                                                                 ),
                                                         locale:
-                                                            FFLocalizations.of(
+                                                            AppLocalizations.of(
                                                                     context)
                                                                 .languageCode,
                                                       ),
@@ -5781,21 +5781,21 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               String>(
                                                             dateTimeFormat(
                                                               "MMMMEEEEd",
-                                                              FFAppState()
+                                                              AppState()
                                                                   .selectedDate,
-                                                              locale: FFLocalizations
+                                                              locale: AppLocalizations
                                                                       .of(context)
                                                                   .languageCode,
                                                             ),
                                                             'date',
                                                           ),
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .titleLarge
                                                               .override(
                                                                 fontFamily:
                                                                     'Roboto',
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
                                                                 letterSpacing:
@@ -5849,7 +5849,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -5858,7 +5858,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -5896,7 +5896,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'morning Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -5906,7 +5906,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '8:00 am - 12:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -5932,15 +5932,15 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('PASSPORT_RENEWAL_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningUnChecked = true;
+                                                                              AppState().morningUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = true;
+                                                                              AppState().morningChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = false;
+                                                                              AppState().afternoonChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -5950,23 +5950,23 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().morningChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().morningChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -5998,7 +5998,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -6061,7 +6061,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 ),
                                                                 decoration:
                                                                     BoxDecoration(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryBackground,
                                                                   borderRadius:
@@ -6070,7 +6070,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                               8.0),
                                                                   border: Border
                                                                       .all(
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                   ),
@@ -6105,7 +6105,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 5.0),
                                                                                 child: Text(
                                                                                   'Afternoon Shift',
-                                                                                  style: FlutterFlowTheme.of(context).headlineMedium.override(
+                                                                                  style: AppTheme.of(context).headlineMedium.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6115,7 +6115,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                                 padding: EdgeInsetsDirectional.fromSTEB(0.0, 5.0, 0.0, 0.0),
                                                                                 child: Text(
                                                                                   '12:00 pm - 10:00 pm',
-                                                                                  style: FlutterFlowTheme.of(context).titleSmall.override(
+                                                                                  style: AppTheme.of(context).titleSmall.override(
                                                                                         fontFamily: 'Roboto',
                                                                                         letterSpacing: 0.0,
                                                                                       ),
@@ -6141,15 +6141,15 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                                 () async {
                                                                               logFirebaseEvent('PASSPORT_RENEWAL_check_container_ON_TAP');
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonUnChecked = true;
+                                                                              AppState().afternoonUnChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_wait__delay');
                                                                               await Future.delayed(const Duration(milliseconds: 2));
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().afternoonChecked = true;
+                                                                              AppState().afternoonChecked = true;
                                                                               safeSetState(() {});
                                                                               logFirebaseEvent('check_container_update_app_state');
-                                                                              FFAppState().morningChecked = false;
+                                                                              AppState().morningChecked = false;
                                                                               safeSetState(() {});
                                                                             },
                                                                             child:
@@ -6159,24 +6159,24 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                               width: 100.0,
                                                                               height: 80.0,
                                                                               decoration: BoxDecoration(
-                                                                                color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                color: AppTheme.of(context).primaryBackground,
                                                                                 borderRadius: BorderRadius.circular(25.0),
                                                                                 border: Border.all(
-                                                                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                                                                  color: AppTheme.of(context).secondaryText,
                                                                                   width: 2.0,
                                                                                 ),
                                                                               ),
                                                                               child: Visibility(
-                                                                                visible: FFAppState().afternoonChecked == true,
-                                                                                child: FlutterFlowIconButton(
+                                                                                visible: AppState().afternoonChecked == true,
+                                                                                child: AppIconButton(
                                                                                   borderColor: Colors.transparent,
                                                                                   borderRadius: 20.0,
                                                                                   borderWidth: 1.0,
                                                                                   buttonSize: 20.0,
-                                                                                  fillColor: FlutterFlowTheme.of(context).primary,
+                                                                                  fillColor: AppTheme.of(context).primary,
                                                                                   icon: Icon(
                                                                                     Icons.check_rounded,
-                                                                                    color: FlutterFlowTheme.of(context).primaryBackground,
+                                                                                    color: AppTheme.of(context).primaryBackground,
                                                                                     size: 50.0,
                                                                                   ),
                                                                                   onPressed: () {
@@ -6208,7 +6208,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                             child:
                                                                                 Text(
                                                                               'We will come sort you out between these times',
-                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
+                                                                              style: AppTheme.of(context).bodyMedium.override(
                                                                                     fontFamily: 'Roboto',
                                                                                     color: Color(0x806C6357),
                                                                                     letterSpacing: 0.0,
@@ -6239,7 +6239,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6259,7 +6259,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6294,13 +6294,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Please share contact details',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6318,7 +6318,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       20.0),
                                                           child: Text(
                                                             'We can communicate within the app, but in case of network issues, please provide your contact details.',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .bodyMedium
                                                                 .override(
@@ -6355,13 +6355,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             InputDecoration(
                                                           labelText: 'Phone',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -6370,7 +6370,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           hintText:
                                                               '+4479 9992 9504',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -6400,7 +6400,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -6414,7 +6414,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -6428,7 +6428,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -6446,13 +6446,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -6488,13 +6488,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             InputDecoration(
                                                           labelText: 'Email',
                                                           labelStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodySmall
                                                                   .override(
                                                                     fontFamily:
                                                                         'Roboto',
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .lineColor,
                                                                     letterSpacing:
@@ -6503,7 +6503,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           hintText:
                                                               'me@domain.com',
                                                           hintStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -6533,7 +6533,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .primary,
                                                               width: 1.0,
@@ -6547,7 +6547,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -6561,7 +6561,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               OutlineInputBorder(
                                                             borderSide:
                                                                 BorderSide(
-                                                              color: FlutterFlowTheme
+                                                              color: AppTheme
                                                                       .of(context)
                                                                   .error,
                                                               width: 1.0,
@@ -6579,13 +6579,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   24.0),
                                                         ),
                                                         style:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .bodyMedium
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primaryText,
                                                                   letterSpacing:
@@ -6613,7 +6613,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                     width: 100.0,
                                     height: 100.0,
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6631,7 +6631,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6666,13 +6666,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       5.0),
                                                           child: Text(
                                                             'Passport booklet',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .titleLarge
                                                                 .override(
                                                                   fontFamily:
                                                                       'Roboto',
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   letterSpacing:
@@ -6682,7 +6682,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                         ),
                                                         Text(
                                                           'Please select your passport booklet.',
-                                                          style: FlutterFlowTheme
+                                                          style: AppTheme
                                                                   .of(context)
                                                               .bodyMedium
                                                               .override(
@@ -6713,7 +6713,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     0.0,
                                                                     0.0),
                                                         child:
-                                                            FlutterFlowDropDown<
+                                                            AppDropDown<
                                                                 String>(
                                                           controller: _model
                                                                   .sexValueController2 ??=
@@ -6730,7 +6730,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                           width: 300.0,
                                                           height: 60.0,
                                                           textStyle:
-                                                              FlutterFlowTheme.of(
+                                                              AppTheme.of(
                                                                       context)
                                                                   .bodyMedium
                                                                   .override(
@@ -6777,7 +6777,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                       maxWidth: 600.0,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryBackground,
                                     ),
                                     child: Column(
@@ -6800,7 +6800,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                   BorderRadius.circular(8.0),
                                               border: Border.all(
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                               ),
                                             ),
@@ -6839,7 +6839,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             children: [
                                                               Text(
                                                                 'Checkout',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -6859,7 +6859,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                             0.0),
                                                                 child: Text(
                                                                   'Review your form and make all necessary corrections before you checkout',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .labelMedium
                                                                       .override(
@@ -6914,7 +6914,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             children: [
                                                               Text(
                                                                 'Price Breakdown',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .bodySmall
                                                                     .override(
@@ -6934,7 +6934,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             ],
                                                           ),
                                                         ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .officeRowTotal ==
                                                             true)
                                                           Padding(
@@ -6960,21 +6960,21 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   children: [
                                                                     Text(
                                                                       'I will come to the office',
-                                                                      style: FlutterFlowTheme.of(
+                                                                      style: AppTheme.of(
                                                                               context)
                                                                           .labelMedium
                                                                           .override(
                                                                             fontFamily:
                                                                                 'Roboto',
                                                                             color:
-                                                                                FlutterFlowTheme.of(context).lineColor,
+                                                                                AppTheme.of(context).lineColor,
                                                                             fontSize:
                                                                                 14.0,
                                                                             letterSpacing:
                                                                                 0.0,
                                                                           ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -7003,7 +7003,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 ),
                                                                 Text(
                                                                   '£00.00',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -7022,7 +7022,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               ],
                                                             ),
                                                           ),
-                                                        if (FFAppState()
+                                                        if (AppState()
                                                                 .youRowTotal ==
                                                             true)
                                                           Padding(
@@ -7048,21 +7048,21 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   children: [
                                                                     Text(
                                                                       'The office should come to me',
-                                                                      style: FlutterFlowTheme.of(
+                                                                      style: AppTheme.of(
                                                                               context)
                                                                           .labelMedium
                                                                           .override(
                                                                             fontFamily:
                                                                                 'Roboto',
                                                                             color:
-                                                                                FlutterFlowTheme.of(context).lineColor,
+                                                                                AppTheme.of(context).lineColor,
                                                                             fontSize:
                                                                                 14.0,
                                                                             letterSpacing:
                                                                                 0.0,
                                                                           ),
                                                                     ),
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                       borderColor:
                                                                           Colors
                                                                               .transparent,
@@ -7091,7 +7091,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 ),
                                                                 Text(
                                                                   '£20.00',
-                                                                  style: FlutterFlowTheme.of(
+                                                                  style: AppTheme.of(
                                                                           context)
                                                                       .titleLarge
                                                                       .override(
@@ -7128,13 +7128,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             children: [
                                                               Text(
                                                                 'NIN Registration',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       fontSize:
@@ -7150,7 +7150,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               // TODO: Change this to display price in DB.
                                                               Text(
                                                                 '£50.00',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
@@ -7188,13 +7188,13 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             children: [
                                                               Text(
                                                                 'VAT',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .labelMedium
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .lineColor,
                                                                       fontSize:
@@ -7210,7 +7210,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               // TODO: after customer selects their choice, show total tax.
                                                               Text(
                                                                 '£14',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .titleLarge
                                                                     .override(
@@ -7253,21 +7253,21 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                 children: [
                                                                   Text(
                                                                     'Total',
-                                                                    style: FlutterFlowTheme.of(
+                                                                    style: AppTheme.of(
                                                                             context)
                                                                         .labelMedium
                                                                         .override(
                                                                           fontFamily:
                                                                               'Roboto',
                                                                           color:
-                                                                              FlutterFlowTheme.of(context).lineColor,
+                                                                              AppTheme.of(context).lineColor,
                                                                           fontSize:
                                                                               14.0,
                                                                           letterSpacing:
                                                                               0.0,
                                                                         ),
                                                                   ),
-                                                                  FlutterFlowIconButton(
+                                                                  AppIconButton(
                                                                     borderColor:
                                                                         Colors
                                                                             .transparent,
@@ -7297,7 +7297,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               // TODO: Calculate total price based on customers selection.
                                                               Text(
                                                                 '£50.00',
-                                                                style: FlutterFlowTheme.of(
+                                                                style: AppTheme.of(
                                                                         context)
                                                                     .displaySmall
                                                                     .override(
@@ -7326,7 +7326,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       12.0,
                                                                       0.0),
                                                           child:
-                                                              FlutterFlowCreditCardForm(
+                                                              AppCreditCardForm(
                                                             formKey: _model
                                                                 .creditCardFormKey,
                                                             creditCardModel: _model
@@ -7335,7 +7335,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             obscureCvv: false,
                                                             spacing: 10.0,
                                                             textStyle:
-                                                                FlutterFlowTheme.of(
+                                                                AppTheme.of(
                                                                         context)
                                                                     .bodyMedium
                                                                     .override(
@@ -7386,7 +7386,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                             onTapHint:
                                                                 'You have chosen to pay for your purchase.',
                                                             child:
-                                                                FFButtonWidget(
+                                                                AppButton(
                                                               onPressed:
                                                                   () async {
                                                                 logFirebaseEvent(
@@ -7421,7 +7421,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       ThemeMode
                                                                           .system,
                                                                   buttonColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                 );
@@ -7493,7 +7493,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                               text:
                                                                   'Pay with card',
                                                               options:
-                                                                  FFButtonOptions(
+                                                                  AppButtonOptions(
                                                                 width: double
                                                                     .infinity,
                                                                 height: 60.0,
@@ -7508,16 +7508,16 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                             0.0,
                                                                             0.0,
                                                                             0.0),
-                                                                color: FlutterFlowTheme.of(
+                                                                color: AppTheme.of(
                                                                         context)
                                                                     .primary,
-                                                                textStyle: FlutterFlowTheme.of(
+                                                                textStyle: AppTheme.of(
                                                                         context)
                                                                     .titleSmall
                                                                     .override(
                                                                       fontFamily:
                                                                           'Roboto',
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .secondaryText,
                                                                       letterSpacing:
@@ -7525,7 +7525,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                     ),
                                                                 borderSide:
                                                                     BorderSide(
-                                                                  color: FlutterFlowTheme.of(
+                                                                  color: AppTheme.of(
                                                                           context)
                                                                       .primary,
                                                                   width: 1.0,
@@ -7548,7 +7548,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                       10.0),
                                                           child: Text(
                                                             'Or use an option below',
-                                                            style: FlutterFlowTheme
+                                                            style: AppTheme
                                                                     .of(context)
                                                                 .labelMedium
                                                                 .override(
@@ -7589,9 +7589,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                           .all(
                                                                               6.0),
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -7603,7 +7603,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         FaIcon(
                                                                       FontAwesomeIcons
                                                                           .googlePay,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -7623,9 +7623,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                           .all(
                                                                               6.0),
                                                                   child:
-                                                                      FlutterFlowIconButton(
+                                                                      AppIconButton(
                                                                     borderColor:
-                                                                        FlutterFlowTheme.of(context)
+                                                                        AppTheme.of(context)
                                                                             .primary,
                                                                     borderRadius:
                                                                         30.0,
@@ -7637,7 +7637,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         FaIcon(
                                                                       FontAwesomeIcons
                                                                           .applePay,
-                                                                      color: FlutterFlowTheme.of(
+                                                                      color: AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                       size:
@@ -7656,9 +7656,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         .all(
                                                                             6.0),
                                                                 child:
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                   borderColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                   borderRadius:
@@ -7670,7 +7670,7 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   icon: FaIcon(
                                                                     FontAwesomeIcons
                                                                         .paypal,
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     size: 30.0,
@@ -7688,9 +7688,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                         .all(
                                                                             6.0),
                                                                 child:
-                                                                    FlutterFlowIconButton(
+                                                                    AppIconButton(
                                                                   borderColor:
-                                                                      FlutterFlowTheme.of(
+                                                                      AppTheme.of(
                                                                               context)
                                                                           .primary,
                                                                   borderRadius:
@@ -7700,9 +7700,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                                                   buttonSize:
                                                                       50.0,
                                                                   icon: Icon(
-                                                                    FFIcons
+                                                                    AppIcons
                                                                         .keNaira,
-                                                                    color: FlutterFlowTheme.of(
+                                                                    color: AppTheme.of(
                                                                             context)
                                                                         .primary,
                                                                     size: 30.0,
@@ -7758,9 +7758,9 @@ class _PassportRenewalWidgetState extends State<PassportRenewalWidget> {
                                       dotWidth: 5.0,
                                       dotHeight: 5.0,
                                       dotColor:
-                                          FlutterFlowTheme.of(context).accent2,
+                                          AppTheme.of(context).accent2,
                                       activeDotColor:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       paintStyle: PaintingStyle.fill,
                                     ),
                                   ),

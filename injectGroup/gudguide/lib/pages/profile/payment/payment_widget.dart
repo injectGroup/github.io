@@ -1,8 +1,8 @@
-import '/flutter_flow/flutter_flow_credit_card_form.dart';
-import '/flutter_flow/flutter_flow_icon_button.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
+import '/app_kit/app_credit_card_form.dart';
+import '/app_kit/app_icon_button.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
+import '/app_kit/app_widgets.dart';
 import 'dart:ui';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +53,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
   Widget build(BuildContext context) {
     return Title(
         title: 'payment',
-        color: FlutterFlowTheme.of(context).primary.withAlpha(0XFF),
+        color: AppTheme.of(context).primary.withAlpha(0XFF),
         child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -61,9 +61,9 @@ class _PaymentWidgetState extends State<PaymentWidget> {
           },
           child: Scaffold(
             key: scaffoldKey,
-            backgroundColor: FlutterFlowTheme.of(context).accent1,
+            backgroundColor: AppTheme.of(context).accent1,
             appBar: AppBar(
-              backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+              backgroundColor: AppTheme.of(context).primaryBackground,
               automaticallyImplyLeading: false,
               leading: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(10.0, 0.0, 0.0, 0.0),
@@ -71,9 +71,9 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                   width: 50.0,
                   height: 50.0,
                   decoration: BoxDecoration(
-                    color: FlutterFlowTheme.of(context).primaryBackground,
+                    color: AppTheme.of(context).primaryBackground,
                     border: Border.all(
-                      color: FlutterFlowTheme.of(context).primaryBackground,
+                      color: AppTheme.of(context).primaryBackground,
                     ),
                   ),
                   child: Row(
@@ -104,7 +104,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_ios_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -133,7 +133,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                           },
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: FlutterFlowTheme.of(context).primary,
+                            color: AppTheme.of(context).primary,
                             size: 30.0,
                           ),
                         ),
@@ -147,9 +147,9 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                   padding: EdgeInsets.all(6.0),
                   child: Text(
                     'Settings',
-                    style: FlutterFlowTheme.of(context).headlineMedium.override(
+                    style: AppTheme.of(context).headlineMedium.override(
                           fontFamily: 'Roboto',
-                          color: FlutterFlowTheme.of(context).primary,
+                          color: AppTheme.of(context).primary,
                           fontSize: 22.0,
                           letterSpacing: 0.0,
                           fontWeight: FontWeight.w500,
@@ -160,14 +160,14 @@ class _PaymentWidgetState extends State<PaymentWidget> {
               actions: [
                 Padding(
                   padding: EdgeInsets.all(6.0),
-                  child: FlutterFlowIconButton(
-                    borderColor: FlutterFlowTheme.of(context).primaryBackground,
+                  child: AppIconButton(
+                    borderColor: AppTheme.of(context).primaryBackground,
                     borderRadius: 30.0,
                     borderWidth: 0.0,
-                    fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                    fillColor: AppTheme.of(context).primaryBackground,
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: FlutterFlowTheme.of(context).primary,
+                      color: AppTheme.of(context).primary,
                       size: 30.0,
                     ),
                     onPressed: () {
@@ -199,18 +199,18 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                             children: [
                               Text(
                                 'Saved Bank account',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleSmall
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
                               ),
                               Text(
                                 'Direct debit setup',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodySmall
                                     .override(
                                       fontFamily: 'Roboto',
@@ -236,11 +236,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                           maxWidth: 400.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                           border: Border.all(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                         ),
                         child: Padding(
@@ -252,7 +252,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                               Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                 ),
                                 child: Padding(
@@ -263,7 +263,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                       // TODO: Pull processing bank name
                                       Text(
                                         '[ Bank Name ]',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -308,27 +308,27 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                       !_model.bankAccountNumberVisibility,
                                   decoration: InputDecoration(
                                     labelText: 'Bank account number',
-                                    labelStyle: FlutterFlowTheme.of(context)
+                                    labelStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .lineColor,
                                           letterSpacing: 0.0,
                                         ),
                                     hintText: '000 000 000 000',
-                                    hintStyle: FlutterFlowTheme.of(context)
+                                    hintStyle: AppTheme.of(context)
                                         .bodySmall
                                         .override(
                                           fontFamily: 'Roboto',
                                           color: Color(0x806C6357),
                                           letterSpacing: 0.0,
                                         ),
-                                    errorStyle: FlutterFlowTheme.of(context)
+                                    errorStyle: AppTheme.of(context)
                                         .bodyMedium
                                         .override(
                                           fontFamily: 'Roboto',
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .error,
                                           fontSize: 12.0,
                                           letterSpacing: 0.0,
@@ -378,7 +378,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                       ),
                                     ),
                                   ),
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
@@ -413,32 +413,32 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                             !_model.bankSortCodeVisibility,
                                         decoration: InputDecoration(
                                           labelText: 'Bank sort code',
-                                          labelStyle: FlutterFlowTheme.of(
+                                          labelStyle: AppTheme.of(
                                                   context)
                                               .bodySmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                                 letterSpacing: 0.0,
                                               ),
                                           hintText: '00 00 00',
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodySmall
                                                   .override(
                                                     fontFamily: 'Roboto',
                                                     color: Color(0x806C6357),
                                                     letterSpacing: 0.0,
                                                   ),
-                                          errorStyle: FlutterFlowTheme.of(
+                                          errorStyle: AppTheme.of(
                                                   context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .error,
                                                 fontSize: 12.0,
                                                 letterSpacing: 0.0,
@@ -496,7 +496,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                             ),
                                           ),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -531,32 +531,32 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                         decoration: InputDecoration(
                                           labelText:
                                               'Bank account confirmation',
-                                          labelStyle: FlutterFlowTheme.of(
+                                          labelStyle: AppTheme.of(
                                                   context)
                                               .bodySmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .lineColor,
                                                 letterSpacing: 0.0,
                                               ),
                                           hintText: '00.00',
                                           hintStyle:
-                                              FlutterFlowTheme.of(context)
+                                              AppTheme.of(context)
                                                   .bodySmall
                                                   .override(
                                                     fontFamily: 'Roboto',
                                                     color: Color(0x806C6357),
                                                     letterSpacing: 0.0,
                                                   ),
-                                          errorStyle: FlutterFlowTheme.of(
+                                          errorStyle: AppTheme.of(
                                                   context)
                                               .bodyMedium
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .error,
                                                 fontSize: 12.0,
                                                 letterSpacing: 0.0,
@@ -614,7 +614,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                             ),
                                           ),
                                         ),
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
@@ -633,7 +633,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                               Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                 ),
                                 child:
@@ -648,33 +648,33 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                     children: [
                                       Padding(
                                         padding: EdgeInsets.all(6.0),
-                                        child: FFButtonWidget(
+                                        child: AppButton(
                                           onPressed: () {
                                             print('Button pressed ...');
                                           },
                                           text: ' Primary payment',
-                                          options: FFButtonOptions(
+                                          options: AppButtonOptions(
                                             height: 50.0,
                                             padding: EdgeInsets.all(15.0),
                                             iconPadding:
                                                 EdgeInsetsDirectional.fromSTEB(
                                                     0.0, 0.0, 0.0, 0.0),
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             textStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .titleSmall
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       letterSpacing: 0.0,
                                                     ),
                                             borderSide: BorderSide(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .lineColor,
                                               width: 1.0,
                                             ),
@@ -683,39 +683,39 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           ),
                                         ),
                                       ),
-                                      FFButtonWidget(
+                                      AppButton(
                                         onPressed: () {
                                           print('Button pressed ...');
                                         },
                                         text: '',
                                         icon: Icon(
                                           Icons.add_rounded,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           size: 30.0,
                                         ),
-                                        options: FFButtonOptions(
+                                        options: AppButtonOptions(
                                           width: 50.0,
                                           height: 50.0,
                                           padding: EdgeInsets.all(0.0),
                                           iconPadding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   10.0, 10.0, 1.0, 10.0),
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .success,
-                                          textStyle: FlutterFlowTheme.of(
+                                          textStyle: AppTheme.of(
                                                   context)
                                               .titleSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 14.0,
                                                 letterSpacing: 0.0,
                                               ),
                                           borderSide: BorderSide(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .success,
                                           ),
                                           borderRadius:
@@ -723,37 +723,37 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                         ),
                                         showLoadingIndicator: false,
                                       ),
-                                      FFButtonWidget(
+                                      AppButton(
                                         onPressed: () {
                                           print('Button pressed ...');
                                         },
                                         text: '',
                                         icon: Icon(
                                           Icons.close_rounded,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           size: 30.0,
                                         ),
-                                        options: FFButtonOptions(
+                                        options: AppButtonOptions(
                                           width: 50.0,
                                           height: 50.0,
                                           padding: EdgeInsets.all(0.0),
                                           iconPadding: EdgeInsets.all(10.0),
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .error,
-                                          textStyle: FlutterFlowTheme.of(
+                                          textStyle: AppTheme.of(
                                                   context)
                                               .titleSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 14.0,
                                                 letterSpacing: 0.0,
                                               ),
                                           borderSide: BorderSide(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .error,
                                           ),
                                           borderRadius:
@@ -783,18 +783,18 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                             children: [
                               Text(
                                 'Saved  Card ',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleSmall
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
                               ),
                               Text(
                                 'Card debit setup ',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodySmall
                                     .override(
                                       fontFamily: 'Roboto',
@@ -816,11 +816,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                           maxWidth: 400.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                           border: Border.all(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                         ),
                         child: Padding(
@@ -837,7 +837,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                     // TODO: Pull processing company name
                                     Text(
                                       '[ Company Name ]',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -866,17 +866,17 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                               Padding(
                                 padding: EdgeInsetsDirectional.fromSTEB(
                                     12.0, 0.0, 12.0, 0.0),
-                                child: FlutterFlowCreditCardForm(
+                                child: AppCreditCardForm(
                                   formKey: _model.creditCardFormKey,
                                   creditCardModel: _model.creditCardInfo,
                                   obscureNumber: true,
                                   obscureCvv: true,
                                   spacing: 10.0,
-                                  textStyle: FlutterFlowTheme.of(context)
+                                  textStyle: AppTheme.of(context)
                                       .labelMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .lineColor,
                                         letterSpacing: 0.0,
                                       ),
@@ -910,7 +910,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                     // TODO: Pull card name
                                     Text(
                                       '[ Visa or Master ]',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -937,10 +937,10 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                               Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -957,33 +957,33 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                       Padding(
                                         padding: EdgeInsetsDirectional.fromSTEB(
                                             0.0, 6.0, 6.0, 6.0),
-                                        child: FFButtonWidget(
+                                        child: AppButton(
                                           onPressed: () {
                                             print('Button pressed ...');
                                           },
                                           text: ' Primary payment',
-                                          options: FFButtonOptions(
+                                          options: AppButtonOptions(
                                             height: 50.0,
                                             padding: EdgeInsets.all(15.0),
                                             iconPadding:
                                                 EdgeInsetsDirectional.fromSTEB(
                                                     0.0, 0.0, 0.0, 0.0),
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             textStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .titleSmall
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       letterSpacing: 0.0,
                                                     ),
                                             borderSide: BorderSide(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .lineColor,
                                               width: 1.0,
                                             ),
@@ -992,78 +992,78 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           ),
                                         ),
                                       ),
-                                      FFButtonWidget(
+                                      AppButton(
                                         onPressed: () {
                                           print('Button pressed ...');
                                         },
                                         text: '',
                                         icon: Icon(
                                           Icons.add_rounded,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           size: 30.0,
                                         ),
-                                        options: FFButtonOptions(
+                                        options: AppButtonOptions(
                                           width: 50.0,
                                           height: 50.0,
                                           padding: EdgeInsets.all(0.0),
                                           iconPadding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   10.0, 10.0, 1.0, 10.0),
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .success,
-                                          textStyle: FlutterFlowTheme.of(
+                                          textStyle: AppTheme.of(
                                                   context)
                                               .titleSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 14.0,
                                                 letterSpacing: 0.0,
                                               ),
                                           borderSide: BorderSide(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .success,
                                           ),
                                           borderRadius:
                                               BorderRadius.circular(100.0),
                                         ),
                                       ),
-                                      FFButtonWidget(
+                                      AppButton(
                                         onPressed: () {
                                           print('Button pressed ...');
                                         },
                                         text: '',
                                         icon: Icon(
                                           Icons.close_rounded,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           size: 30.0,
                                         ),
-                                        options: FFButtonOptions(
+                                        options: AppButtonOptions(
                                           width: 50.0,
                                           height: 50.0,
                                           padding: EdgeInsets.all(0.0),
                                           iconPadding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   10.0, 10.0, 1.0, 10.0),
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .error,
-                                          textStyle: FlutterFlowTheme.of(
+                                          textStyle: AppTheme.of(
                                                   context)
                                               .titleSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 14.0,
                                                 letterSpacing: 0.0,
                                               ),
                                           borderSide: BorderSide(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .error,
                                           ),
                                           borderRadius:
@@ -1092,18 +1092,18 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                             children: [
                               Text(
                                 'Saved  Crypto wallets ',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .titleSmall
                                     .override(
                                       fontFamily: 'Roboto',
-                                      color: FlutterFlowTheme.of(context)
+                                      color: AppTheme.of(context)
                                           .primaryText,
                                       letterSpacing: 0.0,
                                     ),
                               ),
                               Text(
                                 'Card debit setup ',
-                                style: FlutterFlowTheme.of(context)
+                                style: AppTheme.of(context)
                                     .bodySmall
                                     .override(
                                       fontFamily: 'Roboto',
@@ -1128,11 +1128,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                           maxWidth: 400.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                           border: Border.all(
                             color:
-                                FlutterFlowTheme.of(context).primaryBackground,
+                                AppTheme.of(context).primaryBackground,
                           ),
                         ),
                         child: Padding(
@@ -1148,7 +1148,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                   children: [
                                     Text(
                                       '[ Crypto currency ]',
-                                      style: FlutterFlowTheme.of(context)
+                                      style: AppTheme.of(context)
                                           .bodyMedium
                                           .override(
                                             fontFamily: 'Roboto',
@@ -1224,7 +1224,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                           0.0, 0.0, 6.0, 0.0),
                                                   child: FaIcon(
                                                     FontAwesomeIcons.ethereum,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .secondaryText,
                                                     size: 24.0,
@@ -1232,13 +1232,13 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                 ),
                                                 Text(
                                                   'ETH',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         letterSpacing: 0.0,
@@ -1249,11 +1249,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           ),
                                           Text(
                                             '0.000112',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .secondaryText,
                                                   letterSpacing: 0.0,
@@ -1297,7 +1297,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                           0.0, 0.0, 6.0, 0.0),
                                                   child: Icon(
                                                     Icons.title_sharp,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .secondaryText,
                                                     size: 24.0,
@@ -1305,13 +1305,13 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                 ),
                                                 Text(
                                                   'Tether',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         letterSpacing: 0.0,
@@ -1322,11 +1322,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           ),
                                           Text(
                                             '0.000112',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .secondaryText,
                                                   letterSpacing: 0.0,
@@ -1370,7 +1370,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                           0.0, 0.0, 6.0, 0.0),
                                                   child: FaIcon(
                                                     FontAwesomeIcons.bitcoin,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .secondaryText,
                                                     size: 24.0,
@@ -1378,13 +1378,13 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                 ),
                                                 Text(
                                                   'BTC',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         letterSpacing: 0.0,
@@ -1395,11 +1395,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           ),
                                           Text(
                                             '0.000112',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .secondaryText,
                                                   letterSpacing: 0.0,
@@ -1443,7 +1443,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                           0.0, 0.0, 6.0, 0.0),
                                                   child: FaIcon(
                                                     FontAwesomeIcons.dollarSign,
-                                                    color: FlutterFlowTheme.of(
+                                                    color: AppTheme.of(
                                                             context)
                                                         .secondaryText,
                                                     size: 24.0,
@@ -1451,13 +1451,13 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                                 ),
                                                 Text(
                                                   'USDT',
-                                                  style: FlutterFlowTheme.of(
+                                                  style: AppTheme.of(
                                                           context)
                                                       .titleSmall
                                                       .override(
                                                         fontFamily: 'Roboto',
                                                         color:
-                                                            FlutterFlowTheme.of(
+                                                            AppTheme.of(
                                                                     context)
                                                                 .secondaryText,
                                                         letterSpacing: 0.0,
@@ -1468,11 +1468,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           ),
                                           Text(
                                             '0.000112',
-                                            style: FlutterFlowTheme.of(context)
+                                            style: AppTheme.of(context)
                                                 .bodyMedium
                                                 .override(
                                                   fontFamily: 'Roboto',
-                                                  color: FlutterFlowTheme.of(
+                                                  color: AppTheme.of(
                                                           context)
                                                       .secondaryText,
                                                   letterSpacing: 0.0,
@@ -1487,10 +1487,10 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                               Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   border: Border.all(
-                                    color: FlutterFlowTheme.of(context)
+                                    color: AppTheme.of(context)
                                         .primaryBackground,
                                   ),
                                 ),
@@ -1508,33 +1508,33 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                       Padding(
                                         padding: EdgeInsetsDirectional.fromSTEB(
                                             0.0, 6.0, 6.0, 6.0),
-                                        child: FFButtonWidget(
+                                        child: AppButton(
                                           onPressed: () {
                                             print('Button pressed ...');
                                           },
                                           text: ' Primary payment',
-                                          options: FFButtonOptions(
+                                          options: AppButtonOptions(
                                             height: 50.0,
                                             padding: EdgeInsets.all(15.0),
                                             iconPadding:
                                                 EdgeInsetsDirectional.fromSTEB(
                                                     0.0, 0.0, 0.0, 0.0),
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .primaryBackground,
                                             textStyle:
-                                                FlutterFlowTheme.of(context)
+                                                AppTheme.of(context)
                                                     .titleSmall
                                                     .override(
                                                       fontFamily: 'Roboto',
                                                       color:
-                                                          FlutterFlowTheme.of(
+                                                          AppTheme.of(
                                                                   context)
                                                               .primary,
                                                       letterSpacing: 0.0,
                                                     ),
                                             borderSide: BorderSide(
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .lineColor,
                                               width: 1.0,
                                             ),
@@ -1543,78 +1543,78 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           ),
                                         ),
                                       ),
-                                      FFButtonWidget(
+                                      AppButton(
                                         onPressed: () {
                                           print('Button pressed ...');
                                         },
                                         text: '',
                                         icon: Icon(
                                           Icons.add_rounded,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           size: 30.0,
                                         ),
-                                        options: FFButtonOptions(
+                                        options: AppButtonOptions(
                                           width: 50.0,
                                           height: 50.0,
                                           padding: EdgeInsets.all(0.0),
                                           iconPadding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   10.0, 10.0, 1.0, 10.0),
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .success,
-                                          textStyle: FlutterFlowTheme.of(
+                                          textStyle: AppTheme.of(
                                                   context)
                                               .titleSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 14.0,
                                                 letterSpacing: 0.0,
                                               ),
                                           borderSide: BorderSide(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .success,
                                           ),
                                           borderRadius:
                                               BorderRadius.circular(100.0),
                                         ),
                                       ),
-                                      FFButtonWidget(
+                                      AppButton(
                                         onPressed: () {
                                           print('Button pressed ...');
                                         },
                                         text: '',
                                         icon: Icon(
                                           Icons.close_rounded,
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .primaryBackground,
                                           size: 30.0,
                                         ),
-                                        options: FFButtonOptions(
+                                        options: AppButtonOptions(
                                           width: 50.0,
                                           height: 50.0,
                                           padding: EdgeInsets.all(0.0),
                                           iconPadding:
                                               EdgeInsetsDirectional.fromSTEB(
                                                   10.0, 10.0, 1.0, 10.0),
-                                          color: FlutterFlowTheme.of(context)
+                                          color: AppTheme.of(context)
                                               .error,
-                                          textStyle: FlutterFlowTheme.of(
+                                          textStyle: AppTheme.of(
                                                   context)
                                               .titleSmall
                                               .override(
                                                 fontFamily: 'Roboto',
                                                 color:
-                                                    FlutterFlowTheme.of(context)
+                                                    AppTheme.of(context)
                                                         .primary,
                                                 fontSize: 14.0,
                                                 letterSpacing: 0.0,
                                               ),
                                           borderSide: BorderSide(
-                                            color: FlutterFlowTheme.of(context)
+                                            color: AppTheme.of(context)
                                                 .error,
                                           ),
                                           borderRadius:
@@ -1642,10 +1642,10 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                           maxWidth: 400.0,
                         ),
                         decoration: BoxDecoration(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                           borderRadius: BorderRadius.circular(8.0),
                           border: Border.all(
-                            color: FlutterFlowTheme.of(context).lineColor,
+                            color: AppTheme.of(context).lineColor,
                           ),
                         ),
                         child: Padding(
@@ -1656,7 +1656,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                             children: [
                               Icon(
                                 Icons.receipt_rounded,
-                                color: FlutterFlowTheme.of(context).primary,
+                                color: AppTheme.of(context).primary,
                                 size: 50.0,
                               ),
                               Padding(
@@ -1671,12 +1671,12 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                           0.0, 0.0, 10.0, 0.0),
                                       child: Text(
                                         'Purchase history',
-                                        style: FlutterFlowTheme.of(context)
+                                        style: AppTheme.of(context)
                                             .bodyMedium
                                             .override(
                                               fontFamily: 'Roboto',
                                               color:
-                                                  FlutterFlowTheme.of(context)
+                                                  AppTheme.of(context)
                                                       .primary,
                                               fontSize: 22.0,
                                               letterSpacing: 0.0,
@@ -1687,7 +1687,7 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                     Icon(
                                       Icons.arrow_forward_rounded,
                                       color:
-                                          FlutterFlowTheme.of(context).primary,
+                                          AppTheme.of(context).primary,
                                       size: 24.0,
                                     ),
                                   ],
@@ -1698,11 +1698,11 @@ class _PaymentWidgetState extends State<PaymentWidget> {
                                     20.0, 0.0, 20.0, 0.0),
                                 child: Text(
                                   'Access all your purchase receipts',
-                                  style: FlutterFlowTheme.of(context)
+                                  style: AppTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         fontFamily: 'Roboto',
-                                        color: FlutterFlowTheme.of(context)
+                                        color: AppTheme.of(context)
                                             .secondary,
                                         letterSpacing: 0.0,
                                       ),

@@ -1,5 +1,5 @@
-import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_theme.dart';
+import '/app_kit/app_util.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,9 +47,9 @@ class _DownloadappbannerWidgetState extends State<DownloadappbannerWidget> {
         label: 'Banner',
         child: Container(
           decoration: BoxDecoration(
-            color: FlutterFlowTheme.of(context).warning,
+            color: AppTheme.of(context).warning,
             border: Border.all(
-              color: FlutterFlowTheme.of(context).primaryBackground,
+              color: AppTheme.of(context).primaryBackground,
             ),
           ),
           child: Padding(
@@ -66,9 +66,9 @@ class _DownloadappbannerWidgetState extends State<DownloadappbannerWidget> {
                     child: Text(
                       'Help us build the kind of document  management platform you want to use',
                       textAlign: TextAlign.center,
-                      style: FlutterFlowTheme.of(context).displayLarge.override(
+                      style: AppTheme.of(context).displayLarge.override(
                             fontFamily: 'Roboto',
-                            color: FlutterFlowTheme.of(context).secondaryText,
+                            color: AppTheme.of(context).secondaryText,
                             letterSpacing: 0.0,
                           ),
                     ),
@@ -82,9 +82,9 @@ class _DownloadappbannerWidgetState extends State<DownloadappbannerWidget> {
                         'Download and use our app',
                         textAlign: TextAlign.center,
                         style:
-                            FlutterFlowTheme.of(context).displayMedium.override(
+                            AppTheme.of(context).displayMedium.override(
                                   fontFamily: 'Roboto',
-                                  color: FlutterFlowTheme.of(context)
+                                  color: AppTheme.of(context)
                                       .primaryBackground,
                                   letterSpacing: 0.0,
                                 ),
@@ -107,10 +107,10 @@ class _DownloadappbannerWidgetState extends State<DownloadappbannerWidget> {
                       width: 400.0,
                       height: 70.0,
                       decoration: BoxDecoration(
-                        color: FlutterFlowTheme.of(context).primaryBackground,
+                        color: AppTheme.of(context).primaryBackground,
                         borderRadius: BorderRadius.circular(20.0),
                         border: Border.all(
-                          color: FlutterFlowTheme.of(context).primaryBackground,
+                          color: AppTheme.of(context).primaryBackground,
                         ),
                       ),
                       alignment: AlignmentDirectional(0.0, 0.0),
@@ -118,7 +118,7 @@ class _DownloadappbannerWidgetState extends State<DownloadappbannerWidget> {
                         label: 'And give us feedback',
                         child: Text(
                           'And give us feedback',
-                          style: FlutterFlowTheme.of(context)
+                          style: AppTheme.of(context)
                               .displaySmall
                               .override(
                                 fontFamily: 'Roboto',

@@ -10,8 +10,8 @@ export 'package:flutter_credit_card/flutter_credit_card.dart'
 
 CreditCardModel emptyCreditCard() => CreditCardModel('', '', '', '', false);
 
-class FlutterFlowCreditCardForm extends StatefulWidget {
-  const FlutterFlowCreditCardForm({
+class AppCreditCardForm extends StatefulWidget {
+  const AppCreditCardForm({
     Key? key,
     required this.formKey,
     required this.creditCardModel,
@@ -33,11 +33,11 @@ class FlutterFlowCreditCardForm extends StatefulWidget {
   final InputDecoration inputDecoration;
 
   @override
-  _FlutterFlowCreditCardFormState createState() =>
-      _FlutterFlowCreditCardFormState();
+  _AppCreditCardFormState createState() =>
+      _AppCreditCardFormState();
 }
 
-class _FlutterFlowCreditCardFormState extends State<FlutterFlowCreditCardForm> {
+class _AppCreditCardFormState extends State<AppCreditCardForm> {
   final TextEditingController _cardNumberController =
       MaskedTextController(mask: '0000 0000 0000 0000');
   final TextEditingController _expiryDateController =

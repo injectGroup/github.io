@@ -9,10 +9,10 @@ import 'package:webviewx_plus/webviewx_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:file_picker/file_picker.dart';
 
-import 'flutter_flow_util.dart';
+import 'app_util.dart';
 
-class FlutterFlowWebView extends StatefulWidget {
-  const FlutterFlowWebView({
+class AppWebView extends StatefulWidget {
+  const AppWebView({
     Key? key,
     required this.content,
     this.width,
@@ -32,10 +32,10 @@ class FlutterFlowWebView extends StatefulWidget {
   final bool html;
 
   @override
-  _FlutterFlowWebViewState createState() => _FlutterFlowWebViewState();
+  _AppWebViewState createState() => _AppWebViewState();
 }
 
-class _FlutterFlowWebViewState extends State<FlutterFlowWebView> {
+class _AppWebViewState extends State<AppWebView> {
   @override
   Widget build(BuildContext context) => WebViewX(
         key: webviewKey,

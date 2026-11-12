@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/number_symbols_data.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
-import '../../flutter_flow/flutter_flow_util.dart';
+import '/app_kit/app_theme.dart';
+import '../../app_kit/app_util.dart';
 
-import '../../flutter_flow/flutter_flow_widgets.dart';
+import '../../app_kit/app_widgets.dart';
 import '../cloud_functions/cloud_functions.dart';
 
 final _isProd = true;
@@ -149,7 +149,7 @@ Future<StripePaymentResponse> showWebPaymentSheet(
   final isDarkMode = themeStyle == null
       ? Theme.of(context).brightness == Brightness.dark
       : themeStyle == ThemeMode.dark;
-  buttonColor = buttonColor ?? FlutterFlowTheme.of(context).primary;
+  buttonColor = buttonColor ?? AppTheme.of(context).primary;
   final screenWidth = MediaQuery.sizeOf(context).width;
 
   final buildPaymentSheet = (BuildContext context, double width) => Column(
@@ -243,7 +243,7 @@ Future<StripePaymentResponse> showWebPaymentSheet(
                       // enablePostalCode: true,
                     ),
                     const SizedBox(height: 20.0),
-                    FFButtonWidget(
+                    AppButton(
                       onPressed: () async {
                         try {
                           final response = await Stripe.instance.confirmPayment(
@@ -276,7 +276,7 @@ Future<StripePaymentResponse> showWebPaymentSheet(
                       },
                       text:
                           'Pay ${_displayAmount(currency, amount.toDouble())}',
-                      options: FFButtonOptions(
+                      options: AppButtonOptions(
                         width: double.infinity,
                         height: 44,
                         color: buttonColor,
