@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Centralized brand tokens from the Gould design reference.
+/// Centralized GudGuide brand color tokens.
 ///
-/// Why: Gould’s FlutterFlow theme is the approved warm gold / cream / earth
-/// palette. Keep hex values here only — screens should use [ThemeData] /
-/// [ColorScheme] (and these named tokens when a scheme role is too coarse).
+/// Why: keep the approved warm gold / cream / earth palette in one place.
+/// Screens should use [ThemeData] / [ColorScheme] (and these named tokens when
+/// a scheme role is too coarse).
 abstract final class GudGuideColors {
-  // Core Gould light palette
+  // Core light palette
   static const primary = Color(0xFF7B5800);
   static const secondary = Color(0xFF6C5C3F);
   static const tertiary = Color(0xFF4C6545);
@@ -27,8 +27,7 @@ abstract final class GudGuideColors {
   static const line = Color(0xFF807667);
   static const goldBright = Color(0xFFB48307);
 
-  // Derived dark surfaces (Gould only shipped LightModeTheme; dark reuses
-  // secondaryBackground + cream text for contrast).
+  // Dark surfaces reuse secondaryBackground + cream text for contrast.
   static const darkSurface = Color(0xFF2A261F);
   static const darkSurfaceHigh = Color(0xFF353028);
   static const darkOutline = Color(0xFF9A9184);

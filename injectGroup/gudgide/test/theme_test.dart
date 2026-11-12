@@ -4,7 +4,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 
 void main() {
-  test('Gould brand tokens match the design reference', () {
+  test('GudGuide brand tokens match the design reference', () {
     expect(GudGuideColors.primary, const Color(0xFF7B5800));
     expect(GudGuideColors.secondary, const Color(0xFF6C5C3F));
     expect(GudGuideColors.tertiary, const Color(0xFF4C6545));
