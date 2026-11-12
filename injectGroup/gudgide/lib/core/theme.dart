@@ -121,6 +121,8 @@ abstract final class GudGuideTheme {
       scaffoldBackgroundColor: scaffold,
     );
 
+    // Why: product request is sans-serif only — one Roboto stack for display +
+    // body so headlines never fall back to a serif face when fonts load late.
     final body = GoogleFonts.robotoTextTheme(base.textTheme).apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
@@ -128,21 +130,21 @@ abstract final class GudGuideTheme {
 
     return base.copyWith(
       textTheme: body.copyWith(
-        headlineLarge: GoogleFonts.outfit(
+        headlineLarge: GoogleFonts.roboto(
           fontSize: 32,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           height: 1.15,
           color: scheme.onSurface,
         ),
-        headlineMedium: GoogleFonts.outfit(
+        headlineMedium: GoogleFonts.roboto(
           fontSize: 28,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           height: 1.2,
           color: scheme.onSurface,
         ),
-        titleLarge: GoogleFonts.outfit(
+        titleLarge: GoogleFonts.roboto(
           fontSize: 22,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           height: 1.2,
           color: scheme.onSurface,
         ),
@@ -178,9 +180,9 @@ abstract final class GudGuideTheme {
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleTextStyle: GoogleFonts.outfit(
+        titleTextStyle: GoogleFonts.roboto(
           fontSize: 20,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
       ),
