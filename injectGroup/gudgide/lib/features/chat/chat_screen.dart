@@ -55,7 +55,7 @@ class _ChatScreenState extends State<ChatScreen> {
       session.warnUser('contact_exfiltration');
       session.addCommunityMessage(
         ChatLine(
-          author: 'GudGuide AI Security',
+          author: 'gudgide AI Security',
           text:
               'Sharing contact details or moving conversations off-platform is not allowed. Warning ${session.banStrikes}/2.',
           corridor: session.corridor,
@@ -83,7 +83,7 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => lastReply = reply);
     session.addCommunityMessage(
       ChatLine(
-        author: reply.hitl ? 'GudGuide · Human escalation' : 'GudGuide AI',
+        author: reply.hitl ? 'gudgide · Human escalation' : 'gudgide AI',
         text: reply.text,
         corridor: session.corridor,
         at: DateTime.now(),

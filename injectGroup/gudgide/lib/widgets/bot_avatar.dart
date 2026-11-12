@@ -70,9 +70,9 @@ class _BotAvatarState extends State<BotAvatar> {
           shape: widget.shape,
           eyesClosed: _eyesClosed,
           lookingDown: widget.lookingDown,
-          fill: GudGuideTheme.botFill(brightness),
-          eye: GudGuideTheme.botEye(brightness),
-          pupil: GudGuideTheme.botPupil(brightness),
+          fill: GudGideTheme.botFill(brightness),
+          eye: GudGideTheme.botEye(brightness),
+          pupil: GudGideTheme.botPupil(brightness),
         ),
       ),
     );

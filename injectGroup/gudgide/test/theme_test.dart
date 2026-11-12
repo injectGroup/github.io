@@ -6,19 +6,19 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/typography.dart';
 
 void main() {
-  test('GudGuide brand tokens match the design reference', () {
-    expect(GudGuideColors.primary, const Color(0xFF7B5800));
-    expect(GudGuideColors.secondary, const Color(0xFF6C5C3F));
-    expect(GudGuideColors.tertiary, const Color(0xFF4C6545));
-    expect(GudGuideColors.cream, const Color(0xFFF7F0E7));
-    expect(GudGuideColors.secondaryBackground, const Color(0xFF1E1B16));
-    expect(GudGuideColors.goldBright, const Color(0xFFB48307));
-    expect(GudGuideColors.error, const Color(0xFFBA1A1A));
+  test('gudgide brand tokens match the design reference', () {
+    expect(GudGideColors.primary, const Color(0xFF7B5800));
+    expect(GudGideColors.secondary, const Color(0xFF6C5C3F));
+    expect(GudGideColors.tertiary, const Color(0xFF4C6545));
+    expect(GudGideColors.cream, const Color(0xFFF7F0E7));
+    expect(GudGideColors.secondaryBackground, const Color(0xFF1E1B16));
+    expect(GudGideColors.goldBright, const Color(0xFFB48307));
+    expect(GudGideColors.error, const Color(0xFFBA1A1A));
   });
 
   test('bot colors flip for dark contrast', () {
-    expect(GudGuideTheme.botFill(Brightness.light), GudGuideColors.tertiary);
-    expect(GudGuideTheme.botFill(Brightness.dark), GudGuideColors.goldBright);
+    expect(GudGideTheme.botFill(Brightness.light), GudGideColors.tertiary);
+    expect(GudGideTheme.botFill(Brightness.dark), GudGideColors.goldBright);
   });
 
   test('ThemeController cycles system → light → dark', () {
@@ -34,35 +34,35 @@ void main() {
 
   test('typography exposes distinct display, body, and label families', () {
     expect(
-      GudGuideTypography.primaryFamily(GudGuideTypeRole.display),
-      GudGuideTypography.displayGoogleName,
+      GudGideTypography.primaryFamily(GudGideTypeRole.display),
+      GudGideTypography.displayGoogleName,
     );
     expect(
-      GudGuideTypography.primaryFamily(GudGuideTypeRole.body),
-      GudGuideTypography.bodyGoogleName,
+      GudGideTypography.primaryFamily(GudGideTypeRole.body),
+      GudGideTypography.bodyGoogleName,
     );
     expect(
-      GudGuideTypography.primaryFamily(GudGuideTypeRole.label),
-      GudGuideTypography.labelGoogleName,
+      GudGideTypography.primaryFamily(GudGideTypeRole.label),
+      GudGideTypography.labelGoogleName,
     );
     expect(
       {
-        GudGuideTypography.displayGoogleName,
-        GudGuideTypography.bodyGoogleName,
-        GudGuideTypography.labelGoogleName,
+        GudGideTypography.displayGoogleName,
+        GudGideTypography.bodyGoogleName,
+        GudGideTypography.labelGoogleName,
       },
       hasLength(3),
     );
-    expect(GudGuideTypography.webCssFontStack, contains('Inter'));
-    expect(GudGuideTypography.webCssFontStack, contains('Roboto'));
-    expect(GudGuideTypography.webCssFontStack, contains('Outfit'));
+    expect(GudGideTypography.webCssFontStack, contains('Inter'));
+    expect(GudGideTypography.webCssFontStack, contains('Roboto'));
+    expect(GudGideTypography.webCssFontStack, contains('Outfit'));
   });
 
   test('fallbacks include platform-similar native faces', () {
     final bodyFallbacks =
-        GudGuideTypography.fallbacksFor(GudGuideTypeRole.body);
+        GudGideTypography.fallbacksFor(GudGideTypeRole.body);
     final displayFallbacks =
-        GudGuideTypography.fallbacksFor(GudGuideTypeRole.display);
+        GudGideTypography.fallbacksFor(GudGideTypeRole.display);
 
     switch (defaultTargetPlatform) {
       case TargetPlatform.iOS:

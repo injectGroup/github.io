@@ -1,4 +1,4 @@
-# GudGuide — Maintenance and Operations
+# gudgide — Maintenance and Operations
 
 **SDLC:** Phase 7 ops pack — [docs/sdlc/07-maintenance.md](./sdlc/07-maintenance.md) · index [docs/sdlc/README.md](./sdlc/README.md)
 

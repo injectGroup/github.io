@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>GudGuide needs your location to route Nigeria and UK guidance correctly. We cannot continue without it, and VPN use is not allowed.</string>
+	<string>gudgide needs your location to route Nigeria and UK guidance correctly. We cannot continue without it, and VPN use is not allowed.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

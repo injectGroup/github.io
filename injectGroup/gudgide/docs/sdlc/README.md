@@ -1,6 +1,6 @@
-# GudGuide — Software Development Life Cycle (SDLC-7)
+# gudgide — Software Development Life Cycle (SDLC-7)
 
-**Product:** GudGuide Community  
+**Product:** gudgide Community  
 **Yuzu project:** `gudgide` (`bQ5EEWiEtTxsf1QiguEw`)  
 **Firebase:** `gudgide` / `771833180978` · Hosting: https://gudgide.web.app  
 **Legal:** Recapture Me Ltd (UK, 15110753) · RECAPTURE LTD (Nigeria, RC 7734270)  
@@ -12,7 +12,7 @@ This folder is the **source of truth** for phase purpose, inputs, outputs, and b
 
 | Layer | What you see in Yuzu |
 | --- | --- |
-| **Phases** | Seven SDLC stages with GudGuide-specific `planMarkdown` |
+| **Phases** | Seven SDLC stages with gudgide-specific `planMarkdown` |
 | **Anchor cards** | One `sdlc-anchor-N-*` card per phase (go/no-go, SRS, design, etc.) |
 | **Extra cards** | Corporate, SRS slices, design deliverables, 10 implementation verticals, QA, deploy, ops |
 | **Status** | `done` = shipped or decided; `todo` = remaining / revenue-gated backlog |

@@ -85,7 +85,7 @@ class DiscoverScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Coming soon — GudGuide hosted meet-ups for Nigerians.'),
+              const Text('Coming soon — gudgide hosted meet-ups for Nigerians.'),
               const SizedBox(height: 8),
               const Text('Would you use this? Leave feedback.'),
               const SizedBox(height: 8),

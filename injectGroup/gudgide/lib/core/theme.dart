@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/typography.dart';
 
-/// Centralized GudGuide brand color tokens.
+/// Centralized gudgide brand color tokens.
 ///
 /// Why: keep the approved warm gold / cream / earth palette in one place.
 /// Screens should use [ThemeData] / [ColorScheme] (and these named tokens when
 /// a scheme role is too coarse).
-abstract final class GudGuideColors {
+abstract final class GudGideColors {
   // Core light palette
   static const primary = Color(0xFF7B5800);
   static const secondary = Color(0xFF6C5C3F);
@@ -34,74 +34,74 @@ abstract final class GudGuideColors {
 }
 
 /// App-wide light / dark Material 3 themes + typed helpers.
-abstract final class GudGuideTheme {
+abstract final class GudGideTheme {
   /// Bot fill — tertiary green in light, bright gold on dark for contrast.
   static Color botFill(Brightness brightness) => brightness == Brightness.dark
-      ? GudGuideColors.goldBright
-      : GudGuideColors.tertiary;
+      ? GudGideColors.goldBright
+      : GudGideColors.tertiary;
 
   static Color botEye(Brightness brightness) => brightness == Brightness.dark
-      ? GudGuideColors.secondaryBackground
-      : GudGuideColors.cream;
+      ? GudGideColors.secondaryBackground
+      : GudGideColors.cream;
 
   static Color botPupil(Brightness brightness) => brightness == Brightness.dark
-      ? GudGuideColors.cream
-      : GudGuideColors.primaryText;
+      ? GudGideColors.cream
+      : GudGideColors.primaryText;
 
   static ThemeData light() => _build(
         brightness: Brightness.light,
         scheme: const ColorScheme.light(
-          primary: GudGuideColors.primary,
-          onPrimary: GudGuideColors.cream,
-          primaryContainer: GudGuideColors.accentCream,
-          onPrimaryContainer: GudGuideColors.primaryText,
-          secondary: GudGuideColors.secondary,
-          onSecondary: GudGuideColors.cream,
-          tertiary: GudGuideColors.tertiary,
-          onTertiary: GudGuideColors.cream,
-          surface: GudGuideColors.primaryBackground,
-          onSurface: GudGuideColors.primaryText,
-          surfaceContainerHighest: GudGuideColors.accentSoft,
-          onSurfaceVariant: GudGuideColors.secondary,
-          outline: GudGuideColors.line,
-          outlineVariant: GudGuideColors.alternate,
-          error: GudGuideColors.error,
-          onError: GudGuideColors.cream,
+          primary: GudGideColors.primary,
+          onPrimary: GudGideColors.cream,
+          primaryContainer: GudGideColors.accentCream,
+          onPrimaryContainer: GudGideColors.primaryText,
+          secondary: GudGideColors.secondary,
+          onSecondary: GudGideColors.cream,
+          tertiary: GudGideColors.tertiary,
+          onTertiary: GudGideColors.cream,
+          surface: GudGideColors.primaryBackground,
+          onSurface: GudGideColors.primaryText,
+          surfaceContainerHighest: GudGideColors.accentSoft,
+          onSurfaceVariant: GudGideColors.secondary,
+          outline: GudGideColors.line,
+          outlineVariant: GudGideColors.alternate,
+          error: GudGideColors.error,
+          onError: GudGideColors.cream,
         ),
-        scaffold: GudGuideColors.accentSoft,
-        appBarBg: GudGuideColors.accentSoft,
-        navBg: GudGuideColors.cream,
-        inputFill: GudGuideColors.primaryBackground,
-        bubbleAi: GudGuideColors.primaryBackground,
-        bubbleUser: GudGuideColors.accentCream,
+        scaffold: GudGideColors.accentSoft,
+        appBarBg: GudGideColors.accentSoft,
+        navBg: GudGideColors.cream,
+        inputFill: GudGideColors.primaryBackground,
+        bubbleAi: GudGideColors.primaryBackground,
+        bubbleUser: GudGideColors.accentCream,
       );
 
   static ThemeData dark() => _build(
         brightness: Brightness.dark,
         scheme: const ColorScheme.dark(
-          primary: GudGuideColors.goldBright,
-          onPrimary: GudGuideColors.secondaryBackground,
-          primaryContainer: GudGuideColors.primary,
-          onPrimaryContainer: GudGuideColors.cream,
-          secondary: GudGuideColors.alternate,
-          onSecondary: GudGuideColors.secondaryBackground,
-          tertiary: GudGuideColors.tertiary,
-          onTertiary: GudGuideColors.cream,
-          surface: GudGuideColors.secondaryBackground,
-          onSurface: GudGuideColors.cream,
-          surfaceContainerHighest: GudGuideColors.darkSurface,
-          onSurfaceVariant: GudGuideColors.accentCream,
-          outline: GudGuideColors.darkOutline,
-          outlineVariant: GudGuideColors.line,
-          error: GudGuideColors.error,
-          onError: GudGuideColors.cream,
+          primary: GudGideColors.goldBright,
+          onPrimary: GudGideColors.secondaryBackground,
+          primaryContainer: GudGideColors.primary,
+          onPrimaryContainer: GudGideColors.cream,
+          secondary: GudGideColors.alternate,
+          onSecondary: GudGideColors.secondaryBackground,
+          tertiary: GudGideColors.tertiary,
+          onTertiary: GudGideColors.cream,
+          surface: GudGideColors.secondaryBackground,
+          onSurface: GudGideColors.cream,
+          surfaceContainerHighest: GudGideColors.darkSurface,
+          onSurfaceVariant: GudGideColors.accentCream,
+          outline: GudGideColors.darkOutline,
+          outlineVariant: GudGideColors.line,
+          error: GudGideColors.error,
+          onError: GudGideColors.cream,
         ),
-        scaffold: GudGuideColors.secondaryBackground,
-        appBarBg: GudGuideColors.secondaryBackground,
-        navBg: GudGuideColors.darkSurface,
-        inputFill: GudGuideColors.darkSurface,
-        bubbleAi: GudGuideColors.darkSurface,
-        bubbleUser: GudGuideColors.primary,
+        scaffold: GudGideColors.secondaryBackground,
+        appBarBg: GudGideColors.secondaryBackground,
+        navBg: GudGideColors.darkSurface,
+        inputFill: GudGideColors.darkSurface,
+        bubbleAi: GudGideColors.darkSurface,
+        bubbleUser: GudGideColors.primary,
       );
 
   static ThemeData _build({
@@ -123,52 +123,52 @@ abstract final class GudGuideTheme {
 
     // Why: Outfit (display) + Inter/SF Pro/Roboto (body) + Roboto/SF (label)
     // keep hierarchy while matching iOS / Android / web native-adjacent faces.
-    final body = GudGuideTypography.applyBodyTheme(
+    final body = GudGideTypography.applyBodyTheme(
       base.textTheme,
       bodyColor: scheme.onSurface,
     );
 
     return base.copyWith(
       textTheme: body.copyWith(
-        headlineLarge: GudGuideTypography.display(
+        headlineLarge: GudGideTypography.display(
           fontSize: 32,
           fontWeight: FontWeight.w600,
           height: 1.15,
           color: scheme.onSurface,
         ),
-        headlineMedium: GudGuideTypography.display(
+        headlineMedium: GudGideTypography.display(
           fontSize: 28,
           fontWeight: FontWeight.w600,
           height: 1.2,
           color: scheme.onSurface,
         ),
-        titleLarge: GudGuideTypography.display(
+        titleLarge: GudGideTypography.display(
           fontSize: 22,
           fontWeight: FontWeight.w600,
           height: 1.2,
           color: scheme.onSurface,
         ),
-        titleMedium: GudGuideTypography.body(
+        titleMedium: GudGideTypography.body(
           fontSize: 16,
           fontWeight: FontWeight.w500,
           color: scheme.onSurface,
         ),
-        bodyLarge: GudGuideTypography.body(
+        bodyLarge: GudGideTypography.body(
           fontSize: 16,
           height: 1.4,
           color: scheme.onSurface,
         ),
-        bodyMedium: GudGuideTypography.body(
+        bodyMedium: GudGideTypography.body(
           fontSize: 15,
           height: 1.4,
           color: scheme.onSurface,
         ),
-        bodySmall: GudGuideTypography.body(
+        bodySmall: GudGideTypography.body(
           fontSize: 13,
           height: 1.35,
           color: scheme.onSurfaceVariant,
         ),
-        labelLarge: GudGuideTypography.label(
+        labelLarge: GudGideTypography.label(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
@@ -180,7 +180,7 @@ abstract final class GudGuideTheme {
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleTextStyle: GudGuideTypography.display(
+        titleTextStyle: GudGideTypography.display(
           fontSize: 20,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
@@ -190,7 +190,7 @@ abstract final class GudGuideTheme {
         backgroundColor: navBg,
         indicatorColor: scheme.primary.withValues(alpha: 0.16),
         labelTextStyle: WidgetStatePropertyAll(
-          GudGuideTypography.label(fontSize: 12, fontWeight: FontWeight.w600),
+          GudGideTypography.label(fontSize: 12, fontWeight: FontWeight.w600),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -234,7 +234,7 @@ abstract final class GudGuideTheme {
       ),
       dividerTheme: DividerThemeData(color: scheme.outline.withValues(alpha: 0.35)),
       extensions: <ThemeExtension<dynamic>>[
-        GudGuideChatColors(aiBubble: bubbleAi, userBubble: bubbleUser),
+        GudGideChatColors(aiBubble: bubbleAi, userBubble: bubbleUser),
       ],
     );
   }
@@ -242,8 +242,8 @@ abstract final class GudGuideTheme {
 
 /// Chat bubble colors that differ from generic surface roles.
 @immutable
-class GudGuideChatColors extends ThemeExtension<GudGuideChatColors> {
-  const GudGuideChatColors({
+class GudGideChatColors extends ThemeExtension<GudGideChatColors> {
+  const GudGideChatColors({
     required this.aiBubble,
     required this.userBubble,
   });
@@ -251,26 +251,26 @@ class GudGuideChatColors extends ThemeExtension<GudGuideChatColors> {
   final Color aiBubble;
   final Color userBubble;
 
-  static GudGuideChatColors of(BuildContext context) {
-    return Theme.of(context).extension<GudGuideChatColors>() ??
-        GudGuideChatColors(
+  static GudGideChatColors of(BuildContext context) {
+    return Theme.of(context).extension<GudGideChatColors>() ??
+        GudGideChatColors(
           aiBubble: Theme.of(context).colorScheme.surface,
           userBubble: Theme.of(context).colorScheme.primaryContainer,
         );
   }
 
   @override
-  GudGuideChatColors copyWith({Color? aiBubble, Color? userBubble}) {
-    return GudGuideChatColors(
+  GudGideChatColors copyWith({Color? aiBubble, Color? userBubble}) {
+    return GudGideChatColors(
       aiBubble: aiBubble ?? this.aiBubble,
       userBubble: userBubble ?? this.userBubble,
     );
   }
 
   @override
-  GudGuideChatColors lerp(ThemeExtension<GudGuideChatColors>? other, double t) {
-    if (other is! GudGuideChatColors) return this;
-    return GudGuideChatColors(
+  GudGideChatColors lerp(ThemeExtension<GudGideChatColors>? other, double t) {
+    if (other is! GudGideChatColors) return this;
+    return GudGideChatColors(
       aiBubble: Color.lerp(aiBubble, other.aiBubble, t)!,
       userBubble: Color.lerp(userBubble, other.userBubble, t)!,
     );

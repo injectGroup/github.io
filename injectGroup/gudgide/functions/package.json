@@ -1,6 +1,6 @@
 {
   "name": "gudgide-functions",
-  "description": "GudGuide Cloud Functions — RAG chat, HITL escalation, moderation",
+  "description": "GudGide Cloud Functions — RAG chat, HITL escalation, moderation",
   "engines": {
     "node": "22"
   },

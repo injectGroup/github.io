@@ -114,8 +114,8 @@ class ProfileScreen extends StatelessWidget {
           ),
           subtitle: Text(
             session.corridor == Corridor.nigeria
-                ? '${GudGuideLegal.ngCompanyName} · RC ${GudGuideLegal.ngRcNumber}\n${GudGuideLegal.ngRegisteredAddress}'
-                : '${GudGuideLegal.ukCompanyName} · No. ${GudGuideLegal.ukCompanyNumber}\n${GudGuideLegal.ukAddress}',
+                ? '${GudGideLegal.ngCompanyName} · RC ${GudGideLegal.ngRcNumber}\n${GudGideLegal.ngRegisteredAddress}'
+                : '${GudGideLegal.ukCompanyName} · No. ${GudGideLegal.ukCompanyNumber}\n${GudGideLegal.ukAddress}',
           ),
           isThreeLine: true,
         ),

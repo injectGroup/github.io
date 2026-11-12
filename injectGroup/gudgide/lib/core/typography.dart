@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// GudGuide type roles: several sans families + platform-similar fallbacks.
+/// gudgide type roles: several sans families + platform-similar fallbacks.
 ///
 /// | Role    | Brand face (all platforms) | Similar native fallbacks                          |
 /// | ------- | -------------------------- | ------------------------------------------------- |
@@ -12,24 +12,24 @@ import 'package:google_fonts/google_fonts.dart';
 ///
 /// Why: keep clear hierarchy (three families) while iOS / Android / web each
 /// resolve to a familiar local face when Google Fonts are slow or offline.
-abstract final class GudGuideTypography {
+abstract final class GudGideTypography {
   static const displayGoogleName = 'Outfit';
   static const bodyGoogleName = 'Inter';
   static const labelGoogleName = 'Roboto';
 
   /// Primary brand family for [role] (same on iOS, Android, and web).
-  static String primaryFamily(GudGuideTypeRole role) => switch (role) {
-        GudGuideTypeRole.display => displayGoogleName,
-        GudGuideTypeRole.body => bodyGoogleName,
-        GudGuideTypeRole.label => labelGoogleName,
+  static String primaryFamily(GudGideTypeRole role) => switch (role) {
+        GudGideTypeRole.display => displayGoogleName,
+        GudGideTypeRole.body => bodyGoogleName,
+        GudGideTypeRole.label => labelGoogleName,
       };
 
   /// Platform-similar faces after the brand family.
-  static List<String> fallbacksFor(GudGuideTypeRole role) {
+  static List<String> fallbacksFor(GudGideTypeRole role) {
     final otherBrand = switch (role) {
-      GudGuideTypeRole.display => <String>[bodyGoogleName, labelGoogleName],
-      GudGuideTypeRole.body => <String>[labelGoogleName, displayGoogleName],
-      GudGuideTypeRole.label => <String>[bodyGoogleName, displayGoogleName],
+      GudGideTypeRole.display => <String>[bodyGoogleName, labelGoogleName],
+      GudGideTypeRole.body => <String>[labelGoogleName, displayGoogleName],
+      GudGideTypeRole.label => <String>[bodyGoogleName, displayGoogleName],
     };
 
     return <String>[
@@ -62,7 +62,7 @@ abstract final class GudGuideTypography {
         letterSpacing: letterSpacing,
         color: color,
       ).copyWith(
-        fontFamilyFallback: fallbacksFor(GudGuideTypeRole.display),
+        fontFamilyFallback: fallbacksFor(GudGideTypeRole.display),
       );
 
   static TextStyle body({
@@ -79,7 +79,7 @@ abstract final class GudGuideTypography {
         letterSpacing: letterSpacing,
         color: color,
       ).copyWith(
-        fontFamilyFallback: fallbacksFor(GudGuideTypeRole.body),
+        fontFamilyFallback: fallbacksFor(GudGideTypeRole.body),
       );
 
   static TextStyle label({
@@ -96,7 +96,7 @@ abstract final class GudGuideTypography {
         letterSpacing: letterSpacing,
         color: color,
       ).copyWith(
-        fontFamilyFallback: fallbacksFor(GudGuideTypeRole.label),
+        fontFamilyFallback: fallbacksFor(GudGideTypeRole.label),
       );
 
   static TextTheme applyBodyTheme(TextTheme base, {required Color bodyColor}) {
@@ -107,24 +107,24 @@ abstract final class GudGuideTypography {
   }
 
   /// Native faces that look similar to the brand family on this platform.
-  static List<String> _similarNativeFallbacks(GudGuideTypeRole role) {
+  static List<String> _similarNativeFallbacks(GudGideTypeRole role) {
     if (kIsWeb) {
       return switch (role) {
-        GudGuideTypeRole.display => const <String>[
+        GudGideTypeRole.display => const <String>[
             'system-ui',
             '-apple-system',
             'BlinkMacSystemFont',
             'Segoe UI',
             'Roboto',
           ],
-        GudGuideTypeRole.body => const <String>[
+        GudGideTypeRole.body => const <String>[
             'system-ui',
             '-apple-system',
             'BlinkMacSystemFont',
             'Segoe UI',
             'Roboto',
           ],
-        GudGuideTypeRole.label => const <String>[
+        GudGideTypeRole.label => const <String>[
             'system-ui',
             'Segoe UI',
             'Roboto',
@@ -138,12 +138,12 @@ abstract final class GudGuideTypography {
       case TargetPlatform.macOS:
         // SF Pro ≈ Inter/Outfit (geometric neo-grotesque); Helvetica as last Apple stop.
         return switch (role) {
-          GudGuideTypeRole.display => const <String>[
+          GudGideTypeRole.display => const <String>[
               '.SF Pro Display',
               '.SF Pro Text',
               'Helvetica Neue',
             ],
-          GudGuideTypeRole.body || GudGuideTypeRole.label => const <String>[
+          GudGideTypeRole.body || GudGideTypeRole.label => const <String>[
               '.SF Pro Text',
               '.SF UI Text',
               'Helvetica Neue',
@@ -161,4 +161,4 @@ abstract final class GudGuideTypography {
   }
 }
 
-enum GudGuideTypeRole { display, body, label }
+enum GudGideTypeRole { display, body, label }

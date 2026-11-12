@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Operate the live GudGuide system: monitoring, support/flagged review path, patch cadence, and a clear backlog for ISO/IAA when revenue unlocks.
+Operate the live gudgide system: monitoring, support/flagged review path, patch cadence, and a clear backlog for ISO/IAA when revenue unlocks.
 
 ## Board cards
 

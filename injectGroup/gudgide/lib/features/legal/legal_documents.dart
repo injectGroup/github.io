@@ -68,20 +68,20 @@ class LegalDocuments {
         title: 'Terms and Conditions',
         lastUpdated: '12 November 2026',
         intro:
-            'These Terms govern your access to and use of GudGide. By creating an account or using the service, you agree to these Terms. If you do not agree, do not use GudGide.',
+            'These Terms govern your access to and use of gudgide. By creating an account or using the service, you agree to these Terms. If you do not agree, do not use gudgide.',
         operators: _operators,
         sections: [
           LegalSection(
             heading: '1. Contracting parties',
             paragraphs: [
-              'GudGide is operated by the companies listed above. Your corridor (United Kingdom or Nigeria) determines which company is the primary contracting party for the services you receive. Each company is responsible for GudGide services it provides in its jurisdiction.',
-              'GudGide (also styled GudGide) is a trading name used by the operating companies for this product.',
+              'gudgide is operated by the companies listed above. Your corridor (United Kingdom or Nigeria) determines which company is the primary contracting party for the services you receive. Each company is responsible for gudgide services it provides in its jurisdiction.',
+              'gudgide is a trading name used by the operating companies for this product.',
             ],
           ),
           LegalSection(
             heading: '2. The service',
             paragraphs: [
-              'GudGide provides information, settlement guidance, community features, journey tools, and related services for people relocating between Nigeria and the United Kingdom.',
+              'gudgide provides information, settlement guidance, community features, journey tools, and related services for people relocating between Nigeria and the United Kingdom.',
               'AI-generated content is general information only. It is not personalised immigration, legal, financial, or medical advice. Decisions that depend on your personal circumstances should be confirmed with a suitably qualified human adviser or regulated professional.',
             ],
           ),
@@ -95,7 +95,7 @@ class LegalDocuments {
           LegalSection(
             heading: '4. Acceptable use',
             paragraphs: [
-              'You agree to use GudGide lawfully and respectfully. Without limitation, you must not:',
+              'You agree to use gudgide lawfully and respectfully. Without limitation, you must not:',
             ],
             bullets: [
               'Present unverified immigration or legal statements as personalised advice;',
@@ -109,13 +109,13 @@ class LegalDocuments {
             heading: '5. Fees and payments',
             paragraphs: [
               'Where a feature is paid, the price is shown before you confirm payment. United Kingdom corridor payments may be processed by Stripe. Nigeria corridor payments may be processed by Paystack.',
-              'Job seekers are not charged by GudGide for job placement.',
+              'Job seekers are not charged by gudgide for job placement.',
             ],
           ),
           LegalSection(
             heading: '6. Liability',
             paragraphs: [
-              'To the fullest extent permitted by law, GudGide and the operating companies are not liable for losses arising from reliance on general information in the app, from third-party services, or from events outside our reasonable control.',
+              'To the fullest extent permitted by law, gudgide and the operating companies are not liable for losses arising from reliance on general information in the app, from third-party services, or from events outside our reasonable control.',
               'Nothing in these Terms excludes or limits liability that cannot be excluded or limited under applicable law, including liability for death or personal injury caused by negligence, or for fraud or fraudulent misrepresentation.',
               'Additional customer-protection commitments are set out in the Customer Protection Policy.',
             ],
@@ -135,7 +135,7 @@ class LegalDocuments {
           LegalSection(
             heading: '9. Support and notices',
             paragraphs: [
-              'For questions, complaints, or notices about these Terms, use in-app chat or the support channels available in your account. Staff and administrators respond through the GudGide dashboard. Do not rely on external email for service of support requests.',
+              'For questions, complaints, or notices about these Terms, use in-app chat or the support channels available in your account. Staff and administrators respond through the gudgide dashboard. Do not rely on external email for service of support requests.',
             ],
           ),
           LegalSection(
@@ -151,19 +151,19 @@ class LegalDocuments {
         title: 'Customer Protection Policy',
         lastUpdated: '12 November 2026',
         intro:
-            'This Policy explains how GudGide protects customers and how you can raise concerns. It applies alongside the Terms and Conditions.',
+            'This Policy explains how gudgide protects customers and how you can raise concerns. It applies alongside the Terms and Conditions.',
         operators: _operators,
         sections: [
           LegalSection(
             heading: '1. Accountability',
             paragraphs: [
-              'The operating companies named above are accountable for GudGide services they provide in their respective jurisdictions. Your corridor identifies the primary operator responsible for your experience.',
+              'The operating companies named above are accountable for gudgide services they provide in their respective jurisdictions. Your corridor identifies the primary operator responsible for your experience.',
             ],
           ),
           LegalSection(
             heading: '2. Core protections',
             paragraphs: [
-              'We apply the following safeguards when you use GudGide:',
+              'We apply the following safeguards when you use gudgide:',
             ],
             bullets: [
               'Clear operator identity — company name and registration details are shown in this Policy and the Terms;',
@@ -176,7 +176,7 @@ class LegalDocuments {
           LegalSection(
             heading: '3. Complaints and enquiries',
             paragraphs: [
-              'Raise complaints, refund requests, and service enquiries through in-app chat or the support tools in your account. Our staff and administrators respond via the GudGide dashboard.',
+              'Raise complaints, refund requests, and service enquiries through in-app chat or the support tools in your account. Our staff and administrators respond via the gudgide dashboard.',
               'We aim to acknowledge complaints promptly and to resolve them fairly. If a matter requires escalation, we will tell you within the app.',
             ],
           ),
@@ -195,7 +195,7 @@ class LegalDocuments {
           LegalSection(
             heading: '6. Regulatory routing',
             paragraphs: [
-              'Personalised immigration advice may only be given by appropriately regulated advisers where the law requires it. GudGide routes those cases; it does not replace regulated advice.',
+              'Personalised immigration advice may only be given by appropriately regulated advisers where the law requires it. gudgide routes those cases; it does not replace regulated advice.',
             ],
           ),
         ],

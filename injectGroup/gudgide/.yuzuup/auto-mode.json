@@ -1,6 +1,6 @@
 {
   "projectName": "gudgide",
-  "brandDisplayName": "GudGuide",
+  "brandDisplayName": "gudgide",
   "domains": {
     "landing": "gudgide.com",
     "app": "gudgide.app"
@@ -33,5 +33,5 @@
     "seededAt": "2026-11-12T20:09:40.003Z"
   },
   "confirmedAt": "2026-11-12T20:10:00Z",
-  "updatedAt": "2026-11-12T20:10:00Z"
+  "updatedAt": "2026-11-12T22:20:00Z"
 }

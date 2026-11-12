@@ -1,4 +1,4 @@
-# GudGide (`gudgide`)
+# gudgide (`gudgide`)
 
 AI-native migration, settlement, and cultural integration companion for the African/Nigerian diaspora relocating to the UK.
 

@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Capture a formal Software Requirements Specification (SRS) for the GudGuide Community MVP with MoSCoW priorities and explicit Won’t-for-now items.
+Capture a formal Software Requirements Specification (SRS) for the gudgide Community MVP with MoSCoW priorities and explicit Won’t-for-now items.
 
 ## Inputs
 

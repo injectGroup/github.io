@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Confirm GudGuide MVP scope, non-goals, timeline, corporate/compliance launch gates, and technical feasibility before requirements freeze.
+Confirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gates, and technical feasibility before requirements freeze.
 
 ## Inputs
 

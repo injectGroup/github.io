@@ -20,11 +20,11 @@ Future<void> main() async {
     // Why: allow local UI work if Firebase SDK init fails (rules/network); log for ops.
     debugPrint('Firebase init failed: $e\n$st');
   }
-  runApp(GudGuideApp(firebaseReady: firebaseReady));
+  runApp(GudGideApp(firebaseReady: firebaseReady));
 }
 
-class GudGuideApp extends StatefulWidget {
-  GudGuideApp({
+class GudGideApp extends StatefulWidget {
+  GudGideApp({
     super.key,
     required this.firebaseReady,
     ThemeController? themeController,
@@ -39,10 +39,10 @@ class GudGuideApp extends StatefulWidget {
   final LocationGateClient? locationGate;
 
   @override
-  State<GudGuideApp> createState() => _GudGuideAppState();
+  State<GudGideApp> createState() => _GudGideAppState();
 }
 
-class _GudGuideAppState extends State<GudGuideApp> {
+class _GudGideAppState extends State<GudGideApp> {
   @override
   void dispose() {
     widget.themeController.dispose();
@@ -55,10 +55,10 @@ class _GudGuideAppState extends State<GudGuideApp> {
       listenable: widget.themeController,
       builder: (context, _) {
         return MaterialApp(
-          title: GudGuideLegal.brand,
+          title: GudGideLegal.brand,
           debugShowCheckedModeBanner: false,
-          theme: GudGuideTheme.light(),
-          darkTheme: GudGuideTheme.dark(),
+          theme: GudGideTheme.light(),
+          darkTheme: GudGideTheme.dark(),
           themeMode: widget.themeController.mode,
           home: AppShell(
             session: widget.session,
@@ -72,7 +72,7 @@ class _GudGuideAppState extends State<GudGuideApp> {
             return Banner(
               message: 'offline-firebase',
               location: BannerLocation.topEnd,
-              color: GudGuideColors.primary,
+              color: GudGideColors.primary,
               child: content,
             );
           },
