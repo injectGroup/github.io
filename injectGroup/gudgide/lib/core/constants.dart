@@ -1,7 +1,10 @@
-/// Legal and brand constants for GudGuide — dual UK + Nigeria Recapture entities.
-class GudGuideLegal {
-  static const brand = 'GudGuide';
-  static const tradingName = 'GudGide / GudGuide';
+/// Legal and brand constants for GudGide — dual UK + Nigeria Recapture entities.
+///
+/// Why: public surfaces only need company name, registration, and registered
+/// office. Filings detail and personal contacts stay out of in-app legal copy.
+class GudGideLegal {
+  static const brand = 'GudGide';
+  static const tradingName = 'GudGide / GudGide';
 
   /// United Kingdom operating company.
   static const ukCompanyName = 'Recapture Me Ltd';
@@ -14,25 +17,11 @@ class GudGuideLegal {
   static const ngCompanyName = 'RECAPTURE LTD';
   static const ngDisplayName = 'Recapture Ltd (Nigeria)';
   static const ngRcNumber = '7734270';
-  static const ngRegistrationDate = '22 July 2024';
-  static const ngCompanyType = 'Private Company Limited by Shares';
   static const ngRegisteredAddress =
       '24, Moleye Street, Yaba, Lagos State, Nigeria';
-  static const ngHeadOfficePostCode = 'NIL';
-  static const ngEmail = 'abdulkadirhaldu@gmail.com';
-  static const ngStatus = 'ACTIVE';
-  static const ngPrincipalActivity =
-      'Travel agency activities, mobile biometric capture, identity and travel document management.';
-  static const ngAccountsDue = 'Made up to 22/01/2025 / Due by 22/01/2026';
-  static const ngShareCapital =
-      '30,000,000 (Thirty Million Naira) ordinary share capital';
 
   static const currentSic = ['70229', '79110', '82190'];
   static const plannedSic = ['85609', '78109', '78300'];
-
-  /// Short dual-entity line for legal document headers.
-  static const dualEntitySummary =
-      'GudGuide is operated by Recapture Me Ltd (UK, Company No. 15110753) and RECAPTURE LTD (Nigeria, RC 7734270).';
 
   /// Legacy alias used by existing widgets.
   static const address = ukAddress;

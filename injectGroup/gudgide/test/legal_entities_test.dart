@@ -2,20 +2,55 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/legal/legal_documents.dart';
 
+String _flatten(LegalDocumentModel doc) {
+  final buffer = StringBuffer()
+    ..write(doc.title)
+    ..write(doc.intro);
+  for (final op in doc.operators) {
+    buffer
+      ..write(op.corridorLabel)
+      ..write(op.companyName)
+      ..write(op.registrationLabel)
+      ..write(op.registeredOffice);
+  }
+  for (final section in doc.sections) {
+    buffer.write(section.heading);
+    for (final p in section.paragraphs) {
+      buffer.write(p);
+    }
+    for (final b in section.bullets) {
+      buffer.write(b);
+    }
+  }
+  return buffer.toString();
+}
+
 void main() {
   test('legal docs name both UK and Nigeria Recapture entities', () {
-    final terms = LegalDocuments.termsAndConditions;
-    final protection = LegalDocuments.customerProtection;
+    final terms = _flatten(LegalDocuments.termsAndConditions);
+    final protection = _flatten(LegalDocuments.customerProtection);
 
-    expect(terms, contains(GudGuideLegal.ukCompanyNumber));
-    expect(terms, contains(GudGuideLegal.ngRcNumber));
+    expect(terms, contains(GudGideLegal.ukCompanyNumber));
+    expect(terms, contains(GudGideLegal.ngRcNumber));
     expect(terms, contains('Recapture Me Ltd'));
     expect(terms, contains('RECAPTURE LTD'));
     expect(terms, contains('Yaba'));
 
-    expect(protection, contains(GudGuideLegal.ukCompanyNumber));
-    expect(protection, contains(GudGuideLegal.ngRcNumber));
-    expect(protection, contains('legally accountable'));
-    expect(protection, contains(GudGuideLegal.ngRegisteredAddress));
+    expect(protection, contains(GudGideLegal.ukCompanyNumber));
+    expect(protection, contains(GudGideLegal.ngRcNumber));
+    expect(protection, contains('in-app chat'));
+    expect(protection, contains(GudGideLegal.ngRegisteredAddress));
+  });
+
+  test('legal docs exclude email and non-essential filings', () {
+    final terms = _flatten(LegalDocuments.termsAndConditions);
+    final protection = _flatten(LegalDocuments.customerProtection);
+    final combined = '$terms\n$protection';
+
+    expect(combined, isNot(contains('@')));
+    expect(combined, isNot(contains('gmail.com')));
+    expect(combined, isNot(contains('Share capital')));
+    expect(combined, isNot(contains('director')));
+    expect(combined, isNot(contains('#')));
   });
 }
