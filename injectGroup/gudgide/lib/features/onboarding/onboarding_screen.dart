@@ -447,6 +447,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _pushAi(_aiPromptForStep);
   }
 
+  /// Return to Nigeria / UK choice after a mistap on corridor.
+  void _goBackToCorridor() {
+    _pushUser('Go back');
+    setState(() {
+      step = 0;
+      _gateStage = _AccessGateStage.corridor;
+      pathway = null;
+      readiness = null;
+    });
+    _pushAi(
+      'No problem. Which place should we guide you for — Nigeria or the United Kingdom?',
+    );
+  }
+
   void _chooseReadiness(String value) {
     _pushUser(value);
     setState(() {
@@ -658,20 +672,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
     }
     if (step == 1) {
-      return MigrationPathway.values
-          .map(
-            (p) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: OutlinedButton(
-                onPressed: () => _choosePathway(p),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(p.label),
-                ),
+      return [
+        // Why: keep Go back above the long pathway list so it stays in the
+        // constrained options pane (bottom of the list was off-screen).
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _goBackToCorridor,
+            child: const Text('Go back'),
+          ),
+        ),
+        ...MigrationPathway.values.map(
+          (p) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton(
+              onPressed: () => _choosePathway(p),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(p.label),
               ),
             ),
-          )
-          .toList();
+          ),
+        ),
+      ];
     }
     if (step == 2) {
       return readinessOptions

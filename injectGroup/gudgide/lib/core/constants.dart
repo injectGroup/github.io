@@ -50,15 +50,16 @@ enum MigrationPathway {
 }
 
 extension MigrationPathwayLabel on MigrationPathway {
+  /// Individual-facing labels (who I am), not plural group categories.
   String get label => switch (this) {
-        MigrationPathway.students => 'Students',
-        MigrationPathway.workers => 'Workers',
-        MigrationPathway.asylum => 'Asylum & Humanitarian',
-        MigrationPathway.family => 'Family & Dependants',
-        MigrationPathway.visitors => 'Short-Term & Business Visitors',
-        MigrationPathway.temporaryReligious => 'Temporary & Religious Workers',
-        MigrationPathway.innovator => 'Innovator Founder & Scale-up',
-        MigrationPathway.ancestryYms => 'UK Ancestry & Youth Mobility',
+        MigrationPathway.students => 'Student',
+        MigrationPathway.workers => 'Worker',
+        MigrationPathway.asylum => 'Asylum / Humanitarian applicant',
+        MigrationPathway.family => 'Family / Dependant',
+        MigrationPathway.visitors => 'Short-term / Business visitor',
+        MigrationPathway.temporaryReligious => 'Temporary / Religious worker',
+        MigrationPathway.innovator => 'Innovator Founder / Scale-up',
+        MigrationPathway.ancestryYms => 'UK Ancestry / Youth Mobility',
         MigrationPathway.other => 'Other / Unsure',
       };
 }

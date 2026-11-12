@@ -66,8 +66,17 @@ void main() {
     await tester.tap(find.text('Guide me for Nigeria'));
     await tester.pump();
     expect(find.textContaining('Which UK path are you aiming for'), findsOneWidget);
+    expect(find.text('Student'), findsOneWidget);
+    expect(find.text('Go back'), findsOneWidget);
 
-    await tester.tap(find.text('Students'));
+    await tester.tap(find.text('Go back'));
+    await tester.pump();
+    expect(find.text('Guide me for Nigeria'), findsWidgets);
+    expect(find.text('Guide me for the UK'), findsOneWidget);
+
+    await tester.tap(find.text('Guide me for Nigeria').last);
+    await tester.pump();
+    await tester.tap(find.text('Student'));
     await tester.pump();
     expect(find.textContaining('student journey'), findsOneWidget);
   });
