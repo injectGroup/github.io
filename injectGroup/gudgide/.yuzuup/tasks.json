@@ -27,7 +27,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T20:09:56.559Z",
-      "updatedAt": "2026-11-12T20:51:22.836Z",
+      "updatedAt": "2026-11-12T20:54:57.538Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudguide",
         "source": "cursor"
@@ -55,7 +55,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T20:09:56.689Z",
-      "updatedAt": "2026-11-12T20:51:22.973Z",
+      "updatedAt": "2026-11-12T20:54:57.646Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudguide",
         "source": "cursor"
@@ -83,7 +83,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T20:09:56.918Z",
-      "updatedAt": "2026-11-12T20:51:23.100Z",
+      "updatedAt": "2026-11-12T20:54:57.738Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudguide",
         "source": "cursor"
@@ -112,7 +112,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T20:09:57.057Z",
-      "updatedAt": "2026-11-12T20:51:23.254Z",
+      "updatedAt": "2026-11-12T20:54:57.847Z",
       "developerNote": "## What changed\n- Bumped `font_awesome_flutter` to ^11 and `page_transition` to ^2.2.2 for Flutter 3.47\n- Added `buildAppIcon` helper for Material vs Font Awesome icons\n- Soft-guarded auth JWT/user streams when Firebase is not linked\n- Verified `flutter run -d chrome` launches at http://localhost:64914 with page title Good Guid and zero runtime errors\n\n## Why it matters\nLocal Chrome testing is unblocked so we can verify the rebranded app boots.\n\n## Risks / follow-ups\n- Splash GIF still contains baked-in \"Gould Wallet\" artwork text — needs a new Good Guid splash asset\n- Maps/Stripe keys still missing or HTTP-only warnings (expected for local)\n- Auth/data flows stay offline until goodguid Firebase is connected\n",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskAssignedEmail": true,
@@ -136,7 +136,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T20:09:57.191Z",
-      "updatedAt": "2026-11-12T20:51:23.369Z",
+      "updatedAt": "2026-11-12T20:54:57.940Z",
       "developerNote": "## What changed\n- Added `assets/images/goodguid_logo.png` from the new Good Guid mark (cropped square)\n- Splash/loading screens use black background + new logo\n- Updated services/admin brand image, web favicon, OG/Twitter image, and launcher icon copies\n\n## Why it matters\nLocal splash no longer shows the old Gould Wallet artwork.\n\n## Risks / follow-ups\n- Platform mipmap/ic_launcher PNG sets still use older icons until regenerated\n- `gold_wallet@2x.png` file may still exist on disk but is no longer referenced for brand slots\n",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskAssignedEmail": true,
@@ -160,7 +160,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.339Z",
-      "updatedAt": "2026-11-12T20:51:23.509Z",
+      "updatedAt": "2026-11-12T20:54:58.051Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -194,7 +194,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.476Z",
-      "updatedAt": "2026-11-12T20:51:23.650Z",
+      "updatedAt": "2026-11-12T20:54:58.184Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -228,7 +228,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.598Z",
-      "updatedAt": "2026-11-12T20:51:23.796Z",
+      "updatedAt": "2026-11-12T20:54:58.284Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -262,7 +262,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.739Z",
-      "updatedAt": "2026-11-12T20:51:23.941Z",
+      "updatedAt": "2026-11-12T20:54:58.378Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -296,7 +296,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.850Z",
-      "updatedAt": "2026-11-12T20:51:24.054Z",
+      "updatedAt": "2026-11-12T20:54:58.467Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -330,7 +330,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.985Z",
-      "updatedAt": "2026-11-12T20:51:24.194Z",
+      "updatedAt": "2026-11-12T20:54:58.654Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -364,7 +364,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:58.099Z",
-      "updatedAt": "2026-11-12T20:51:24.318Z",
+      "updatedAt": "2026-11-12T20:54:58.758Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -421,7 +421,7 @@
       "createdAt": "2026-11-12T16:42:25.293Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-12T20:51:24.451Z",
+      "updatedAt": "2026-11-12T20:54:58.873Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -462,7 +462,7 @@
       "createdAt": "2026-11-12T17:02:44.105Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-12T20:51:24.548Z",
+      "updatedAt": "2026-11-12T20:54:58.965Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -503,7 +503,7 @@
       "createdAt": "2026-11-12T17:02:50.858Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-12T20:51:24.698Z",
+      "updatedAt": "2026-11-12T20:54:59.047Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -544,7 +544,7 @@
       "createdAt": "2026-11-12T17:02:56.280Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-12T20:51:24.860Z",
+      "updatedAt": "2026-11-12T20:54:59.143Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -585,7 +585,7 @@
       "createdAt": "2026-11-12T17:03:02.620Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-12T20:51:25.002Z",
+      "updatedAt": "2026-11-12T20:54:59.238Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -621,7 +621,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:25.120Z",
+      "updatedAt": "2026-11-12T20:54:59.325Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Renamed Yuzu project to **gudgide** with Recapture Me Ltd / corridor brief\n- Updated `.yuzuup/auto-mode.json`: brand GudGuide, host Firebase Hosting `gudgide` (771833180978), ship Firebase connected\n- Seeded SDLC 7 phases + anchors (`lifecycle.seeded: true`)\n- Synced board via `tkl sync`\n\n## Why it matters\nAgents now target the correct Firebase project and SDLC board instead of deferred goodguid/local-only prefs.\n\n## Risks / follow-ups\n- Git remains nested under github.io (local-only mode)\n- Firebase apps still need registration under implementation tasks",
@@ -660,7 +660,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:25.302Z",
+      "updatedAt": "2026-11-12T20:54:59.438Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nDocumented Recapture Me Ltd (15110753), Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE; SIC 70229/79110/82190 now; planned 85609/78109/78300; ICO+DPIA launch gates; ISO/IAA revenue-gated.\n\n## Why it matters\nLegal and compliance context is visible on the Yuzu board for every later phase.\n\n## Risks / follow-ups\nCompanies House SIC updates and ICO registration remain human/legal actions outside this repo.",
@@ -698,7 +698,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:25.426Z",
+      "updatedAt": "2026-11-12T20:54:59.499Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Registered Web/Android/iOS apps on Firebase `gudgide` (771833180978)\n- Ran FlutterFire → `lib/firebase_options.dart`, google-services, GoogleService-Info\n- Added `.firebaserc`, `firebase.json`, Firestore/Storage rules, Functions stubs\n\n## Why it matters\nFlutter clients and Hosting now target the live GudGuide Firebase project.\n\n## Risks / follow-ups\nEnable Auth providers + App Check before production PII; Blaze may be required for Functions.",
@@ -737,7 +737,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:25.529Z",
+      "updatedAt": "2026-11-12T20:54:59.673Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nGreenfield Flutter iOS/Android/Web app with GudGuide theme, legal footer, onboarding bots, Chat/Discover/Journey/Profile/Admin shell.\n\n## Why it matters\nMVP surfaces have a runnable home for all feature slices.\n\n## Risks / follow-ups\nIdentity/payments still demo-level; wire live Stripe/Paystack keys and Auth next.",
@@ -776,7 +776,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:25.635Z",
+      "updatedAt": "2026-11-12T20:54:59.757Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nAdded `docs/architecture.md` with HLD, tab IA, Firestore collections, RBAC, RAG/HITL freeze rules, bot character LLD.\n\n## Why it matters\nImplementation slices share one compliant blueprint.\n\n## Risks / follow-ups\nIndexes and App Check before production traffic.",
@@ -817,7 +817,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:25.754Z",
+      "updatedAt": "2026-11-12T20:54:59.965Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
@@ -854,7 +854,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:25.875Z",
+      "updatedAt": "2026-11-12T20:55:00.041Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Extended `GudGuideLegal` with Nigeria RECAPTURE LTD (RC 7734270, Yaba address, share capital, activity)\n- Added in-app Terms and Conditions + Customer Protection naming both UK and NG companies\n- Profile + footer links; corridor-specific operator tile; README/architecture updated\n- Tests assert both entities appear; Hosting redeployed\n\n## Why it matters\nUK and Nigeria users can see registered companies that are legally liable and how customer protection works.\n\n## Risks / follow-ups\nCounsel should review final wording before production marketing; confirm preferred public NG contact email casing.",
@@ -893,7 +893,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:26.001Z",
+      "updatedAt": "2026-11-12T20:55:00.135Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Replaced provisional forest/clay palette with centralized Gould tokens in `lib/core/theme.dart` (`GudGuideColors` + light/dark `ThemeData`, Outfit/Roboto, chat bubble extension)\n- Added `ThemeController` (`lib/core/theme_controller.dart`) and wired `theme` / `darkTheme` / `themeMode` on `MaterialApp`\n- Bot avatar now reads brightness-aware brand fills instead of hard-coded forest/sand\n- Unit coverage for Gould tokens + theme cycle (`test/theme_test.dart`)\n\n## Why it matters\nOne brand source drives light and dark UI; screens no longer invent hex colors.\n\n## Risks / follow-ups\nDark mode is derived from Gould’s light tokens + `secondaryBackground` (upstream Gould only ships LightModeTheme). Theme preference is in-memory until persistence is added.",
@@ -932,7 +932,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:26.133Z",
+      "updatedAt": "2026-11-12T20:55:00.239Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Rebuilt onboarding as a growing AI/user chat thread with step progress, optional free-text note, and scrollable option composer (`lib/features/onboarding/onboarding_screen.dart`)\n- Bubbles use `GudGuideChatColors` so light/dark match Gould surfaces\n- Appearance toggle on onboarding header + Profile (`ThemeController.cycle`)\n- Widget tests cover brand prompt and pathway advance\n\n## Why it matters\nFirst-run feel now matches Gould brand and reads as a real companion chat instead of a single static bubble.\n\n## Risks / follow-ups\nFree-text on step 0 is optional context only (does not replace location confirmation). Deploy Hosting to pick up web UI.",
@@ -971,7 +971,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-12T20:51:26.268Z",
+      "updatedAt": "2026-11-12T20:55:00.322Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Removed Gould naming from `lib/core/theme.dart` comments (now GudGuide brand tokens only)\n- Renamed theme unit test to GudGuide branding\n- Confirmed `lib/` and `test/` have zero Gould matches\n\n## Why it matters\nProduct source should only name GudGuide — the design reference folder name must not leak into the app codebase.\n\n## Risks / follow-ups\nYuzu board history cards may still mention Gould as source notes; that is not user-facing app code.",
@@ -1010,12 +1010,51 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": {},
+      "updatedAt": "2026-11-12T20:55:00.404Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nIn `lib/main.dart`, the MaterialApp builder no longer wraps a ready Firebase session with the diagonal `gudgide` Banner. The app child renders plain when Firebase init succeeds. An `offline-firebase` Banner still appears only when init failed.\n\n## Why it matters\nBrand and operator details already live in Help / Terms / Customer Protection. The corner watermark was redundant on production UI.\n\n## Risks / follow-ups\nHot reload / rebuild to verify the ribbon is gone when online. Offline diagnostic ribbon remains for local Firebase-failure debugging.",
+      "status": "done",
+      "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
+    },
+    {
+      "id": "task-1794516808678",
+      "userStorySoThat": "the UI reads modern and consistent without serif display fonts",
+      "metadata": {
+        "createdAt": "2026-11-12T20:53:28.868Z",
+        "workspacePath": "/Users/researcher/developement/yuzuup",
+        "createdDate": "11/12/2026",
+        "system": "darwin 27.0.0",
+        "os": "darwin 27.0.0",
+        "ip": "192.168.68.52",
+        "host": "Researchers-MacBook-Pro.local",
+        "createdTime": "8:53:28 PM",
+        "location": "unknown",
+        "taskName": "Switch GudGuide typography to sans-serif",
+        "source": "cursor",
+        "taskId": "task-1794516808678"
+      },
+      "userStoryIWant": "all app text to use a clear sans-serif typeface",
+      "description": "Use a sans-serif type stack for all GudGuide UI text (headings, body, labels, chrome).\n\n## Why it matters\nSerif display faces read formal and can clash with the companion-chat product surface; the request is for a clean sans-serif look across the app.\n\n## Success looks like\nTheme typography uses only sans-serif families (no Fraunces / Source Serif / similar), light and dark modes unchanged otherwise, and the hosted web app reflects the change.",
+      "suppressTaskAssignedEmail": true,
+      "priority": "high",
+      "title": "Switch GudGuide typography to sans-serif",
+      "acceptanceCriteria": "## Acceptance criteria\n- [ ] No serif Google Fonts remain in the theme\n- [ ] Headlines, titles, body, and labels use sans-serif\n- [ ] Light/dark themes still construct\n- [ ] Live web app shows sans-serif after deploy",
+      "createdAt": {},
+      "userStoryAsA": "GudGuide user",
+      "details": "## Steps\n- [ ] Confirm current theme font families in `lib/core/theme.dart`\n- [ ] Set headings and body to a single clear sans-serif stack (keep Material 3 roles)\n- [ ] Ensure AppBar / NavigationBar / buttons inherit the same sans stack\n- [ ] Redeploy web Hosting so live site matches\n\n## Files\n| Area | Change |\n| --- | --- |\n| `lib/core/theme.dart` | Sans-serif-only typography |\n| Hosting | Redeploy if theme ships to web |\n\n## Constraints\n- Keep Gould color tokens; typography-only change\n- No unrelated UI refactors",
+      "operationalPhase": "CONSTRUCT",
+      "projectId": "bQ5EEWiEtTxsf1QiguEw",
+      "assignedUserId": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "suppressTaskCreatedEmail": true,
+      "updatedAt": {},
+      "completedAt": {},
+      "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "developerNote": "## What changed\n- `lib/core/theme.dart`: headlines, titles, AppBar, and body all use Roboto (sans-serif only); removed Outfit display pairing\n- `web/index.html`: system sans-serif CSS shell for loading / no-JS fallback\n\n## Why it matters\nUI typography is unambiguously sans-serif across light/dark and web boot.\n\n## Risks / follow-ups\nHard-refresh the hosted app if a cached Outfit face still appears. Colors unchanged.",
       "status": "done"
     }
   ],
-  "lastSync": "2026-11-12T20:51:26.802Z"
+  "lastSync": "2026-11-12T20:55:01.037Z"
 }

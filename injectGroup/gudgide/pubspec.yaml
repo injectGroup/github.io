@@ -25,3 +25,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/onboarding/welcome_journey_sunset.jpg
+    - assets/onboarding/welcome_community_chat.jpg
+    - assets/onboarding/welcome_discover_services.jpg
+    - assets/onboarding/welcome_journey_steps.jpg

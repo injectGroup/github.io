@@ -33,6 +33,7 @@ class _AppShellState extends State<AppShell> {
       builder: (context, _) {
         if (!session.onboardingComplete) {
           return OnboardingScreen(
+            key: const ValueKey('gudgide-onboarding'),
             session: session,
             themeController: widget.themeController,
           );

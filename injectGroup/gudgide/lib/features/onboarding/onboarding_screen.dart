@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -6,11 +8,36 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 
+enum _RevealPhase { typing, text, image }
+
 class _ChatTurn {
-  const _ChatTurn({required this.fromAi, required this.text});
+  const _ChatTurn({
+    required this.fromAi,
+    required this.text,
+    this.imageAsset,
+    this.phase = _RevealPhase.text,
+  });
 
   final bool fromAi;
   final String text;
+  final String? imageAsset;
+  final _RevealPhase phase;
+
+  _ChatTurn copyWith({_RevealPhase? phase}) {
+    return _ChatTurn(
+      fromAi: fromAi,
+      text: text,
+      imageAsset: imageAsset,
+      phase: phase ?? this.phase,
+    );
+  }
+}
+
+class _WelcomeBeat {
+  const _WelcomeBeat({required this.text, this.imageAsset});
+
+  final String text;
+  final String? imageAsset;
 }
 
 class OnboardingScreen extends StatefulWidget {
@@ -28,9 +55,35 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const _totalSteps = 4;
+  static const _intakeSteps = 4;
+  static const _welcomeBeats = <_WelcomeBeat>[
+    _WelcomeBeat(
+      text: 'Welcome to GudGuide, your travel and living abroad companion.',
+    ),
+    _WelcomeBeat(
+      text:
+          'We are always with you throughout your journey, guiding, advising and making sure you succeed in your travel and living abroad.',
+      imageAsset: 'assets/onboarding/welcome_journey_sunset.jpg',
+    ),
+    _WelcomeBeat(
+      text:
+          'Chat with fellow diasporans and aspiring travelers and gain free knowledge in the community.',
+      imageAsset: 'assets/onboarding/welcome_community_chat.jpg',
+    ),
+    _WelcomeBeat(
+      text:
+          'Find African stores, religious centers and activities that benefit you.',
+      imageAsset: 'assets/onboarding/welcome_discover_services.jpg',
+    ),
+    _WelcomeBeat(
+      text:
+          'Follow our expert step-by-step guide on travel, living and thriving abroad.',
+      imageAsset: 'assets/onboarding/welcome_journey_steps.jpg',
+    ),
+  ];
 
-  int step = 0;
+  /// -1 = AI welcome sequence; 0..3 = location → pathway → readiness → handoff.
+  int step = -1;
   Corridor corridor = Corridor.nigeria;
   MigrationPathway? pathway;
   String? readiness;
@@ -38,6 +91,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final scrollController = ScrollController();
   final messages = <_ChatTurn>[];
   bool lookingDown = false;
+  bool welcomeBusy = true;
+  bool _welcomeDone = false;
+  int _welcomeIndex = 0;
+  /// Index in [messages] for the beat currently revealing (phase updates).
+  int _revealingMessageIndex = -1;
+  Timer? _welcomeTimer;
+
+  static const _locationPrompt =
+      'We noticed you may be connecting from Nigeria. Confirm your location so we ask the right questions.';
 
   List<String> get readinessOptions {
     switch (pathway) {
@@ -67,37 +129,47 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  bool get _inWelcome => step < 0;
+
+  int get _displayStepNumber =>
+      _inWelcome ? (_welcomeIndex + 1) : (step + 1);
+
+  int get _displayStepTotal =>
+      _inWelcome ? _welcomeBeats.length : _intakeSteps;
+
   @override
   void initState() {
     super.initState();
-    messages.add(
-      const _ChatTurn(
-        fromAi: true,
-        text:
-            'We noticed you may be connecting from Nigeria. Confirm your location so we ask the right questions.',
-      ),
-    );
     typing.addListener(() {
       final next = typing.text.isNotEmpty;
       if (next != lookingDown) setState(() => lookingDown = next);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _welcomeDone || !_inWelcome) return;
+      _scheduleWelcomeBeat(0);
     });
   }
 
   @override
   void dispose() {
+    _welcomeTimer?.cancel();
     typing.dispose();
     scrollController.dispose();
     super.dispose();
   }
+
+  bool get _reduceMotion =>
+      !mounted || MediaQuery.disableAnimationsOf(context);
+
+  Duration _d(int ms) =>
+      _reduceMotion ? Duration.zero : Duration(milliseconds: ms);
 
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!scrollController.hasClients) return;
       scrollController.animateTo(
         scrollController.position.maxScrollExtent,
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 280),
+        duration: _d(280),
         curve: Curves.easeOut,
       );
     });
@@ -113,6 +185,121 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _pushAi(String text) {
     setState(() {
       messages.add(_ChatTurn(fromAi: true, text: text));
+    });
+    _scrollToEnd();
+  }
+
+  void _after(Duration delay, VoidCallback action) {
+    _welcomeTimer?.cancel();
+    if (_welcomeDone || !mounted) return;
+    if (delay == Duration.zero) {
+      action();
+      return;
+    }
+    _welcomeTimer = Timer(delay, () {
+      if (!mounted || _welcomeDone) return;
+      action();
+    });
+  }
+
+  void _setRevealPhase(_RevealPhase phase) {
+    final i = _revealingMessageIndex;
+    if (i < 0 || i >= messages.length) return;
+    setState(() {
+      messages[i] = messages[i].copyWith(phase: phase);
+    });
+    _scrollToEnd();
+  }
+
+  void _scheduleWelcomeBeat(int index) {
+    if (!mounted || _welcomeDone) return;
+    if (index >= _welcomeBeats.length) {
+      _finishWelcome();
+      return;
+    }
+
+    final beat = _welcomeBeats[index];
+    setState(() {
+      welcomeBusy = true;
+      _welcomeIndex = index;
+      messages.add(
+        _ChatTurn(
+          fromAi: true,
+          text: beat.text,
+          imageAsset: beat.imageAsset,
+          // Why: bubble first (typing), then copy, then phone-style image share.
+          phase: _reduceMotion ? _RevealPhase.image : _RevealPhase.typing,
+        ),
+      );
+      _revealingMessageIndex = messages.length - 1;
+    });
+    _scrollToEnd();
+
+    if (_reduceMotion) {
+      _after(Duration.zero, () => _scheduleWelcomeBeat(index + 1));
+      return;
+    }
+
+    _after(_d(650), () {
+      _setRevealPhase(_RevealPhase.text);
+      if (beat.imageAsset != null) {
+        _after(_d(420), () {
+          _setRevealPhase(_RevealPhase.image);
+          _after(_d(1100), () => _scheduleWelcomeBeat(index + 1));
+        });
+      } else {
+        _after(_d(850), () => _scheduleWelcomeBeat(index + 1));
+      }
+    });
+  }
+
+  void _finishWelcome() {
+    _welcomeTimer?.cancel();
+    if (!mounted || _welcomeDone) return;
+    setState(() {
+      _welcomeDone = true;
+      welcomeBusy = false;
+      step = 0;
+      if (messages.isEmpty || messages.last.text != _locationPrompt) {
+        messages.add(
+          const _ChatTurn(
+            fromAi: true,
+            text: _locationPrompt,
+            phase: _RevealPhase.text,
+          ),
+        );
+      }
+    });
+    _scrollToEnd();
+  }
+
+  void _skipWelcome() {
+    _welcomeTimer?.cancel();
+    if (!mounted || _welcomeDone) return;
+    setState(() {
+      _welcomeDone = true;
+      welcomeBusy = false;
+      step = 0;
+      _welcomeIndex = _welcomeBeats.length - 1;
+      messages
+        ..clear()
+        ..addAll(
+          _welcomeBeats.map(
+            (b) => _ChatTurn(
+              fromAi: true,
+              text: b.text,
+              imageAsset: b.imageAsset,
+              phase: _RevealPhase.image,
+            ),
+          ),
+        )
+        ..add(
+          const _ChatTurn(
+            fromAi: true,
+            text: _locationPrompt,
+            phase: _RevealPhase.text,
+          ),
+        );
     });
     _scrollToEnd();
   }
@@ -172,7 +359,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final progress = ((step + 1) / _totalSteps).clamp(0.0, 1.0);
+    final progress =
+        (_displayStepNumber / _displayStepTotal).clamp(0.0, 1.0);
 
     return Scaffold(
       body: SafeArea(
@@ -218,7 +406,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Step ${step + 1} of $_totalSteps',
+                    _inWelcome
+                        ? 'Welcome · ${_welcomeIndex + 1} of ${_welcomeBeats.length}'
+                        : 'Step $_displayStepNumber of $_displayStepTotal',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 6),
@@ -235,21 +425,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
             Expanded(
-              child: ListView.builder(
+              child: SingleChildScrollView(
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                itemCount: messages.length,
-                itemBuilder: (context, i) {
-                  final m = messages[i];
-                  return _ChatBubble(
-                    turn: m,
-                    lookingDown: lookingDown && i == messages.length - 1,
-                    shape: step >= 3 ? BotShape.circle : BotShape.square,
-                  );
-                },
+                // Why: mount every welcome bubble (not viewport-lazy) for history + tests.
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < messages.length; i++)
+                      _ChatBubble(
+                        turn: messages[i],
+                        lookingDown:
+                            lookingDown && i == messages.length - 1,
+                        shape: step >= 3
+                            ? BotShape.circle
+                            : BotShape.square,
+                      ),
+                  ],
+                ),
               ),
             ),
-            // Why: pathway/readiness lists are tall — cap + scroll so chat stays visible.
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(context).height * 0.38,
@@ -259,29 +454,44 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (step == 0) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: typing,
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: (_) => _sendFreeText(),
-                              decoration: const InputDecoration(
-                                hintText: 'Optional note for your companion…',
+                    if (_inWelcome) ...[
+                      if (welcomeBusy)
+                        Text(
+                          'GudGuide is sharing an intro…',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: _skipWelcome,
+                        child: const Text('Skip intro'),
+                      ),
+                    ] else ...[
+                      if (step == 0) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: typing,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => _sendFreeText(),
+                                decoration: const InputDecoration(
+                                  hintText:
+                                      'Optional note for your companion…',
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton.filled(
-                            onPressed: _sendFreeText,
-                            icon: const Icon(Icons.send),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
+                            const SizedBox(width: 8),
+                            IconButton.filled(
+                              onPressed: _sendFreeText,
+                              icon: const Icon(Icons.send),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      ..._options(),
                     ],
-                    ..._options(),
                   ],
                 ),
               ),
@@ -377,41 +587,32 @@ class _ChatBubble extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isAi = turn.fromAi;
 
-    final bubble = Container(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: isAi ? chat.aiBubble : chat.userBubble,
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(14),
-          topRight: const Radius.circular(14),
-          bottomLeft: Radius.circular(isAi ? 4 : 14),
-          bottomRight: Radius.circular(isAi ? 14 : 4),
-        ),
-        border: Border.all(
-          color: scheme.outline.withValues(alpha: isAi ? 0.2 : 0.12),
-        ),
-      ),
-      child: Text(
-        turn.text,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: isAi
-                  ? scheme.onSurface
-                  : (Theme.of(context).brightness == Brightness.dark
-                      ? scheme.onPrimary
-                      : scheme.onSurface),
-            ),
-      ),
-    );
-
     if (!isAi) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Align(alignment: Alignment.centerRight, child: bubble),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: _textBubble(
+            context,
+            chat: chat,
+            scheme: scheme,
+            isAi: false,
+            child: Text(
+              turn.text,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? scheme.onPrimary
+                        : scheme.onSurface,
+                  ),
+            ),
+          ),
+        ),
       );
     }
+
+    final showText = turn.phase != _RevealPhase.typing;
+    final showImage = turn.imageAsset != null &&
+        turn.phase == _RevealPhase.image;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -420,9 +621,206 @@ class _ChatBubble extends StatelessWidget {
         children: [
           BotAvatar(shape: shape, lookingDown: lookingDown, size: 44),
           const SizedBox(width: 10),
-          Flexible(child: bubble),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _textBubble(
+                  context,
+                  chat: chat,
+                  scheme: scheme,
+                  isAi: true,
+                  child: showText
+                      ? Text(
+                          turn.text,
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurface,
+                                  ),
+                        )
+                      : const _TypingDots(),
+                ),
+                if (showImage) ...[
+                  const SizedBox(height: 8),
+                  _PhoneShareImage(asset: turn.imageAsset!),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _textBubble(
+    BuildContext context, {
+    required GudGuideChatColors chat,
+    required ColorScheme scheme,
+    required bool isAi,
+    required Widget child,
+  }) {
+    return Container(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: isAi ? chat.aiBubble : chat.userBubble,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(isAi ? 6 : 18),
+          bottomRight: Radius.circular(isAi ? 18 : 6),
+        ),
+        border: Border.all(
+          color: scheme.outline.withValues(alpha: isAi ? 0.2 : 0.12),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Soft phone-frame wrap so image shares feel sent from a device.
+class _PhoneShareImage extends StatelessWidget {
+  const _PhoneShareImage({required this.asset});
+
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'Shared photo from GudGuide',
+      image: true,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.72,
+        ),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: scheme.outline.withValues(alpha: 0.28),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: scheme.shadow.withValues(alpha: 0.18),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+              child: Row(
+                children: [
+                  Icon(Icons.photo_outlined, size: 16, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Photo',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ],
+              ),
+            ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Image.asset(
+                  asset,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (context, error, stack) {
+                    return ColoredBox(
+                      color: scheme.surfaceContainerHighest,
+                      child: Icon(
+                        Icons.image_outlined,
+                        color: scheme.outline,
+                        size: 40,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _motionBound = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_motionBound) return;
+    _motionBound = true;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final t = (_controller.value + i * 0.2) % 1.0;
+            final lift = (1 - (t - 0.5).abs() * 2).clamp(0.0, 1.0);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Transform.translate(
+                offset: Offset(0, -3 * lift),
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.45 + 0.45 * lift),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 }
