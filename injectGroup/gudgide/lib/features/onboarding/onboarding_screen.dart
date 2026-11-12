@@ -461,6 +461,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  /// Return to pathway choice from readiness.
+  void _goBackToPathway() {
+    _pushUser('Go back');
+    setState(() {
+      pathway = null;
+      readiness = null;
+      step = 1;
+    });
+    _pushAi(_aiPromptForStep);
+  }
+
   void _chooseReadiness(String value) {
     _pushUser(value);
     setState(() {
@@ -468,6 +479,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       step = 3;
     });
     _pushAi(_aiPromptForStep);
+  }
+
+  Widget _optionButton({
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: OutlinedButton(
+        onPressed: onPressed,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(label),
+        ),
+      ),
+    );
   }
 
   @override
@@ -673,44 +700,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     if (step == 1) {
       return [
-        // Why: keep Go back above the long pathway list so it stays in the
-        // constrained options pane (bottom of the list was off-screen).
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: _goBackToCorridor,
-            child: const Text('Go back'),
-          ),
-        ),
         ...MigrationPathway.values.map(
-          (p) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
-              onPressed: () => _choosePathway(p),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(p.label),
-              ),
-            ),
+          (p) => _optionButton(
+            label: p.label,
+            onPressed: () => _choosePathway(p),
           ),
         ),
+        _optionButton(label: 'Go back', onPressed: _goBackToCorridor),
       ];
     }
     if (step == 2) {
-      return readinessOptions
-          .map(
-            (r) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: OutlinedButton(
-                onPressed: () => _chooseReadiness(r),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(r),
-                ),
-              ),
-            ),
-          )
-          .toList();
+      return [
+        ...readinessOptions.map(
+          (r) => _optionButton(
+            label: r,
+            onPressed: () => _chooseReadiness(r),
+          ),
+        ),
+        _optionButton(label: 'Go back', onPressed: _goBackToPathway),
+      ];
     }
     return [
       FilledButton(

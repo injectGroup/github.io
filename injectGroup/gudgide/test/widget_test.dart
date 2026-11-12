@@ -67,9 +67,11 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Which UK path are you aiming for'), findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
-    expect(find.text('Go back'), findsOneWidget);
+    final goBack = find.widgetWithText(OutlinedButton, 'Go back');
+    expect(goBack, findsOneWidget);
 
-    await tester.tap(find.text('Go back'));
+    await tester.ensureVisible(goBack);
+    await tester.tap(goBack);
     await tester.pump();
     expect(find.text('Guide me for Nigeria'), findsWidgets);
     expect(find.text('Guide me for the UK'), findsOneWidget);
@@ -79,6 +81,13 @@ void main() {
     await tester.tap(find.text('Student'));
     await tester.pump();
     expect(find.textContaining('student journey'), findsOneWidget);
+    expect(goBack, findsOneWidget);
+
+    await tester.ensureVisible(goBack);
+    await tester.tap(goBack);
+    await tester.pump();
+    expect(find.textContaining('Which UK path are you aiming for'), findsWidgets);
+    expect(find.widgetWithText(OutlinedButton, 'Student'), findsOneWidget);
   });
 
   testWidgets('denying location keeps the user on the access gate', (tester) async {
