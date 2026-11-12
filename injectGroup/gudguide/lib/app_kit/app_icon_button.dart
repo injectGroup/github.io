@@ -54,17 +54,15 @@ class _AppIconButtonState extends State<AppIconButton> {
   }
 
   void _updateIcon() {
-    final isFontAwesome = widget.icon is FaIcon;
-    if (isFontAwesome) {
-      FaIcon icon = widget.icon as FaIcon;
-      effectiveIcon = FaIcon(
-        icon.icon,
-        size: icon.size,
-      );
+    // FaIcon.icon returns Material IconData, but FaIcon requires FaIconData —
+    // reuse the provided widget instead of reconstructing it.
+    if (widget.icon is FaIcon) {
+      final icon = widget.icon as FaIcon;
+      effectiveIcon = widget.icon;
       iconSize = icon.size;
       iconColor = icon.color;
     } else {
-      Icon icon = widget.icon as Icon;
+      final icon = widget.icon as Icon;
       effectiveIcon = Icon(
         icon.icon,
         size: icon.size,

@@ -74,6 +74,24 @@
         "source": "cursor",
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudguide"
       }
+    },
+    {
+      "id": "goodguid-fix-local-deps",
+      "projectId": "bQ5EEWiEtTxsf1QiguEw",
+      "epicId": null,
+      "title": "Fix deps so Good Guid runs locally on Chrome",
+      "description": "Unblock local Chrome test by fixing Flutter SDK incompatibilities in font_awesome_flutter and page_transition.\n\n## Why it matters\nLocal run fails to compile before the app UI can be verified.\n\n## Success looks like\n`flutter run -d chrome` compiles and launches; we can see the Good Guid splash/onboarding surface.",
+      "details": "## Steps\n- [ ] Upgrade/pin font_awesome_flutter for final IconData\n- [ ] Upgrade/pin page_transition for current Flutter\n- [ ] flutter pub get + flutter run -d chrome\n- [ ] Note Firebase-deferred runtime behaviour\n\n## Constraints\n- Local-only host/ship; minimal dependency fixes only",
+      "userStoryAsA": "a Good Guid engineer",
+      "userStoryIWant": "to run the app locally in Chrome",
+      "userStorySoThat": "we can verify the rebrand boots",
+      "acceptanceCriteria": "## Acceptance criteria\n- [ ] Chrome debug build compiles\n- [ ] App launches in browser\n- [ ] Remaining Firebase gaps documented if they block flows",
+      "operationalPhase": "CONSTRUCT",
+      "priority": "high",
+      "status": "done",
+      "createdAt": "2026-11-12T16:16:59.510Z",
+      "updatedAt": "2026-11-12T16:26:41.662Z",
+      "developerNote": "## What changed\n- Bumped `font_awesome_flutter` to ^11 and `page_transition` to ^2.2.2 for Flutter 3.47\n- Added `buildAppIcon` helper for Material vs Font Awesome icons\n- Soft-guarded auth JWT/user streams when Firebase is not linked\n- Verified `flutter run -d chrome` launches at http://localhost:64914 with page title Good Guid and zero runtime errors\n\n## Why it matters\nLocal Chrome testing is unblocked so we can verify the rebranded app boots.\n\n## Risks / follow-ups\n- Splash GIF still contains baked-in \"Gould Wallet\" artwork text \u2014 needs a new Good Guid splash asset\n- Maps/Stripe keys still missing or HTTP-only warnings (expected for local)\n- Auth/data flows stay offline until goodguid Firebase is connected\n"
     }
   ],
   "lastSync": null

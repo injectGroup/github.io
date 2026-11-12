@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -59,17 +60,24 @@ class GoodGuidFirebaseUser extends BaseAuthUser {
   static BaseAuthUser fromFirebaseUser(User? user) => GoodGuidFirebaseUser(user);
 }
 
-Stream<BaseAuthUser> goodGuidFirebaseUserStream() => FirebaseAuth.instance
-        .authStateChanges()
-        .debounce((user) => user == null && !loggedIn
-            ? TimerStream(true, const Duration(seconds: 1))
-            : Stream.value(user))
-        .map<BaseAuthUser>(
-      (user) {
-        currentUser = GoodGuidFirebaseUser(user);
-        if (!kIsWeb) {
-          FirebaseCrashlytics.instance.setUserIdentifier(user?.uid ?? '');
-        }
-        return currentUser!;
-      },
-    );
+Stream<BaseAuthUser> goodGuidFirebaseUserStream() {
+  if (Firebase.apps.isEmpty) {
+    currentUser = GoodGuidFirebaseUser(null);
+    return Stream<BaseAuthUser>.value(currentUser!);
+  }
+
+  return FirebaseAuth.instance
+      .authStateChanges()
+      .debounce((user) => user == null && !loggedIn
+          ? TimerStream(true, const Duration(seconds: 1))
+          : Stream.value(user))
+      .map<BaseAuthUser>(
+    (user) {
+      currentUser = GoodGuidFirebaseUser(user);
+      if (!kIsWeb) {
+        FirebaseCrashlytics.instance.setUserIdentifier(user?.uid ?? '');
+      }
+      return currentUser!;
+    },
+  );
+}

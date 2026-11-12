@@ -1,6 +1,7 @@
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:auto_size_text/auto_size_text.dart';
+
+import 'app_icon.dart';
 
 class AppButtonOptions {
   const AppButtonOptions({
@@ -63,7 +64,8 @@ class AppButton extends StatefulWidget {
 
   final String text;
   final Widget? icon;
-  final IconData? iconData;
+  /// Material [IconData] or Font Awesome [FaIconData].
+  final Object? iconData;
   final Function()? onPressed;
   final AppButtonOptions options;
   final bool showLoadingIndicator;
@@ -190,8 +192,8 @@ class _AppButtonState extends State<AppButton> {
 
     if ((widget.icon != null || widget.iconData != null) && !loading) {
       Widget icon = widget.icon ??
-          FaIcon(
-            widget.iconData!,
+          buildAppIcon(
+            widget.iconData,
             size: widget.options.iconSize,
             color: widget.options.iconColor,
           );
