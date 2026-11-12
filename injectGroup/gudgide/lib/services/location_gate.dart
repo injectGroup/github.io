@@ -1,5 +1,17 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:gudgide/core/constants.dart';
+
+/// Hard ceiling for the whole location attempt (permission + fix).
+///
+/// Why: on web, `geolocator_web` maps `LocationSettings.timeLimit` with
+/// `inMicroseconds` into the browser `PositionOptions.timeout` (ms), so a
+/// 20s limit becomes ~5.5h. `requestPermission()` also awaits a full
+/// `getCurrentPosition()` with a ~1-day browser timeout. Without a Dart
+/// timeout the onboarding button sticks on “Finding you…”.
+const Duration _locationAttemptTimeout = Duration(seconds: 18);
 
 /// Result of a successful device location request for the onboarding gate.
 class LocationFix {
@@ -45,26 +57,52 @@ abstract class LocationGateClient {
 class GeolocatorLocationGate implements LocationGateClient {
   @override
   Future<LocationFix?> requestLocation() async {
+    try {
+      return await _requestLocationUnbounded()
+          .timeout(_locationAttemptTimeout);
+    } on TimeoutException {
+      debugPrint(
+        'Location gate timed out after ${_locationAttemptTimeout.inSeconds}s',
+      );
+      return null;
+    }
+  }
+
+  Future<LocationFix?> _requestLocationUnbounded() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       return null;
     }
 
     var permission = await Geolocator.checkPermission();
+
+    // Why: web `requestPermission` already performs getCurrentPosition and
+    // can hang after the user grants access. Prefer a single timed position
+    // request (which also prompts) when permission is still "denied".
     if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+      if (kIsWeb) {
+        // Fall through to getCurrentPosition — Chrome shows the prompt there.
+      } else {
+        permission = await Geolocator.requestPermission();
+      }
     }
-    final denied = permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever ||
-        permission == LocationPermission.unableToDetermine;
-    if (denied) {
+
+    if (!kIsWeb) {
+      final denied = permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever ||
+          permission == LocationPermission.unableToDetermine;
+      if (denied) {
+        return null;
+      }
+    } else if (permission == LocationPermission.deniedForever) {
       return null;
     }
 
+    // Low accuracy prefers Wi‑Fi / IP on desktop so Chrome resolves faster.
     final position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-        timeLimit: Duration(seconds: 20),
+        accuracy: LocationAccuracy.low,
+        timeLimit: Duration(seconds: 15),
       ),
     );
     return LocationFix(
