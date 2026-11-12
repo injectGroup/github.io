@@ -968,7 +968,7 @@ class _ServicesWidgetState extends State<ServicesWidget>
                                                       BorderRadius.circular(
                                                           8.0),
                                                   child: Image.asset(
-                                                    'assets/images/gold_wallet@2x.png',
+                                                    'assets/images/goodguid_logo.png',
                                                     width: double.infinity,
                                                     height: 200.0,
                                                     fit: BoxFit.contain,

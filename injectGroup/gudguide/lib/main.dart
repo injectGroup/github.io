@@ -86,9 +86,15 @@ class _MyAppState extends State<MyApp> {
         _appStateNotifier.update(user);
       });
     jwtTokenStream.listen((_) {});
+    // Dismiss splash once auth stream has emitted (or after a short fallback).
+    // ListenableBuilder in nav listens to this; do not rely on GoRouter page rebuild alone.
     Future.delayed(
-      Duration(milliseconds: 3000),
-      () => _appStateNotifier.stopShowingSplashImage(),
+      const Duration(milliseconds: 1200),
+      () {
+        if (mounted) {
+          _appStateNotifier.stopShowingSplashImage();
+        }
+      },
     );
   }
 

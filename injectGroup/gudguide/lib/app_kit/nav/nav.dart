@@ -595,18 +595,26 @@ class AppRoute {
                   builder: (context, _) => builder(context, ffParams),
                 )
               : builder(context, ffParams);
-          final child = appStateNotifier.loading
-              ? Container(
-                  color: AppTheme.of(context).accent4,
+          // Listen directly: go_router may reuse MaterialPage with the same
+          // key on refreshListenable, which left the splash child stuck forever.
+          final child = ListenableBuilder(
+            listenable: appStateNotifier,
+            builder: (context, _) {
+              if (appStateNotifier.loading) {
+                return Container(
+                  color: Colors.black,
                   child: Center(
                     child: Image.asset(
-                      'assets/images/goodguid_tag_light.png',
-                      width: 200.0,
-                      fit: BoxFit.cover,
+                      'assets/images/goodguid_logo.png',
+                      width: 160.0,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                )
-              : PushNotificationsHandler(child: page);
+                );
+              }
+              return PushNotificationsHandler(child: page);
+            },
+          );
 
           final transitionInfo = state.transitionInfo;
           return transitionInfo.hasTransition

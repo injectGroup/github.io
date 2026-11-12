@@ -63,7 +63,7 @@ class _AdminWidgetState extends State<AdminWidget>
                   ClipRRect(
                 borderRadius: BorderRadius.circular(8.0),
                 child: Image.asset(
-                  'assets/images/gold_wallet@2x.png',
+                  'assets/images/goodguid_logo.png',
                   width: 250.0,
                   height: 200.0,
                   fit: BoxFit.cover,

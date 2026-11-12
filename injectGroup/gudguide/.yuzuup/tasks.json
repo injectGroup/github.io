@@ -92,6 +92,24 @@
       "createdAt": "2026-11-12T16:16:59.510Z",
       "updatedAt": "2026-11-12T16:26:41.662Z",
       "developerNote": "## What changed\n- Bumped `font_awesome_flutter` to ^11 and `page_transition` to ^2.2.2 for Flutter 3.47\n- Added `buildAppIcon` helper for Material vs Font Awesome icons\n- Soft-guarded auth JWT/user streams when Firebase is not linked\n- Verified `flutter run -d chrome` launches at http://localhost:64914 with page title Good Guid and zero runtime errors\n\n## Why it matters\nLocal Chrome testing is unblocked so we can verify the rebranded app boots.\n\n## Risks / follow-ups\n- Splash GIF still contains baked-in \"Gould Wallet\" artwork text \u2014 needs a new Good Guid splash asset\n- Maps/Stripe keys still missing or HTTP-only warnings (expected for local)\n- Auth/data flows stay offline until goodguid Firebase is connected\n"
+    },
+    {
+      "id": "goodguid-replace-logo",
+      "projectId": "bQ5EEWiEtTxsf1QiguEw",
+      "epicId": null,
+      "title": "Replace splash and brand logo with Good Guid mark",
+      "description": "Swap the old Gould Wallet tag/splash artwork for the new Good Guid logo asset across loading splash, in-app brand images, and web favicon/OG tags.\n\n## Why it matters\nLocal Chrome still shows Gould Wallet baked into the splash PNG.\n\n## Success looks like\nSplash and brand image slots show the new geometric Good Guid logo; no gold_wallet / old tag paths remain for those surfaces.",
+      "details": "## Steps\n- [ ] Copy logo into `assets/images/goodguid_logo.png`\n- [ ] Point splash/loading + brand Image.asset paths at new logo\n- [ ] Update web favicon / og:image / twitter:image\n- [ ] Hot restart local Chrome run to verify\n\n## Constraints\n- Local-only; keep changes to logo surfaces",
+      "userStoryAsA": "a Good Guid product owner",
+      "userStoryIWant": "the new logo everywhere the old wallet mark appeared",
+      "userStorySoThat": "local testing shows the correct brand",
+      "acceptanceCriteria": "## Acceptance criteria\n- [ ] Splash uses goodguid_logo.png\n- [ ] Web favicon/OG use the new logo\n- [ ] gold_wallet brand slots updated",
+      "operationalPhase": "CONSTRUCT",
+      "priority": "high",
+      "status": "done",
+      "createdAt": "2026-11-12T16:39:22.635Z",
+      "updatedAt": "2026-11-12T16:45:23.549Z",
+      "developerNote": "## What changed\n- Added `assets/images/goodguid_logo.png` from the new Good Guid mark (cropped square)\n- Splash/loading screens use black background + new logo\n- Updated services/admin brand image, web favicon, OG/Twitter image, and launcher icon copies\n\n## Why it matters\nLocal splash no longer shows the old Gould Wallet artwork.\n\n## Risks / follow-ups\n- Platform mipmap/ic_launcher PNG sets still use older icons until regenerated\n- `gold_wallet@2x.png` file may still exist on disk but is no longer referenced for brand slots\n"
     }
   ],
   "lastSync": null

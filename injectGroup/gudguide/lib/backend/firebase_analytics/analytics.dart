@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../../auth/firebase_auth/auth_util.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -8,6 +9,12 @@ const kMaxEventNameLength = 40;
 const kMaxParameterLength = 100;
 
 void logFirebaseEvent(String eventName, {Map<String?, dynamic>? parameters}) {
+  // Local-only / deferred Firebase: skip so first screens do not throw
+  // `[core/no-app]` and block navigation after splash.
+  if (Firebase.apps.isEmpty) {
+    return;
+  }
+
   // https://firebase.google.com/docs/reference/cpp/group/event-names
   assert(eventName.length <= kMaxEventNameLength);
 

@@ -77,12 +77,12 @@ class _PushNotificationsHandlerState extends State<PushNotificationsHandler> {
   @override
   Widget build(BuildContext context) => _loading
       ? Container(
-          color: AppTheme.of(context).accent4,
+          color: Colors.black,
           child: Center(
             child: Image.asset(
-              'assets/images/goodguid_tag_light.png',
-              width: 200.0,
-              fit: BoxFit.cover,
+              'assets/images/goodguid_logo.png',
+              width: 160.0,
+              fit: BoxFit.contain,
             ),
           ),
         )
