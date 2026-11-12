@@ -50,6 +50,10 @@ class GoodGuidFirebaseUser extends BaseAuthUser {
 
   @override
   Future refreshUser() async {
+    // No DEFAULT Firebase app while host/ship is local-only — skip reload.
+    if (Firebase.apps.isEmpty) {
+      return;
+    }
     await FirebaseAuth.instance.currentUser
         ?.reload()
         .then((_) => user = FirebaseAuth.instance.currentUser);
