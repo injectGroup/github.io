@@ -6,18 +6,26 @@ import 'package:gudgide/core/theme.dart';
 
 enum BotShape { square, circle }
 
-/// Character bots: square (general) / circle (travel) with blink + look-at-typing.
+/// Character bots: square (general) / circle (travel) with optional blink.
+///
+/// Why widgets (not [CustomPaint]): Flutter web CanvasKit was failing shader
+/// compiles on frequent CustomPaint RRect/circle redraws, flashing the screen
+/// white when many bubbles each blinked on a timer.
 class BotAvatar extends StatefulWidget {
   const BotAvatar({
     super.key,
     required this.shape,
     this.lookingDown = false,
     this.size = 56,
+    this.animate = true,
   });
 
   final BotShape shape;
   final bool lookingDown;
   final double size;
+
+  /// When false, eyes stay open (use for history bubbles to avoid blink storms).
+  final bool animate;
 
   @override
   State<BotAvatar> createState() => _BotAvatarState();
@@ -30,23 +38,42 @@ class _BotAvatarState extends State<BotAvatar> {
   @override
   void initState() {
     super.initState();
-    _scheduleBlink();
+    if (widget.animate) _scheduleBlink();
+  }
+
+  @override
+  void didUpdateWidget(covariant BotAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate && !widget.animate) {
+      _blinkTimer?.cancel();
+      _blinkTimer = null;
+      if (_eyesClosed && mounted) {
+        setState(() => _eyesClosed = false);
+      }
+    } else if (!oldWidget.animate && widget.animate) {
+      _scheduleBlink();
+    }
   }
 
   void _scheduleBlink() {
     _blinkTimer?.cancel();
+    if (!widget.animate) return;
+    // Why: longer gap than before — fewer web rasterizer hits per minute.
     _blinkTimer = Timer(
-      Duration(milliseconds: 2200 + math.Random().nextInt(1800)),
-      () async {
-        if (!mounted) return;
+      Duration(milliseconds: 4200 + math.Random().nextInt(3200)),
+      () {
+        if (!mounted || !widget.animate) return;
         final reduce = MediaQuery.disableAnimationsOf(context);
-        if (!reduce) {
-          setState(() => _eyesClosed = true);
-          await Future<void>.delayed(const Duration(milliseconds: 110));
+        if (reduce) {
+          _scheduleBlink();
+          return;
+        }
+        setState(() => _eyesClosed = true);
+        _blinkTimer = Timer(const Duration(milliseconds: 120), () {
           if (!mounted) return;
           setState(() => _eyesClosed = false);
-        }
-        if (mounted) _scheduleBlink();
+          _scheduleBlink();
+        });
       },
     );
   }
@@ -60,82 +87,101 @@ class _BotAvatarState extends State<BotAvatar> {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
+    final fill = GudGideTheme.botFill(brightness);
+    final eye = GudGideTheme.botEye(brightness);
+    final pupil = GudGideTheme.botPupil(brightness);
+    final eyeY = widget.lookingDown ? 0.48 : 0.38;
+    final pupilDy = widget.lookingDown ? 1.5 : 0.0;
+    final eyeRadius = widget.size * 0.08;
+
     return Semantics(
       label: widget.shape == BotShape.square
           ? 'General migration companion'
           : 'Travel agent companion',
-      child: CustomPaint(
-        size: Size.square(widget.size),
-        painter: _BotPainter(
-          shape: widget.shape,
-          eyesClosed: _eyesClosed,
-          lookingDown: widget.lookingDown,
-          fill: GudGideTheme.botFill(brightness),
-          eye: GudGideTheme.botEye(brightness),
-          pupil: GudGideTheme.botPupil(brightness),
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: fill,
+            shape: widget.shape == BotShape.circle
+                ? BoxShape.circle
+                : BoxShape.rectangle,
+            borderRadius: widget.shape == BotShape.square
+                ? BorderRadius.circular(widget.size * 0.14)
+                : null,
+          ),
+          child: Stack(
+            children: [
+              _eye(
+                left: widget.size * 0.32 - eyeRadius,
+                top: widget.size * eyeY - (_eyesClosed ? 1 : eyeRadius),
+                eye: eye,
+                pupil: pupil,
+                eyeRadius: eyeRadius,
+                pupilDy: pupilDy,
+              ),
+              _eye(
+                left: widget.size * 0.68 - eyeRadius,
+                top: widget.size * eyeY - (_eyesClosed ? 1 : eyeRadius),
+                eye: eye,
+                pupil: pupil,
+                eyeRadius: eyeRadius,
+                pupilDy: pupilDy,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
-}
 
-class _BotPainter extends CustomPainter {
-  _BotPainter({
-    required this.shape,
-    required this.eyesClosed,
-    required this.lookingDown,
-    required this.fill,
-    required this.eye,
-    required this.pupil,
-  });
-
-  final BotShape shape;
-  final bool eyesClosed;
-  final bool lookingDown;
-  final Color fill;
-  final Color eye;
-  final Color pupil;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fillPaint = Paint()..color = fill;
-    final r = Rect.fromLTWH(0, 0, size.width, size.height);
-    if (shape == BotShape.circle) {
-      canvas.drawOval(r, fillPaint);
-    } else {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(r, const Radius.circular(8)),
-        fillPaint,
+  Widget _eye({
+    required double left,
+    required double top,
+    required Color eye,
+    required Color pupil,
+    required double eyeRadius,
+    required double pupilDy,
+  }) {
+    if (_eyesClosed) {
+      return Positioned(
+        left: left,
+        top: top,
+        child: Container(
+          width: eyeRadius * 2,
+          height: 2,
+          decoration: BoxDecoration(
+            color: eye,
+            borderRadius: BorderRadius.circular(1),
+          ),
+        ),
       );
     }
-
-    final eyeY = lookingDown ? size.height * 0.48 : size.height * 0.38;
-    final eyePaint = Paint()..color = eye;
-    final left = Offset(size.width * 0.32, eyeY);
-    final right = Offset(size.width * 0.68, eyeY);
-    if (eyesClosed) {
-      final line = Paint()
-        ..color = eye
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(left.translate(-6, 0), left.translate(6, 0), line);
-      canvas.drawLine(right.translate(-6, 0), right.translate(6, 0), line);
-    } else {
-      canvas.drawCircle(left, 4.5, eyePaint);
-      canvas.drawCircle(right, 4.5, eyePaint);
-      final pupilPaint = Paint()..color = pupil;
-      final pupilDy = lookingDown ? 1.5 : 0.0;
-      canvas.drawCircle(left.translate(0, pupilDy), 2, pupilPaint);
-      canvas.drawCircle(right.translate(0, pupilDy), 2, pupilPaint);
-    }
+    return Positioned(
+      left: left,
+      top: top,
+      width: eyeRadius * 2,
+      height: eyeRadius * 2,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(color: eye, shape: BoxShape.circle),
+            child: SizedBox(width: eyeRadius * 2, height: eyeRadius * 2),
+          ),
+          Transform.translate(
+            offset: Offset(0, pupilDy),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: pupil, shape: BoxShape.circle),
+              child: SizedBox(
+                width: eyeRadius * 0.9,
+                height: eyeRadius * 0.9,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _BotPainter oldDelegate) =>
-      oldDelegate.eyesClosed != eyesClosed ||
-      oldDelegate.lookingDown != lookingDown ||
-      oldDelegate.shape != shape ||
-      oldDelegate.fill != fill ||
-      oldDelegate.eye != eye ||
-      oldDelegate.pupil != pupil;
 }

@@ -169,6 +169,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Duration _d(int ms) =>
       _reduceMotion ? Duration.zero : Duration(milliseconds: ms);
 
+  int _wordCount(String text) => text
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .length;
+
+  /// Typing indicator: long enough to feel human, not a flash.
+  Duration _typingDuration(String text) {
+    final words = _wordCount(text);
+    return _d((1100 + words * 55).clamp(1400, 2800));
+  }
+
+  /// Hold after text appears so the user can finish reading.
+  Duration _readDwell(String text, {required bool hasImage}) {
+    final words = _wordCount(text);
+    // ~280ms/word ≈ human chat reading; extra beat when a photo is shown.
+    final ms = 2000 + words * 280 + (hasImage ? 1400 : 0);
+    return _d(ms.clamp(3200, 10000));
+  }
+
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!scrollController.hasClients) return;
@@ -245,16 +265,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
-    _after(_d(650), () {
+    _after(_typingDuration(beat.text), () {
       if (beat.imageAsset != null) {
+        // Why: show the photo first, then caption, then give reading time.
         _setRevealPhase(_RevealPhase.image);
-        _after(_d(420), () {
+        _after(_d(1100), () {
           _setRevealPhase(_RevealPhase.text);
-          _after(_d(1100), () => _scheduleWelcomeBeat(index + 1));
+          _after(
+            _readDwell(beat.text, hasImage: true),
+            () => _scheduleWelcomeBeat(index + 1),
+          );
         });
       } else {
         _setRevealPhase(_RevealPhase.text);
-        _after(_d(850), () => _scheduleWelcomeBeat(index + 1));
+        _after(
+          _readDwell(beat.text, hasImage: false),
+          () => _scheduleWelcomeBeat(index + 1),
+        );
       }
     });
   }
@@ -509,6 +536,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       _ChatBubble(
                         turn: messages[i],
                         lookingDown: false,
+                        // Why: only the latest AI turn blinks — N blinking
+                        // CustomPaint avatars flooded CanvasKit and flashed white.
+                        animateAvatar: messages[i].fromAi &&
+                            i == messages.length - 1,
                         shape: step >= 3
                             ? BotShape.circle
                             : BotShape.square,
@@ -678,11 +709,13 @@ class _ChatBubble extends StatelessWidget {
     required this.turn,
     required this.lookingDown,
     required this.shape,
+    this.animateAvatar = false,
   });
 
   final _ChatTurn turn;
   final bool lookingDown;
   final BotShape shape;
+  final bool animateAvatar;
 
   @override
   Widget build(BuildContext context) {
@@ -723,7 +756,12 @@ class _ChatBubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          BotAvatar(shape: shape, lookingDown: lookingDown, size: 44),
+          BotAvatar(
+            shape: shape,
+            lookingDown: lookingDown,
+            size: 44,
+            animate: animateAvatar,
+          ),
           const SizedBox(width: 10),
           Flexible(
             child: Column(
