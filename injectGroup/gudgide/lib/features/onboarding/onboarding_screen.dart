@@ -79,7 +79,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     _WelcomeBeat(
       text:
-          'Discover places that feel like home — African stores, places of worship, and things to do near you.',
+          'Discover places that feel like home — stores, places of worship, and relevant activities relating to your community.',
       imageAsset: 'assets/onboarding/welcome_discover_services.jpg',
     ),
     _WelcomeBeat(
