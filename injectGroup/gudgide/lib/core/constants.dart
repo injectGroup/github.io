@@ -9,8 +9,6 @@ class GudGuideLegal {
   static const ukJurisdiction = 'England and Wales';
   static const ukAddress =
       'Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE';
-  static const ukTradingLine =
-      'GudGide is a trading name of Recapture Me Ltd, registered in England and Wales (Company No. 15110753).';
 
   /// Nigeria operating company (CAC).
   static const ngCompanyName = 'RECAPTURE LTD';
@@ -32,12 +30,11 @@ class GudGuideLegal {
   static const currentSic = ['70229', '79110', '82190'];
   static const plannedSic = ['85609', '78109', '78300'];
 
-  /// Short dual-entity line for footers.
+  /// Short dual-entity line for legal document headers.
   static const dualEntitySummary =
       'GudGuide is operated by Recapture Me Ltd (UK, Company No. 15110753) and RECAPTURE LTD (Nigeria, RC 7734270).';
 
-  /// Legacy aliases used by existing widgets.
-  static const tradingLine = ukTradingLine;
+  /// Legacy alias used by existing widgets.
   static const address = ukAddress;
 }
 

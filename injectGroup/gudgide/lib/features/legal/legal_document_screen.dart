@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/legal/legal_documents.dart';
-import 'package:gudgide/widgets/legal_footer.dart';
 
 enum LegalDocKind { terms, customerProtection }
 
@@ -41,8 +40,6 @@ class LegalDocumentScreen extends StatelessWidget {
             body,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4),
           ),
-          const SizedBox(height: 16),
-          const LegalFooter(),
         ],
       ),
     );

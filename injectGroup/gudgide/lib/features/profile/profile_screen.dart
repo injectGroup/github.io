@@ -5,8 +5,6 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/feedback_sheet.dart';
-import 'package:gudgide/widgets/legal_footer.dart';
-
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
@@ -121,7 +119,6 @@ class ProfileScreen extends StatelessWidget {
           ),
           isThreeLine: true,
         ),
-        const LegalFooter(),
       ],
     );
   }

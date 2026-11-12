@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 
+/// Compact Terms / Customer Protection links for surfaces that lack those
+/// entries elsewhere. Company trading / operator identity lives in legal docs
+/// and help/support — not repeated here.
 class LegalFooter extends StatelessWidget {
   const LegalFooter({super.key, this.showDocLinks = true});
 
@@ -9,47 +11,27 @@ class LegalFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-          height: 1.3,
-          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-        );
+    if (!showDocLinks) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
         children: [
-          Text(GudGuideLegal.dualEntitySummary, style: style),
-          const SizedBox(height: 6),
-          Text(
-            '${GudGuideLegal.ukCompanyName} · No. ${GudGuideLegal.ukCompanyNumber} · ${GudGuideLegal.ukAddress}',
-            style: style,
+          TextButton(
+            onPressed: () =>
+                LegalDocumentScreen.open(context, LegalDocKind.terms),
+            child: const Text('Terms and Conditions'),
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${GudGuideLegal.ngCompanyName} · RC ${GudGuideLegal.ngRcNumber} · ${GudGuideLegal.ngRegisteredAddress}',
-            style: style,
-          ),
-          if (showDocLinks) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                TextButton(
-                  onPressed: () =>
-                      LegalDocumentScreen.open(context, LegalDocKind.terms),
-                  child: const Text('Terms and Conditions'),
-                ),
-                TextButton(
-                  onPressed: () => LegalDocumentScreen.open(
-                    context,
-                    LegalDocKind.customerProtection,
-                  ),
-                  child: const Text('Customer Protection'),
-                ),
-              ],
+          TextButton(
+            onPressed: () => LegalDocumentScreen.open(
+              context,
+              LegalDocKind.customerProtection,
             ),
-          ],
+            child: const Text('Customer Protection'),
+          ),
         ],
       ),
     );
