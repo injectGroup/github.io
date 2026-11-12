@@ -144,7 +144,7 @@ class LegalDocuments {
         LegalSection(
           heading: '10. Governing law',
           paragraphs: [
-            'These Terms are governed by the laws of England and Wales for users whose corridor is the United Kingdom, and by the laws of the Federal Republic of Nigeria for users whose corridor is Nigeria — reflecting the same Recapture company\'s registration in each country — in each case without prejudice to mandatory consumer protections that apply where you live.',
+            'These Terms are governed by the laws of England and Wales for all users, including those whose corridor is the United Kingdom or Nigeria. Dual UK and Nigeria registration of the same Recapture company remains for local compliance and customer support; it does not change this governing law. Nothing in this clause affects mandatory consumer protections that apply where you live.',
           ],
         ),
       ],
