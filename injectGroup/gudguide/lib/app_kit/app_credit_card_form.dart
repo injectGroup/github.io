@@ -98,7 +98,8 @@ class _AppCreditCardFormState extends State<AppCreditCardForm> {
   @override
   Widget build(BuildContext context) => Form(
         key: widget.formKey,
-        child: Column(
+        child: AutofillGroup(
+          child: Column(
           children: <Widget>[
             Container(
               margin: const EdgeInsets.only(top: 12.0),
@@ -115,6 +116,7 @@ class _AppCreditCardFormState extends State<AppCreditCardForm> {
                   hintStyle: widget.textStyle,
                 ),
                 keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.creditCardNumber],
                 textInputAction: TextInputAction.next,
                 validator: (value) {
                   // Validate less that 13 digits +3 white spaces
@@ -146,6 +148,9 @@ class _AppCreditCardFormState extends State<AppCreditCardForm> {
                         hintStyle: widget.textStyle,
                       ),
                       keyboardType: TextInputType.number,
+                      autofillHints: const [
+                        AutofillHints.creditCardExpirationDate
+                      ],
                       textInputAction: TextInputAction.next,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
@@ -184,6 +189,9 @@ class _AppCreditCardFormState extends State<AppCreditCardForm> {
                         hintStyle: widget.textStyle,
                       ),
                       keyboardType: TextInputType.number,
+                      autofillHints: const [
+                        AutofillHints.creditCardSecurityCode
+                      ],
                       textInputAction: TextInputAction.next,
                       validator: (value) {
                         if (value == null ||
@@ -199,6 +207,7 @@ class _AppCreditCardFormState extends State<AppCreditCardForm> {
               ],
             ),
           ],
+        ),
         ),
       );
 

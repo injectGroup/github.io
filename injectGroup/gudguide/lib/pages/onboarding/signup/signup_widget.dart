@@ -197,7 +197,8 @@ class _SignupWidgetState extends State<SignupWidget> {
               child: Form(
                 key: _model.formKey,
                 autovalidateMode: AutovalidateMode.always,
-                child: Align(
+                child: AutofillGroup(
+                  child: Align(
                   alignment: AlignmentDirectional(0.0, 0.0),
                   child: Column(
                     mainAxisSize: MainAxisSize.max,
@@ -230,6 +231,8 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       Duration(milliseconds: 300),
                                       () => safeSetState(() {}),
                                     ),
+                                    keyboardType: TextInputType.emailAddress,
+                                    autofillHints: const [AutofillHints.email],
                                     onFieldSubmitted: (_) async {
                                       logFirebaseEvent(
                                           'SIGNUP_PAGE_email_ON_TEXTFIELD_SUBMIT');
@@ -362,6 +365,9 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       () => safeSetState(() {}),
                                     ),
                                     autofocus: true,
+                                    autofillHints: const [
+                                      AutofillHints.newPassword
+                                    ],
                                     obscureText: !_model.passwordVisibility,
                                     decoration: InputDecoration(
                                       labelText: 'Password',
@@ -481,6 +487,9 @@ class _SignupWidgetState extends State<SignupWidget> {
                                       () => safeSetState(() {}),
                                     ),
                                     autofocus: true,
+                                    autofillHints: const [
+                                      AutofillHints.newPassword
+                                    ],
                                     obscureText:
                                         !_model.confirmPasswordVisibility,
                                     decoration: InputDecoration(
@@ -1043,6 +1052,7 @@ class _SignupWidgetState extends State<SignupWidget> {
                       ),
                     ],
                   ),
+                ),
                 ),
               ),
             ),

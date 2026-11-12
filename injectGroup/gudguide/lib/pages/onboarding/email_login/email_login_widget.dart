@@ -198,7 +198,8 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                   Form(
                 key: _model.formKey,
                 autovalidateMode: AutovalidateMode.always,
-                child: Padding(
+                child: AutofillGroup(
+                  child: Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(0.0, 24.0, 0.0, 0.0),
                   child: Column(
                     mainAxisSize: MainAxisSize.max,
@@ -234,6 +235,8 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   ),
                                   autofocus: false,
                                   textCapitalization: TextCapitalization.none,
+                                  keyboardType: TextInputType.emailAddress,
+                                  autofillHints: const [AutofillHints.email],
                                   obscureText: false,
                                   decoration: InputDecoration(
                                     labelText: 'Email',
@@ -335,6 +338,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                                   ),
                                   autofocus: false,
                                   textCapitalization: TextCapitalization.none,
+                                  autofillHints: const [AutofillHints.password],
                                   obscureText: !_model.passwordVisibility,
                                   decoration: InputDecoration(
                                     labelText: 'Password',
@@ -891,6 +895,7 @@ class _EmailLoginWidgetState extends State<EmailLoginWidget> {
                       ),
                     ],
                   ),
+                ),
                 ),
               ),
             ),

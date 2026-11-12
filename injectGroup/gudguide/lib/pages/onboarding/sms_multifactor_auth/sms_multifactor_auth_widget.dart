@@ -286,7 +286,7 @@ class _SmsMultifactorAuthWidgetState extends State<SmsMultifactorAuthWidget> {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               enableActiveFill: false,
                               autoFocus: false,
-                              enablePinAutofill: false,
+                              enablePinAutofill: true,
                               errorTextSpace: 16.0,
                               showCursor: true,
                               cursorColor: AppTheme.of(context).primary,

@@ -289,7 +289,7 @@ class _PhoneVerificationWidgetState extends State<PhoneVerificationWidget> {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               enableActiveFill: false,
                               autoFocus: false,
-                              enablePinAutofill: false,
+                              enablePinAutofill: true,
                               errorTextSpace: 16.0,
                               showCursor: true,
                               cursorColor: AppTheme.of(context).primary,

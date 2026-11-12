@@ -262,6 +262,10 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                                 controller: _model.phoneNumberTextController,
                                 focusNode: _model.phoneNumberFocusNode,
                                 autofocus: true,
+                                keyboardType: TextInputType.phone,
+                                autofillHints: const [
+                                  AutofillHints.telephoneNumber
+                                ],
                                 obscureText: false,
                                 decoration: InputDecoration(
                                   labelText: '+4420 8040 5010',
@@ -331,7 +335,6 @@ class _PhoneSignupWidgetState extends State<PhoneSignupWidget> {
                                       fontWeight: FontWeight.w500,
                                     ),
                                 maxLines: null,
-                                keyboardType: TextInputType.phone,
                                 validator: _model
                                     .phoneNumberTextControllerValidator
                                     .asValidator(context),

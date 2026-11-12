@@ -46,15 +46,25 @@ extension AnimatedWidgetExtension on Widget {
     List<Effect>? effects,
   }) {
     animationInfo.maybeUpdateEffects(effects);
-    return Animate(
-      effects: animationInfo.effects,
-      child: this,
-      onPlay: (controller) => animationInfo.loop
-          ? controller.repeat(reverse: animationInfo.reverse)
-          : null,
-      onComplete: (controller) => !animationInfo.loop && animationInfo.reverse
-          ? controller.reverse()
-          : null,
+    // Flutter analogue of prefers-reduced-motion: skip Animate when the
+    // platform accessibility setting disables animations.
+    return Builder(
+      builder: (context) {
+        if (MediaQuery.disableAnimationsOf(context)) {
+          return this;
+        }
+        return Animate(
+          effects: animationInfo.effects,
+          child: this,
+          onPlay: (controller) => animationInfo.loop
+              ? controller.repeat(reverse: animationInfo.reverse)
+              : null,
+          onComplete: (controller) =>
+              !animationInfo.loop && animationInfo.reverse
+                  ? controller.reverse()
+                  : null,
+        );
+      },
     );
   }
 
@@ -64,13 +74,21 @@ extension AnimatedWidgetExtension on Widget {
     bool hasBeenTriggered = false,
   }) {
     animationInfo.maybeUpdateEffects(effects);
-    return hasBeenTriggered || animationInfo.applyInitialState
-        ? Animate(
-            controller: animationInfo.controller,
-            autoPlay: false,
-            effects: animationInfo.effects,
-            child: this)
-        : this;
+    return Builder(
+      builder: (context) {
+        final bool shouldAnimate =
+            hasBeenTriggered || animationInfo.applyInitialState;
+        if (!shouldAnimate || MediaQuery.disableAnimationsOf(context)) {
+          return this;
+        }
+        return Animate(
+          controller: animationInfo.controller,
+          autoPlay: false,
+          effects: animationInfo.effects,
+          child: this,
+        );
+      },
+    );
   }
 }
 
