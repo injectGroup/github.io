@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/chat/registration_flow.dart';
 import 'package:gudgide/services/companion_router.dart';
@@ -271,6 +272,16 @@ class _ChatScreenState extends State<ChatScreen> {
                 itemBuilder: (context, i) {
                   final m = session.communityMessages[i];
                   final flag = m.corridor == Corridor.nigeria ? 'NG' : 'UK';
+                  // Why: General + Agency share one AI bubble tint; community
+                  // stays plain so roles stay obvious without companion colors.
+                  final chat = GudGideChatColors.of(context);
+                  final scheme = Theme.of(context).colorScheme;
+                  final body = Text(
+                    m.text,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: m.fromAi ? chat.onAiBubble : null,
+                        ),
+                  );
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Row(
@@ -295,7 +306,29 @@ class _ChatScreenState extends State<ChatScreen> {
                                 style: Theme.of(context).textTheme.labelLarge,
                               ),
                               const SizedBox(height: 4),
-                              Text(m.text),
+                              if (m.fromAi)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: chat.aiBubble,
+                                    borderRadius: const BorderRadius.only(
+                                      topLeft: Radius.circular(18),
+                                      topRight: Radius.circular(18),
+                                      bottomLeft: Radius.circular(6),
+                                      bottomRight: Radius.circular(18),
+                                    ),
+                                    border: Border.all(
+                                      color: scheme.outline
+                                          .withValues(alpha: 0.2),
+                                    ),
+                                  ),
+                                  child: body,
+                                )
+                              else
+                                body,
                               if (m.localImageBytes != null) ...[
                                 const SizedBox(height: 8),
                                 ClipRRect(
