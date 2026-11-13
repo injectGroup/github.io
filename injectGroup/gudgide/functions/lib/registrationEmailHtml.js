@@ -239,7 +239,7 @@ function buildRegistrationConfirmationEmail(opts) {
           </tr>
           <tr>
             <td style="padding:8px 20px 0 20px;">
-              <img src="cid:${CID.hero}" width="560" alt="gudgide guide bots ready to travel with you" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
+              <img src="cid:${CID.hero}" width="560" alt="gudgide guide bots in Nigerian cultural hats ready to travel with you" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
             </td>
           </tr>
           <tr>

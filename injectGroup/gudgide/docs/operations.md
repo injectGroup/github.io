@@ -16,22 +16,29 @@
 - In-app feedback → Admin feedback inbox
 - Moderation flags → Admin moderation list (2-strike ban)
 - HITL escalations → Firestore `escalations` + staff review
-- **Reporting email:** `team@gudgide.com` (BCC on registration OTP when the user address differs)
+- **Reporting email:** `team@gudgide.com` (BCC / dedicated ops copies for signup, payments, alerts)
 
-## Registration email (OTP)
+## Branded email + ops reporting
 
-Onboarding confirmation numbers are sent by callable `sendRegistrationOtp` over **Gmail SMTP** (`smtp.gmail.com`), same pattern as injectWebApp (not Trigger Email).
+All important outbound mail shares the **gold** branded HTML shell (`functions/lib/brandedEmail.js` + registration OTP builder) with CID assets from `functions/assets/email/` (logo, Nigerian cultural-hat travel bots, copy icon).
 
-Mail is **multipart HTML + plain text**. HTML uses inline CID attachments from `functions/assets/email/` (logo, original 3D travel-bot hero, copy icon). Brand palette is **gold** (`#7B5800` / `#B48307`). Copy is **pathway-aware** (`students`, `workers`, `family`, …; default `other` → diaspora journey). Clients cannot run clipboard JS — the confirmation digits are oversized + `user-select: all` with a copy-icon affordance so mobile long-press/select is easy.
+| Event | User mail | team@gudgide.com |
+| --- | --- | --- |
+| Registration OTP | Branded confirmation (`sendRegistrationOtp`) | BCC when To ≠ team@ |
+| Signup verified | Welcome after `verifyRegistrationOtp` | Dedicated `[signup]` ops report + BCC on welcome |
+| Payment / Plus / advisor | Branded receipt via `reportPaymentEvent` | BCC (or To when no user email) |
+| HITL escalation / distress | — | Branded `[alert:escalation]` |
+| Moderation contact leak | — | Branded `[alert:moderation]` |
 
 | Item | Value |
 | --- | --- |
 | SMTP user | `team@injectgroup.com` (App Password that works today; override `MAIL_USER`) |
 | From | `gudgide <team@injectgroup.com>` (must match SMTP mailbox) |
 | Secret | `MAIL_PASS` — Google Workspace **App Password** for the SMTP user |
-| Reporting BCC | `team@gudgide.com` |
-| Template | `functions/lib/registrationEmailHtml.js` |
-| Verify callable | `verifyRegistrationOtp` |
+| Reporting inbox | `team@gudgide.com` |
+| OTP template | `functions/lib/registrationEmailHtml.js` (pathway-aware) |
+| Shared shell | `functions/lib/brandedEmail.js` |
+| Payment callable | `reportPaymentEvent` |
 | Ops smoke callable | `smokeTestRegistrationEmail` (admin / superAdmin claim) |
 
 When `team@gudgide.com` has its own App Password, set `MAIL_USER`/`MAIL_FROM` to that mailbox and rotate `MAIL_PASS` so From is on-domain.

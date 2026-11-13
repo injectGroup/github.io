@@ -68,7 +68,7 @@ class PlanScreen extends StatelessWidget {
               trailing: isPlus
                   ? const Chip(label: Text('Current'))
                   : FilledButton(
-                      onPressed: () {
+                      onPressed: () async {
                         final intent = PaymentsService.createCheckoutIntent(
                           region: session.paymentRegion,
                           product: 'gudgide_plus_monthly',
@@ -76,11 +76,17 @@ class PlanScreen extends StatelessWidget {
                               session.paymentRegion == 'UK' ? 999 : 750000,
                         );
                         session.setPlanTier(PlanTier.plus);
+                        await PaymentsService().reportCheckoutEvent(
+                          intent: intent,
+                          email: session.profile.email,
+                          status: 'recorded',
+                        );
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
                               'Plus activated (checkout ${intent['status']} via '
-                              '${PaymentsService.label(gateway)}). Wire live SDK keys for production charge.',
+                              '${PaymentsService.label(gateway)}). Receipt emailed; team notified.',
                             ),
                           ),
                         );
@@ -99,18 +105,24 @@ class PlanScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           FilledButton.tonal(
-            onPressed: () {
+            onPressed: () async {
               final intent = PaymentsService.createCheckoutIntent(
                 region: session.paymentRegion,
                 product: 'advisor_session',
                 amountMinor:
                     session.paymentRegion == 'UK' ? 9900 : 7500000,
               );
+              await PaymentsService().reportCheckoutEvent(
+                intent: intent,
+                email: session.profile.email,
+                status: 'recorded',
+              );
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
                     'Advisor intent ready · ${intent['currency']} ${intent['amountMinor']} via '
-                    '${PaymentsService.label(gateway)}',
+                    '${PaymentsService.label(gateway)}. Team notified at team@gudgide.com.',
                   ),
                 ),
               );

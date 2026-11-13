@@ -1,0 +1,404 @@
+/**
+ * Shared gold branded HTML shell + event templates (signup, payment, alerts).
+ * Why: every important outbound mail should match registration brand + report to team@.
+ */
+const path = require("path");
+const fs = require("fs");
+
+const ASSET_DIR = path.join(__dirname, "..", "assets", "email");
+const APP_URL = "https://gudgide.web.app";
+const SUPPORT_EMAIL = "support@gudgide.com";
+const SITE_URL = "https://gudgide.com";
+const REPORTING_EMAIL = "team@gudgide.com";
+
+const GOLD = {
+  primary: "#7B5800",
+  bright: "#B48307",
+  cream: "#F7F0E7",
+  creamDeep: "#F6E0BB",
+  wash: "#EDE4D6",
+  ink: "#1E1B16",
+  muted: "#6C5C3F",
+  softText: "#C9BBA8",
+};
+
+const CID = {
+  logo: "gudgide-logo@cid",
+  hero: "gudgide-bots-hero@cid",
+  copy: "gudgide-copy-icon@cid",
+};
+
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function emailAttachments({ includeCopyIcon = false } = {}) {
+  const files = [
+    { filename: "gudgide_logo.png", cid: CID.logo, contentType: "image/png" },
+    {
+      filename: "gudgide-email-bots-hero.jpg",
+      cid: CID.hero,
+      contentType: "image/jpeg",
+    },
+  ];
+  if (includeCopyIcon) {
+    files.push({
+      filename: "gudgide-email-copy-icon.png",
+      cid: CID.copy,
+      contentType: "image/png",
+    });
+  }
+  return files.map((f) => {
+    const filePath = path.join(ASSET_DIR, f.filename);
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`email_asset_missing:${f.filename}`);
+    }
+    return {
+      filename: f.filename,
+      path: filePath,
+      cid: f.cid,
+      contentType: f.contentType,
+      contentDisposition: "inline",
+    };
+  });
+}
+
+/**
+ * @param {{
+ *   subject: string,
+ *   preheader?: string,
+ *   headline: string,
+ *   lead: string,
+ *   metaLine?: string,
+ *   highlightTitle?: string,
+ *   highlightHtml?: string,
+ *   highlightHint?: string,
+ *   sectionsHtml?: string,
+ *   ctaLabel?: string,
+ *   ctaUrl?: string,
+ *   ctaHint?: string,
+ *   footerNote?: string,
+ *   text: string,
+ *   includeCopyIcon?: boolean,
+ * }} opts
+ */
+function buildBrandedShell(opts) {
+  const subject = opts.subject;
+  const preheader = opts.preheader || opts.lead;
+  const ctaLabel = opts.ctaLabel || "Open gudgide";
+  const ctaUrl = opts.ctaUrl || APP_URL;
+  const footerNote =
+    opts.footerNote ||
+    "AI and community powered support for the diaspora.<br>You're protected by UK law and our policies.";
+
+  const highlightBlock = opts.highlightHtml
+    ? `<tr>
+            <td style="padding:20px 28px 8px 28px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GOLD.primary};border-radius:18px;">
+                <tr>
+                  <td style="padding:22px 20px;text-align:center;">
+                    ${
+                      opts.highlightTitle
+                        ? `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:${GOLD.creamDeep};font-weight:700;">${escapeHtml(opts.highlightTitle)}</p>`
+                        : ""
+                    }
+                    <div style="margin:${opts.highlightTitle ? "14px" : "0"} 0 0 0;color:#ffffff;">
+                      ${opts.highlightHtml}
+                    </div>
+                    ${
+                      opts.highlightHint
+                        ? `<p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:${GOLD.creamDeep};">${escapeHtml(opts.highlightHint)}</p>`
+                        : ""
+                    }
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>`
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:${GOLD.cream};color:${GOLD.ink};font-family:Georgia,'Times New Roman',serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GOLD.cream};padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid ${GOLD.wash};">
+          <tr>
+            <td style="padding:28px 28px 8px 28px;text-align:center;background:linear-gradient(180deg,${GOLD.creamDeep} 0%,#ffffff 100%);">
+              <img src="cid:${CID.logo}" width="56" height="56" alt="gudgide" style="display:inline-block;border:0;border-radius:14px;">
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;color:${GOLD.primary};font-weight:700;">gudgide</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 20px 0 20px;">
+              <img src="cid:${CID.hero}" width="560" alt="gudgide guide bots celebrating Nigerian cultural diversity on the journey" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 28px 8px 28px;text-align:center;">
+              <h1 style="margin:0;font-size:36px;line-height:1.15;letter-spacing:-0.03em;color:${GOLD.ink};font-weight:700;">
+                ${escapeHtml(opts.headline)}
+              </h1>
+              <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.45;color:${GOLD.muted};">
+                ${escapeHtml(opts.lead)}
+              </p>
+              ${
+                opts.metaLine
+                  ? `<p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#807667;">${escapeHtml(opts.metaLine)}</p>`
+                  : ""
+              }
+            </td>
+          </tr>
+          ${highlightBlock}
+          ${opts.sectionsHtml || ""}
+          <tr>
+            <td style="padding:20px 28px 28px 28px;text-align:center;">
+              <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:${GOLD.primary};color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:999px;">
+                ${escapeHtml(ctaLabel)}
+              </a>
+              ${
+                opts.ctaHint
+                  ? `<p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#807667;">${escapeHtml(opts.ctaHint)}</p>`
+                  : ""
+              }
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 28px;background:${GOLD.ink};text-align:center;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;color:#ffffff;">gudgide</p>
+              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:${GOLD.softText};">
+                ${footerNote}
+              </p>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#EDE4D6;">
+                <a href="${APP_URL}" style="color:${GOLD.creamDeep};text-decoration:none;">App</a>
+                &nbsp;·&nbsp;
+                <a href="${SITE_URL}" style="color:${GOLD.creamDeep};text-decoration:none;">gudgide.com</a>
+                &nbsp;·&nbsp;
+                <a href="mailto:${SUPPORT_EMAIL}" style="color:${GOLD.creamDeep};text-decoration:none;">${SUPPORT_EMAIL}</a>
+                &nbsp;·&nbsp;
+                <a href="mailto:${REPORTING_EMAIL}" style="color:${GOLD.creamDeep};text-decoration:none;">${REPORTING_EMAIL}</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return {
+    subject,
+    text: opts.text,
+    html,
+    attachments: emailAttachments({
+      includeCopyIcon: Boolean(opts.includeCopyIcon),
+    }),
+  };
+}
+
+function marketingTrioHtml() {
+  return `<tr>
+            <td style="padding:12px 28px 8px 28px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="33%" valign="top" style="padding:8px;font-family:Arial,Helvetica,sans-serif;">
+                    <p style="margin:0;font-size:15px;font-weight:700;color:${GOLD.primary};">Ask anything</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#807667;">Community and experts always happy to help</p>
+                  </td>
+                  <td width="33%" valign="top" style="padding:8px;font-family:Arial,Helvetica,sans-serif;">
+                    <p style="margin:0;font-size:15px;font-weight:700;color:${GOLD.primary};">Live and thrive abroad</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#807667;">Get access to important information and support you need to succeed abroad</p>
+                  </td>
+                  <td width="33%" valign="top" style="padding:8px;font-family:Arial,Helvetica,sans-serif;">
+                    <p style="margin:0;font-size:15px;font-weight:700;color:${GOLD.primary};">Stay protected</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#807667;">You're protected by UK law and our policies</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>`;
+}
+
+/**
+ * User welcome after email verified (signup complete for account).
+ */
+function buildSignupWelcomeEmail(opts) {
+  const name = String(opts.firstName || "").trim();
+  const headline = name ? `You're in, ${name}` : "You're in — welcome";
+  const email = String(opts.email || "").trim().toLowerCase();
+  const pathway = String(opts.pathwayLabel || "Diaspora");
+  const subject = "Welcome to gudgide — your account is confirmed";
+  const text = [
+    headline,
+    "",
+    "Your email is confirmed. Your diaspora journey crew is ready.",
+    email ? `Account: ${email}` : "",
+    `Pathway: ${pathway}`,
+    "",
+    `Open the app: ${APP_URL}`,
+    `Need help? ${SUPPORT_EMAIL}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return buildBrandedShell({
+    subject,
+    headline,
+    lead: "Your email is confirmed. Explore Journey, Discover, and chat with community and experts anytime.",
+    metaLine: email
+      ? `Account ${email} · ${pathway} pathway`
+      : `${pathway} pathway`,
+    highlightTitle: "Account status",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:700;color:#ffffff;">Email confirmed</p>`,
+    highlightHint: "Finish identity on Profile to unlock community chat.",
+    sectionsHtml: marketingTrioHtml(),
+    ctaHint: "Start exploring gudgide in the app.",
+    text,
+  });
+}
+
+/**
+ * Ops-facing signup report (also BCC'd when sent to user; can send To team only).
+ */
+function buildSignupOpsReportEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const uid = String(opts.uid || "");
+  const pathway = String(opts.pathway || "other");
+  const corridor = String(opts.corridor || "");
+  const subject = `[signup] ${email || uid || "new user"}`;
+  const detail = [
+    `uid: ${uid || "—"}`,
+    `email: ${email || "—"}`,
+    `pathway: ${pathway}`,
+    corridor ? `corridor: ${corridor}` : null,
+    `at: ${new Date().toISOString()}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const text = `New gudgide signup confirmed\n\n${detail}`;
+
+  return buildBrandedShell({
+    subject,
+    headline: "New signup confirmed",
+    lead: "A registrant verified their email and completed account confirmation.",
+    metaLine: "Ops report · team@gudgide.com",
+    highlightTitle: "Signup details",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
+    ctaLabel: "Open ops console",
+    ctaUrl: "https://console.firebase.google.com/project/gudgide/overview",
+    text,
+  });
+}
+
+/**
+ * Payment receipt / notice for user (Plus, advisor, etc.).
+ */
+function buildPaymentEmail(opts) {
+  const product = String(opts.product || "payment");
+  const status = String(opts.status || "recorded");
+  const gateway = String(opts.gateway || "");
+  const currency = String(opts.currency || "").toUpperCase();
+  const amountMinor = Number(opts.amountMinor || 0);
+  // Why: Stripe/Paystack intents use minor units (pence/kobo).
+  const displayAmount =
+    currency && Number.isFinite(amountMinor) && amountMinor > 0
+      ? `${currency} ${(amountMinor / 100).toLocaleString("en-GB", {
+          minimumFractionDigits: currency === "NGN" ? 0 : 2,
+          maximumFractionDigits: 2,
+        })}`
+      : String(opts.amountLabel || product);
+
+  const subject = `gudgide payment · ${product} · ${status}`;
+  const text = [
+    `Payment ${status}`,
+    `Product: ${product}`,
+    `Amount: ${displayAmount}`,
+    gateway ? `Gateway: ${gateway}` : "",
+    opts.email ? `Account: ${opts.email}` : "",
+    "",
+    `Open the app: ${APP_URL}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return buildBrandedShell({
+    subject,
+    headline: status === "failed" ? "Payment needs attention" : "Payment recorded",
+    lead:
+      status === "failed"
+        ? "We could not complete this charge. No worry — try again in Plan, or contact support."
+        : "Thanks — your payment activity on gudgide is recorded below.",
+    metaLine: [opts.email, gateway].filter(Boolean).join(" · "),
+    highlightTitle: product.replace(/_/g, " "),
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:32px;font-weight:700;color:#ffffff;">${escapeHtml(displayAmount)}</p>
+      <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:${GOLD.creamDeep};">Status: ${escapeHtml(status)}</p>`,
+    sectionsHtml: marketingTrioHtml(),
+    ctaHint: "Manage Plan anytime in Profile → Plan.",
+    text,
+  });
+}
+
+/**
+ * Important alert (HITL escalation, moderation, security).
+ */
+function buildAlertEmail(opts) {
+  const kind = String(opts.kind || "alert");
+  const reason = String(opts.reason || "important_event");
+  const uid = String(opts.uid || "");
+  const snippet = String(opts.snippet || "").slice(0, 500);
+  const escalationId = String(opts.escalationId || "");
+  const subject = `[alert:${kind}] ${reason}${escalationId ? ` · ${escalationId}` : ""}`;
+  const detail = [
+    `kind: ${kind}`,
+    `reason: ${reason}`,
+    uid ? `uid: ${uid}` : null,
+    escalationId ? `escalationId: ${escalationId}` : null,
+    snippet ? `snippet: ${snippet}` : null,
+    `at: ${new Date().toISOString()}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const text = `gudgide important alert\n\n${detail}`;
+
+  return buildBrandedShell({
+    subject,
+    headline: "Important alert",
+    lead: "A high-priority event needs team attention on gudgide.",
+    metaLine: `${kind} · ${reason}`,
+    highlightTitle: "Alert details",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
+    ctaLabel: "Open Firebase console",
+    ctaUrl: "https://console.firebase.google.com/project/gudgide/firestore",
+    text,
+  });
+}
+
+module.exports = {
+  GOLD,
+  CID,
+  APP_URL,
+  SUPPORT_EMAIL,
+  SITE_URL,
+  REPORTING_EMAIL,
+  escapeHtml,
+  emailAttachments,
+  buildBrandedShell,
+  marketingTrioHtml,
+  buildSignupWelcomeEmail,
+  buildSignupOpsReportEmail,
+  buildPaymentEmail,
+  buildAlertEmail,
+};

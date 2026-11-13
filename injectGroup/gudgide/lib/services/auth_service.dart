@@ -181,7 +181,10 @@ class AuthService implements AccountAuthClient {
 
     try {
       final callable = _functions.httpsCallable('verifyRegistrationOtp');
-      final result = await callable.call(<String, dynamic>{'code': trimmed});
+      final result = await callable.call(<String, dynamic>{
+        'code': trimmed,
+        if (session.pathway != null) 'pathway': session.pathway!.name,
+      });
       final data = Map<String, dynamic>.from(result.data as Map);
       final ok = data['verified'] == true;
       if (ok) {

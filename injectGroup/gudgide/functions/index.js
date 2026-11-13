@@ -18,12 +18,41 @@ const {
 const {
   buildRegistrationConfirmationEmail,
 } = require("./lib/registrationEmailHtml");
+const {
+  buildSignupWelcomeEmail,
+  buildSignupOpsReportEmail,
+  buildPaymentEmail,
+  buildAlertEmail,
+} = require("./lib/brandedEmail");
 
 initializeApp();
 const db = getFirestore();
 
 /** Gmail App Password for team@gudgide.com (smtp.gmail.com). Never commit the value. */
 const mailPass = defineSecret("MAIL_PASS");
+
+/** Soft-fail mail so chat/payment flows never break on SMTP blips. */
+async function safeSendMail(mailPassValue, payload) {
+  try {
+    return await sendMail({ mailPass: mailPassValue, ...payload });
+  } catch (err) {
+    console.error("branded_mail_failed", err?.message || String(err));
+    return null;
+  }
+}
+
+async function notifyImportantAlert(mailPassValue, opts) {
+  if (!mailPassValue) return null;
+  const branded = buildAlertEmail(opts);
+  return safeSendMail(mailPassValue, {
+    to: REPORTING_EMAIL,
+    subject: branded.subject,
+    text: branded.text,
+    html: branded.html,
+    attachments: branded.attachments,
+    bccReporting: false,
+  });
+}
 
 const GOVUK_SOURCES = FALLBACK_SOURCES.map((s) => ({
   title: s.title,
@@ -37,13 +66,20 @@ const ADVICE_TRIGGER =
   /\b(my case|should i apply|will i get|refusal|asylum claim|legal advice)\b/i;
 const DISTRESS = /\b(suicid|kill myself|hopeless|self[- ]?harm)\b/i;
 
-async function writeEscalation(uid, reason, snippet) {
+async function writeEscalation(uid, reason, snippet, mailPassValue) {
   const ref = await db.collection("escalations").add({
     userId: uid || "anonymous",
     reason,
     transcriptSnippet: String(snippet || "").slice(0, 500),
     status: "open",
     createdAt: FieldValue.serverTimestamp(),
+  });
+  await notifyImportantAlert(mailPassValue, {
+    kind: "escalation",
+    reason,
+    uid,
+    snippet,
+    escalationId: ref.id,
   });
   return ref.id;
 }
@@ -69,6 +105,7 @@ exports.ragChat = onCall(
   {
     timeoutSeconds: 120,
     memory: "512MiB",
+    secrets: [mailPass],
   },
   async (request) => {
     const surface = String(request.data?.surface || "community").toLowerCase();
@@ -82,6 +119,13 @@ exports.ragChat = onCall(
     const message = String(request.data?.message || "").trim();
     if (!message) {
       throw new HttpsError("invalid-argument", "message required");
+    }
+    // Why: HITL/distress alerts must copy team@gudgide.com without failing chat.
+    let mailPassValue = null;
+    try {
+      mailPassValue = mailPass.value();
+    } catch (_) {
+      mailPassValue = null;
     }
 
     const stage = request.data?.stage
@@ -115,7 +159,12 @@ exports.ragChat = onCall(
 
     if (DISTRESS.test(message) || ADVICE_TRIGGER.test(message)) {
       const reason = DISTRESS.test(message) ? "distress" : "personalised_advice";
-      const escalationId = await writeEscalation(uid, reason, message);
+      const escalationId = await writeEscalation(
+        uid,
+        reason,
+        message,
+        mailPassValue
+      );
       return {
         mode: "hitl",
         companion: "agency",
@@ -147,7 +196,8 @@ exports.ragChat = onCall(
         const id = await writeEscalation(
           uid,
           args?.reason || "agent_escalation",
-          args?.snippet || message
+          args?.snippet || message,
+          mailPassValue
         );
         return { escalationId: id };
       },
@@ -230,43 +280,64 @@ exports.ragChat = onCall(
   }
 );
 
-exports.moderateMessage = onCall(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in required");
+exports.moderateMessage = onCall(
+  { secrets: [mailPass] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const text = String(request.data?.text || "");
+    const roomId = String(request.data?.roomId || "community");
+    const flagged = CONTACT_LEAK.test(text);
+    if (flagged) {
+      await db.collection("moderationFlags").add({
+        userId: request.auth.uid,
+        roomId,
+        text: text.slice(0, 500),
+        reason: "contact_exfiltration",
+        createdAt: FieldValue.serverTimestamp(),
+        status: "open",
+      });
+      let pass = null;
+      try {
+        pass = mailPass.value();
+      } catch (_) {
+        pass = null;
+      }
+      await notifyImportantAlert(pass, {
+        kind: "moderation",
+        reason: "contact_exfiltration",
+        uid: request.auth.uid,
+        snippet: text,
+      });
+    }
+    return {
+      allowed: !flagged,
+      caution: flagged
+        ? "Sharing contact details off-platform is not allowed. This has been flagged for review."
+        : null,
+    };
   }
-  const text = String(request.data?.text || "");
-  const roomId = String(request.data?.roomId || "community");
-  const flagged = CONTACT_LEAK.test(text);
-  if (flagged) {
-    await db.collection("moderationFlags").add({
-      userId: request.auth.uid,
-      roomId,
-      text: text.slice(0, 500),
-      reason: "contact_exfiltration",
-      createdAt: FieldValue.serverTimestamp(),
-      status: "open",
-    });
-  }
-  return {
-    allowed: !flagged,
-    caution: flagged
-      ? "Sharing contact details off-platform is not allowed. This has been flagged for review."
-      : null,
-  };
-});
+);
 
-exports.escalateHitl = onCall(async (request) => {
+exports.escalateHitl = onCall({ secrets: [mailPass] }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in required");
   }
   const reason = String(request.data?.reason || "user_request");
-  const ref = await db.collection("escalations").add({
-    userId: request.auth.uid,
+  let pass = null;
+  try {
+    pass = mailPass.value();
+  } catch (_) {
+    pass = null;
+  }
+  const escalationId = await writeEscalation(
+    request.auth.uid,
     reason,
-    status: "open",
-    createdAt: FieldValue.serverTimestamp(),
-  });
-  return { escalationId: ref.id };
+    request.data?.snippet || "",
+    pass
+  );
+  return { escalationId };
 });
 
 const crypto = require("crypto");
@@ -365,36 +436,172 @@ exports.sendRegistrationOtp = onCall(
   }
 );
 
-exports.verifyRegistrationOtp = onCall(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in required");
+exports.verifyRegistrationOtp = onCall(
+  { secrets: [mailPass] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const code = String(request.data?.code || "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      throw new HttpsError("invalid-argument", "code must be 6 digits");
+    }
+    const snap = await db.collection("emailOtps").doc(uid).get();
+    if (!snap.exists) {
+      return { verified: false };
+    }
+    const data = snap.data();
+    if (!data || data.expiresAt < Date.now()) {
+      return { verified: false, reason: "expired" };
+    }
+    if (data.hash !== hashOtp(code)) {
+      return { verified: false, reason: "mismatch" };
+    }
+    await db.collection("emailOtps").doc(uid).delete();
+    await db.collection("users").doc(uid).set(
+      {
+        emailVerified: true,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    // Branded signup welcome + ops report to team@gudgide.com.
+    const email = String(
+      data.email || request.auth.token.email || ""
+    )
+      .trim()
+      .toLowerCase();
+    const userSnap = await db.collection("users").doc(uid).get();
+    const userData = userSnap.exists ? userSnap.data() || {} : {};
+    const firstName = String(userData.fullLegalName || "")
+      .trim()
+      .split(/\s+/)[0];
+    const pathway = String(
+      request.data?.pathway || userData.pathway || "other"
+    );
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    if (pass && email) {
+      const welcome = buildSignupWelcomeEmail({
+        firstName,
+        email,
+        pathwayLabel: pathway,
+      });
+      await safeSendMail(pass, {
+        to: email,
+        subject: welcome.subject,
+        text: welcome.text,
+        html: welcome.html,
+        attachments: welcome.attachments,
+        bccReporting: true,
+      });
+    }
+    if (pass) {
+      const ops = buildSignupOpsReportEmail({
+        uid,
+        email,
+        pathway,
+        corridor: userData.corridor,
+      });
+      await safeSendMail(pass, {
+        to: REPORTING_EMAIL,
+        subject: ops.subject,
+        text: ops.text,
+        html: ops.html,
+        attachments: ops.attachments,
+        bccReporting: false,
+      });
+    }
+
+    return { verified: true, reportingEmail: REPORTING_EMAIL };
   }
-  const uid = request.auth.uid;
-  const code = String(request.data?.code || "").trim();
-  if (!/^\d{6}$/.test(code)) {
-    throw new HttpsError("invalid-argument", "code must be 6 digits");
+);
+
+/**
+ * Record payment intent / checkout and email user + team@gudgide.com.
+ * MVP: called from Plan after stub checkout; later wire Stripe/Paystack webhooks.
+ */
+exports.reportPaymentEvent = onCall(
+  { secrets: [mailPass], timeoutSeconds: 30 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const product = String(request.data?.product || "payment").trim();
+    const status = String(request.data?.status || "recorded").trim();
+    const gateway = String(request.data?.gateway || "").trim();
+    const currency = String(request.data?.currency || "").trim();
+    const amountMinor = Number(request.data?.amountMinor || 0);
+    const email = String(
+      request.data?.email || request.auth.token.email || ""
+    )
+      .trim()
+      .toLowerCase();
+
+    await db.collection("paymentEvents").add({
+      userId: uid,
+      product,
+      status,
+      gateway,
+      currency,
+      amountMinor,
+      email,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    let emailed = false;
+    if (pass) {
+      const branded = buildPaymentEmail({
+        product,
+        status,
+        gateway,
+        currency,
+        amountMinor,
+        email,
+      });
+      const to = email || REPORTING_EMAIL;
+      const meta = await safeSendMail(pass, {
+        to,
+        subject: branded.subject,
+        text: branded.text,
+        html: branded.html,
+        attachments: branded.attachments,
+        bccReporting: true,
+      });
+      emailed = Boolean(meta);
+      // Why: when user email missing, To is already team@; still ensure ops sees it.
+      if (!email) {
+        await safeSendMail(pass, {
+          to: REPORTING_EMAIL,
+          subject: branded.subject,
+          text: branded.text,
+          html: branded.html,
+          attachments: branded.attachments,
+          bccReporting: false,
+        });
+      }
+    }
+
+    return {
+      ok: true,
+      emailed,
+      reportingEmail: REPORTING_EMAIL,
+    };
   }
-  const snap = await db.collection("emailOtps").doc(uid).get();
-  if (!snap.exists) {
-    return { verified: false };
-  }
-  const data = snap.data();
-  if (!data || data.expiresAt < Date.now()) {
-    return { verified: false, reason: "expired" };
-  }
-  if (data.hash !== hashOtp(code)) {
-    return { verified: false, reason: "mismatch" };
-  }
-  await db.collection("emailOtps").doc(uid).delete();
-  await db.collection("users").doc(uid).set(
-    {
-      emailVerified: true,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true }
-  );
-  return { verified: true };
-});
+);
 
 /**
  * Ops smoke: verify SMTP auth and send a probe message to team@gudgide.com.
