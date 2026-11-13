@@ -386,6 +386,13 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(
+                    // Why: match onboarding — dark icon on light, white on dark.
+                    style: IconButton.styleFrom(
+                      foregroundColor:
+                          Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : Colors.black,
+                    ),
                     onPressed: _send,
                     icon: const Icon(Icons.send),
                   ),

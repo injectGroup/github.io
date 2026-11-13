@@ -881,14 +881,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                           const SizedBox(width: 8),
                           IconButton.filled(
+                            // Why: filled defaults use onPrimary (cream/dark) which
+                            // flips the wrong way; send needs dark-on-light / white-on-dark.
+                            style: IconButton.styleFrom(
+                              foregroundColor:
+                                  Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.white
+                                      : Colors.black,
+                            ),
                             onPressed:
                                 _accountBusy ? null : _submitAccountComposer,
                             icon: _accountBusy
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 18,
                                     height: 18,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
+                                      color: Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? Colors.white
+                                          : Colors.black,
                                     ),
                                   )
                                 : const Icon(Icons.send),
