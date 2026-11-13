@@ -7,6 +7,8 @@ const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
+const { randomUUID } = require("crypto");
 const { companionHintForMessage } = require("./lib/companionRouter");
 const { retrieveSources, lookupDirectory, FALLBACK_SOURCES } = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply, extractEmailCandidate } = require("./lib/vertexAgent");
@@ -805,6 +807,92 @@ exports.placesAutocomplete = onCall(
       throw new HttpsError(
         "internal",
         err?.message || "address_search_failed",
+      );
+    }
+  },
+);
+
+/**
+ * Identity / profile image upload for Flutter web.
+ * Why: browser → Storage uploads need bucket CORS; a callable writes with
+ * Admin SDK and returns a download URL so localhost/prod web never hit CORS.
+ */
+exports.uploadIdentityImage = onCall(
+  {
+    timeoutSeconds: 60,
+    memory: "512MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const label = String(request.data?.label || "id")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .slice(0, 40) || "id";
+    const contentType = String(request.data?.contentType || "image/jpeg")
+      .trim()
+      .toLowerCase();
+    if (!contentType.startsWith("image/")) {
+      throw new HttpsError("invalid-argument", "contentType must be an image");
+    }
+    const base64 = String(request.data?.bytesBase64 || "").trim();
+    if (!base64) {
+      throw new HttpsError("invalid-argument", "bytesBase64 required");
+    }
+    // Why: callables are JSON — keep payload under ~4MB raw (~5.3MB base64).
+    const maxChars = 5_500_000;
+    if (base64.length > maxChars) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Image too large — use a smaller photo",
+      );
+    }
+    let buffer;
+    try {
+      buffer = Buffer.from(base64, "base64");
+    } catch (_) {
+      throw new HttpsError("invalid-argument", "Invalid image data");
+    }
+    if (!buffer.length) {
+      throw new HttpsError("invalid-argument", "Empty image data");
+    }
+    const path = `users/${uid}/identity/${label}_${randomUUID()}.jpg`;
+    try {
+      const bucket = getStorage().bucket();
+      const file = bucket.file(path);
+      await file.save(buffer, {
+        metadata: {
+          contentType,
+          metadata: {
+            uploadedBy: uid,
+            label,
+          },
+        },
+        resumable: false,
+        validation: false,
+      });
+      // Why: token-based download URL matches client SDK getDownloadURL shape.
+      const token = randomUUID();
+      await file.setMetadata({
+        metadata: {
+          firebaseStorageDownloadTokens: token,
+          uploadedBy: uid,
+          label,
+        },
+      });
+      const encoded = encodeURIComponent(path);
+      const bucketName = bucket.name;
+      const downloadUrl =
+        `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encoded}` +
+        `?alt=media&token=${token}`;
+      return { ok: true, downloadUrl, path };
+    } catch (err) {
+      console.error("upload_identity_image_failed", err?.message || String(err));
+      throw new HttpsError(
+        "internal",
+        err?.message || "upload_failed",
       );
     }
   },

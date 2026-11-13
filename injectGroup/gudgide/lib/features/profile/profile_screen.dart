@@ -7,6 +7,7 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/payments.dart';
@@ -14,6 +15,7 @@ import 'package:gudgide/widgets/address_finder_screen.dart';
 import 'package:gudgide/widgets/digit_code_edit_screen.dart';
 import 'package:gudgide/widgets/edit_text_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/phone_edit_screen.dart';
 import 'package:image_picker/image_picker.dart';
@@ -155,6 +157,10 @@ class ProfileScreen extends StatelessWidget {
                   (cur) => cur.copyWith(profilePhotoUrl: url),
                 ),
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: InlineNoticeHost(slotId: 'upload-profile_photo'),
             ),
             // Why: country blocks hold phone + address + IDs together — not
             // scattered across Contact / Identity.
@@ -311,6 +317,7 @@ class ProfileScreen extends StatelessWidget {
             child: const Text('Upload'),
           ),
         ),
+        const InlineNoticeHost(slotId: 'upload-uk_id'),
       ],
     );
   }
@@ -372,6 +379,7 @@ class ProfileScreen extends StatelessWidget {
             child: const Text('Upload'),
           ),
         ),
+        const InlineNoticeHost(slotId: 'upload-nin'),
         _EditableTile(
           title: 'Passport number',
           value: p.passportNumber,
@@ -408,6 +416,7 @@ class ProfileScreen extends StatelessWidget {
             child: const Text('Upload'),
           ),
         ),
+        const InlineNoticeHost(slotId: 'upload-passport'),
       ],
     );
   }
@@ -438,30 +447,35 @@ class ProfileScreen extends StatelessWidget {
     required String label,
     required void Function(String url) apply,
   }) async {
+    final slotId = 'upload-$label';
+    final notices = InlineNoticeManager.instance;
     try {
       final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
+        imageQuality: 75,
+        maxWidth: 1600,
       );
       if (picked == null) return;
+      notices.loading(slotId, 'Uploading image…');
       final bytes = await picked.readAsBytes();
       final url = await IdentityUploadService().uploadIdentityImage(
         bytes: bytes,
         label: label,
       );
+      if (url.isEmpty) {
+        throw StateError('upload_missing_url');
+      }
       apply(url);
       await AuthService().persistProfile(session);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image saved to profile')),
-        );
-      }
+      notices.success(slotId, 'Image uploaded and saved');
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e')),
-        );
-      }
+      final message = e.toString().contains('image_too_large')
+          ? 'Image too large — try a smaller photo'
+          : e.toString().contains('not_signed_in')
+              ? 'Sign in again to upload'
+              : 'Upload failed — try again';
+      notices.error(slotId, message);
+      debugPrint('profile_upload_failed label=$label error=$e');
     }
   }
 
@@ -484,6 +498,13 @@ class ProfileScreen extends StatelessWidget {
 }
 
 /// Account block styled like an ID card: photo, legal name, email.
+String? _httpPhotoUrl(String raw) {
+  final url = raw.trim();
+  if (url.isEmpty) return null;
+  if (url.startsWith('https://') || url.startsWith('http://')) return url;
+  return null;
+}
+
 class _IdCardAccount extends StatelessWidget {
   const _IdCardAccount({
     required this.profile,
@@ -534,10 +555,14 @@ class _IdCardAccount extends StatelessWidget {
                       CircleAvatar(
                         radius: 40,
                         backgroundColor: scheme.primaryContainer,
-                        backgroundImage: profile.profilePhotoUrl.isEmpty
+                        // Why: only http(s) URLs — local:// preview tokens crash NetworkImage.
+                        backgroundImage: _httpPhotoUrl(profile.profilePhotoUrl) ==
+                                null
                             ? null
-                            : NetworkImage(profile.profilePhotoUrl),
-                        child: profile.profilePhotoUrl.isEmpty
+                            : NetworkImage(
+                                _httpPhotoUrl(profile.profilePhotoUrl)!,
+                              ),
+                        child: _httpPhotoUrl(profile.profilePhotoUrl) == null
                             ? Icon(
                                 Icons.person,
                                 size: 40,
