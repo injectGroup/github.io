@@ -16,8 +16,8 @@ void main() {
     expect(GudGideColors.error, const Color(0xFFBA1A1A));
   });
 
-  test('bot colors flip for dark contrast', () {
-    expect(GudGideTheme.botFill(Brightness.light), GudGideColors.tertiary);
+  test('general bot is gold in light and dark', () {
+    expect(GudGideTheme.botFill(Brightness.light), GudGideColors.primary);
     expect(GudGideTheme.botFill(Brightness.dark), GudGideColors.goldBright);
   });
 

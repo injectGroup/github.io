@@ -38,12 +38,13 @@ abstract final class GudGideColors {
 
 /// App-wide light / dark Material 3 themes + typed helpers.
 abstract final class GudGideTheme {
-  /// General companion fill — tertiary green in light, bright gold on dark.
+  /// General companion fill — brand gold in light and dark (square bot).
   static Color botFill(Brightness brightness) => brightness == Brightness.dark
       ? GudGideColors.goldBright
-      : GudGideColors.tertiary;
+      : GudGideColors.primary;
 
-  /// Travel/agency companion fill — theme info blue (not an out-of-brand primary).
+  /// Travel/agency companion fill — theme info blue family (circle bot).
+  /// Why: same ~200° hue as [GudGideColors.info], not a raw sky blue.
   static Color agencyBotFill(Brightness brightness) =>
       brightness == Brightness.dark
           ? GudGideColors.infoBright
