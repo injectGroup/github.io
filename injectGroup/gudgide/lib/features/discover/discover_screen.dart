@@ -27,6 +27,12 @@ class DiscoverScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final uk = session.corridor == Corridor.uk;
     final items = uk ? _ukSeed : _ngSeed;
+    final scheme = Theme.of(context).colorScheme;
+    final panelDecoration = BoxDecoration(
+      color: scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: scheme.outline.withValues(alpha: 0.2)),
+    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
@@ -58,16 +64,18 @@ class DiscoverScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-              ),
+              decoration: panelDecoration,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(l.name, style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: 4),
-                  Text('${l.category} · ${l.area}'),
+                  Text(
+                    '${l.category} · ${l.area}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
                 ],
               ),
             ),
@@ -78,16 +86,21 @@ class DiscoverScreen extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: panelDecoration,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Coming soon — gudgide hosted meet-ups for Nigerians.'),
+              Text(
+                'Coming soon — gudgide hosted meet-ups for Nigerians.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
               const SizedBox(height: 8),
-              const Text('Would you use this? Leave feedback.'),
+              Text(
+                'Would you use this? Leave feedback.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () => showMenuFeedback(

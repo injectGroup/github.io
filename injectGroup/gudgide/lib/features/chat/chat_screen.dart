@@ -118,21 +118,33 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ),
         if (session.vpnLocked)
-          Container(
-            width: double.infinity,
-            color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.15),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text('VPN detected. Disable VPN to unlock the app.'),
+          Builder(
+            builder: (context) {
+              final scheme = Theme.of(context).colorScheme;
+              return ColoredBox(
+                color: scheme.errorContainer,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'VPN detected. Disable VPN to unlock the app.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: scheme.onErrorContainer,
+                              ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => session.setVpnLocked(false),
+                        child: const Text('I disabled VPN'),
+                      ),
+                    ],
+                  ),
                 ),
-                TextButton(
-                  onPressed: () => session.setVpnLocked(false),
-                  child: const Text('I disabled VPN'),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

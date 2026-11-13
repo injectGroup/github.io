@@ -23,6 +23,8 @@ abstract final class GudGideColors {
   static const success = Color(0xFF486549);
   static const warning = Color(0xFFFCBF49);
   static const error = Color(0xFFBA1A1A);
+  static const errorContainerLight = Color(0xFFF9DEDC);
+  static const errorContainerDark = Color(0xFF93000A);
   /// Deep navy info / travel-agency blue (hue ~200°, fits the earth palette).
   static const info = Color(0xFF003049);
   /// Lighter agency blue for dark surfaces — same hue as [info], eased saturation.
@@ -34,6 +36,16 @@ abstract final class GudGideColors {
   static const darkSurface = Color(0xFF2A261F);
   static const darkSurfaceHigh = Color(0xFF353028);
   static const darkOutline = Color(0xFF9A9184);
+  /// Muted cream for secondary labels on dark surfaces (not full accentCream).
+  static const darkMutedText = Color(0xFFC9BBA8);
+  /// Soft earth wash for light tonal / secondary containers.
+  static const secondaryContainerLight = Color(0xFFEDE4D6);
+  /// Raised earth panel for dark tonal / secondary containers.
+  static const secondaryContainerDark = Color(0xFF3F382E);
+  /// Soft sage wash for light tertiary containers.
+  static const tertiaryContainerLight = Color(0xFFD7E3D1);
+  /// Raised sage panel for dark tertiary containers.
+  static const tertiaryContainerDark = Color(0xFF354632);
 }
 
 /// App-wide light / dark Material 3 themes + typed helpers.
@@ -58,60 +70,115 @@ abstract final class GudGideTheme {
       ? GudGideColors.cream
       : GudGideColors.primaryText;
 
+  /// Light ColorScheme only — safe to assert in unit tests without font I/O.
+  static const lightScheme = ColorScheme.light(
+    primary: GudGideColors.primary,
+    onPrimary: GudGideColors.cream,
+    primaryContainer: GudGideColors.accentCream,
+    onPrimaryContainer: GudGideColors.primaryText,
+    secondary: GudGideColors.secondary,
+    onSecondary: GudGideColors.cream,
+    secondaryContainer: GudGideColors.secondaryContainerLight,
+    onSecondaryContainer: GudGideColors.primaryText,
+    tertiary: GudGideColors.tertiary,
+    onTertiary: GudGideColors.cream,
+    tertiaryContainer: GudGideColors.tertiaryContainerLight,
+    onTertiaryContainer: GudGideColors.primaryText,
+    error: GudGideColors.error,
+    onError: GudGideColors.cream,
+    errorContainer: GudGideColors.errorContainerLight,
+    onErrorContainer: GudGideColors.error,
+    surface: GudGideColors.primaryBackground,
+    onSurface: GudGideColors.primaryText,
+    surfaceDim: GudGideColors.accentSoft,
+    surfaceBright: GudGideColors.primaryBackground,
+    surfaceContainerLowest: GudGideColors.primaryBackground,
+    surfaceContainerLow: GudGideColors.cream,
+    surfaceContainer: GudGideColors.accentSoft,
+    surfaceContainerHigh: GudGideColors.secondaryContainerLight,
+    surfaceContainerHighest: GudGideColors.accentSoft,
+    onSurfaceVariant: GudGideColors.secondary,
+    outline: GudGideColors.line,
+    outlineVariant: GudGideColors.alternate,
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
+    inverseSurface: GudGideColors.secondaryBackground,
+    onInverseSurface: GudGideColors.cream,
+    inversePrimary: GudGideColors.goldBright,
+    surfaceTint: GudGideColors.primary,
+  );
+
+  /// Dark ColorScheme only — safe to assert in unit tests without font I/O.
+  static const darkScheme = ColorScheme.dark(
+    primary: GudGideColors.goldBright,
+    onPrimary: GudGideColors.secondaryBackground,
+    primaryContainer: GudGideColors.primary,
+    onPrimaryContainer: GudGideColors.cream,
+    secondary: GudGideColors.alternate,
+    onSecondary: GudGideColors.secondaryBackground,
+    secondaryContainer: GudGideColors.secondaryContainerDark,
+    onSecondaryContainer: GudGideColors.cream,
+    tertiary: GudGideColors.tertiary,
+    onTertiary: GudGideColors.cream,
+    tertiaryContainer: GudGideColors.tertiaryContainerDark,
+    onTertiaryContainer: GudGideColors.cream,
+    error: GudGideColors.error,
+    onError: GudGideColors.cream,
+    errorContainer: GudGideColors.errorContainerDark,
+    onErrorContainer: GudGideColors.cream,
+    surface: GudGideColors.secondaryBackground,
+    onSurface: GudGideColors.cream,
+    surfaceDim: GudGideColors.secondaryBackground,
+    surfaceBright: GudGideColors.darkSurfaceHigh,
+    surfaceContainerLowest: Color(0xFF16130F),
+    surfaceContainerLow: GudGideColors.secondaryBackground,
+    surfaceContainer: GudGideColors.darkSurface,
+    surfaceContainerHigh: GudGideColors.darkSurfaceHigh,
+    surfaceContainerHighest: GudGideColors.darkSurfaceHigh,
+    onSurfaceVariant: GudGideColors.darkMutedText,
+    outline: GudGideColors.darkOutline,
+    outlineVariant: GudGideColors.line,
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
+    inverseSurface: GudGideColors.cream,
+    onInverseSurface: GudGideColors.secondaryBackground,
+    inversePrimary: GudGideColors.primary,
+    surfaceTint: GudGideColors.goldBright,
+  );
+
+  static const lightChat = GudGideChatColors(
+    aiBubble: GudGideColors.primaryBackground,
+    onAiBubble: GudGideColors.primaryText,
+    userBubble: GudGideColors.accentCream,
+    onUserBubble: GudGideColors.primaryText,
+  );
+
+  // Why: goldBright + dark on-color mirrors filled buttons (readable AA).
+  static const darkChat = GudGideChatColors(
+    aiBubble: GudGideColors.darkSurface,
+    onAiBubble: GudGideColors.cream,
+    userBubble: GudGideColors.goldBright,
+    onUserBubble: GudGideColors.secondaryBackground,
+  );
+
   static ThemeData light() => _build(
         brightness: Brightness.light,
-        scheme: const ColorScheme.light(
-          primary: GudGideColors.primary,
-          onPrimary: GudGideColors.cream,
-          primaryContainer: GudGideColors.accentCream,
-          onPrimaryContainer: GudGideColors.primaryText,
-          secondary: GudGideColors.secondary,
-          onSecondary: GudGideColors.cream,
-          tertiary: GudGideColors.tertiary,
-          onTertiary: GudGideColors.cream,
-          surface: GudGideColors.primaryBackground,
-          onSurface: GudGideColors.primaryText,
-          surfaceContainerHighest: GudGideColors.accentSoft,
-          onSurfaceVariant: GudGideColors.secondary,
-          outline: GudGideColors.line,
-          outlineVariant: GudGideColors.alternate,
-          error: GudGideColors.error,
-          onError: GudGideColors.cream,
-        ),
+        scheme: lightScheme,
         scaffold: GudGideColors.accentSoft,
         appBarBg: GudGideColors.accentSoft,
         navBg: GudGideColors.cream,
         inputFill: GudGideColors.primaryBackground,
-        bubbleAi: GudGideColors.primaryBackground,
-        bubbleUser: GudGideColors.accentCream,
+        chat: lightChat,
       );
 
   static ThemeData dark() => _build(
         brightness: Brightness.dark,
-        scheme: const ColorScheme.dark(
-          primary: GudGideColors.goldBright,
-          onPrimary: GudGideColors.secondaryBackground,
-          primaryContainer: GudGideColors.primary,
-          onPrimaryContainer: GudGideColors.cream,
-          secondary: GudGideColors.alternate,
-          onSecondary: GudGideColors.secondaryBackground,
-          tertiary: GudGideColors.tertiary,
-          onTertiary: GudGideColors.cream,
-          surface: GudGideColors.secondaryBackground,
-          onSurface: GudGideColors.cream,
-          surfaceContainerHighest: GudGideColors.darkSurface,
-          onSurfaceVariant: GudGideColors.accentCream,
-          outline: GudGideColors.darkOutline,
-          outlineVariant: GudGideColors.line,
-          error: GudGideColors.error,
-          onError: GudGideColors.cream,
-        ),
+        scheme: darkScheme,
         scaffold: GudGideColors.secondaryBackground,
         appBarBg: GudGideColors.secondaryBackground,
         navBg: GudGideColors.darkSurface,
         inputFill: GudGideColors.darkSurface,
-        bubbleAi: GudGideColors.darkSurface,
-        bubbleUser: GudGideColors.primary,
+        chat: darkChat,
       );
 
   static ThemeData _build({
@@ -121,8 +188,7 @@ abstract final class GudGideTheme {
     required Color appBarBg,
     required Color navBg,
     required Color inputFill,
-    required Color bubbleAi,
-    required Color bubbleUser,
+    required GudGideChatColors chat,
   }) {
     final base = ThemeData(
       useMaterial3: true,
@@ -136,6 +202,12 @@ abstract final class GudGideTheme {
     final body = GudGideTypography.applyBodyTheme(
       base.textTheme,
       bodyColor: scheme.onSurface,
+    );
+
+    final labelStyle = GudGideTypography.label(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: scheme.onSurfaceVariant,
     );
 
     return base.copyWith(
@@ -185,23 +257,37 @@ abstract final class GudGideTheme {
           color: scheme.onSurface,
         ),
       ),
+      iconTheme: IconThemeData(color: scheme.onSurface),
+      primaryIconTheme: IconThemeData(color: scheme.onPrimary),
       appBarTheme: AppBarTheme(
         backgroundColor: appBarBg,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         titleTextStyle: GudGideTypography.display(
           fontSize: 20,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
+        iconTheme: IconThemeData(color: scheme.onSurface),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: navBg,
         indicatorColor: scheme.primary.withValues(alpha: 0.16),
-        labelTextStyle: WidgetStatePropertyAll(
-          GudGideTypography.label(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
+        surfaceTintColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return labelStyle.copyWith(
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          );
+        }),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -219,9 +305,20 @@ abstract final class GudGideTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: scheme.primary),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: inputFill,
+        hintStyle: GudGideTypography.body(
+          fontSize: 15,
+          color: scheme.onSurfaceVariant,
+        ),
+        labelStyle: GudGideTypography.body(
+          fontSize: 15,
+          color: scheme.onSurfaceVariant,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: scheme.outline),
@@ -240,12 +337,93 @@ abstract final class GudGideTheme {
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerHighest,
         elevation: 0,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outline.withValues(alpha: 0.35)),
-      extensions: <ThemeExtension<dynamic>>[
-        GudGideChatColors(aiBubble: bubbleAi, userBubble: bubbleUser),
-      ],
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.secondaryContainer,
+        selectedColor: scheme.primaryContainer,
+        disabledColor: scheme.surfaceContainerHighest,
+        labelStyle: GudGideTypography.label(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSecondaryContainer,
+        ),
+        secondaryLabelStyle: GudGideTypography.label(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: scheme.onPrimaryContainer,
+        ),
+        side: BorderSide(color: scheme.outline.withValues(alpha: 0.35)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: GudGideTypography.body(
+          fontSize: 14,
+          color: scheme.onInverseSurface,
+        ),
+        actionTextColor: scheme.inversePrimary,
+        behavior: SnackBarBehavior.floating,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: scheme.surfaceContainerHigh,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: GudGideTypography.display(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+        contentTextStyle: GudGideTypography.body(
+          fontSize: 15,
+          color: scheme.onSurface,
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return scheme.onPrimary;
+          }
+          return scheme.outline;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return scheme.primary;
+          }
+          return scheme.surfaceContainerHighest;
+        }),
+        trackOutlineColor: WidgetStatePropertyAll(
+          scheme.outline.withValues(alpha: 0.5),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.onSurfaceVariant,
+        textColor: scheme.onSurface,
+        subtitleTextStyle: GudGideTypography.body(
+          fontSize: 13,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.outline.withValues(alpha: 0.25),
+      ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outline.withValues(alpha: 0.35),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+      ),
+      extensions: <ThemeExtension<dynamic>>[chat],
     );
   }
 }
@@ -255,25 +433,39 @@ abstract final class GudGideTheme {
 class GudGideChatColors extends ThemeExtension<GudGideChatColors> {
   const GudGideChatColors({
     required this.aiBubble,
+    required this.onAiBubble,
     required this.userBubble,
+    required this.onUserBubble,
   });
 
   final Color aiBubble;
+  final Color onAiBubble;
   final Color userBubble;
+  final Color onUserBubble;
 
   static GudGideChatColors of(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Theme.of(context).extension<GudGideChatColors>() ??
         GudGideChatColors(
-          aiBubble: Theme.of(context).colorScheme.surface,
-          userBubble: Theme.of(context).colorScheme.primaryContainer,
+          aiBubble: scheme.surface,
+          onAiBubble: scheme.onSurface,
+          userBubble: scheme.primaryContainer,
+          onUserBubble: scheme.onPrimaryContainer,
         );
   }
 
   @override
-  GudGideChatColors copyWith({Color? aiBubble, Color? userBubble}) {
+  GudGideChatColors copyWith({
+    Color? aiBubble,
+    Color? onAiBubble,
+    Color? userBubble,
+    Color? onUserBubble,
+  }) {
     return GudGideChatColors(
       aiBubble: aiBubble ?? this.aiBubble,
+      onAiBubble: onAiBubble ?? this.onAiBubble,
       userBubble: userBubble ?? this.userBubble,
+      onUserBubble: onUserBubble ?? this.onUserBubble,
     );
   }
 
@@ -282,7 +474,9 @@ class GudGideChatColors extends ThemeExtension<GudGideChatColors> {
     if (other is! GudGideChatColors) return this;
     return GudGideChatColors(
       aiBubble: Color.lerp(aiBubble, other.aiBubble, t)!,
+      onAiBubble: Color.lerp(onAiBubble, other.onAiBubble, t)!,
       userBubble: Color.lerp(userBubble, other.userBubble, t)!,
+      onUserBubble: Color.lerp(onUserBubble, other.onUserBubble, t)!,
     );
   }
 }

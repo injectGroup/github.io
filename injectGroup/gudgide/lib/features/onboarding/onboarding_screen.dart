@@ -798,9 +798,7 @@ class _ChatBubble extends StatelessWidget {
             child: Text(
               turn.text,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? scheme.onPrimary
-                        : scheme.onSurface,
+                    color: chat.onUserBubble,
                   ),
             ),
           ),
@@ -851,7 +849,7 @@ class _ChatBubble extends StatelessWidget {
                         style: Theme.of(context)
                             .textTheme
                             .bodyMedium
-                            ?.copyWith(color: scheme.onSurface),
+                            ?.copyWith(color: chat.onAiBubble),
                       ),
                     ),
                   ],
@@ -866,7 +864,7 @@ class _ChatBubble extends StatelessWidget {
                       style: Theme.of(context)
                           .textTheme
                           .bodyMedium
-                          ?.copyWith(color: scheme.onSurface),
+                          ?.copyWith(color: chat.onAiBubble),
                     ),
                   ),
               ],
@@ -1020,7 +1018,7 @@ class _TypingDotsState extends State<_TypingDots>
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    final color = GudGideChatColors.of(context).onAiBubble;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {

@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/typography.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   test('gudgide brand tokens match the design reference', () {
     expect(GudGideColors.primary, const Color(0xFF7B5800));
     expect(GudGideColors.secondary, const Color(0xFF6C5C3F));
@@ -40,6 +44,30 @@ void main() {
     expect(c.mode, ThemeMode.dark);
     c.cycle();
     expect(c.mode, ThemeMode.system);
+  });
+
+  test('light and dark schemes fill brand roles (no Material purple defaults)', () {
+    final light = GudGideTheme.lightScheme;
+    final dark = GudGideTheme.darkScheme;
+
+    expect(light.primary, GudGideColors.primary);
+    expect(light.secondaryContainer, GudGideColors.secondaryContainerLight);
+    expect(light.inverseSurface, GudGideColors.secondaryBackground);
+    expect(light.surfaceTint, GudGideColors.primary);
+
+    expect(dark.primary, GudGideColors.goldBright);
+    expect(dark.secondaryContainer, GudGideColors.secondaryContainerDark);
+    expect(dark.onSurfaceVariant, GudGideColors.darkMutedText);
+    expect(dark.inversePrimary, GudGideColors.primary);
+    expect(dark.surfaceTint, GudGideColors.goldBright);
+  });
+
+  test('chat bubble on-colors stay readable in both themes', () {
+    expect(GudGideTheme.lightChat.userBubble, GudGideColors.accentCream);
+    expect(GudGideTheme.lightChat.onUserBubble, GudGideColors.primaryText);
+    expect(GudGideTheme.darkChat.userBubble, GudGideColors.goldBright);
+    expect(GudGideTheme.darkChat.onUserBubble, GudGideColors.secondaryBackground);
+    expect(GudGideTheme.darkChat.onAiBubble, GudGideColors.cream);
   });
 
   test('typography exposes distinct display, body, and label families', () {
