@@ -287,6 +287,7 @@ class ProfileScreen extends StatelessWidget {
             digitsOnly: false,
             helperText: 'Letters and numbers · without spaces',
             confirmSubjectLabel: 'ID number',
+            noticeSlotId: 'uk-id-number',
             onSave: (v) async {
               session.patchProfile((cur) => cur.copyWith(ukIdNumber: v));
               await AuthService().persistProfile(session);
@@ -347,6 +348,7 @@ class ProfileScreen extends StatelessWidget {
             initialValue: p.nin,
             helperText: '11 digits',
             confirmSubjectLabel: 'NIN',
+            noticeSlotId: 'ng-nin',
             onSave: (v) async {
               session.patchProfile((cur) => cur.copyWith(nin: v));
               await AuthService().persistProfile(session);
@@ -382,6 +384,7 @@ class ProfileScreen extends StatelessWidget {
             digitsOnly: false,
             helperText: 'Letters and numbers · without spaces',
             confirmSubjectLabel: 'passport number',
+            noticeSlotId: 'ng-passport',
             onSave: (v) async {
               session.patchProfile((cur) => cur.copyWith(passportNumber: v));
               await AuthService().persistProfile(session);

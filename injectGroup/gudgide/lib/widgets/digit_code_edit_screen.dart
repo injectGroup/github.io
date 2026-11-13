@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/number_confirm_panel.dart';
 
 /// Full-screen pin-style editor for phones, NIN, passport, and ID numbers.
@@ -18,6 +20,7 @@ class DigitCodeEditScreen extends StatefulWidget {
     this.prefix,
     this.autofillHints,
     this.confirmSubjectLabel,
+    this.noticeSlotId,
   });
 
   final String title;
@@ -33,6 +36,9 @@ class DigitCodeEditScreen extends StatefulWidget {
   /// Shown in “Checking your …” / “… confirmed” copy.
   final String? confirmSubjectLabel;
 
+  /// Slot for [InlineNoticeManager] (defaults from title).
+  final String? noticeSlotId;
+
   static Future<void> open(
     BuildContext context, {
     required String title,
@@ -45,6 +51,7 @@ class DigitCodeEditScreen extends StatefulWidget {
     Widget? prefix,
     Iterable<String>? autofillHints,
     String? confirmSubjectLabel,
+    String? noticeSlotId,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -59,6 +66,7 @@ class DigitCodeEditScreen extends StatefulWidget {
           prefix: prefix,
           autofillHints: autofillHints,
           confirmSubjectLabel: confirmSubjectLabel,
+          noticeSlotId: noticeSlotId,
         ),
       ),
     );
@@ -77,6 +85,10 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
   String get _subject =>
       widget.confirmSubjectLabel ?? widget.title.toLowerCase();
 
+  String get _slotId =>
+      widget.noticeSlotId ??
+      'digit-${widget.title.toLowerCase().replaceAll(RegExp(r'\s+'), '-')}';
+
   @override
   void initState() {
     super.initState();
@@ -86,17 +98,18 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    InlineNoticeManager.instance.clear(_slotId);
     super.dispose();
   }
 
   void _onChanged(String next) {
     setState(() {
       _value = next;
-      if (_phase == NumberConfirmPhase.confirmed ||
-          _phase == NumberConfirmPhase.failed) {
+      if (_phase != NumberConfirmPhase.idle) {
         _phase = NumberConfirmPhase.idle;
       }
     });
+    InlineNoticeManager.instance.clear(_slotId);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 700), () {
       unawaited(_persistQuiet());
@@ -113,8 +126,9 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
 
   Future<void> _onConfirmPressed() async {
     if (_value.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Enter your $_subject first')),
+      InlineNoticeManager.instance.error(
+        _slotId,
+        'Enter your $_subject first',
       );
       return;
     }
@@ -122,6 +136,8 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
     setState(() => _busy = true);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final result = await runSimulatedNumberConfirm(
+      slotId: _slotId,
+      subjectLabel: _subject,
       persist: () => widget.onSave(_value),
       isMounted: () => mounted,
       onPhase: (phase) {
@@ -133,14 +149,8 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    if (result == NumberConfirmPhase.confirmed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${widget.title} confirmed')),
-      );
-    } else if (result == NumberConfirmPhase.failed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Couldn’t confirm ${widget.title}')),
-      );
+    if (result == NumberConfirmPhase.failed) {
+      // Banner already shown by manager.
     }
   }
 
@@ -187,11 +197,8 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              NumberConfirmPanel(
-                phase: _phase,
-                subjectLabel: _subject,
-              ),
+              // Why: notice sits directly under the number cells it describes.
+              InlineNoticeHost(slotId: _slotId),
               const Spacer(),
               FilledButton(
                 onPressed: _busy ? null : _onConfirmPressed,

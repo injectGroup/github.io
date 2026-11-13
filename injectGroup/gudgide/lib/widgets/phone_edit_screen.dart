@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/number_confirm_panel.dart';
 
 /// Phone editor for one country dial (UK or Nigeria) using digit cells.
@@ -52,6 +54,9 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
 
   AuthService get _auth => widget.auth ?? AuthService();
 
+  String get _slotId =>
+      widget.dial == PhoneDialCode.uk ? 'phone-uk' : 'phone-ng';
+
   @override
   void initState() {
     super.initState();
@@ -65,17 +70,18 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    InlineNoticeManager.instance.clear(_slotId);
     super.dispose();
   }
 
   void _onChanged(String national) {
     setState(() {
       _national = national;
-      if (_phase == NumberConfirmPhase.confirmed ||
-          _phase == NumberConfirmPhase.failed) {
+      if (_phase != NumberConfirmPhase.idle) {
         _phase = NumberConfirmPhase.idle;
       }
     });
+    InlineNoticeManager.instance.clear(_slotId);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 700), () {
       unawaited(_persistQuiet());
@@ -110,15 +116,18 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
 
   Future<void> _onConfirmPressed() async {
     if (_national.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter your phone number first')),
+      InlineNoticeManager.instance.error(
+        _slotId,
+        'Enter your phone number first',
       );
       return;
     }
     _debounce?.cancel();
     setState(() => _busy = true);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final result = await runSimulatedNumberConfirm(
+    await runSimulatedNumberConfirm(
+      slotId: _slotId,
+      subjectLabel: 'phone number',
       persist: _writeProfile,
       isMounted: () => mounted,
       onPhase: (phase) {
@@ -130,15 +139,6 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    if (result == NumberConfirmPhase.confirmed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Phone number confirmed')),
-      );
-    } else if (result == NumberConfirmPhase.failed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Couldn’t confirm phone number')),
-      );
-    }
   }
 
   @override
@@ -197,7 +197,9 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
+              // Why: notice sits under the digit cells for this phone.
+              InlineNoticeHost(slotId: _slotId),
+              const SizedBox(height: 12),
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
@@ -218,11 +220,6 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              NumberConfirmPanel(
-                phase: _phase,
-                subjectLabel: 'phone number',
               ),
               const Spacer(),
               FilledButton(
