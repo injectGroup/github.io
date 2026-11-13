@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
-import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
@@ -27,8 +26,8 @@ class PlanScreen extends StatelessWidget {
         final gateway = PaymentsService.gatewayForRegion(session.paymentRegion);
         final isPlus = session.profile.planTier == PlanTier.plus;
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
-        final selectDuration =
-            reduceMotion ? Duration.zero : const Duration(milliseconds: 280);
+        final animDuration =
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
 
         return Scaffold(
           appBar: AppBar(
@@ -49,39 +48,52 @@ class PlanScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
-              _PlanTierCard(
-                selected: !isPlus,
-                duration: selectDuration,
-                title: 'Free',
-                subtitle:
+              Card(
+                child: ListTile(
+                  title: const Text('Free'),
+                  subtitle: const Text(
                     'Onboarding, Journey milestones, Discover directory, and General AI facts.',
-                trailing: isPlus
-                    ? OutlinedButton(
-                        onPressed: () => session.setPlanTier(PlanTier.free),
-                        child: const Text('Select'),
-                      )
-                    : const Chip(label: Text('Current')),
-                onSelect: () => session.setPlanTier(PlanTier.free),
+                  ),
+                  // Why: gold Filled style marks the active tier — Free when current,
+                  // not the Plus Upgrade CTA.
+                  trailing: _PlanActionSwap(
+                    duration: animDuration,
+                    child: isPlus
+                        ? OutlinedButton(
+                            key: const ValueKey('free-select'),
+                            onPressed: () =>
+                                session.setPlanTier(PlanTier.free),
+                            child: const Text('Select'),
+                          )
+                        : _goldCurrentButton(
+                            key: const ValueKey('free-current'),
+                          ),
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
-              _PlanTierCard(
-                selected: isPlus,
-                duration: selectDuration,
-                title: 'gudgide Plus',
-                subtitle: session.paymentRegion == 'UK'
-                    ? 'Priority Agency desk, advisor booking discounts · £9.99/mo'
-                    : 'Priority Agency desk, advisor booking discounts · ₦7,500/mo',
-                trailing: isPlus
-                    ? const Chip(label: Text('Current'))
-                    : OutlinedButton(
-                        onPressed: () => _upgradeToPlus(context),
-                        child: const Text('Upgrade'),
-                      ),
-                onSelect: () {
-                  if (!isPlus) {
-                    _upgradeToPlus(context);
-                  }
-                },
+              Card(
+                child: ListTile(
+                  title: const Text('gudgide Plus'),
+                  subtitle: Text(
+                    session.paymentRegion == 'UK'
+                        ? 'Priority Agency desk, advisor booking discounts · £9.99/mo'
+                        : 'Priority Agency desk, advisor booking discounts · ₦7,500/mo',
+                  ),
+                  isThreeLine: true,
+                  trailing: _PlanActionSwap(
+                    duration: animDuration,
+                    child: isPlus
+                        ? _goldCurrentButton(
+                            key: const ValueKey('plus-current'),
+                          )
+                        : OutlinedButton(
+                            key: const ValueKey('plus-upgrade'),
+                            onPressed: () => _upgradeToPlus(context),
+                            child: const Text('Upgrade'),
+                          ),
+                  ),
+                ),
               ),
               const SizedBox(height: 24),
               Text(
@@ -139,6 +151,24 @@ class PlanScreen extends StatelessWidget {
     );
   }
 
+  /// Gold primary fill like Upgrade — stays on the active tier only.
+  static Widget _goldCurrentButton({required Key key}) {
+    return Builder(
+      builder: (context) {
+        final scheme = Theme.of(context).colorScheme;
+        return FilledButton(
+          key: key,
+          style: FilledButton.styleFrom(
+            disabledBackgroundColor: scheme.primary,
+            disabledForegroundColor: scheme.onPrimary,
+          ),
+          onPressed: null,
+          child: const Text('Current'),
+        );
+      },
+    );
+  }
+
   Future<void> _upgradeToPlus(BuildContext context) async {
     final intent = PaymentsService.createCheckoutIntent(
       region: session.paymentRegion,
@@ -163,149 +193,29 @@ class PlanScreen extends StatelessWidget {
   }
 }
 
-/// Selectable Free / Plus tile — gold fill tracks [selected], not the CTA.
-class _PlanTierCard extends StatelessWidget {
-  const _PlanTierCard({
-    required this.selected,
-    required this.duration,
-    required this.title,
-    required this.subtitle,
-    required this.trailing,
-    required this.onSelect,
-  });
+/// Cross-fades Free / Plus trailing actions so selection changes read clearly.
+class _PlanActionSwap extends StatelessWidget {
+  const _PlanActionSwap({required this.duration, required this.child});
 
-  final bool selected;
   final Duration duration;
-  final String title;
-  final String subtitle;
-  final Widget trailing;
-  final VoidCallback onSelect;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final brightness = Theme.of(context).brightness;
-    // Why: selected = brand gold so Free (when current) wins over Upgrade CTA.
-    final gold = brightness == Brightness.dark
-        ? GudGideColors.goldBright
-        : GudGideColors.primary;
-    final bg = selected ? gold : scheme.surfaceContainerHighest;
-    final fg = selected
-        ? (brightness == Brightness.dark
-            ? GudGideColors.secondaryBackground
-            : Colors.white)
-        : scheme.onSurface;
-    final muted = selected ? fg.withValues(alpha: 0.85) : scheme.onSurfaceVariant;
-    final borderColor = selected ? gold : scheme.outlineVariant;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: title,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: selected ? null : onSelect,
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: borderColor,
-                width: selected ? 2 : 1,
-              ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: gold.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : const [],
-            ),
-            transform: Matrix4.identity()
-              ..scaleByDouble(
-                selected ? 1.015 : 1.0,
-                selected ? 1.015 : 1.0,
-                1,
-                1,
-              ),
-            transformAlignment: Alignment.center,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedScale(
-                  scale: selected ? 1.0 : 0.85,
-                  duration: duration,
-                  curve: Curves.easeOutBack,
-                  child: Icon(
-                    selected
-                        ? Icons.check_circle_rounded
-                        : Icons.circle_outlined,
-                    color: selected ? fg : scheme.outline,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: fg,
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w600,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: muted,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Theme(
-                  // Why: Chip / OutlinedButton on gold need readable contrast.
-                  data: Theme.of(context).copyWith(
-                    chipTheme: Theme.of(context).chipTheme.copyWith(
-                          backgroundColor: selected
-                              ? fg.withValues(alpha: 0.18)
-                              : null,
-                          labelStyle: TextStyle(
-                            color: selected ? fg : null,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          side: selected
-                              ? BorderSide(color: fg.withValues(alpha: 0.4))
-                              : null,
-                        ),
-                    outlinedButtonTheme: OutlinedButtonThemeData(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: selected ? fg : scheme.primary,
-                        side: BorderSide(
-                          color: selected ? fg : scheme.outline,
-                        ),
-                      ),
-                    ),
-                  ),
-                  child: trailing,
-                ),
-              ],
-            ),
+    return AnimatedSwitcher(
+      duration: duration,
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.92, end: 1).animate(animation),
+            child: child,
           ),
-        ),
-      ),
+        );
+      },
+      child: child,
     );
   }
 }
