@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/payments.dart';
-import 'package:gudgide/widgets/feedback_sheet.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
 
 /// Plus subscription and paid advisor billing (Stripe UK / Paystack NG).
 class PlanScreen extends StatelessWidget {

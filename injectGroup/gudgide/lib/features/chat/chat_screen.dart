@@ -8,7 +8,7 @@ import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
-import 'package:gudgide/widgets/feedback_sheet.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ChatScreen extends StatefulWidget {

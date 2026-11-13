@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/directory_service.dart';
-import 'package:gudgide/widgets/feedback_sheet.dart';
+import 'package:gudgide/features/discover/listing_detail_screen.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key, required this.session});
@@ -215,50 +216,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     DirectoryListing listing, {
     required bool gated,
   }) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(listing.name, style: Theme.of(ctx).textTheme.titleLarge),
-              const SizedBox(height: 4),
-              Text('${listing.category} · ${listing.area}'),
-              const SizedBox(height: 12),
-              Text(listing.blurb),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: gated
-                    ? () {
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Complete identity verification to request contact / booking.',
-                            ),
-                          ),
-                        );
-                      }
-                    : () {
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Request noted for ${listing.name}. Agency desk will follow up.',
-                            ),
-                          ),
-                        );
-                      },
-                child: Text(gated ? 'Verify to contact' : 'Request intro'),
-              ),
-            ],
-          ),
-        );
-      },
+    ListingDetailScreen.open(
+      context,
+      listing: listing,
+      gated: gated,
     );
   }
 }

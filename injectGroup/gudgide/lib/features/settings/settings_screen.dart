@@ -5,7 +5,9 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/companion_router.dart';
-import 'package:gudgide/widgets/feedback_sheet.dart';
+import 'package:gudgide/widgets/edit_text_screen.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/option_picker_screen.dart';
 
 /// Account, guide, appearance, privacy, and security settings.
 class SettingsScreen extends StatefulWidget {
@@ -231,60 +233,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickPathway(BuildContext context) async {
-    final chosen = await showModalBottomSheet<MigrationPathway>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        return ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Choose your pathway',
-                style: Theme.of(ctx).textTheme.titleMedium,
-              ),
-            ),
-            ...MigrationPathway.values.map(
-              (p) => ListTile(
-                title: Text(p.label),
-                onTap: () => Navigator.pop(ctx, p),
-              ),
-            ),
-          ],
-        );
-      },
+    final chosen = await OptionPickerScreen.open<MigrationPathway>(
+      context,
+      title: 'Choose your pathway',
+      selected: session.pathway,
+      options: MigrationPathway.values
+          .map((p) => PickerOption(value: p, label: p.label))
+          .toList(),
     );
     if (chosen != null) session.updateGuide(pathway: chosen);
   }
 
   Future<void> _editReadiness(BuildContext context) async {
-    final controller =
-        TextEditingController(text: session.readinessStage ?? '');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Readiness stage'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Researching routes',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final value = await EditTextScreen.open(
+      context,
+      title: 'Readiness stage',
+      initialValue: session.readinessStage ?? '',
+      hint: 'e.g. Researching routes',
     );
-    if (ok == true) {
-      session.updateGuide(readinessStage: controller.text.trim());
+    if (value != null) {
+      session.updateGuide(readinessStage: value);
     }
   }
 }

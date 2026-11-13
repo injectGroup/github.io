@@ -9,7 +9,9 @@ import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/payments.dart';
-import 'package:gudgide/widgets/feedback_sheet.dart';
+import 'package:gudgide/widgets/edit_text_screen.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -361,22 +363,20 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _pickUkIdType(BuildContext context) async {
-    final chosen = await showModalBottomSheet<UkIdType>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: const Text('Driving licence'),
-            onTap: () => Navigator.pop(ctx, UkIdType.drivingLicence),
-          ),
-          ListTile(
-            title: const Text('Passport'),
-            onTap: () => Navigator.pop(ctx, UkIdType.passport),
-          ),
-        ],
-      ),
+    final chosen = await OptionPickerScreen.open<UkIdType>(
+      context,
+      title: 'ID type',
+      selected: session.profile.ukIdType,
+      options: const [
+        PickerOption(
+          value: UkIdType.drivingLicence,
+          label: 'Driving licence',
+        ),
+        PickerOption(
+          value: UkIdType.passport,
+          label: 'Passport',
+        ),
+      ],
     );
     if (chosen == null) return;
     session.patchProfile((cur) => cur.copyWith(ukIdType: chosen));
@@ -422,29 +422,14 @@ class ProfileScreen extends StatelessWidget {
     required Future<void> Function(String value) onSave,
     bool multiline = false,
   }) async {
-    final controller = TextEditingController(text: initial);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(label),
-        content: TextField(
-          controller: controller,
-          maxLines: multiline ? 4 : 1,
-          decoration: InputDecoration(hintText: label),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final value = await EditTextScreen.open(
+      context,
+      title: label,
+      initialValue: initial,
+      hint: label,
+      multiline: multiline,
     );
-    if (ok == true) await onSave(controller.text.trim());
+    if (value != null) await onSave(value);
   }
 }
 

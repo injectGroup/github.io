@@ -6,7 +6,7 @@ import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
-import 'package:gudgide/widgets/feedback_sheet.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
 
 class JourneyScreen extends StatelessWidget {
   const JourneyScreen({

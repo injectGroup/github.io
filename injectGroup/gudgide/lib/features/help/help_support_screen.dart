@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
-import 'package:gudgide/widgets/feedback_sheet.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Help centre: FAQ, contact paths, and Legal category.
