@@ -517,7 +517,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       authEvent: authEvent,
     );
     final text = reply.text.trim();
-    return text.isNotEmpty ? text : fallback;
+    // Why: never surface the offline generic stub for Auth outcomes — the
+    // structured fallback keeps OTP / sign-in narration on-rails.
+    final isGenericHelp = text.toLowerCase().contains(
+          'tell me how i can help with this step',
+        );
+    if (text.isEmpty || isGenericHelp) return fallback;
+    return text;
   }
 
   bool _isWrongPasswordCode(String code) =>
@@ -883,9 +889,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _onOtp(String code) async {
+    final normalized = normalizeRegistrationOtp(code);
+    if (normalized == null) {
+      final text = await _narrateAuth(
+        stage: 'awaitOtp',
+        guidanceMessage:
+            'The user sent something that is not a 6-digit confirmation number. '
+            'Ask them to type only the digits from the email.',
+        authEvent: {
+          'outcome': 'otp_invalid',
+          'email': widget.session.profile.email,
+        },
+        fallback:
+            'That doesn’t look like the 6-digit confirmation number from your '
+            'email. Type just the digits and try again.',
+      );
+      if (!mounted) return;
+      _pushAi(text);
+      return;
+    }
+
     final ok = await _auth.verifyRegistrationOtp(
       session: widget.session,
-      code: code,
+      code: normalized,
     );
     if (!ok) {
       final text = await _narrateAuth(
@@ -897,7 +923,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'email': widget.session.profile.email,
         },
         fallback:
-            'That code did not match. Please check your email and try again.',
+            'That code did not match. Please check your email and try the '
+            '6-digit confirmation number again.',
       );
       if (!mounted) return;
       _pushAi(text);
@@ -906,12 +933,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final text = await _narrateAuth(
       stage: 'accountAuth',
       guidanceMessage:
-          'Email confirmation succeeded. Congratulate them and continue onboarding handoff.',
+          'Email confirmation succeeded — the code was correct. Congratulate '
+          'them and continue onboarding handoff.',
       authEvent: {
         'outcome': 'otp_verified',
         'email': widget.session.profile.email,
       },
-      fallback: 'Email confirmed.',
+      fallback:
+          'Email confirmed — that code matched. You’re verified.',
     );
     if (!mounted) return;
     // Why: pathway already chosen — finish onboarding handoff after email confirm.

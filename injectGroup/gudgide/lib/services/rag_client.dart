@@ -255,15 +255,51 @@ class RagClient {
         mode: 'offline',
       );
     }
+    if (outcome == 'otp_verified') {
+      return RagReply(
+        companion: GuideCompanion.general,
+        text:
+            'Email confirmed — that code matched. You’re verified; let’s keep '
+            'going with your guide.',
+        citations: const [],
+        stageComplete: true,
+        extract: {'intent': 'continue'},
+        offline: true,
+        mode: 'offline',
+      );
+    }
+    if (outcome == 'otp_failed' ||
+        outcome == 'otp_invalid' ||
+        stage == 'awaitOtp') {
+      final invalidFormat = outcome == 'otp_invalid';
+      return RagReply(
+        companion: GuideCompanion.general,
+        text: invalidFormat
+            ? 'That doesn’t look like the 6-digit confirmation number from your '
+                'email. Type just the digits and try again.'
+            : 'That code did not match. Please check your email and try the '
+                '6-digit confirmation number again.',
+        citations: const [],
+        stageComplete: false,
+        extract: {'intent': 'awaitOtp'},
+        offline: true,
+        mode: 'offline',
+      );
+    }
     if (_questionLike.hasMatch(trimmed) &&
         outcome != 'signed_in' &&
-        outcome != 'registered') {
+        outcome != 'registered' &&
+        outcome != 'otp_verified' &&
+        outcome != 'otp_failed' &&
+        outcome != 'otp_invalid') {
       final nudge = switch (stage) {
         'firstName' => 'When you’re ready, what’s your first name?',
         'lastName' => 'When you’re ready, what’s your last name?',
         'email' => 'When you’re ready, what email should we use?',
         'existingAccount' =>
           'Enter the correct password, or a different email to create a new account.',
+        'awaitOtp' =>
+          'When you’re ready, type the 6-digit confirmation number from your email.',
         _ => 'How else can I help with this step?',
       };
       return RagReply(
@@ -366,6 +402,8 @@ class RagClient {
         'Happy to chat — when you’re ready, please share your last name.',
       'email' =>
         'Happy to chat — when you’re ready, share the email for your account.',
+      'awaitOtp' =>
+        'Type the 6-digit confirmation number from your email to verify your account.',
       _ => 'I’m here — tell me how I can help with this step.',
     };
     return RagReply(

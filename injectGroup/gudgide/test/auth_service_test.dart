@@ -91,4 +91,30 @@ void main() {
     expect(ok, isTrue);
     expect(session.profile.emailVerified, isTrue);
   });
+
+  test('normalizeRegistrationOtp accepts spaced and pasted codes', () {
+    expect(normalizeRegistrationOtp('123456'), '123456');
+    expect(normalizeRegistrationOtp('123 456'), '123456');
+    expect(normalizeRegistrationOtp('code: 123456 please'), '123456');
+    expect(normalizeRegistrationOtp('12-34'), isNull);
+    expect(normalizeRegistrationOtp('abcdef'), isNull);
+  });
+
+  test('FakeAccountAuth verifies spaced OTP paste', () async {
+    final auth = FakeAccountAuth();
+    final session = SessionState();
+    await auth.registerWithEmailPassword(
+      session: session,
+      email: 'otp@example.com',
+      password: 'password123',
+      fullLegalName: 'Ada Lovelace',
+    );
+    await auth.sendRegistrationOtp(session);
+    final ok = await auth.verifyRegistrationOtp(
+      session: session,
+      code: '123 456',
+    );
+    expect(ok, isTrue);
+    expect(session.profile.emailVerified, isTrue);
+  });
 }

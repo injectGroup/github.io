@@ -83,4 +83,49 @@ void main() {
     expect(reply.extract?['intent'], 'switchEmail');
     expect(reply.extract?['email'], 'newada@example.com');
   });
+
+  test('offline otp_failed asks to retry confirmation number', () async {
+    final client = RagClient();
+    final reply = await client.ask(
+      'The confirmation code did not match.',
+      context: const RagAskContext(
+        surface: 'onboarding',
+        stage: 'awaitOtp',
+        authEvent: {
+          'outcome': 'otp_failed',
+          'email': 'ada@example.com',
+        },
+      ),
+    );
+    expect(reply.offline, isTrue);
+    expect(reply.stageComplete, isFalse);
+    expect(reply.extract?['intent'], 'awaitOtp');
+    expect(reply.text.toLowerCase(), contains('did not match'));
+    expect(
+      reply.text.toLowerCase(),
+      isNot(contains('tell me how i can help')),
+    );
+  });
+
+  test('offline otp_verified confirms match and continues', () async {
+    final client = RagClient();
+    final reply = await client.ask(
+      'Email confirmation succeeded.',
+      context: const RagAskContext(
+        surface: 'onboarding',
+        stage: 'accountAuth',
+        authEvent: {
+          'outcome': 'otp_verified',
+          'email': 'ada@example.com',
+        },
+      ),
+    );
+    expect(reply.stageComplete, isTrue);
+    expect(reply.extract?['intent'], 'continue');
+    expect(reply.text.toLowerCase(), contains('confirmed'));
+    expect(
+      reply.text.toLowerCase(),
+      isNot(contains('tell me how i can help')),
+    );
+  });
 }

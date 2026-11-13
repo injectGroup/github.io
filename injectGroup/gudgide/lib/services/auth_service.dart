@@ -7,6 +7,17 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 
+/// Pull a 6-digit confirmation code from free-text (paste / spaces / punctuation).
+///
+/// Why: Functions reject anything that is not exactly `^\d{6}$`; users often
+/// paste “123 456” or a sentence that contains the number.
+String? normalizeRegistrationOtp(String raw) {
+  final digits = raw.replaceAll(RegExp(r'\D'), '');
+  if (digits.length == 6) return digits;
+  final match = RegExp(r'\d{6}').firstMatch(raw);
+  return match?.group(0);
+}
+
 /// Account create + email OTP used by onboarding (and Fake for widget tests).
 abstract class AccountAuthClient {
   Future<void> registerWithEmailPassword({
@@ -119,7 +130,8 @@ class FakeAccountAuth implements AccountAuthClient {
     required SessionState session,
     required String code,
   }) async {
-    if (code.trim() != debugOtp) return false;
+    final normalized = normalizeRegistrationOtp(code);
+    if (normalized == null || normalized != debugOtp) return false;
     session.patchProfile((p) => p.copyWith(emailVerified: true));
     final email = session.profile.email.trim().toLowerCase();
     if (email.isNotEmpty) {
@@ -282,7 +294,10 @@ class AuthService implements AccountAuthClient {
     required SessionState session,
     required String code,
   }) async {
-    final trimmed = code.trim();
+    // Why: avoid Functions invalid-argument 400 on spaced / pasted codes.
+    final trimmed = normalizeRegistrationOtp(code);
+    if (trimmed == null) return false;
+
     final user = _auth.currentUser;
 
     if (session.pendingDebugOtp != null && session.pendingDebugOtp == trimmed) {

@@ -505,7 +505,11 @@ exports.verifyRegistrationOtp = onCall(
       throw new HttpsError("unauthenticated", "Sign in required");
     }
     const uid = request.auth.uid;
-    const code = String(request.data?.code || "").trim();
+    // Why: clients may paste spaced or punctuated codes; normalize before reject.
+    const rawCode = String(request.data?.code || "").trim();
+    const digitsOnly = rawCode.replace(/\D/g, "");
+    const matched = digitsOnly.length === 6 ? digitsOnly : (rawCode.match(/\d{6}/) || [])[0];
+    const code = matched || "";
     if (!/^\d{6}$/.test(code)) {
       throw new HttpsError("invalid-argument", "code must be 6 digits");
     }

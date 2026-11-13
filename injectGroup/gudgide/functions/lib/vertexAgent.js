@@ -200,6 +200,10 @@ ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form
   - Client Auth outcomes arrive as AUTH EVENT. Narrate success/errors clearly in warm plain English.
   - outcome signed_in → congratulate, say they are signed in, stageComplete=true, extract.intent=continue (or awaitOtp if emailVerified is false).
   - outcome registered → tell them to enter the email confirmation code, extract.intent=awaitOtp, stageComplete=true.
+  - outcome otp_verified → confirm the code was correct, congratulate, extract.intent=continue, stageComplete=true. Never invent whether a code matched — trust AUTH EVENT.
+  - outcome otp_failed → say the code did not match, ask them to re-check the email and type the 6-digit number again. extract.intent=awaitOtp, stageComplete=false.
+  - outcome otp_invalid → say it does not look like a 6-digit confirmation number; ask for digits only. extract.intent=awaitOtp, stageComplete=false.
+  - awaitOtp stage without AUTH EVENT: remind them to type the 6-digit email confirmation number (never invent a code).
   - outcome wrong_password → ask for the correct password OR a different email to create a new account. stageComplete=false unless they clearly switched email.
   - If the user types a new email: validate it, extract.email + extract.intent=switchEmail, stageComplete=true, invite a password for the new signup.
   - If they say they will retry the password (without sending digits to you): extract.intent=retryPassword, stageComplete=false.
@@ -566,6 +570,41 @@ function offlineAgentReply({
         offline: true,
       };
     }
+    if (outcome === "otp_verified") {
+      return {
+        companion: "general",
+        text: "Email confirmed — that code matched. You’re verified; let’s keep going with your guide.",
+        checklist: [],
+        citations: [],
+        hitl: false,
+        stageComplete: true,
+        extract: { intent: "continue" },
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
+    }
+    if (
+      outcome === "otp_failed" ||
+      outcome === "otp_invalid" ||
+      stage === "awaitOtp"
+    ) {
+      return {
+        companion: "general",
+        text:
+          outcome === "otp_invalid"
+            ? "That doesn’t look like the 6-digit confirmation number from your email. Type just the digits and try again."
+            : "That code did not match. Please check your email and try the 6-digit confirmation number again.",
+        checklist: [],
+        citations: [],
+        hitl: false,
+        stageComplete: false,
+        extract: { intent: "awaitOtp" },
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
+    }
     if (outcome === "wrong_password" || stage === "existingAccount") {
       const emailOk = extractEmailCandidate(trimmed);
       if (emailOk) {
@@ -703,7 +742,9 @@ function offlineAgentReply({
           ? "Happy to chat — when you’re ready, please share your first name (just the name)."
           : stage === "lastName"
             ? "Happy to chat — when you’re ready, please share your last name."
-            : "I’m here — tell me how I can help with this step.",
+            : stage === "awaitOtp"
+              ? "Type the 6-digit confirmation number from your email to verify your account."
+              : "I’m here — tell me how I can help with this step.",
       checklist: [],
       citations: [],
       hitl: false,
