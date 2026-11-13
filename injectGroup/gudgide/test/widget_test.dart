@@ -18,6 +18,18 @@ Future<void> _passAiLaunch(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// Welcome uses Timer delays; advance the test clock until the access gate.
+Future<void> _passWelcomeIntro(WidgetTester tester) async {
+  expect(find.text('Skip intro'), findsNothing);
+  for (var i = 0; i < 90; i++) {
+    await tester.pump(const Duration(seconds: 1));
+    if (find.textContaining('Share my location').evaluate().isNotEmpty) {
+      return;
+    }
+  }
+  fail('Welcome intro did not finish');
+}
+
 Future<void> _typeComposer(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump();
@@ -71,9 +83,8 @@ void main() {
     await _passAiLaunch(tester);
     expect(find.text('gudgide'), findsWidgets);
     expect(find.text(GudGideLegal.brandCaption), findsOneWidget);
-    expect(find.text('Skip intro'), findsOneWidget);
-    await tester.tap(find.text('Skip intro'));
-    await tester.pump();
+    expect(find.text('Skip intro'), findsNothing);
+    await _passWelcomeIntro(tester);
     expect(find.textContaining('Share my location'), findsOneWidget);
     expect(
       find.textContaining('We don’t guess your country'),
@@ -100,8 +111,7 @@ void main() {
     );
     await tester.pump();
     await _passAiLaunch(tester);
-    await tester.tap(find.text('Skip intro'));
-    await tester.pump();
+    await _passWelcomeIntro(tester);
     await _completeAccessGate(tester);
     await tester.tap(find.text('Guide me for Nigeria'));
     await tester.pump();
@@ -140,8 +150,7 @@ void main() {
     );
     await tester.pump();
     await _passAiLaunch(tester);
-    await tester.tap(find.text('Skip intro'));
-    await tester.pump();
+    await _passWelcomeIntro(tester);
     await tester.tap(find.text('Share my location'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -165,8 +174,7 @@ void main() {
     );
     await tester.pump();
     await _passAiLaunch(tester);
-    await tester.tap(find.text('Skip intro'));
-    await tester.pump();
+    await _passWelcomeIntro(tester);
     await tester.tap(find.text('Share my location'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));

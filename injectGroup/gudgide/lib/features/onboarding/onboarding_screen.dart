@@ -356,37 +356,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _scrollToEnd();
   }
 
-  void _skipWelcome() {
-    _welcomeTimer?.cancel();
-    if (!mounted || _welcomeDone) return;
-    setState(() {
-      _welcomeDone = true;
-      welcomeBusy = false;
-      step = 0;
-      _welcomeIndex = _welcomeBeats.length - 1;
-      messages
-        ..clear()
-        ..addAll(
-          _welcomeBeats.map(
-            (b) => _ChatTurn(
-              fromAi: true,
-              text: b.text,
-              imageAsset: b.imageAsset,
-              phase: _RevealPhase.text,
-            ),
-          ),
-        )
-        ..add(
-          const _ChatTurn(
-            fromAi: true,
-            text: _accessGatePrompt,
-            phase: _RevealPhase.text,
-          ),
-        );
-    });
-    _scrollToEnd();
-  }
-
   String get _aiPromptForStep => switch (step) {
         1 =>
           'Nice. I’m your gudgide AI companion. Which UK path are you aiming for?',
@@ -889,11 +858,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                           textAlign: TextAlign.center,
                         ),
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        onPressed: _skipWelcome,
-                        child: const Text('Skip intro'),
-                      ),
                     ] else if (_needsAccountComposer) ...[
                       Row(
                         children: [
