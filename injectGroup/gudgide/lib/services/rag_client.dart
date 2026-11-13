@@ -218,9 +218,8 @@ class RagClient {
         companion: GuideCompanion.general,
         text:
             'Yes — I’m here to talk that through. You need a private account '
-            '(name, email, password) to use gudgide securely. We don’t collect '
-            'personal details in community chat; fuller ID is only later on Profile '
-            'if you want community access. $nudge',
+            '(name, email, password) to use gudgide. Your details are secure. '
+            '$nudge',
         citations: const [],
         stageComplete: false,
         offline: true,
@@ -265,7 +264,7 @@ class RagClient {
         companion: GuideCompanion.general,
         text:
             'Got it. Create a password (at least 8 characters). '
-            'It stays private — we never show it in community chat.',
+            'Your details are secure.',
         extract: {'email': trimmed},
         stageComplete: true,
         offline: true,

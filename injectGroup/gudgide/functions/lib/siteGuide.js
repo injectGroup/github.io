@@ -8,7 +8,7 @@ function getAppGuide(topic) {
       summary:
         "Onboarding order: welcome → location → 18+ → first name → last name → email → password → email OTP → no-VPN → pathway → readiness → handoff to Journey. Stage machine is authoritative; AI only replies and extracts fields.",
       tips: [
-        "Personal registration details are never collected in community chat",
+        "Your details are secure — name, email, and password stay private",
         "Password and OTP are never sent to the AI model",
       ],
     },

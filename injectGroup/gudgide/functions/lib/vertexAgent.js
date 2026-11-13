@@ -100,7 +100,7 @@ ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form
 - Only set extract / propose_field_update when the user clearly gave that field (real given name, family name, or email).
 - If they asked a question instead: answer helpfully, extract=null, stageComplete=false, then gently invite the field again.
 - If they gave first+last on firstName: extract both, stageComplete=true, mention you noticed the last name.
-- Be honest: name/email/password are required for an account; fuller identity for community chat is later on Profile.
+- Be honest: name/email/password are required for an account. Reassure simply: your details are secure. Do not mention community in onboarding replies.
 - Password/OTP values are never sent to you.
 `
       : `
@@ -397,7 +397,7 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
       return {
         companion: "general",
         text:
-          "Yes — I’m here to talk through that. To use gudgide you do need a private account (name, email, password) so we can keep your journey and chat secure. You don’t share personal details in community chat; fuller ID is only later on Profile if you want community access. " +
+          "Yes — I’m here to talk through that. To use gudgide you do need a private account (name, email, password). Your details are secure. " +
           (stage === "firstName"
             ? "When you’re ready, what’s your first name?"
             : stage === "lastName"
@@ -457,7 +457,7 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
       return {
         companion: "general",
         text:
-          "Got it. Create a password (at least 8 characters). It stays private — we never show it in community chat.",
+          "Got it. Create a password (at least 8 characters). Your details are secure.",
         checklist: [],
         citations: [],
         hitl: false,
