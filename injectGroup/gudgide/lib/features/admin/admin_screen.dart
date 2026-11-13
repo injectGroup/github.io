@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/services/feedback_service.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({
     super.key,
     required this.session,
     this.adminAccess,
+    this.feedbackService,
   });
 
   final SessionState session;
   final AdminAccessClient? adminAccess;
+  final FeedbackService? feedbackService;
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -20,6 +23,8 @@ class _AdminScreenState extends State<AdminScreen> {
   final invite = TextEditingController();
   late final AdminAccessClient _adminAccess =
       widget.adminAccess ?? AdminAccessService();
+  late final FeedbackService _feedback =
+      widget.feedbackService ?? FeedbackService();
   bool _inviteBusy = false;
 
   @override
@@ -98,12 +103,69 @@ class _AdminScreenState extends State<AdminScreen> {
         ),
         const SizedBox(height: 8),
         Text('Feedback inbox', style: Theme.of(context).textTheme.labelLarge),
-        if (s.feedback.isEmpty) const Text('No feedback yet'),
-        ...s.feedback.map(
-          (f) => ListTile(
-            title: Text(f.menu),
-            subtitle: Text(f.note),
-          ),
+        const SizedBox(height: 4),
+        Text(
+          'Live from Firestore · also emailed to team@gudgide.com',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        StreamBuilder<List<StaffFeedbackEntry>>(
+          stream: _feedback.watchInbox(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Could not load inbox: ${snapshot.error}',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              );
+            }
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final items = snapshot.data ?? const <StaffFeedbackEntry>[];
+            if (items.isEmpty) {
+              // Why: show device-local submissions if remote inbox is empty.
+              if (s.feedback.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('No feedback yet'),
+                );
+              }
+              return Column(
+                children: s.feedback
+                    .map(
+                      (f) => ListTile(
+                        title: Text('${f.menu} · ${f.kind}'),
+                        subtitle: Text(f.note),
+                      ),
+                    )
+                    .toList(),
+              );
+            }
+            return Column(
+              children: items
+                  .map(
+                    (f) => ListTile(
+                      title: Text('${f.menu} · ${f.kind.replaceAll('_', ' ')}'),
+                      subtitle: Text(
+                        [
+                          if (f.userSummary.isNotEmpty) f.userSummary,
+                          f.note,
+                          if (f.createdAt != null)
+                            f.createdAt!.toIso8601String(),
+                        ].join('\n'),
+                      ),
+                      isThreeLine: true,
+                    ),
+                  )
+                  .toList(),
+            );
+          },
         ),
       ],
     );

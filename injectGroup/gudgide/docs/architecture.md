@@ -55,7 +55,7 @@ Firebase Hosting ← Flutter web build
 | `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG) |
 | `ragCorpus/{id}` | timestamped GOV.UK/NHS/credit snippets (`fetchedAt`, tags, url) |
 | `journeys/{uid}` | pathway, stage, milestones, badges |
-| `feedback/{id}` | per-menu feedback |
+| `feedback/{id}` | per-menu feedback / email-operators (`userId`, `menu`, `note`, `kind`, `user` snapshot, `status`) — staff inbox + `team@gudgide.com` via `submitFeedback` |
 | `escalations/{id}` | HITL tickets |
 | `config/adminBootstrap` | first-claimer lock (`superAdminUid`, email, `claimedAt`) |
 | `adminInvites/{email}` | staff/partner invites (doc id = lowercased email) |

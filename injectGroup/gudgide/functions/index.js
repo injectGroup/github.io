@@ -29,6 +29,7 @@ const {
   buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
+  buildFeedbackOpsReportEmail,
 } = require("./lib/brandedEmail");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 
@@ -594,6 +595,115 @@ exports.verifyRegistrationOtp = onCall(
     }
 
     return { verified: true, reportingEmail: REPORTING_EMAIL };
+  }
+);
+
+/**
+ * In-app feedback / Email operators → Firestore staff inbox + team@gudgide.com.
+ * Why: local-only session feedback and blank mailto left ops without user context.
+ */
+exports.submitFeedback = onCall(
+  { secrets: [mailPass], timeoutSeconds: 30 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const note = String(request.data?.note || "").trim();
+    if (!note) {
+      throw new HttpsError("invalid-argument", "note required");
+    }
+    const menu = String(request.data?.menu || "App").trim().slice(0, 120);
+    const kindRaw = String(request.data?.kind || "feedback")
+      .trim()
+      .toLowerCase();
+    const kind =
+      kindRaw === "email_operators" ? "email_operators" : "feedback";
+
+    const userSnap = await db.collection("users").doc(uid).get();
+    const userDoc = userSnap.exists ? userSnap.data() || {} : {};
+    const authEmail = String(request.auth.token?.email || "")
+      .trim()
+      .toLowerCase();
+    const email = String(userDoc.email || authEmail || "")
+      .trim()
+      .toLowerCase();
+
+    const userSnapshot = {
+      uid,
+      fullLegalName: String(userDoc.fullLegalName || "").trim(),
+      email,
+      phone: String(userDoc.phone || "").trim(),
+      phoneUk: String(userDoc.phoneUk || "").trim(),
+      phoneNg: String(userDoc.phoneNg || "").trim(),
+      fullAddress: String(userDoc.fullAddress || "").trim(),
+      ukFullAddress: String(userDoc.ukFullAddress || "").trim(),
+      ngFullAddress: String(userDoc.ngFullAddress || "").trim(),
+      corridor: String(
+        request.data?.corridor || userDoc.corridor || ""
+      ).trim(),
+      pathway: String(
+        request.data?.pathway || userDoc.pathway || ""
+      ).trim(),
+      readinessStage: String(
+        request.data?.readinessStage || userDoc.readinessStage || ""
+      ).trim(),
+      identityLevel:
+        request.data?.identityLevel != null
+          ? Number(request.data.identityLevel)
+          : Number(userDoc.identityLevel || 0),
+      planTier: String(userDoc.planTier || "free").trim(),
+      ukIdType: String(userDoc.ukIdType || "").trim(),
+      ukIdNumber: String(userDoc.ukIdNumber || "").trim(),
+      nin: String(userDoc.nin || "").trim(),
+      passportNumber: String(userDoc.passportNumber || "").trim(),
+    };
+
+    const ref = await db.collection("feedback").add({
+      userId: uid,
+      menu,
+      note: note.slice(0, 4000),
+      kind,
+      status: "open",
+      user: userSnapshot,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    let opsReported = false;
+    if (pass) {
+      const ops = buildFeedbackOpsReportEmail({
+        kind,
+        menu,
+        note,
+        feedbackId: ref.id,
+        user: userSnapshot,
+        uid,
+        email,
+        fullLegalName: userSnapshot.fullLegalName,
+      });
+      const opsMeta = await safeSendMail(pass, {
+        to: REPORTING_EMAIL,
+        subject: ops.subject,
+        text: ops.text,
+        html: ops.html,
+        attachments: ops.attachments,
+        bccReporting: false,
+      });
+      opsReported = Boolean(opsMeta);
+    }
+
+    return {
+      ok: true,
+      feedbackId: ref.id,
+      opsReported,
+      reportingEmail: REPORTING_EMAIL,
+    };
   }
 );
 

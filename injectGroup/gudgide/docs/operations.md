@@ -13,10 +13,11 @@
 - `CONFIGURATION_NOT_FOUND` on `accounts:signUp` means Auth was never initialized — run Identity Platform `initializeAuth` then enable `signIn.email`
 
 ## Support path
-- In-app feedback → Admin feedback inbox
+- In-app feedback / Email operators → callable `submitFeedback` → Firestore `feedback` + Admin staff inbox
+- Each submission emails a branded ops report to **`team@gudgide.com`** with the user's full details (name, email, phones, addresses, corridor/pathway, identity level, ID numbers when present, message)
 - Moderation flags → Admin moderation list (2-strike ban)
 - HITL escalations → Firestore `escalations` + staff review
-- **Reporting email:** `team@gudgide.com` (BCC / dedicated ops copies for signup, payments, alerts)
+- **Reporting email:** `team@gudgide.com` (BCC / dedicated ops copies for signup, payments, alerts, feedback)
 
 ## Branded email + ops reporting
 
@@ -29,6 +30,7 @@ All important outbound mail shares the **gold** branded HTML shell (`functions/l
 | Payment / Plus / advisor | Branded receipt via `reportPaymentEvent` | Separate `[payment]` ops report |
 | HITL escalation / distress | — | Branded `[alert:escalation]` |
 | Moderation contact leak | — | Branded `[alert:moderation]` |
+| Feedback / Email operators | — | Branded `[feedback]` / `[email_operators]` via `submitFeedback` |
 
 Customer marketing HTML is **never BCC’d** to team@. Ops mails are dedicated reports with user details. Confirmation codes are omitted from ops mail.
 

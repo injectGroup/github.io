@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Help centre: FAQ, contact paths, and Legal category.
 class HelpSupportScreen extends StatelessWidget {
@@ -104,11 +103,14 @@ class HelpSupportScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.mail_outline),
                   title: const Text('Email operators'),
-                  subtitle: const Text('Opens your mail app'),
-                  onTap: () => launchUrl(
-                    Uri.parse(
-                      'mailto:support@gudgide.com?subject=gudgide%20help',
-                    ),
+                  subtitle: const Text(
+                    'Sends to team@gudgide.com and the staff dashboard',
+                  ),
+                  onTap: () => showMenuFeedback(
+                    context,
+                    session,
+                    'Help & Support',
+                    kind: 'email_operators',
                   ),
                 ),
               ],

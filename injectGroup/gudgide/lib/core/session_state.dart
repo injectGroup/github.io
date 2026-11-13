@@ -245,8 +245,10 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void submitFeedback(String menu, String note) {
-    feedback.add(FeedbackItem(menu: menu, note: note, at: DateTime.now()));
+  void submitFeedback(String menu, String note, {String kind = 'feedback'}) {
+    feedback.add(
+      FeedbackItem(menu: menu, note: note, at: DateTime.now(), kind: kind),
+    );
     notifyListeners();
   }
 
@@ -333,10 +335,18 @@ class ChatLine {
 }
 
 class FeedbackItem {
-  FeedbackItem({required this.menu, required this.note, required this.at});
+  FeedbackItem({
+    required this.menu,
+    required this.note,
+    required this.at,
+    this.kind = 'feedback',
+  });
   final String menu;
   final String note;
   final DateTime at;
+
+  /// `feedback` or `email_operators`.
+  final String kind;
 }
 
 class ModerationFlag {

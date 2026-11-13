@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
-import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/features/discover/listing_detail_screen.dart';
+import 'package:gudgide/services/directory_service.dart';
+import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
@@ -160,11 +161,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     runSpacing: 8,
                     children: [
                       FilledButton.tonal(
-                        onPressed: () {
-                          session.submitFeedback(
-                            'Meet & Greet',
-                            'Waitlist interest from Discover',
+                        onPressed: () async {
+                          await FeedbackService().submit(
+                            session: session,
+                            menu: 'Meet & Greet',
+                            note: 'Waitlist interest from Discover',
                           );
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(

@@ -25,7 +25,7 @@ Operate the live gudgide system: monitoring, support/flagged review path, patch 
 
 ## Support / flagged review
 
-1. In-app feedback → Admin feedback inbox  
+1. In-app feedback / Email operators → `submitFeedback` → Admin inbox + team@gudgide.com
 2. Moderation flags → CS list; 2-strike ban enforcement  
 3. HITL escalations → `escalations` collection + staff review  
 4. Escalate personalised immigration cases to IAA partners **only when contracted**

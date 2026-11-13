@@ -20,6 +20,7 @@ const {
   buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
+  buildFeedbackOpsReportEmail,
 } = require(path.join(__dirname, "..", "lib", "brandedEmail"));
 
 async function main() {
@@ -93,6 +94,26 @@ async function main() {
         uid: "preview-uid",
         escalationId: `esc-preview-${code}`,
         snippet: "Branded alert template preview for team inbox review.",
+      }),
+      subjectPrefix: "",
+    },
+    {
+      key: "feedback",
+      ...buildFeedbackOpsReportEmail({
+        kind: "feedback",
+        menu: "Help & Support",
+        note: "Branded feedback ops preview for team inbox review.",
+        feedbackId: `fb-preview-${code}`,
+        user: {
+          uid: "preview-uid",
+          fullLegalName: "Smoke Tester",
+          email: to,
+          phoneUk: "+447700900123",
+          corridor: "uk",
+          pathway: "student",
+          identityLevel: 100,
+          planTier: "free",
+        },
       }),
       subjectPrefix: "",
     },

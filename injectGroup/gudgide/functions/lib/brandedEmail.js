@@ -468,6 +468,69 @@ function buildAlertEmail(opts) {
   });
 }
 
+/**
+ * Ops report for in-app feedback / email-operators (To team only).
+ * Why: CS needs the message plus full contact/profile context, not a blank mailto.
+ */
+function buildFeedbackOpsReportEmail(opts) {
+  const kind = String(opts.kind || "feedback");
+  const menu = String(opts.menu || "App");
+  const note = String(opts.note || "").slice(0, 4000);
+  const feedbackId = String(opts.feedbackId || "");
+  const user = opts.user && typeof opts.user === "object" ? opts.user : {};
+  const email = String(user.email || opts.email || "")
+    .trim()
+    .toLowerCase();
+  const name = String(user.fullLegalName || opts.fullLegalName || "").trim();
+  const uid = String(user.uid || opts.uid || "");
+  const subject = `[${kind}] ${menu} · ${email || name || uid || "user"}`;
+  const detail = opsDetailBlock([
+    `event: ${kind}`,
+    `feedbackId: ${feedbackId || "—"}`,
+    `menu: ${menu}`,
+    `uid: ${uid || "—"}`,
+    `name: ${name || "—"}`,
+    `email: ${email || "—"}`,
+    user.phone ? `phone: ${user.phone}` : null,
+    user.phoneUk ? `phoneUk: ${user.phoneUk}` : null,
+    user.phoneNg ? `phoneNg: ${user.phoneNg}` : null,
+    user.fullAddress ? `address: ${user.fullAddress}` : null,
+    user.ukFullAddress ? `ukAddress: ${user.ukFullAddress}` : null,
+    user.ngFullAddress ? `ngAddress: ${user.ngFullAddress}` : null,
+    user.corridor ? `corridor: ${user.corridor}` : null,
+    user.pathway ? `pathway: ${user.pathway}` : null,
+    user.readinessStage ? `readiness: ${user.readinessStage}` : null,
+    user.identityLevel != null && user.identityLevel !== ""
+      ? `identityLevel: ${user.identityLevel}`
+      : null,
+    user.planTier ? `planTier: ${user.planTier}` : null,
+    user.ukIdType ? `ukIdType: ${user.ukIdType}` : null,
+    user.ukIdNumber ? `ukIdNumber: ${user.ukIdNumber}` : null,
+    user.nin ? `nin: ${user.nin}` : null,
+    user.passportNumber ? `passportNumber: ${user.passportNumber}` : null,
+    `at: ${new Date().toISOString()}`,
+    "",
+    "message:",
+    note || "(empty)",
+  ]);
+  const text = `gudgide ops report — ${kind}\n\n${detail}`;
+
+  return buildBrandedShell({
+    subject,
+    headline: kind === "email_operators" ? "Email operators" : "New feedback",
+    lead:
+      kind === "email_operators"
+        ? "A user messaged operators from Help & Support. Full details and message below — also on the staff dashboard."
+        : "A user submitted in-app feedback. Full details and message below — also on the staff dashboard.",
+    metaLine: "Ops report · team@gudgide.com",
+    highlightTitle: `${menu} · ${kind.replace(/_/g, " ")}`,
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
+    ctaLabel: "Open feedback in Firestore",
+    ctaUrl: "https://console.firebase.google.com/project/gudgide/firestore/data/~2Ffeedback",
+    text,
+  });
+}
+
 module.exports = {
   GOLD,
   CID,
@@ -485,4 +548,5 @@ module.exports = {
   buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
+  buildFeedbackOpsReportEmail,
 };
