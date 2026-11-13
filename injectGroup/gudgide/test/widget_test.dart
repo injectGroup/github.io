@@ -7,8 +7,9 @@ import 'package:gudgide/main.dart';
 import 'package:gudgide/services/location_gate.dart';
 
 Future<void> _passAiLaunch(WidgetTester tester) async {
-  expect(find.text('Meet your AI guide'), findsOneWidget);
-  expect(find.text('gudgide · General AI'), findsOneWidget);
+  expect(find.text('Your AI companion for the diaspora'), findsOneWidget);
+  expect(find.text('gudgide · General AI'), findsNothing);
+  expect(find.textContaining('Hello! I am your AI companion'), findsOneWidget);
   expect(find.textContaining('AI-powered guidance'), findsOneWidget);
   final continueBtn = find.widgetWithText(FilledButton, 'Continue with AI guide');
   await tester.ensureVisible(continueBtn);

@@ -1,6 +1,8 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
-import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
@@ -9,8 +11,8 @@ import 'package:gudgide/widgets/legal_footer.dart';
 
 /// Cold-start AI identity screen before onboarding.
 ///
-/// Why: first paint must read as an AI app — General companion + plain-language
-/// AI copy — without renaming the product mark to “Gudgide AI”.
+/// Why: first paint must read as a diaspora companion — living square bot +
+/// plain-language copy — without a product-line label or decorative ring.
 class AiLaunchScreen extends StatefulWidget {
   const AiLaunchScreen({
     super.key,
@@ -43,9 +45,10 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
     if (_motionBound) return;
     _motionBound = true;
     // Why: defer mood — notifying BotPresence during build asserts.
+    // Neutral by default; the hero smiles locally once in a while.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      BotPresence.maybeOf(context)?.setMood(BotMood.happy);
+      BotPresence.maybeOf(context)?.setMood(BotMood.neutral);
     });
     if (!MediaQuery.disableAnimationsOf(context)) {
       _controller.forward();
@@ -101,7 +104,7 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                         ),
                         const SizedBox(height: 28),
                         Text(
-                          'Meet your AI guide',
+                          'Your AI companion for the diaspora',
                           textAlign: TextAlign.center,
                           style: textTheme.headlineMedium,
                         ),
@@ -115,9 +118,9 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                         ),
                         const SizedBox(height: 20),
                         Text(
-                          'I’m gudgide General — your AI companion for Nigeria ↔ UK '
-                          'travel, settlement, and everyday questions. Clear next '
-                          'steps, not guesswork.',
+                          'Hello! I am your AI companion for Nigeria UK travel, '
+                          'settlement, and community. Our team also provide you '
+                          'expertise guidance, clear next steps, no guess work.',
                           textAlign: TextAlign.center,
                           style: textTheme.bodyMedium?.copyWith(
                             color: scheme.onSurfaceVariant,
@@ -172,6 +175,9 @@ class _GeneralAiHero extends StatefulWidget {
 class _GeneralAiHeroState extends State<_GeneralAiHero>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse;
+  final _rng = math.Random();
+  Timer? _smileTimer;
+  BotMood _mood = BotMood.neutral;
 
   @override
   void initState() {
@@ -182,6 +188,7 @@ class _GeneralAiHeroState extends State<_GeneralAiHero>
     );
     if (!widget.reduceMotion) {
       _pulse.repeat(reverse: true);
+      _scheduleSmile();
     }
   }
 
@@ -191,62 +198,64 @@ class _GeneralAiHeroState extends State<_GeneralAiHero>
     if (widget.reduceMotion && _pulse.isAnimating) {
       _pulse.stop();
       _pulse.value = 0;
+      _smileTimer?.cancel();
+      _smileTimer = null;
+      if (_mood != BotMood.neutral) {
+        setState(() => _mood = BotMood.neutral);
+      }
     } else if (!widget.reduceMotion && !_pulse.isAnimating) {
       _pulse.repeat(reverse: true);
+      _scheduleSmile();
     }
+  }
+
+  /// Why: launch-only life — blink lives in [BotAvatar]; smile is occasional
+  /// here so other screens keep mood-driven mouths without a smile timer.
+  void _scheduleSmile() {
+    _smileTimer?.cancel();
+    if (widget.reduceMotion) return;
+    _smileTimer = Timer(
+      Duration(milliseconds: 4500 + _rng.nextInt(5500)),
+      () {
+        if (!mounted || widget.reduceMotion) return;
+        setState(() => _mood = BotMood.happy);
+        _smileTimer = Timer(const Duration(milliseconds: 1600), () {
+          if (!mounted) return;
+          setState(() => _mood = BotMood.neutral);
+          _scheduleSmile();
+        });
+      },
+    );
   }
 
   @override
   void dispose() {
+    _smileTimer?.cancel();
     _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final bot = Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.55),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: GudGideTheme.botFill(Theme.of(context).brightness)
-              .withValues(alpha: 0.35),
-        ),
-      ),
-      child: const BotAvatar(
-        shape: BotShape.square,
-        size: 96,
-        animate: true,
-        mood: BotMood.happy,
-      ),
+    // Why: no circular halo — the square companion stands alone on launch.
+    final bot = BotAvatar(
+      shape: BotShape.square,
+      size: 96,
+      animate: true,
+      mood: _mood,
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.reduceMotion)
-          bot
-        else
-          AnimatedBuilder(
-            animation: _pulse,
-            builder: (context, child) {
-              return Transform.scale(
-                scale: 1.0 + (_pulse.value * 0.04),
-                child: child,
-              );
-            },
-            child: bot,
-          ),
-        const SizedBox(height: 14),
-        Text(
-          'gudgide · General AI',
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: scheme.primary,
-              ),
-        ),
-      ],
+    if (widget.reduceMotion) return bot;
+
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: 1.0 + (_pulse.value * 0.04),
+          child: child,
+        );
+      },
+      child: bot,
     );
   }
 }
