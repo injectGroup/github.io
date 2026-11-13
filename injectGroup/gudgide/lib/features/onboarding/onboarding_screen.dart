@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
@@ -601,6 +602,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           : 'We emailed a confirmation number to ${widget.session.profile.email}. '
               'Type that code here to confirm. '
               '(Dev preview code: $debugCode)';
+      _pushAi(hint);
+    } on FirebaseAuthException catch (e) {
+      final hint = switch (e.code) {
+        'email-already-in-use' =>
+          'That email is already registered — try a different one, or sign in.',
+        'invalid-email' =>
+          'That email does not look valid. Go back and check the spelling.',
+        'weak-password' =>
+          'Please choose a stronger password (at least 8 characters).',
+        'operation-not-allowed' || 'configuration-not-found' =>
+          'Email sign-up is not available right now. Please try again shortly.',
+        _ =>
+          'I could not create the account yet (${e.code}). '
+              'If this email is already registered, try a different one.',
+      };
       _pushAi(hint);
     } catch (e) {
       _pushAi(

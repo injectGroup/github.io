@@ -7,6 +7,11 @@
 - Hosting URL: https://gudgide.web.app
 - App banners show `gudgide` when Firebase init succeeds
 
+## Firebase Auth
+- Email/Password is enabled on Identity Toolkit for project `gudgide`
+- Authorized domains include `localhost` (Chrome `flutter run`), `gudgide.web.app`, `gudgide.firebaseapp.com`, `gudgide.com`, `gudgide.app`
+- `CONFIGURATION_NOT_FOUND` on `accounts:signUp` means Auth was never initialized — run Identity Platform `initializeAuth` then enable `signIn.email`
+
 ## Support path
 - In-app feedback → Admin feedback inbox
 - Moderation flags → Admin moderation list (2-strike ban)
