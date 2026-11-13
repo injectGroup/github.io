@@ -1,20 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/companion_router.dart';
 
-/// In-memory session for MVP flows (Firestore-backed later per uid).
+/// In-memory session for MVP flows (Firestore-backed per uid when signed in).
 class SessionState extends ChangeNotifier {
   bool onboardingComplete = false;
   bool vpnLocked = false;
   bool locationGranted = false;
   bool legalAgeConfirmed = false;
-  /// True when the user chose under-18 — hard stop for the access gate.
+
+  /// True when the user last chose under-18 — recoverable by choosing 18+.
   bool legalAgeRejected = false;
   bool vpnAttestedClear = false;
   Corridor corridor = Corridor.nigeria;
   MigrationPathway? pathway;
   String? readinessStage;
-  int identityLevel = 40;
+  int identityLevel = 0;
   int banStrikes = 0;
   bool banned = false;
   final List<ChatLine> communityMessages = [];
@@ -26,7 +28,21 @@ class SessionState extends ChangeNotifier {
   final List<String> staffEmails = [];
   bool isAdmin = false;
 
-  bool get canJoinCommunityChat => identityLevel >= 100 && !banned && !vpnLocked;
+  UserProfile profile = UserProfile();
+  RegistrationChatStep registrationStep = RegistrationChatStep.idle;
+  bool registrationFlowStarted = false;
+
+  /// Pending OTP shown only when Cloud Function returns a debug code.
+  String? pendingDebugOtp;
+
+  bool get canJoinCommunityChat =>
+      identityLevel >= 100 && !banned && !vpnLocked;
+
+  /// General AI may collect registration before identity is complete.
+  bool get canUseRegistrationChat =>
+      onboardingComplete && !banned && !vpnLocked && identityLevel < 100;
+
+  bool get needsRegistration => onboardingComplete && identityLevel < 100;
 
   /// Location + age + no-VPN attestation — required before intake continues.
   bool get accessGateComplete =>
@@ -77,11 +93,68 @@ class SessionState extends ChangeNotifier {
     this.readinessStage = readinessStage;
     onboardingComplete = true;
     paymentRegion = corridor == Corridor.uk ? 'UK' : 'NG';
+    registrationStep = RegistrationChatStep.legalName;
+    registrationFlowStarted = false;
+    _syncIdentityLevel();
+    notifyListeners();
+  }
+
+  /// Change corridor / pathway / readiness / preferred guide anytime.
+  void updateGuide({
+    Corridor? corridor,
+    MigrationPathway? pathway,
+    String? readinessStage,
+    GuideCompanion? preferredCompanion,
+  }) {
+    if (corridor != null) {
+      this.corridor = corridor;
+      paymentRegion = corridor == Corridor.uk ? 'UK' : 'NG';
+    }
+    if (pathway != null) this.pathway = pathway;
+    if (readinessStage != null) this.readinessStage = readinessStage;
+    if (preferredCompanion != null) {
+      profile.preferredCompanion = preferredCompanion;
+    }
+    _syncIdentityLevel();
     notifyListeners();
   }
 
   void setIdentityLevel(int level) {
     identityLevel = level.clamp(0, 100);
+    notifyListeners();
+  }
+
+  void applyProfile(UserProfile next, {bool notify = true}) {
+    profile = next;
+    _syncIdentityLevel();
+    if (notify) notifyListeners();
+  }
+
+  void patchProfile(UserProfile Function(UserProfile current) update) {
+    profile = update(profile);
+    _syncIdentityLevel();
+    notifyListeners();
+  }
+
+  void _syncIdentityLevel() {
+    identityLevel = profile.computeIdentityLevel(corridor);
+    if (identityLevel >= 100) {
+      registrationStep = RegistrationChatStep.complete;
+    }
+  }
+
+  void setRegistrationStep(RegistrationChatStep step) {
+    registrationStep = step;
+    notifyListeners();
+  }
+
+  void markRegistrationFlowStarted() {
+    registrationFlowStarted = true;
+    notifyListeners();
+  }
+
+  void setPendingDebugOtp(String? code) {
+    pendingDebugOtp = code;
     notifyListeners();
   }
 
@@ -120,6 +193,16 @@ class SessionState extends ChangeNotifier {
     isAdmin = !isAdmin;
     notifyListeners();
   }
+
+  void setPlanTier(PlanTier tier) {
+    profile.planTier = tier;
+    notifyListeners();
+  }
+
+  void setNotificationsEnabled(bool value) {
+    profile.notificationsEnabled = value;
+    notifyListeners();
+  }
 }
 
 class ChatLine {
@@ -130,6 +213,8 @@ class ChatLine {
     required this.at,
     this.fromAi = false,
     this.companion,
+    this.imageUrl,
+    this.localImageBytes,
   });
 
   final String author;
@@ -140,6 +225,12 @@ class ChatLine {
 
   /// Which companion spoke when [fromAi] — null for user / security lines.
   final GuideCompanion? companion;
+
+  /// Remote Storage URL for an ID image shared in chat.
+  final String? imageUrl;
+
+  /// Local preview bytes before / without upload (web + mobile).
+  final Uint8List? localImageBytes;
 }
 
 class FeedbackItem {

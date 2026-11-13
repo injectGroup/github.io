@@ -111,7 +111,7 @@ void main() {
     expect(find.text('Yes — I’m 18 or older'), findsNothing);
   });
 
-  testWidgets('under-18 age choice blocks further onboarding', (tester) async {
+  testWidgets('under-18 keeps Yes option and can recover', (tester) async {
     final session = SessionState();
     await tester.pumpWidget(
       GudGideApp(
@@ -129,12 +129,18 @@ void main() {
     expect(find.text('No — I’m under 18'), findsOneWidget);
     await tester.tap(find.text('No — I’m under 18'));
     await tester.pump();
-    expect(find.textContaining('only for people 18 or older'), findsOneWidget);
+    expect(find.textContaining('only for people 18 or older'), findsWidgets);
+    expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
     expect(find.text('Yes — I’m not using a VPN'), findsNothing);
-    expect(find.text('Guide me for Nigeria'), findsNothing);
     expect(session.legalAgeConfirmed, isFalse);
     expect(session.legalAgeRejected, isTrue);
     expect(session.accessGateComplete, isFalse);
+
+    await tester.tap(find.text('Yes — I’m 18 or older'));
+    await tester.pump();
+    expect(session.legalAgeConfirmed, isTrue);
+    expect(session.legalAgeRejected, isFalse);
+    expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
   });
 
   test('identity gate for community chat', () {

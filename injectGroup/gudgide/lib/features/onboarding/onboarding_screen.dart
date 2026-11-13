@@ -394,7 +394,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _confirmLegalAge() {
-    if (_gateStage != _AccessGateStage.age) return;
+    // Why: keep Yes available after under-18 so users can correct a mistap.
+    if (_gateStage != _AccessGateStage.age &&
+        _gateStage != _AccessGateStage.blocked) {
+      return;
+    }
     widget.session.markLegalAgeConfirmed();
     final vpnPrompt = widget.session.vpnLocked
         ? 'We spotted a VPN. gudgide needs your real location, so turn it off, then confirm below.'
@@ -410,7 +414,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _rejectLegalAge() {
-    if (_gateStage != _AccessGateStage.age) return;
+    if (_gateStage != _AccessGateStage.age &&
+        _gateStage != _AccessGateStage.blocked) {
+      return;
+    }
     widget.session.markLegalAgeRejected();
     setState(() {
       messages.add(const _ChatTurn(fromAi: false, text: 'No — I’m under 18'));
@@ -419,7 +426,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const _ChatTurn(
           fromAi: true,
           text:
-              'Thanks for being honest. gudgide is only for people 18 or older, so we have to stop here. Come back when you’re of age.',
+              'Thanks for being honest. gudgide is only for people 18 or older. '
+              'If you chose that by mistake, tap “Yes — I’m 18 or older” below to continue.',
         ),
       );
     });
@@ -669,9 +677,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         case _AccessGateStage.blocked:
           return [
             Text(
-              'This app isn’t available under 18.',
+              'gudgide is only for people 18 or older. You can still confirm if you mistapped.',
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: _confirmLegalAge,
+              child: const Text('Yes — I’m 18 or older'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _rejectLegalAge,
+              child: const Text('No — I’m under 18'),
             ),
           ];
         case _AccessGateStage.vpn:

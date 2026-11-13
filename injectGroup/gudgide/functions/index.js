@@ -113,3 +113,110 @@ exports.escalateHitl = onCall(async (request) => {
   });
   return { escalationId: ref.id };
 });
+
+const crypto = require("crypto");
+const nodemailer = require("nodemailer");
+
+function hashOtp(code) {
+  return crypto.createHash("sha256").update(String(code)).digest("hex");
+}
+
+function generateOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+/**
+ * Emails a 6-digit registration confirmation number.
+ * Set SMTP_HOST / SMTP_USER / SMTP_PASS / SMTP_FROM for real delivery.
+ * When SMTP is missing, returns debugCode so chat can complete in MVP/dev.
+ */
+exports.sendRegistrationOtp = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  const email = String(
+    request.data?.email || request.auth.token.email || ""
+  ).trim();
+  if (!email) {
+    throw new HttpsError("invalid-argument", "email required");
+  }
+
+  const code = generateOtp();
+  const expiresAt = Date.now() + 15 * 60 * 1000;
+  await db.collection("emailOtps").doc(uid).set({
+    hash: hashOtp(code),
+    email,
+    expiresAt,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  const smtpHost = process.env.SMTP_HOST;
+  let emailed = false;
+  if (smtpHost) {
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE === "true",
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || "noreply@gudgide.com",
+      to: email,
+      subject: "gudgide confirmation number",
+      text: `Your gudgide confirmation number is ${code}. It expires in 15 minutes.`,
+    });
+    emailed = true;
+  } else {
+    // Queue for Firebase "Trigger Email" extension when installed.
+    await db.collection("mail").add({
+      to: email,
+      message: {
+        subject: "gudgide confirmation number",
+        text: `Your gudgide confirmation number is ${code}. It expires in 15 minutes.`,
+      },
+    });
+  }
+
+  const returnCode =
+    process.env.OTP_RETURN_CODE !== "false" && emailed === false;
+  return {
+    sent: true,
+    emailed,
+    ...(returnCode ? { debugCode: code } : {}),
+  };
+});
+
+exports.verifyRegistrationOtp = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  const code = String(request.data?.code || "").trim();
+  if (!/^\d{6}$/.test(code)) {
+    throw new HttpsError("invalid-argument", "code must be 6 digits");
+  }
+  const snap = await db.collection("emailOtps").doc(uid).get();
+  if (!snap.exists) {
+    return { verified: false };
+  }
+  const data = snap.data();
+  if (!data || data.expiresAt < Date.now()) {
+    return { verified: false, reason: "expired" };
+  }
+  if (data.hash !== hashOtp(code)) {
+    return { verified: false, reason: "mismatch" };
+  }
+  await db.collection("emailOtps").doc(uid).delete();
+  await db.collection("users").doc(uid).set(
+    {
+      emailVerified: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return { verified: true };
+});

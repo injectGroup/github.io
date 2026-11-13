@@ -75,7 +75,10 @@ class _AppShellState extends State<AppShell> {
         final pages = <Widget>[
           ChatScreen(session: session),
           DiscoverScreen(session: session),
-          JourneyScreen(session: session),
+          JourneyScreen(
+            session: session,
+            themeController: widget.themeController,
+          ),
           ProfileScreen(
             session: session,
             themeController: widget.themeController,

@@ -27,7 +27,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T23:02:39.491Z",
-      "updatedAt": "2026-11-13T00:46:47.596Z",
+      "updatedAt": "2026-11-13T00:56:00.980Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "source": "cursor"
@@ -55,7 +55,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T23:02:39.641Z",
-      "updatedAt": "2026-11-13T00:46:47.716Z",
+      "updatedAt": "2026-11-13T00:56:01.133Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "source": "cursor"
@@ -83,7 +83,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T23:02:39.776Z",
-      "updatedAt": "2026-11-13T00:46:47.869Z",
+      "updatedAt": "2026-11-13T00:56:01.261Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "source": "cursor"
@@ -112,7 +112,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T23:02:39.931Z",
-      "updatedAt": "2026-11-13T00:46:47.984Z",
+      "updatedAt": "2026-11-13T00:56:01.392Z",
       "developerNote": "## What changed\n- Bumped `font_awesome_flutter` to ^11 and `page_transition` to ^2.2.2 for Flutter 3.47\n- Added `buildAppIcon` helper for Material vs Font Awesome icons\n- Soft-guarded auth JWT/user streams when Firebase is not linked\n- Verified `flutter run -d chrome` launches at http://localhost:64914 with page title gudgide and zero runtime errors\n\n## Why it matters\nLocal Chrome testing is unblocked so we can verify the rebranded app boots.\n\n## Risks / follow-ups\n- Splash GIF still contains baked-in \"Gould Wallet\" artwork text — needs a new gudgide splash asset\n- Maps/Stripe keys still missing or HTTP-only warnings (expected for local)\n- Auth/data flows stay offline until gudgide Firebase is connected\n",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskAssignedEmail": true,
@@ -136,7 +136,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T23:02:40.046Z",
-      "updatedAt": "2026-11-13T00:46:48.099Z",
+      "updatedAt": "2026-11-13T00:56:01.522Z",
       "developerNote": "## What changed\n- Added `assets/images/gudgide_logo.png` from the new gudgide mark (cropped square)\n- Splash/loading screens use black background + new logo\n- Updated services/admin brand image, web favicon, OG/Twitter image, and launcher icon copies\n\n## Why it matters\nLocal splash no longer shows the old Gould Wallet artwork.\n\n## Risks / follow-ups\n- Platform mipmap/ic_launcher PNG sets still use older icons until regenerated\n- `gold_wallet@2x.png` file may still exist on disk but is no longer referenced for brand slots\n",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskAssignedEmail": true,
@@ -160,7 +160,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.339Z",
-      "updatedAt": "2026-11-13T00:46:48.219Z",
+      "updatedAt": "2026-11-13T00:56:01.707Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -196,7 +196,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.476Z",
-      "updatedAt": "2026-11-13T00:46:48.322Z",
+      "updatedAt": "2026-11-13T00:56:01.819Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -232,7 +232,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.598Z",
-      "updatedAt": "2026-11-13T00:46:48.434Z",
+      "updatedAt": "2026-11-13T00:56:01.936Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -268,7 +268,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.739Z",
-      "updatedAt": "2026-11-13T00:46:48.551Z",
+      "updatedAt": "2026-11-13T00:56:02.054Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -304,7 +304,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.850Z",
-      "updatedAt": "2026-11-13T00:46:48.651Z",
+      "updatedAt": "2026-11-13T00:56:02.273Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -340,7 +340,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:57.985Z",
-      "updatedAt": "2026-11-13T00:46:48.764Z",
+      "updatedAt": "2026-11-13T00:56:02.390Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -376,7 +376,7 @@
       "priority": "medium",
       "operationalPhase": "CONSTRUCT",
       "createdAt": "2026-11-12T20:09:58.099Z",
-      "updatedAt": "2026-11-13T00:46:48.873Z",
+      "updatedAt": "2026-11-13T00:56:02.598Z",
       "metadata": {
         "createdAt": "2026-11-12T20:09:40.003Z",
         "createdDate": "11/12/2026",
@@ -435,7 +435,7 @@
       "createdAt": "2026-11-12T16:42:25.293Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-13T00:46:48.989Z",
+      "updatedAt": "2026-11-13T00:56:02.720Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -476,7 +476,7 @@
       "createdAt": "2026-11-12T17:02:44.105Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-13T00:46:49.120Z",
+      "updatedAt": "2026-11-13T00:56:02.835Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -517,7 +517,7 @@
       "createdAt": "2026-11-12T17:02:50.858Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-13T00:46:49.228Z",
+      "updatedAt": "2026-11-13T00:56:02.930Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -558,7 +558,7 @@
       "createdAt": "2026-11-12T17:02:56.280Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-13T00:46:49.335Z",
+      "updatedAt": "2026-11-13T00:56:03.029Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -599,7 +599,7 @@
       "createdAt": "2026-11-12T17:03:02.620Z",
       "sprintId": "",
       "epicId": null,
-      "updatedAt": "2026-11-13T00:46:49.428Z",
+      "updatedAt": "2026-11-13T00:56:03.138Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -635,7 +635,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:49.526Z",
+      "updatedAt": "2026-11-13T00:56:03.293Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nConfirmed gudgide / GudGuide naming; wired auto-mode host/ship to Firebase gudgide (771833180978); SDLC seeded.\n\n## Why it matters\nBoard prefs match the live Firebase project.\n\n## Risks / follow-ups\nNone — re-closed after cloud sync had flipped status back to todo.",
@@ -677,7 +677,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:49.645Z",
+      "updatedAt": "2026-11-13T00:56:03.510Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nDocumented Recapture Me Ltd (15110753) and later dual entity with Nigeria RECAPTURE LTD RC 7734270 in legal docs.\n\n## Why it matters\nCompliance identity is on the board and in-app.\n\n## Risks / follow-ups\nICO/DPIA remain launch gates; re-closed after sync drift to todo.",
@@ -718,7 +718,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:49.819Z",
+      "updatedAt": "2026-11-13T00:56:03.710Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nRegistered Web/Android/iOS apps; FlutterFire; Hosting/Firestore/Functions deployed to gudgide.\n\n## Why it matters\nFirebase connection for the MVP is complete.\n\n## Risks / follow-ups\nStorage console Get Started still manual; re-closed after sync drift.",
@@ -760,7 +760,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:49.925Z",
+      "updatedAt": "2026-11-13T00:56:03.854Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nGreenfield Flutter iOS/Android/Web app with GudGuide theme, legal footer, onboarding bots, Chat/Discover/Journey/Profile/Admin shell.\n\n## Why it matters\nMVP surfaces have a runnable home for all feature slices.\n\n## Risks / follow-ups\nIdentity/payments still demo-level; wire live Stripe/Paystack keys and Auth next.",
@@ -802,7 +802,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.033Z",
+      "updatedAt": "2026-11-13T00:56:03.935Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nAdded `docs/architecture.md` with HLD, tab IA, Firestore collections, RBAC, RAG/HITL freeze rules, bot character LLD.\n\n## Why it matters\nImplementation slices share one compliant blueprint.\n\n## Risks / follow-ups\nIndexes and App Check before production traffic.",
@@ -846,7 +846,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.141Z",
+      "updatedAt": "2026-11-13T00:56:04.198Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
@@ -886,7 +886,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.330Z",
+      "updatedAt": "2026-11-13T00:56:04.297Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Extended `GudGuideLegal` with Nigeria RECAPTURE LTD (RC 7734270, Yaba address, share capital, activity)\n- Added in-app Terms and Conditions + Customer Protection naming both UK and NG companies\n- Profile + footer links; corridor-specific operator tile; README/architecture updated\n- Tests assert both entities appear; Hosting redeployed\n\n## Why it matters\nUK and Nigeria users can see registered companies that are legally liable and how customer protection works.\n\n## Risks / follow-ups\nCounsel should review final wording before production marketing; confirm preferred public NG contact email casing.",
@@ -927,7 +927,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.437Z",
+      "updatedAt": "2026-11-13T00:56:04.380Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Replaced provisional forest/clay palette with centralized Gould tokens in `lib/core/theme.dart` (`GudGuideColors` + light/dark `ThemeData`, Outfit/Roboto, chat bubble extension)\n- Added `ThemeController` (`lib/core/theme_controller.dart`) and wired `theme` / `darkTheme` / `themeMode` on `MaterialApp`\n- Bot avatar now reads brightness-aware brand fills instead of hard-coded forest/sand\n- Unit coverage for Gould tokens + theme cycle (`test/theme_test.dart`)\n\n## Why it matters\nOne brand source drives light and dark UI; screens no longer invent hex colors.\n\n## Risks / follow-ups\nDark mode is derived from Gould’s light tokens + `secondaryBackground` (upstream Gould only ships LightModeTheme). Theme preference is in-memory until persistence is added.",
@@ -968,7 +968,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.531Z",
+      "updatedAt": "2026-11-13T00:56:04.494Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Rebuilt onboarding as a growing AI/user chat thread with step progress, optional free-text note, and scrollable option composer (`lib/features/onboarding/onboarding_screen.dart`)\n- Bubbles use `GudGuideChatColors` so light/dark match Gould surfaces\n- Appearance toggle on onboarding header + Profile (`ThemeController.cycle`)\n- Widget tests cover brand prompt and pathway advance\n\n## Why it matters\nFirst-run feel now matches Gould brand and reads as a real companion chat instead of a single static bubble.\n\n## Risks / follow-ups\nFree-text on step 0 is optional context only (does not replace location confirmation). Deploy Hosting to pick up web UI.",
@@ -1009,7 +1009,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.623Z",
+      "updatedAt": "2026-11-13T00:56:04.611Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Removed Gould naming from `lib/core/theme.dart` comments (now GudGuide brand tokens only)\n- Renamed theme unit test to GudGuide branding\n- Confirmed `lib/` and `test/` have zero Gould matches\n\n## Why it matters\nProduct source should only name GudGuide — the design reference folder name must not leak into the app codebase.\n\n## Risks / follow-ups\nYuzu board history cards may still mention Gould as source notes; that is not user-facing app code.",
@@ -1050,7 +1050,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.707Z",
+      "updatedAt": "2026-11-13T00:56:04.766Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nIn `lib/main.dart`, the MaterialApp builder no longer wraps a ready Firebase session with the diagonal `gudgide` Banner. The app child renders plain when Firebase init succeeds. An `offline-firebase` Banner still appears only when init failed.\n\n## Why it matters\nBrand and operator details already live in Help / Terms / Customer Protection. The corner watermark was redundant on production UI.\n\n## Risks / follow-ups\nHot reload / rebuild to verify the ribbon is gone when online. Offline diagnostic ribbon remains for local Firebase-failure debugging.",
@@ -1091,7 +1091,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.795Z",
+      "updatedAt": "2026-11-13T00:56:04.877Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- `lib/core/theme.dart`: headlines, titles, AppBar, and body all use Roboto (sans-serif only); removed Outfit display pairing\n- `web/index.html`: system sans-serif CSS shell for loading / no-JS fallback\n\n## Why it matters\nUI typography is unambiguously sans-serif across light/dark and web boot.\n\n## Risks / follow-ups\nHard-refresh the hosted app if a cached Outfit face still appears. Colors unchanged.",
@@ -1117,7 +1117,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.873Z",
+      "updatedAt": "2026-11-13T00:56:04.973Z",
       "metadata": {
         "taskId": "task-1794518972689",
         "taskName": "AI welcome onboarding chats with Apple-style images",
@@ -1173,7 +1173,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:50.964Z",
+      "updatedAt": "2026-11-13T00:56:05.072Z",
       "developerNote": "## What changed\nSDLC-7 docs, phases, and phase-linked cards were created and synced. A follow-up guide card (`HOW TO FIND SDLC cards · open Done + Phases`) was added because the default board only shows Todo/In progress, which hides ~37 Done SDLC cards.\n\n## Why it matters\nThe inventory exists in cloud; visibility is a Done-filter UX issue, not a missing-data issue.\n\n## Risks / follow-ups\nIf the owner wants the full process as active Todo cards for a walkthrough, reopen Done SDLC cards on request.",
       "status": "done",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
@@ -1214,7 +1214,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:51.133Z",
+      "updatedAt": "2026-11-13T00:56:05.185Z",
       "developerNote": "## What changed\n- Added `lib/core/typography.dart` with three brand families: **Outfit** (display), **Inter** (body), **Roboto** (label)\n- Platform-similar fallbacks: iOS/macOS → SF Pro Display/Text; Android → Roboto/Noto Sans; Windows → Segoe UI; web → system-ui / -apple-system / Segoe UI\n- Wired `lib/core/theme.dart` text roles through GudGuideTypography\n- Updated `web/index.html` CSS stack + `font-size-adjust: from-font`\n- Unit coverage for distinct families + platform fallbacks\n\n## Why it matters\nHierarchy stays clear across surfaces, and each OS falls back to a familiar native-adjacent sans when Google Fonts are slow or offline.\n\n## Risks / follow-ups\nGoogle Fonts still require network on first load unless later bundled as assets. Hard-refresh web after deploy.",
       "status": "done",
       "completedAt": {},
@@ -1240,7 +1240,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:51.210Z",
+      "updatedAt": "2026-11-13T00:56:05.266Z",
       "completedAt": {},
       "metadata": {
         "taskId": "task-1794519612565",
@@ -1280,7 +1280,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.125Z",
-      "updatedAt": "2026-11-13T00:46:51.298Z",
+      "updatedAt": "2026-11-13T00:56:05.356Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-1-planning",
@@ -1313,7 +1313,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.221Z",
-      "updatedAt": "2026-11-13T00:46:51.402Z",
+      "updatedAt": "2026-11-13T00:56:05.452Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-1-planning",
@@ -1346,7 +1346,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.302Z",
-      "updatedAt": "2026-11-13T00:46:51.508Z",
+      "updatedAt": "2026-11-13T00:56:05.585Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-2-requirements",
@@ -1379,7 +1379,7 @@
       "priority": "medium",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.373Z",
-      "updatedAt": "2026-11-13T00:46:51.599Z",
+      "updatedAt": "2026-11-13T00:56:05.646Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-2-requirements",
@@ -1412,7 +1412,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.542Z",
-      "updatedAt": "2026-11-13T00:46:51.687Z",
+      "updatedAt": "2026-11-13T00:56:05.720Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-3-design",
@@ -1445,7 +1445,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.600Z",
-      "updatedAt": "2026-11-13T00:46:51.767Z",
+      "updatedAt": "2026-11-13T00:56:05.797Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-3-design",
@@ -1478,7 +1478,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.674Z",
-      "updatedAt": "2026-11-13T00:46:51.864Z",
+      "updatedAt": "2026-11-13T00:56:05.877Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-3-design",
@@ -1511,7 +1511,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.742Z",
-      "updatedAt": "2026-11-13T00:46:51.925Z",
+      "updatedAt": "2026-11-13T00:56:05.951Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-3-design",
@@ -1544,7 +1544,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.891Z",
-      "updatedAt": "2026-11-13T00:46:52.010Z",
+      "updatedAt": "2026-11-13T00:56:06.031Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-3-design",
@@ -1577,7 +1577,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:35.978Z",
-      "updatedAt": "2026-11-13T00:46:52.127Z",
+      "updatedAt": "2026-11-13T00:56:06.107Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-3-design",
@@ -1610,7 +1610,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.065Z",
-      "updatedAt": "2026-11-13T00:46:52.230Z",
+      "updatedAt": "2026-11-13T00:56:06.202Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1643,7 +1643,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.157Z",
-      "updatedAt": "2026-11-13T00:46:52.293Z",
+      "updatedAt": "2026-11-13T00:56:06.269Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1676,7 +1676,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.233Z",
-      "updatedAt": "2026-11-13T00:46:52.408Z",
+      "updatedAt": "2026-11-13T00:56:06.321Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1709,7 +1709,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.320Z",
-      "updatedAt": "2026-11-13T00:46:52.478Z",
+      "updatedAt": "2026-11-13T00:56:06.415Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1742,7 +1742,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.391Z",
-      "updatedAt": "2026-11-13T00:46:52.568Z",
+      "updatedAt": "2026-11-13T00:56:06.501Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1775,7 +1775,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.453Z",
-      "updatedAt": "2026-11-13T00:46:52.708Z",
+      "updatedAt": "2026-11-13T00:56:06.575Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1808,7 +1808,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.523Z",
-      "updatedAt": "2026-11-13T00:46:52.790Z",
+      "updatedAt": "2026-11-13T00:56:06.653Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1841,7 +1841,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.585Z",
-      "updatedAt": "2026-11-13T00:46:52.853Z",
+      "updatedAt": "2026-11-13T00:56:06.744Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1874,7 +1874,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.660Z",
-      "updatedAt": "2026-11-13T00:46:52.948Z",
+      "updatedAt": "2026-11-13T00:56:06.804Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1907,7 +1907,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.735Z",
-      "updatedAt": "2026-11-13T00:46:53.021Z",
+      "updatedAt": "2026-11-13T00:56:06.894Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-4-implementation",
@@ -1940,7 +1940,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:36.811Z",
-      "updatedAt": "2026-11-13T00:46:53.086Z",
+      "updatedAt": "2026-11-13T00:56:06.964Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-5-testing",
@@ -1973,7 +1973,7 @@
       "priority": "high",
       "status": "todo",
       "createdAt": "2026-11-12T21:42:36.883Z",
-      "updatedAt": "2026-11-13T00:46:53.159Z",
+      "updatedAt": "2026-11-13T00:56:07.035Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-5-testing",
@@ -2004,7 +2004,7 @@
       "priority": "high",
       "status": "todo",
       "createdAt": "2026-11-12T21:42:36.972Z",
-      "updatedAt": "2026-11-13T00:46:53.212Z",
+      "updatedAt": "2026-11-13T00:56:07.117Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-5-testing",
@@ -2035,7 +2035,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:37.060Z",
-      "updatedAt": "2026-11-13T00:46:53.272Z",
+      "updatedAt": "2026-11-13T00:56:07.199Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-6-deployment",
@@ -2068,7 +2068,7 @@
       "priority": "medium",
       "status": "todo",
       "createdAt": "2026-11-12T21:42:37.147Z",
-      "updatedAt": "2026-11-13T00:46:53.345Z",
+      "updatedAt": "2026-11-13T00:56:07.382Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-6-deployment",
@@ -2099,7 +2099,7 @@
       "priority": "high",
       "status": "todo",
       "createdAt": "2026-11-12T21:42:37.225Z",
-      "updatedAt": "2026-11-13T00:46:53.421Z",
+      "updatedAt": "2026-11-13T00:56:07.464Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-7-maintenance",
@@ -2130,7 +2130,7 @@
       "priority": "high",
       "status": "done",
       "createdAt": "2026-11-12T21:42:37.309Z",
-      "updatedAt": "2026-11-13T00:46:53.495Z",
+      "updatedAt": "2026-11-13T00:56:07.550Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-7-maintenance",
@@ -2163,7 +2163,7 @@
       "priority": "medium",
       "status": "done",
       "createdAt": "2026-11-12T21:42:37.373Z",
-      "updatedAt": "2026-11-13T00:46:53.584Z",
+      "updatedAt": "2026-11-13T00:56:07.641Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-7-maintenance",
@@ -2196,7 +2196,7 @@
       "priority": "low",
       "status": "todo",
       "createdAt": "2026-11-12T21:42:37.431Z",
-      "updatedAt": "2026-11-13T00:46:53.726Z",
+      "updatedAt": "2026-11-13T00:56:07.698Z",
       "metadata": {
         "workspacePath": "/Users/researcher/developement/github/injectGroup/gudgide",
         "sdlcPhaseId": "sdlc-7-maintenance",
@@ -2227,7 +2227,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:53.794Z",
+      "updatedAt": "2026-11-13T00:56:07.792Z",
       "acceptanceCriteria": "## Acceptance criteria\n- [x] Floating circles around the phone are human face portraits, not app icons\n- [x] Faces clearly represent different racial backgrounds (at least several distinct groups)\n- [x] Phone + Hello/Welcome/to the community bubbles remain\n- [x] Asset path `assets/onboarding/welcome_community_chat.jpg` still loads in onboarding",
       "completedAt": {},
       "metadata": {
@@ -2277,7 +2277,7 @@
         "projectPhaseId": "sdlc-4-implementation"
       },
       "createdAt": "2026-11-12T22:01:55.256Z",
-      "updatedAt": "2026-11-13T00:46:53.867Z"
+      "updatedAt": "2026-11-13T00:56:07.891Z"
     },
     {
       "id": "task-1794519948940",
@@ -2317,7 +2317,7 @@
       "sprintId": "",
       "epicId": null,
       "operationalPhase": null,
-      "updatedAt": "2026-11-13T00:46:53.937Z",
+      "updatedAt": "2026-11-13T00:56:07.968Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -2356,7 +2356,7 @@
       "sprintId": "",
       "epicId": null,
       "developerNote": "",
-      "updatedAt": "2026-11-13T00:46:53.995Z",
+      "updatedAt": "2026-11-13T00:56:08.054Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -2397,7 +2397,7 @@
       "sprintId": "",
       "epicId": null,
       "operationalPhase": null,
-      "updatedAt": "2026-11-13T00:46:54.068Z",
+      "updatedAt": "2026-11-13T00:56:08.136Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -2438,7 +2438,7 @@
       "sprintId": "",
       "epicId": null,
       "operationalPhase": null,
-      "updatedAt": "2026-11-13T00:46:54.150Z",
+      "updatedAt": "2026-11-13T00:56:08.225Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
     },
     {
@@ -2473,7 +2473,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:54.224Z",
+      "updatedAt": "2026-11-13T00:56:08.286Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Stripped company trading/operator identity text from `LegalFooter` — it now only offers Terms / Customer Protection links on onboarding\n- Removed the redundant footer from profile and legal document screens (those surfaces already expose legal docs and operator details)\n- Dropped unused `ukTradingLine` / `tradingLine` constants from `constants.dart`\n\n## Why it matters\nTrading-name and entity disclosure already lives in legal documents and help/support; repeating it in the chrome footer was noise.\n\n## Risks / follow-ups\n- Onboarding still shows Terms/Customer Protection link buttons (no entity paragraph)\n- Legal document header still shows `dualEntitySummary` by design\n- Redeploy Firebase Hosting if the live web build should drop the footer copy",
@@ -2513,7 +2513,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:54.292Z",
+      "updatedAt": "2026-11-13T00:56:08.344Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Replaced markdown string Terms / Customer Protection with structured `LegalDocumentModel` sections in `lib/features/legal/legal_documents.dart`\n- Rebuilt `LegalDocumentScreen` with themed operator cards, primary accent headings, and body/bullet typography from the GudGuide color scheme\n- Slimmed public copy to necessary clauses only; removed emails, directors, share capital, accounts, and other filings dumps\n- Directed support/complaints to in-app chat and staff dashboard responses\n- Trimmed `GudGuideLegal` constants and updated `test/legal_entities_test.dart`\n\n## Why it matters\nCustomers now see professional, brand-aligned legal text without personal contact details or registry noise.\n\n## Risks / follow-ups\nCounsel should still review wording before marketing claims; Hosting redeploy ships the web UI change.",
@@ -2541,7 +2541,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:54.368Z",
+      "updatedAt": "2026-11-13T00:56:08.395Z",
       "completedAt": {},
       "metadata": {
         "taskId": "task-1794521852301",
@@ -2597,7 +2597,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:54.467Z",
+      "updatedAt": "2026-11-13T00:56:08.443Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Set `GudGideLegal.tradingName` to `gudgide` (was misspelled `GudGuide`)\n- Updated legal/README/architecture/SDLC docs, Functions header, SDLC upsert script, phase metadata, and board tasks to use only `gudgide`\n- Fixed workspacePath typos (`gudguide` → `gudgide`) and legacy `goodguid` board copy\n- Aligned iOS display name + web meta/manifest descriptions\n- Confirmed `rg` finds zero `GudGuide` / `gudguide` / `goodguid` / `Gould` hits; legal + theme tests pass\n\n## Why it matters\nUser-facing trading name and docs no longer insert an extra `u` (Guide vs gide).\n\n## Risks / follow-ups\nRedeploy Hosting so production web picks up meta/manifest copy. Dart identifiers stay `GudGide*` (correct PascalCase of gudgide).",
@@ -2636,7 +2636,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:54.609Z",
+      "updatedAt": "2026-11-13T00:56:08.521Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- `onboarding_screen.dart`: welcome beats use typing + reading-time dwell from word count (clamped ~3–10s) so messages stay readable; photos hold ~1.1s before the caption.\n- Only the latest AI bubble’s avatar blinks (`animateAvatar`); history avatars stay static.\n- `bot_avatar.dart`: replaced CustomPaint with DecoratedBox/Stack eyes; cancelable Timer blink; longer blink gap. Avoids CanvasKit CustomPaint shader storms that flashed the web screen white.\n\n## Why it matters\nIntro was too fast to read, and N blinking CustomPaint avatars crashed the web rasterizer.\n\n## Risks / follow-ups\nHard refresh / redeploy web to verify. Reduce-motion and Skip intro unchanged. If flash persists, check ClipRRect/image path next.",
@@ -2675,7 +2675,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:54.693Z",
+      "updatedAt": "2026-11-13T00:56:08.640Z",
       "acceptanceCriteria": "## Acceptance criteria\n- [x] Terms state UK and Nigeria registrations are the same Recapture company\n- [x] Copy explains dual registration for legal requirements and customer service\n- [x] Customer Protection matches that narrative\n- [x] Both UK company number and NG RC remain visible\n- [x] Tests assert unified-company wording and still exclude emails",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
@@ -2716,7 +2716,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:54.743Z",
+      "updatedAt": "2026-11-13T00:56:08.812Z",
       "acceptanceCriteria": "## Acceptance criteria\n- [x] `tradingName` is GudGuide\n- [x] Terms state GudGuide is the trading name\n- [x] Customer Protection / README do not call gudgide the trading name\n- [x] Package/Firebase remain gudgide",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
@@ -2750,7 +2750,7 @@
       "suppressTaskCreatedEmail": true,
       "assignedUserId": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "createdAt": "2026-11-12T20:09:57.057Z",
-      "updatedAt": "2026-11-13T00:46:54.810Z"
+      "updatedAt": "2026-11-13T00:56:08.890Z"
     },
     {
       "id": "goodguid-rebrand-copy",
@@ -2778,7 +2778,7 @@
       "suppressTaskCreatedEmail": true,
       "assignedUserId": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "createdAt": "2026-11-12T20:09:56.689Z",
-      "updatedAt": "2026-11-13T00:46:54.872Z"
+      "updatedAt": "2026-11-13T00:56:08.965Z"
     },
     {
       "id": "goodguid-remove-legacy-generator-kit",
@@ -2807,7 +2807,7 @@
       "completedAt": "2026-11-12T20:11:59.715046Z",
       "developerNote": "## What changed\nClosed as superseded by greenfield gudgide Flutter+web MVP.\n\n## Why it matters\nPrevents chasing deleted goodguid paths.\n\n## Risks / follow-ups\nNone.",
       "status": "done",
-      "updatedAt": "2026-11-13T00:46:54.920Z"
+      "updatedAt": "2026-11-13T00:56:09.024Z"
     },
     {
       "id": "goodguid-replace-logo",
@@ -2831,7 +2831,7 @@
       "suppressTaskCreatedEmail": true,
       "assignedUserId": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "createdAt": "2026-11-12T20:09:57.191Z",
-      "updatedAt": "2026-11-13T00:46:54.986Z"
+      "updatedAt": "2026-11-13T00:56:09.165Z"
     },
     {
       "id": "goodguid-strip-configs",
@@ -2859,7 +2859,7 @@
       "suppressTaskCreatedEmail": true,
       "assignedUserId": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "createdAt": "2026-11-12T20:09:56.559Z",
-      "updatedAt": "2026-11-13T00:46:55.052Z"
+      "updatedAt": "2026-11-13T00:56:09.319Z"
     },
     {
       "id": "task-1794524555524",
@@ -2893,7 +2893,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.129Z",
+      "updatedAt": "2026-11-13T00:56:09.387Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Onboarding header subtitle in `lib/features/onboarding/onboarding_screen.dart` is now “Your lifetime companion in the diaspora” under the existing gudgide brand mark\n- Removed “Your Nigeria ↔ UK move, made clearer”\n\n## Why it matters\nFirst-run header now matches the lifetime diaspora-companion promise instead of a one-off move framing.\n\n## Risks / follow-ups\nHot reload Chrome / Hosting redeploy so live web shows the line. Copy-only; no layout change.",
@@ -2931,7 +2931,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.189Z",
+      "updatedAt": "2026-11-13T00:56:09.572Z",
       "acceptanceCriteria": "## Acceptance criteria\n- [x] §10 states Terms are governed by the laws of England and Wales for all users\n- [x] Clause still preserves mandatory consumer protections where the user lives\n- [x] No other legal sections modified in this change",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
@@ -2974,7 +2974,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.281Z",
+      "updatedAt": "2026-11-13T00:56:09.633Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nUpdated Discover welcome beat in `lib/features/onboarding/onboarding_screen.dart`: \"African stores\" → \"stores\", and \"things to do near you\" → \"relevant activities relating to your community\".\n\n## Why it matters\nOnboarding Discover copy is more inclusive and community-focused.\n\n## Risks / follow-ups\nHot reload picks up the string; Hosting redeploy needed for live web. Restart welcome sequence to see Chat 4 copy.",
@@ -3016,7 +3016,7 @@
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "status": "done",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.362Z",
+      "updatedAt": "2026-11-13T00:56:09.681Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nTravel/agency (circle) bots now use the theme info blue family: `GudGideColors.info` (#003049) in light and new `infoBright` (#3F83A6) in dark — same ~200° hue as palette `info`, not a raw sky blue. Square/general bots still use tertiary green / gold. Wired in `BotAvatar`; helpers in `theme.dart`; covered by `theme_test`.\n\n## Why it matters\nAgency hand-off reads as blue while staying inside the warm earth palette.\n\n## Risks / follow-ups\nHot-reloaded Chrome session. If dark blue feels too muted, nudge `infoBright` lightness only — keep the same hue.",
@@ -3040,7 +3040,7 @@
       "status": "done",
       "order": 9999,
       "createdAt": "2026-11-12T23:24:56.068Z",
-      "updatedAt": "2026-11-13T00:46:55.439Z",
+      "updatedAt": "2026-11-13T00:56:09.752Z",
       "projectPhaseId": "sdlc-7-maintenance",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskAssignedEmail": true,
@@ -3081,7 +3081,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.512Z",
+      "updatedAt": "2026-11-13T00:56:09.824Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Pathway step shows **Go back** (above the list) that returns to Nigeria/UK corridor choice\n- `MigrationPathway` labels are individual/singular: Student, Worker, Asylum / Humanitarian applicant, Family / Dependant, Short-term / Business visitor, Temporary / Religious worker, etc.\n- Widget test covers Go back + Student\n\n## Why it matters\nUsers can fix a mistapped corridor and see paths as who they are, not group categories.\n\n## Risks / follow-ups\nChrome hot-restarted. Hosting redeploy for live web. Enum keys unchanged.",
@@ -3120,7 +3120,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.608Z",
+      "updatedAt": "2026-11-13T00:56:09.887Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Pathway and readiness menus both end with **Go back** as an `OutlinedButton` matching sibling options (same left-aligned style)\n- Shared `_optionButton` helper; readiness Go back returns to pathway choice\n- Tests use `OutlinedButton` finder + `ensureVisible` for the bottom item\n\n## Why it matters\nGo back no longer looks like a different control or sits above the primary choices.\n\n## Risks / follow-ups\nLong pathway list still needs scroll to reach Go back — intentional per product request.",
@@ -3159,7 +3159,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.668Z",
+      "updatedAt": "2026-11-13T00:56:09.972Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Added transparent `assets/brand/gudgide_logo.png` (handshake mark)\n- New `GudGideBrandMark` widget: logo + **gudgide** wordmark in display type; theme-tinted\n- Onboarding header uses logo + gudgide + diaspora subtitle\n- Web favicon / PWA icons updated from the mark\n\n## Why it matters\nFirst screen now shows the companion brand icon with the gudgide name.\n\n## Risks / follow-ups\nFull Chrome restart if asset cache sticks. Hosting redeploy for live web.",
@@ -3192,7 +3192,7 @@
         "source": "cursor",
         "taskId": "fix-age-gate-white-screen"
       },
-      "updatedAt": "2026-11-13T00:46:55.731Z",
+      "updatedAt": "2026-11-13T00:56:10.036Z",
       "createdAt": "2026-11-12T23:52:22.705Z",
       "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- `session_state.dart`: location / 18+ / VPN attestation flags no longer call `notifyListeners` (OnboardingScreen already `setState`s) — stops AppShell from rebuilding the full welcome-image tree mid-gate\n- `onboarding_screen.dart`: age confirm is one `setState`; web uses `jumpTo` scroll; BotAvatar blink disabled on web\n- `bot_avatar.dart`: never starts blink timers when `kIsWeb`\n\n## Why it matters\nTapping **Yes — I’m 18 or older** was rebuilding every decoded welcome photo via AppShell + blink timers, which disposed Flutter web’s `EngineFlutterView` and left a permanent white screen.\n\n## Risks / follow-ups\n- Hard refresh Chrome if an old debug session is still blank\n- Gate flags still readable for `accessGateComplete`; shell still rebuilds on `completeOnboarding` / VPN lock\n",
@@ -3224,7 +3224,7 @@
         "source": "cursor",
         "taskId": "onboarding-age-reject-under-18"
       },
-      "updatedAt": "2026-11-13T00:46:55.812Z",
+      "updatedAt": "2026-11-13T00:56:10.107Z",
       "createdAt": "2026-11-13T00:32:00.000Z",
       "developerNote": "## What changed\n- Age step now has **Yes — I’m 18 or older** and **No — I’m under 18**\n- No → `markLegalAgeRejected()`, blocked stage, stop copy; no VPN/corridor CTAs\n- Session `legalAgeRejected` keeps `accessGateComplete` false\n- Widget + unit tests cover the reject path\n\n## Why it matters\nThe age gate is an honest yes/no compliance choice, not a forced confirm-only button.\n\n## Risks / follow-ups\n- No “change mind” path after under-18 (intentional hard stop for MVP)\n- Redeploy Hosting so production picks up the second option\n",
       "completedAt": "2026-11-13T00:34:00.000Z",
@@ -3261,7 +3261,7 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": "2026-11-13T00:46:55.873Z",
+      "updatedAt": "2026-11-13T00:56:10.186Z",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\nGeneral (square) companion fill is gold in both themes: light uses brand `primary` (#7B5800), dark uses `goldBright` (#B48307). Agency (circle) keeps the theme info blue family (`info` / `infoBright`). Updated `theme.dart`, `bot_avatar.dart` comments, and `theme_test.dart`.\n\n## Why it matters\nGeneral no longer reads as green in light mode; the square-gold vs circle-blue pairing matches the intended companion identities.\n\n## Risks / follow-ups\nHot-reloaded Chrome. If light gold feels too close to buttons, we can nudge toward `goldBright` in light as well.",
@@ -3299,13 +3299,51 @@
       "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "suppressTaskCreatedEmail": true,
-      "updatedAt": {},
+      "updatedAt": "2026-11-13T00:56:10.240Z",
       "acceptanceCriteria": "## Acceptance criteria\n- [x] No hard-coded `Colors.white` card fills remain in app screens\n- [x] Dark user chat bubble text contrasts clearly against bubble fill\n- [x] Unset Material purple/default roles are overridden with brand tokens\n- [x] NavigationBar, Chip, SnackBar, and tonal buttons use brand surfaces in both modes\n- [x] `web/index.html` declares `color-scheme: light dark`\n- [x] Theme unit tests cover key light/dark roles",
       "completedAt": {},
       "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
       "developerNote": "## What changed\n- Completed light/dark `ColorScheme` roles (containers, surface tiers, inverse, error containers, surfaceTint) in `lib/core/theme.dart`\n- Themed NavigationBar, Chip, SnackBar, BottomSheet, Dialog, Switch, ListTile, and progress indicators\n- Chat extension now includes `onAiBubble` / `onUserBubble`; dark user bubbles use goldBright + dark text\n- Discover panels use `surfaceContainerHighest` instead of `Colors.white`\n- Journey milestone icons and VPN banner use scheme colors\n- `web/index.html` declares `color-scheme: light dark` with cream/earth canvas fallback\n- Unit coverage for scheme + chat on-colors (`test/theme_test.dart`)\n\n## Why it matters\nWrong surfaces (white cards in dark mode, low-contrast bubbles, incomplete Material roles) made theme switching look broken.\n\n## Risks / follow-ups\nReload web/app and cycle Appearance to verify. Hosting redeploy ships the web canvas + Flutter theme together.",
+      "status": "done",
+      "updatedBy": "YN6M4nZmAkXoDH8f1tIOY3xSXan1"
+    },
+    {
+      "id": "task-1794531240432",
+      "userStorySoThat": "I always know which guide is speaking and get the right kind of help",
+      "metadata": {
+        "createdAt": "2026-11-13T00:54:00.716Z",
+        "workspacePath": "/Users/researcher/developement/yuzuup",
+        "createdDate": "11/13/2026",
+        "system": "darwin 27.0.0",
+        "os": "darwin 27.0.0",
+        "ip": "192.168.68.52",
+        "host": "Researchers-MacBook-Pro.local",
+        "createdTime": "12:54:00 AM",
+        "location": "unknown",
+        "taskName": "Route Agency AI by topic; General owns onboarding",
+        "source": "cursor",
+        "taskId": "task-1794531240432"
+      },
+      "userStoryIWant": "the general companion to guide me through onboarding and everyday questions, with the agency companion only when my question needs travel-agency expertise",
+      "description": "General AI (square) runs the full onboarding welcome and intake. Agency AI (circle) only answers chat questions that need travel-agency expertise; General answers general questions.\n\n## Why it matters\nOnboarding currently flips every bubble to the agency bot after step 3, which misassigns the companion. Users should meet General first and only see Agency when the topic requires it.\n\n## Success looks like\nAll onboarding AI turns use the general square bot. Chat replies show General or Agency by topic, with matching avatar and author label.",
+      "suppressTaskAssignedEmail": true,
+      "priority": "high",
+      "title": "Route Agency AI by topic; General owns onboarding",
+      "acceptanceCriteria": "## Acceptance criteria\n- [ ] Onboarding welcome + access gate + pathway intake always show the square general bot\n- [ ] General chat questions are answered by General (square, general author)\n- [ ] Agency-expertise topics (bookings, biometrics/TB appointments, travel logistics, etc.) are answered by Agency (circle, agency author)\n- [ ] Unit tests cover agency vs general topic classification",
+      "createdAt": {},
+      "userStoryAsA": "a new gudgide user",
+      "details": "## Steps\n- [ ] Keep onboarding avatars on BotShape.square for every AI turn\n- [ ] Add companion topic router (agency vs general keywords)\n- [ ] Wire RagClient + ChatScreen to pick companion, author, and avatar per reply\n- [ ] Keep Journey header on agency (travel-agent hand-off per SRS)\n- [ ] Unit tests for router; update chat message model if needed\n\n## Files\n| Area | Change |\n| --- | --- |\n| `onboarding_screen.dart` | Remove step≥3 agency avatar switch |\n| `companion_router.dart` (new) | Topic → GuideCompanion |\n| `rag_client.dart` / `chat_screen.dart` | Route reply + UI |\n| `session_state.dart` | Optional companion on ChatLine |\n| `test/` | Router coverage |\n\n## Constraints\n- Do not invent a full LLM classifier — keyword gate matching ModerationService style for MVP",
+      "projectId": "bQ5EEWiEtTxsf1QiguEw",
+      "assignedUserId": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "createdByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "lastAssignedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "suppressTaskCreatedEmail": true,
+      "updatedAt": {},
+      "completedAt": {},
+      "lastCompletedByUid": "YN6M4nZmAkXoDH8f1tIOY3xSXan1",
+      "developerNote": "## What changed\nOnboarding always uses the General square bot (removed step≥3 agency flip). Added `CompanionRouter` so Chat routes Agency only for travel-agency topics (bookings, biometrics/TB appointments, meet & greet, etc.); General answers everyday questions. `RagClient` + `ChatScreen` label authors and show matching avatars. Journey header stays Agency (SRS travel-agent hand-off). Tests in `companion_router_test.dart`.\n\n## Why it matters\nUsers meet General first through onboarding; Agency appears only when the question needs agency expertise.\n\n## Risks / follow-ups\nMVP keyword gate — expand patterns or move to Functions when RAG corpus is live. Personalised-advice HITL uses Agency + human escalation.",
       "status": "done"
     }
   ],
-  "lastSync": "2026-11-13T00:46:56.730Z"
+  "lastSync": "2026-11-13T00:56:11.067Z"
 }

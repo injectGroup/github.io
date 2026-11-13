@@ -67,5 +67,14 @@ service cloud.firestore {
     match /adminInvites/{id} {
       allow read, write: if hasRole('superAdmin');
     }
+
+    // OTP hashes are written only by Cloud Functions (Admin SDK).
+    match /emailOtps/{userId} {
+      allow read, write: if false;
+    }
+
+    match /mail/{id} {
+      allow read, write: if false;
+    }
   }
 }
