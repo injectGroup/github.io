@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/profile_merge.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/places_client.dart';
 
-/// Address editor with UK/Nigeria choice + Google-style Places finder.
+/// Address editor with UK/Nigeria choice + structured fields + Places finder.
 class AddressFinderScreen extends StatefulWidget {
   const AddressFinderScreen({
     super.key,
@@ -44,13 +45,19 @@ class AddressFinderScreen extends StatefulWidget {
 class _AddressFinderScreenState extends State<AddressFinderScreen> {
   late AddressCountry _country;
   late final TextEditingController _search;
-  late final TextEditingController _address;
+  late final TextEditingController _house;
+  late final TextEditingController _street;
+  late final TextEditingController _line2;
+  late final TextEditingController _city;
+  late final TextEditingController _region;
+  late final TextEditingController _postal;
   Timer? _searchDebounce;
   Timer? _saveDebounce;
   List<PlacePrediction> _predictions = [];
   String _source = 'none';
   bool _searching = false;
   bool _saving = false;
+  bool _applyingSuggestion = false;
   String? _status;
   String? _selectedPrimary;
 
@@ -65,24 +72,44 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
         (widget.session.corridor == Corridor.uk
             ? AddressCountry.uk
             : AddressCountry.nigeria);
-    _address = TextEditingController(text: profile.fullAddress);
     _search = TextEditingController();
-    _address.addListener(_onAddressChanged);
+    _house = TextEditingController(text: profile.addressHouseNumber);
+    _street = TextEditingController(text: profile.addressStreet);
+    _line2 = TextEditingController(text: profile.addressLine2);
+    _city = TextEditingController(text: profile.addressCity);
+    _region = TextEditingController(text: profile.addressRegion);
+    _postal = TextEditingController(text: profile.addressPostalCode);
+    // Why: older profiles only have fullAddress — seed street so nothing is lost.
+    if (!_hasStructuredText() && profile.fullAddress.trim().isNotEmpty) {
+      _street.text = profile.fullAddress.trim();
+    }
+    for (final c in [_house, _street, _line2, _city, _region, _postal]) {
+      c.addListener(_onAddressChanged);
+    }
     _search.addListener(_onSearchChanged);
   }
+
+  bool _hasStructuredText() =>
+      _house.text.trim().isNotEmpty ||
+      _street.text.trim().isNotEmpty ||
+      _city.text.trim().isNotEmpty ||
+      _postal.text.trim().isNotEmpty;
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
     _saveDebounce?.cancel();
     _search.removeListener(_onSearchChanged);
-    _address.removeListener(_onAddressChanged);
+    for (final c in [_house, _street, _line2, _city, _region, _postal]) {
+      c.removeListener(_onAddressChanged);
+      c.dispose();
+    }
     _search.dispose();
-    _address.dispose();
     super.dispose();
   }
 
   void _onAddressChanged() {
+    if (_applyingSuggestion) return;
     _saveDebounce?.cancel();
     _saveDebounce = Timer(const Duration(milliseconds: 700), () {
       unawaited(_persist(silent: true));
@@ -112,7 +139,6 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
       country: _country.name,
     );
     if (!mounted) return;
-    // Stale response guard.
     if (_search.text.trim() != query) return;
     setState(() {
       _predictions = result.predictions;
@@ -121,25 +147,70 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     });
   }
 
-  void _selectPrediction(PlacePrediction prediction) {
-    setState(() {
-      _selectedPrimary = prediction.primaryText;
-      _address.text = prediction.fullText;
-      _predictions = [];
-      _search.clear();
-    });
-    // Why: selecting a suggestion should persist immediately.
+  Future<void> _selectPrediction(PlacePrediction prediction) async {
+    _applyingSuggestion = true;
+    try {
+      var parts = prediction.parts;
+      final details = await _places.placeDetails(placeId: prediction.placeId);
+      if (details != null && details.hasAny) {
+        parts = details;
+      }
+      if (!mounted) return;
+      setState(() {
+        _selectedPrimary = prediction.primaryText;
+        _predictions = [];
+        _search.clear();
+        if (parts.houseNumber.isNotEmpty) _house.text = parts.houseNumber;
+        if (parts.street.isNotEmpty) {
+          _street.text = parts.street;
+        } else if (prediction.primaryText.isNotEmpty &&
+            parts.houseNumber.isEmpty) {
+          _street.text = prediction.primaryText;
+        }
+        if (parts.line2.isNotEmpty) _line2.text = parts.line2;
+        if (parts.city.isNotEmpty) _city.text = parts.city;
+        if (parts.region.isNotEmpty) _region.text = parts.region;
+        if (parts.postalCode.isNotEmpty) _postal.text = parts.postalCode;
+      });
+    } finally {
+      _applyingSuggestion = false;
+    }
     unawaited(_persist(silent: true));
   }
 
   Future<void> _persist({required bool silent}) async {
-    final address = _address.text.trim();
-    widget.session.patchProfile(
-      (cur) => cur.copyWith(
-        fullAddress: address,
-        addressCountry: _country,
-      ),
+    final composed = UserProfile.composeFullAddress(
+      houseNumber: _house.text,
+      street: _street.text,
+      line2: _line2.text,
+      city: _city.text,
+      region: _region.text,
+      postalCode: _postal.text,
     );
+    widget.session.patchProfile((cur) {
+      final merged = ProfileMerge.apply(
+        cur,
+        fullAddress: composed,
+        addressHouseNumber: _house.text,
+        addressStreet: _street.text,
+        addressLine2: _line2.text,
+        addressCity: _city.text,
+        addressRegion: _region.text,
+        addressPostalCode: _postal.text,
+        addressCountry: _country,
+      );
+      // Why: form values win for this screen; merge still fills other blanks.
+      return merged.copyWith(
+        addressCountry: _country,
+        fullAddress: composed.isNotEmpty ? composed : cur.fullAddress,
+        addressHouseNumber: _house.text.trim(),
+        addressStreet: _street.text.trim(),
+        addressLine2: _line2.text.trim(),
+        addressCity: _city.text.trim(),
+        addressRegion: _region.text.trim(),
+        addressPostalCode: _postal.text.trim(),
+      );
+    });
     try {
       await _auth.persistProfile(widget.session);
       if (!mounted) return;
@@ -186,6 +257,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final showPoweredByGoogle = _source == 'google';
+    final isUk = _country == AddressCountry.uk;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Address')),
@@ -199,8 +271,8 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                   Text('Where is this address?', style: textTheme.titleMedium),
                   const SizedBox(height: 6),
                   Text(
-                    'Choose United Kingdom or Nigeria, then search or type '
-                    'your full address.',
+                    'Choose United Kingdom or Nigeria, search to fill the '
+                    'fields, then check house number and the rest.',
                     style: textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -231,7 +303,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                     textInputAction: TextInputAction.search,
                     autofillHints: const [AutofillHints.streetAddressLine1],
                     decoration: InputDecoration(
-                      hintText: _country == AddressCountry.uk
+                      hintText: isUk
                           ? 'Start typing a UK street, postcode, or place'
                           : 'Start typing a Nigeria street, area, or city',
                       prefixIcon: const Icon(Icons.search),
@@ -273,7 +345,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Search is temporarily unavailable — enter your address '
-                      'below.',
+                      'in the fields below.',
                       style: textTheme.bodySmall?.copyWith(
                         color: scheme.error,
                       ),
@@ -281,14 +353,15 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                   ],
                   if (_predictions.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(
+                    Material(
+                      color: scheme.surfaceContainerLowest,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
                           color: scheme.outlineVariant.withValues(alpha: 0.8),
                         ),
-                        borderRadius: BorderRadius.circular(12),
-                        color: scheme.surfaceContainerLowest,
                       ),
+                      clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
                           for (var i = 0; i < _predictions.length; i++) ...[
@@ -309,17 +382,15 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                                   ? null
                                   : Text(_predictions[i].secondaryText),
                               onTap: () =>
-                                  _selectPrediction(_predictions[i]),
+                                  unawaited(_selectPrediction(_predictions[i])),
                             ),
                           ],
                         ],
                       ),
                     ),
                   ],
-                  const SizedBox(height: 24),
-                  Text('Full address', style: textTheme.titleSmall),
-                  const SizedBox(height: 8),
                   if (_selectedPrimary != null) ...[
+                    const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Chip(
@@ -328,18 +399,83 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                         visualDensity: VisualDensity.compact,
                       ),
                     ),
-                    const SizedBox(height: 8),
                   ],
+                  const SizedBox(height: 24),
+                  Text('Address details', style: textTheme.titleSmall),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 96,
+                        child: TextField(
+                          controller: _house,
+                          keyboardType: TextInputType.text,
+                          autofillHints: const [
+                            AutofillHints.streetAddressLevel3,
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'House no.',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _street,
+                          textCapitalization: TextCapitalization.words,
+                          autofillHints: const [
+                            AutofillHints.streetAddressLine1,
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Street',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   TextField(
-                    controller: _address,
-                    minLines: 3,
-                    maxLines: 6,
-                    textCapitalization: TextCapitalization.sentences,
-                    autofillHints: const [AutofillHints.fullStreetAddress],
-                    decoration: const InputDecoration(
-                      hintText: 'House number, street, city, postcode',
-                      border: OutlineInputBorder(),
-                      alignLabelWithHint: true,
+                    controller: _line2,
+                    textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.streetAddressLine2],
+                    decoration: InputDecoration(
+                      labelText: isUk ? 'Flat / building (optional)' : 'Area / landmark (optional)',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _city,
+                    textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.addressCity],
+                    decoration: InputDecoration(
+                      labelText: isUk ? 'Town / city' : 'City / town',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _region,
+                    textCapitalization: TextCapitalization.words,
+                    autofillHints: const [
+                      AutofillHints.addressState,
+                    ],
+                    decoration: InputDecoration(
+                      labelText: isUk ? 'County (optional)' : 'State',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _postal,
+                    textCapitalization: TextCapitalization.characters,
+                    autofillHints: const [AutofillHints.postalCode],
+                    decoration: InputDecoration(
+                      labelText: isUk ? 'Postcode' : 'Postal code',
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   if (_status != null) ...[

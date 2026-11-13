@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/phone_dial.dart';
+import 'package:gudgide/core/profile_merge.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 
@@ -111,7 +112,9 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
 
   Future<void> _persist({required bool silent}) async {
     final composed = PhoneDialCode.compose(_dial, _nationalText);
-    widget.session.patchProfile((cur) => cur.copyWith(phone: composed));
+    widget.session.patchProfile(
+      (cur) => ProfileMerge.apply(cur, phone: composed),
+    );
     try {
       await _auth.persistProfile(widget.session);
       if (!mounted) return;
@@ -210,69 +213,54 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              // Why: dial code stays a shortcut; each national digit is its own
-              // cell so length and typos are obvious (not one free-text field).
+              // Why: dial code on its own row; digit cells use Expanded so each
+              // TextField gets a finite width (Wrap/LayoutBuilder crashed web).
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _DialCodeChip(
+                  dial: _dial,
+                  onChanged: (next) {
+                    setState(() => _dial = next);
+                    _onChanged();
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _DialCodeChip(
-                    dial: _dial,
-                    onChanged: (next) {
-                      setState(() => _dial = next);
-                      _onChanged();
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        const gap = 6.0;
-                        final count = PhoneEditScreen.nationalLength;
-                        final cell = ((constraints.maxWidth -
-                                    gap * (count - 1)) /
-                                count)
-                            .clamp(28.0, 44.0);
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: List.generate(count, (i) {
-                            return SizedBox(
-                              width: cell,
-                              child: Focus(
-                                onKeyEvent: (_, event) =>
-                                    _onDigitKey(i, event),
-                                child: TextField(
-                                  controller: _digits[i],
-                                  focusNode: _focusNodes[i],
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.center,
-                                  style: textTheme.titleMedium,
-                                  autofillHints: i == 0
-                                      ? const [
-                                          AutofillHints.telephoneNumberNational,
-                                        ]
-                                      : null,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  decoration: const InputDecoration(
-                                    border: OutlineInputBorder(),
-                                    contentPadding: EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    counterText: '',
-                                  ),
-                                  onChanged: (value) =>
-                                      _applyDigitsFrom(i, value),
-                                ),
-                              ),
-                            );
-                          }),
-                        );
-                      },
+                children: List.generate(PhoneEditScreen.nationalLength, (i) {
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
+                      child: Focus(
+                        onKeyEvent: (_, event) => _onDigitKey(i, event),
+                        child: TextField(
+                          controller: _digits[i],
+                          focusNode: _focusNodes[i],
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: textTheme.titleMedium,
+                          autofillHints: i == 0
+                              ? const [
+                                  AutofillHints.telephoneNumberNational,
+                                ]
+                              : null,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              vertical: 14,
+                            ),
+                            counterText: '',
+                          ),
+                          onChanged: (value) => _applyDigitsFrom(i, value),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  );
+                }),
               ),
               const SizedBox(height: 8),
               Text(
@@ -323,7 +311,7 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
   }
 }
 
-/// Compact flag + dial-code menu beside the digit cells.
+/// Compact flag + dial-code menu above the digit cells.
 class _DialCodeChip extends StatelessWidget {
   const _DialCodeChip({
     required this.dial,
@@ -351,7 +339,8 @@ class _DialCodeChip extends StatelessWidget {
       child: InputDecorator(
         decoration: const InputDecoration(
           border: OutlineInputBorder(),
-          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

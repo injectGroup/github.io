@@ -809,3 +809,37 @@ exports.placesAutocomplete = onCall(
     }
   },
 );
+
+/**
+ * Structured address parts for a Google place id (house number, street, …).
+ */
+exports.placesPlaceDetails = onCall(
+  {
+    timeoutSeconds: 30,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const placeId = String(request.data?.placeId || "").trim();
+    if (!placeId) {
+      throw new HttpsError("invalid-argument", "placeId required");
+    }
+    const { placeDetails } = require("./lib/places");
+    const key = String(process.env.GOOGLE_MAPS_API_KEY || "").trim();
+    try {
+      const result = await placeDetails({
+        placeId,
+        mapsApiKey: key || undefined,
+      });
+      return result;
+    } catch (err) {
+      console.error("places_details_failed", err?.message || String(err));
+      throw new HttpsError(
+        "internal",
+        err?.message || "address_details_failed",
+      );
+    }
+  },
+);

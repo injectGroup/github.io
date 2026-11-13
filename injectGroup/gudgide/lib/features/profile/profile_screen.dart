@@ -67,8 +67,9 @@ class ProfileScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Identity ${session.identityLevel}% — add your phone, '
-                        'address, and ID documents below to unlock community chat.',
+                        'Identity ${session.identityLevel}% — complete primary '
+                        'country details (phone, address, ID). Secondary country '
+                        'is optional unless you live there too.',
                         style: TextStyle(color: scheme.onErrorContainer),
                       ),
                     )
@@ -186,130 +187,45 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
+            // Why: corridor is primary (required); the other country stays
+            // optional unless the user marks secondary residence.
             _ProfileSection(
               title: session.corridor == Corridor.uk
-                  ? 'UK identity'
-                  : 'Nigeria identity',
+                  ? 'UK identity · primary (required)'
+                  : 'Nigeria identity · primary (required)',
               child: session.corridor == Corridor.uk
-                  ? Column(
-                      children: [
-                        _EditableTile(
-                          title: 'ID type',
-                          value: p.ukIdType == UkIdType.drivingLicence
-                              ? 'Driving licence'
-                              : p.ukIdType == UkIdType.passport
-                                  ? 'Passport'
-                                  : '—',
-                          onEdit: () => _pickUkIdType(context),
-                        ),
-                        _EditableTile(
-                          title: 'ID number',
-                          value: p.ukIdNumber,
-                          onEdit: () => _editField(
-                            context,
-                            label: 'ID number',
-                            initial: p.ukIdNumber,
-                            onSave: (v) async {
-                              session.patchProfile(
-                                (cur) => cur.copyWith(ukIdNumber: v),
-                              );
-                              await AuthService().persistProfile(session);
-                            },
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('ID image'),
-                          subtitle: Text(
-                            p.ukIdImageUrl.isEmpty
-                                ? 'Not uploaded'
-                                : 'Uploaded',
-                          ),
-                          trailing: TextButton(
-                            onPressed: () => _uploadImage(
-                              context,
-                              label: 'uk_id',
-                              apply: (url) => session.patchProfile(
-                                (cur) => cur.copyWith(ukIdImageUrl: url),
-                              ),
-                            ),
-                            child: const Text('Upload'),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      children: [
-                        _EditableTile(
-                          title: 'NIN',
-                          value: p.nin,
-                          onEdit: () => _editField(
-                            context,
-                            label: 'NIN',
-                            initial: p.nin,
-                            onSave: (v) async {
-                              session.patchProfile(
-                                (cur) => cur.copyWith(nin: v),
-                              );
-                              await AuthService().persistProfile(session);
-                            },
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('NIN image'),
-                          subtitle: Text(
-                            p.ninImageUrl.isEmpty
-                                ? 'Not uploaded'
-                                : 'Uploaded',
-                          ),
-                          trailing: TextButton(
-                            onPressed: () => _uploadImage(
-                              context,
-                              label: 'nin',
-                              apply: (url) => session.patchProfile(
-                                (cur) => cur.copyWith(ninImageUrl: url),
-                              ),
-                            ),
-                            child: const Text('Upload'),
-                          ),
-                        ),
-                        _EditableTile(
-                          title: 'Passport number',
-                          value: p.passportNumber,
-                          onEdit: () => _editField(
-                            context,
-                            label: 'Passport number',
-                            initial: p.passportNumber,
-                            onSave: (v) async {
-                              session.patchProfile(
-                                (cur) => cur.copyWith(passportNumber: v),
-                              );
-                              await AuthService().persistProfile(session);
-                            },
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Passport image'),
-                          subtitle: Text(
-                            p.passportImageUrl.isEmpty
-                                ? 'Not uploaded'
-                                : 'Uploaded',
-                          ),
-                          trailing: TextButton(
-                            onPressed: () => _uploadImage(
-                              context,
-                              label: 'passport',
-                              apply: (url) => session.patchProfile(
-                                (cur) => cur.copyWith(passportImageUrl: url),
-                              ),
-                            ),
-                            child: const Text('Upload'),
-                          ),
-                        ),
-                      ],
+                  ? _ukIdentityFields(context)
+                  : _ngIdentityFields(context),
+            ),
+            _ProfileSection(
+              title: session.corridor == Corridor.uk
+                  ? 'Nigeria identity · secondary'
+                  : 'UK identity · secondary',
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('I also live / relocated here'),
+                    subtitle: Text(
+                      p.secondaryResidenceRequired
+                          ? 'Secondary details are required for 100% identity'
+                          : 'Optional unless you live in this country too',
                     ),
+                    value: p.secondaryResidenceRequired,
+                    onChanged: (v) async {
+                      session.patchProfile(
+                        (cur) =>
+                            cur.copyWith(secondaryResidenceRequired: v),
+                      );
+                      await AuthService().persistProfile(session);
+                    },
+                  ),
+                  if (session.corridor == Corridor.uk)
+                    _ngIdentityFields(context)
+                  else
+                    _ukIdentityFields(context),
+                ],
+              ),
             ),
             _ProfileSection(
               title: 'App',
@@ -356,6 +272,127 @@ class ProfileScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  Widget _ukIdentityFields(BuildContext context) {
+    final p = session.profile;
+    return Column(
+      children: [
+        _EditableTile(
+          title: 'ID type',
+          value: p.ukIdType == UkIdType.drivingLicence
+              ? 'Driving licence'
+              : p.ukIdType == UkIdType.passport
+                  ? 'Passport'
+                  : '—',
+          onEdit: () => _pickUkIdType(context),
+        ),
+        _EditableTile(
+          title: 'ID number',
+          value: p.ukIdNumber,
+          onEdit: () => _editField(
+            context,
+            label: 'ID number',
+            initial: p.ukIdNumber,
+            onSave: (v) async {
+              session.patchProfile(
+                (cur) => cur.copyWith(ukIdNumber: v),
+              );
+              await AuthService().persistProfile(session);
+            },
+          ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('ID image'),
+          subtitle: Text(
+            p.ukIdImageUrl.isEmpty ? 'Not uploaded' : 'Uploaded',
+          ),
+          trailing: TextButton(
+            onPressed: () => _uploadImage(
+              context,
+              label: 'uk_id',
+              apply: (url) => session.patchProfile(
+                (cur) => cur.copyWith(ukIdImageUrl: url),
+              ),
+            ),
+            child: const Text('Upload'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _ngIdentityFields(BuildContext context) {
+    final p = session.profile;
+    return Column(
+      children: [
+        _EditableTile(
+          title: 'NIN',
+          value: p.nin,
+          onEdit: () => _editField(
+            context,
+            label: 'NIN',
+            initial: p.nin,
+            onSave: (v) async {
+              session.patchProfile(
+                (cur) => cur.copyWith(nin: v),
+              );
+              await AuthService().persistProfile(session);
+            },
+          ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('NIN image'),
+          subtitle: Text(
+            p.ninImageUrl.isEmpty ? 'Not uploaded' : 'Uploaded',
+          ),
+          trailing: TextButton(
+            onPressed: () => _uploadImage(
+              context,
+              label: 'nin',
+              apply: (url) => session.patchProfile(
+                (cur) => cur.copyWith(ninImageUrl: url),
+              ),
+            ),
+            child: const Text('Upload'),
+          ),
+        ),
+        _EditableTile(
+          title: 'Passport number',
+          value: p.passportNumber,
+          onEdit: () => _editField(
+            context,
+            label: 'Passport number',
+            initial: p.passportNumber,
+            onSave: (v) async {
+              session.patchProfile(
+                (cur) => cur.copyWith(passportNumber: v),
+              );
+              await AuthService().persistProfile(session);
+            },
+          ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Passport image'),
+          subtitle: Text(
+            p.passportImageUrl.isEmpty ? 'Not uploaded' : 'Uploaded',
+          ),
+          trailing: TextButton(
+            onPressed: () => _uploadImage(
+              context,
+              label: 'passport',
+              apply: (url) => session.patchProfile(
+                (cur) => cur.copyWith(passportImageUrl: url),
+              ),
+            ),
+            child: const Text('Upload'),
+          ),
+        ),
+      ],
     );
   }
 
@@ -439,14 +476,19 @@ class _ProfileSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // Why: ListTiles paint ink on the nearest Material — a DecoratedBox color
+    // above them hid splashes and tripped Flutter's ListTile assertion.
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
           child: Column(

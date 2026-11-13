@@ -18,6 +18,12 @@ class UserProfile {
     this.email = '',
     this.phone = '',
     this.fullAddress = '',
+    this.addressHouseNumber = '',
+    this.addressStreet = '',
+    this.addressLine2 = '',
+    this.addressCity = '',
+    this.addressRegion = '',
+    this.addressPostalCode = '',
     this.addressCountry,
     this.emailVerified = false,
     this.ukIdType,
@@ -30,6 +36,9 @@ class UserProfile {
     this.preferredCompanion = GuideCompanion.general,
     this.planTier = PlanTier.free,
     this.notificationsEnabled = true,
+    /// When true, the non-primary corridor’s identity docs are also required
+    /// (user relocated / lives in the second country).
+    this.secondaryResidenceRequired = false,
   });
 
   String? uid;
@@ -37,6 +46,14 @@ class UserProfile {
   String email;
   String phone;
   String fullAddress;
+
+  /// Structured contact address (composed into [fullAddress] on save).
+  String addressHouseNumber;
+  String addressStreet;
+  String addressLine2;
+  String addressCity;
+  String addressRegion;
+  String addressPostalCode;
 
   /// UK vs Nigeria for the address finder (may differ from migration corridor).
   AddressCountry? addressCountry;
@@ -54,6 +71,7 @@ class UserProfile {
   GuideCompanion preferredCompanion;
   PlanTier planTier;
   bool notificationsEnabled;
+  bool secondaryResidenceRequired;
 
   bool get hasAccountBasics =>
       fullLegalName.trim().isNotEmpty &&
@@ -63,31 +81,89 @@ class UserProfile {
   bool get hasContact =>
       phone.trim().isNotEmpty && fullAddress.trim().isNotEmpty;
 
-  bool ukIdentityComplete() {
-    final hasId = ukIdNumber.trim().isNotEmpty && ukIdImageUrl.trim().isNotEmpty;
-    return ukIdType != null && hasId && hasContact;
+  bool get hasStructuredAddress =>
+      addressHouseNumber.trim().isNotEmpty ||
+      addressStreet.trim().isNotEmpty ||
+      addressCity.trim().isNotEmpty ||
+      addressPostalCode.trim().isNotEmpty;
+
+  /// Build a single-line address from structured parts.
+  static String composeFullAddress({
+    required String houseNumber,
+    required String street,
+    required String line2,
+    required String city,
+    required String region,
+    required String postalCode,
+  }) {
+    final line1 = [houseNumber.trim(), street.trim()]
+        .where((s) => s.isNotEmpty)
+        .join(' ');
+    return [
+      line1,
+      line2.trim(),
+      city.trim(),
+      region.trim(),
+      postalCode.trim(),
+    ].where((s) => s.isNotEmpty).join(', ');
   }
 
-  bool ngIdentityComplete() {
+  String composedAddressFromParts() => composeFullAddress(
+        houseNumber: addressHouseNumber,
+        street: addressStreet,
+        line2: addressLine2,
+        city: addressCity,
+        region: addressRegion,
+        postalCode: addressPostalCode,
+      );
+
+  Corridor secondaryCorridor(Corridor primary) =>
+      primary == Corridor.uk ? Corridor.nigeria : Corridor.uk;
+
+  bool ukIdentityDocsOnly() {
+    final hasId = ukIdNumber.trim().isNotEmpty && ukIdImageUrl.trim().isNotEmpty;
+    return ukIdType != null && hasId;
+  }
+
+  bool ngIdentityDocsOnly() {
     return nin.trim().isNotEmpty &&
         ninImageUrl.trim().isNotEmpty &&
         passportNumber.trim().isNotEmpty &&
-        passportImageUrl.trim().isNotEmpty &&
-        hasContact;
+        passportImageUrl.trim().isNotEmpty;
   }
+
+  bool ukIdentityComplete() => ukIdentityDocsOnly() && hasContact;
+
+  bool ngIdentityComplete() => ngIdentityDocsOnly() && hasContact;
 
   bool identityDocsComplete(Corridor corridor) =>
       corridor == Corridor.uk ? ukIdentityComplete() : ngIdentityComplete();
 
+  bool primaryIdentityComplete(Corridor primary) =>
+      identityDocsComplete(primary);
+
+  bool secondaryIdentityComplete(Corridor primary) {
+    final secondary = secondaryCorridor(primary);
+    return secondary == Corridor.uk
+        ? ukIdentityDocsOnly()
+        : ngIdentityDocsOnly();
+  }
+
   /// 0–100 progress used to gate community chat and menus.
+  ///
+  /// Primary corridor identity is always required for 100. Secondary docs are
+  /// only required when [secondaryResidenceRequired] is true.
   int computeIdentityLevel(Corridor corridor) {
     var level = 0;
     if (fullLegalName.trim().isNotEmpty) level = 20;
     if (email.trim().isNotEmpty && uid != null) level = 40;
     if (emailVerified) level = 60;
     if (hasContact) level = 80;
-    if (identityDocsComplete(corridor)) level = 100;
-    return level;
+    if (!primaryIdentityComplete(corridor)) return level;
+    if (secondaryResidenceRequired && !secondaryIdentityComplete(corridor)) {
+      return 90;
+    }
+    return 100;
   }
 
   bool isComplete(Corridor corridor) => computeIdentityLevel(corridor) >= 100;
@@ -97,6 +173,12 @@ class UserProfile {
         'email': email,
         'phone': phone,
         'fullAddress': fullAddress,
+        'addressHouseNumber': addressHouseNumber,
+        'addressStreet': addressStreet,
+        'addressLine2': addressLine2,
+        'addressCity': addressCity,
+        'addressRegion': addressRegion,
+        'addressPostalCode': addressPostalCode,
         'addressCountry': addressCountry?.name,
         'emailVerified': emailVerified,
         'ukIdType': ukIdType?.name,
@@ -109,6 +191,7 @@ class UserProfile {
         'preferredCompanion': preferredCompanion.name,
         'planTier': planTier.name,
         'notificationsEnabled': notificationsEnabled,
+        'secondaryResidenceRequired': secondaryResidenceRequired,
       };
 
   factory UserProfile.fromFirestore(Map<String, dynamic> data, {String? uid}) {
@@ -122,6 +205,12 @@ class UserProfile {
       email: (data['email'] as String?) ?? '',
       phone: (data['phone'] as String?) ?? '',
       fullAddress: (data['fullAddress'] as String?) ?? '',
+      addressHouseNumber: (data['addressHouseNumber'] as String?) ?? '',
+      addressStreet: (data['addressStreet'] as String?) ?? '',
+      addressLine2: (data['addressLine2'] as String?) ?? '',
+      addressCity: (data['addressCity'] as String?) ?? '',
+      addressRegion: (data['addressRegion'] as String?) ?? '',
+      addressPostalCode: (data['addressPostalCode'] as String?) ?? '',
       addressCountry: addressCountryName == 'nigeria'
           ? AddressCountry.nigeria
           : addressCountryName == 'uk'
@@ -144,6 +233,7 @@ class UserProfile {
           : GuideCompanion.general,
       planTier: planName == 'plus' ? PlanTier.plus : PlanTier.free,
       notificationsEnabled: data['notificationsEnabled'] != false,
+      secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,
     );
   }
 
@@ -153,6 +243,12 @@ class UserProfile {
     String? email,
     String? phone,
     String? fullAddress,
+    String? addressHouseNumber,
+    String? addressStreet,
+    String? addressLine2,
+    String? addressCity,
+    String? addressRegion,
+    String? addressPostalCode,
     AddressCountry? addressCountry,
     bool? emailVerified,
     UkIdType? ukIdType,
@@ -165,6 +261,7 @@ class UserProfile {
     GuideCompanion? preferredCompanion,
     PlanTier? planTier,
     bool? notificationsEnabled,
+    bool? secondaryResidenceRequired,
   }) {
     return UserProfile(
       uid: uid ?? this.uid,
@@ -172,6 +269,12 @@ class UserProfile {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       fullAddress: fullAddress ?? this.fullAddress,
+      addressHouseNumber: addressHouseNumber ?? this.addressHouseNumber,
+      addressStreet: addressStreet ?? this.addressStreet,
+      addressLine2: addressLine2 ?? this.addressLine2,
+      addressCity: addressCity ?? this.addressCity,
+      addressRegion: addressRegion ?? this.addressRegion,
+      addressPostalCode: addressPostalCode ?? this.addressPostalCode,
       addressCountry: addressCountry ?? this.addressCountry,
       emailVerified: emailVerified ?? this.emailVerified,
       ukIdType: ukIdType ?? this.ukIdType,
@@ -184,6 +287,8 @@ class UserProfile {
       preferredCompanion: preferredCompanion ?? this.preferredCompanion,
       planTier: planTier ?? this.planTier,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      secondaryResidenceRequired:
+          secondaryResidenceRequired ?? this.secondaryResidenceRequired,
     );
   }
 }

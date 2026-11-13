@@ -56,4 +56,35 @@ void main() {
     final loaded = UserProfile.fromFirestore(Map<String, dynamic>.from(map));
     expect(loaded.addressCountry, AddressCountry.uk);
   });
+
+  test('secondary residence blocks 100 until secondary docs filled', () {
+    final profile = UserProfile(
+      uid: 'u4',
+      fullLegalName: 'Ada Lovelace',
+      email: 'ada@example.com',
+      emailVerified: true,
+      phone: '+447700900123',
+      fullAddress: '1 Test Street, London SW1A 1AA',
+      ukIdType: UkIdType.passport,
+      ukIdNumber: '123456789',
+      ukIdImageUrl: 'https://example.com/id.jpg',
+      secondaryResidenceRequired: true,
+    );
+    expect(profile.computeIdentityLevel(Corridor.uk), 90);
+    expect(profile.isComplete(Corridor.uk), isFalse);
+  });
+
+  test('composeFullAddress joins structured parts', () {
+    expect(
+      UserProfile.composeFullAddress(
+        houseNumber: '10',
+        street: 'Downing Street',
+        line2: '',
+        city: 'London',
+        region: '',
+        postalCode: 'SW1A 2AA',
+      ),
+      '10 Downing Street, London, SW1A 2AA',
+    );
+  });
 }

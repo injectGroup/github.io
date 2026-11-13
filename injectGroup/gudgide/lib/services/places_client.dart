@@ -1,6 +1,46 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
+/// Structured parts returned with a prediction or place details call.
+class PlaceAddressParts {
+  const PlaceAddressParts({
+    this.houseNumber = '',
+    this.street = '',
+    this.city = '',
+    this.region = '',
+    this.postalCode = '',
+    this.line2 = '',
+    this.fullText = '',
+  });
+
+  final String houseNumber;
+  final String street;
+  final String city;
+  final String region;
+  final String postalCode;
+  final String line2;
+  final String fullText;
+
+  bool get hasAny =>
+      houseNumber.isNotEmpty ||
+      street.isNotEmpty ||
+      city.isNotEmpty ||
+      region.isNotEmpty ||
+      postalCode.isNotEmpty;
+
+  factory PlaceAddressParts.fromMap(Map<String, dynamic> data) {
+    return PlaceAddressParts(
+      houseNumber: '${data['houseNumber'] ?? ''}'.trim(),
+      street: '${data['street'] ?? ''}'.trim(),
+      city: '${data['city'] ?? ''}'.trim(),
+      region: '${data['region'] ?? ''}'.trim(),
+      postalCode: '${data['postalCode'] ?? ''}'.trim(),
+      line2: '${data['line2'] ?? ''}'.trim(),
+      fullText: '${data['fullText'] ?? ''}'.trim(),
+    );
+  }
+}
+
 /// One address suggestion from Google Places (or Nominatim fallback).
 class PlacePrediction {
   const PlacePrediction({
@@ -8,19 +48,23 @@ class PlacePrediction {
     required this.primaryText,
     required this.secondaryText,
     required this.fullText,
+    this.parts = const PlaceAddressParts(),
   });
 
   final String placeId;
   final String primaryText;
   final String secondaryText;
   final String fullText;
+  final PlaceAddressParts parts;
 
   factory PlacePrediction.fromMap(Map<String, dynamic> data) {
+    final parts = PlaceAddressParts.fromMap(data);
     return PlacePrediction(
       placeId: '${data['placeId'] ?? ''}',
       primaryText: '${data['primaryText'] ?? ''}',
       secondaryText: '${data['secondaryText'] ?? ''}',
       fullText: '${data['fullText'] ?? ''}',
+      parts: parts,
     );
   }
 }
@@ -45,6 +89,8 @@ abstract class PlacesClient {
     required String input,
     required String country,
   });
+
+  Future<PlaceAddressParts?> placeDetails({required String placeId});
 }
 
 class CloudPlacesClient implements PlacesClient {
@@ -101,6 +147,22 @@ class CloudPlacesClient implements PlacesClient {
       );
     }
   }
+
+  @override
+  Future<PlaceAddressParts?> placeDetails({required String placeId}) async {
+    final id = placeId.trim();
+    if (id.isEmpty || id.startsWith('osm:')) return null;
+    try {
+      final callable = _functions.httpsCallable('placesPlaceDetails');
+      final result = await callable.call(<String, dynamic>{'placeId': id});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      if (data['ok'] != true) return null;
+      return PlaceAddressParts.fromMap(data);
+    } catch (e, st) {
+      debugPrint('placesPlaceDetails failed: $e\n$st');
+      return null;
+    }
+  }
 }
 
 /// Offline / widget-test stand-in with a few UK + NG samples.
@@ -122,12 +184,25 @@ class FakePlacesClient implements PlacesClient {
               primaryText: '24 Moleye Street',
               secondaryText: 'Yaba, Lagos, Nigeria',
               fullText: '24 Moleye Street, Yaba, Lagos, Nigeria',
+              parts: PlaceAddressParts(
+                houseNumber: '24',
+                street: 'Moleye Street',
+                city: 'Lagos',
+                region: 'Lagos',
+                fullText: '24 Moleye Street, Yaba, Lagos, Nigeria',
+              ),
             ),
             PlacePrediction(
               placeId: 'fake-ng-2',
               primaryText: 'Victoria Island',
               secondaryText: 'Lagos, Nigeria',
               fullText: 'Victoria Island, Lagos, Nigeria',
+              parts: PlaceAddressParts(
+                street: 'Victoria Island',
+                city: 'Lagos',
+                region: 'Lagos',
+                fullText: 'Victoria Island, Lagos, Nigeria',
+              ),
             ),
           ]
         : const [
@@ -136,6 +211,13 @@ class FakePlacesClient implements PlacesClient {
               primaryText: '10 Downing Street',
               secondaryText: 'London SW1A 2AA, UK',
               fullText: '10 Downing Street, London SW1A 2AA, UK',
+              parts: PlaceAddressParts(
+                houseNumber: '10',
+                street: 'Downing Street',
+                city: 'London',
+                postalCode: 'SW1A 2AA',
+                fullText: '10 Downing Street, London SW1A 2AA, UK',
+              ),
             ),
             PlacePrediction(
               placeId: 'fake-uk-2',
@@ -143,6 +225,15 @@ class FakePlacesClient implements PlacesClient {
               secondaryText: 'Carr Hill, Doncaster DN4 8DE, UK',
               fullText:
                   'Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE, UK',
+              parts: PlaceAddressParts(
+                houseNumber: '15',
+                street: 'Woodfield Business Centre',
+                line2: 'Carr Hill',
+                city: 'Doncaster',
+                postalCode: 'DN4 8DE',
+                fullText:
+                    'Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE, UK',
+              ),
             ),
           ];
     final hits = pool
@@ -154,7 +245,16 @@ class FakePlacesClient implements PlacesClient {
         .toList();
     return PlacesAutocompleteResult(
       predictions: hits.isEmpty ? pool : hits,
-      source: 'google',
+      source: 'nominatim',
     );
+  }
+
+  @override
+  Future<PlaceAddressParts?> placeDetails({required String placeId}) async {
+    final result = await autocomplete(input: '10', country: 'uk');
+    for (final p in result.predictions) {
+      if (p.placeId == placeId) return p.parts;
+    }
+    return null;
   }
 }
