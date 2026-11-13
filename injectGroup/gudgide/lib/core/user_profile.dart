@@ -7,6 +7,9 @@ enum UkIdType { drivingLicence, passport }
 /// Paid plan tier for Plus / advisor billing.
 enum PlanTier { free, plus }
 
+/// Which country the user's contact address is in (independent of corridor).
+enum AddressCountry { uk, nigeria }
+
 /// Customer profile — registration + corridor identity (persisted to Firestore).
 class UserProfile {
   UserProfile({
@@ -15,6 +18,7 @@ class UserProfile {
     this.email = '',
     this.phone = '',
     this.fullAddress = '',
+    this.addressCountry,
     this.emailVerified = false,
     this.ukIdType,
     this.ukIdNumber = '',
@@ -33,6 +37,9 @@ class UserProfile {
   String email;
   String phone;
   String fullAddress;
+
+  /// UK vs Nigeria for the address finder (may differ from migration corridor).
+  AddressCountry? addressCountry;
   bool emailVerified;
 
   UkIdType? ukIdType;
@@ -90,6 +97,7 @@ class UserProfile {
         'email': email,
         'phone': phone,
         'fullAddress': fullAddress,
+        'addressCountry': addressCountry?.name,
         'emailVerified': emailVerified,
         'ukIdType': ukIdType?.name,
         'ukIdNumber': ukIdNumber,
@@ -107,12 +115,18 @@ class UserProfile {
     final companionName = data['preferredCompanion'] as String?;
     final planName = data['planTier'] as String?;
     final ukTypeName = data['ukIdType'] as String?;
+    final addressCountryName = data['addressCountry'] as String?;
     return UserProfile(
       uid: uid ?? data['uid'] as String?,
       fullLegalName: (data['fullLegalName'] as String?) ?? '',
       email: (data['email'] as String?) ?? '',
       phone: (data['phone'] as String?) ?? '',
       fullAddress: (data['fullAddress'] as String?) ?? '',
+      addressCountry: addressCountryName == 'nigeria'
+          ? AddressCountry.nigeria
+          : addressCountryName == 'uk'
+              ? AddressCountry.uk
+              : null,
       emailVerified: data['emailVerified'] == true,
       ukIdType: ukTypeName == 'drivingLicence'
           ? UkIdType.drivingLicence
@@ -139,6 +153,7 @@ class UserProfile {
     String? email,
     String? phone,
     String? fullAddress,
+    AddressCountry? addressCountry,
     bool? emailVerified,
     UkIdType? ukIdType,
     String? ukIdNumber,
@@ -157,6 +172,7 @@ class UserProfile {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       fullAddress: fullAddress ?? this.fullAddress,
+      addressCountry: addressCountry ?? this.addressCountry,
       emailVerified: emailVerified ?? this.emailVerified,
       ukIdType: ukIdType ?? this.ukIdType,
       ukIdNumber: ukIdNumber ?? this.ukIdNumber,

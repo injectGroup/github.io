@@ -9,9 +9,11 @@ import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/payments.dart';
+import 'package:gudgide/widgets/address_finder_screen.dart';
 import 'package:gudgide/widgets/edit_text_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
+import 'package:gudgide/widgets/phone_edit_screen.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -160,30 +162,25 @@ class ProfileScreen extends StatelessWidget {
                   _EditableTile(
                     title: 'Phone',
                     value: p.phone,
-                    onEdit: () => _editField(
+                    onEdit: () => PhoneEditScreen.open(
                       context,
-                      label: 'Phone',
-                      initial: p.phone,
-                      onSave: (v) async {
-                        session.patchProfile((cur) => cur.copyWith(phone: v));
-                        await AuthService().persistProfile(session);
-                      },
+                      session: session,
                     ),
                   ),
                   _EditableTile(
                     title: 'Full address',
-                    value: p.fullAddress,
-                    onEdit: () => _editField(
+                    value: p.fullAddress.isEmpty
+                        ? '—'
+                        : [
+                            if (p.addressCountry != null)
+                              p.addressCountry == AddressCountry.uk
+                                  ? '🇬🇧 UK'
+                                  : '🇳🇬 Nigeria',
+                            p.fullAddress,
+                          ].join(' · '),
+                    onEdit: () => AddressFinderScreen.open(
                       context,
-                      label: 'Full address',
-                      initial: p.fullAddress,
-                      multiline: true,
-                      onSave: (v) async {
-                        session.patchProfile(
-                          (cur) => cur.copyWith(fullAddress: v),
-                        );
-                        await AuthService().persistProfile(session);
-                      },
+                      session: session,
                     ),
                   ),
                 ],
@@ -422,14 +419,14 @@ class ProfileScreen extends StatelessWidget {
     required Future<void> Function(String value) onSave,
     bool multiline = false,
   }) async {
-    final value = await EditTextScreen.open(
+    await EditTextScreen.open(
       context,
       title: label,
       initialValue: initial,
       hint: label,
       multiline: multiline,
+      onAutoSave: onSave,
     );
-    if (value != null) await onSave(value);
   }
 }
 

@@ -11,6 +11,7 @@ const { companionHintForMessage } = require("./lib/companionRouter");
 const { retrieveSources, lookupDirectory, FALLBACK_SOURCES } = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply, extractEmailCandidate } = require("./lib/vertexAgent");
 const { getAppGuide } = require("./lib/siteGuide");
+const { autocompleteAddress } = require("./lib/places");
 const {
   REPORTING_EMAIL,
   sendMail,
@@ -765,4 +766,46 @@ exports.smokeTestRegistrationEmail = onCall(
       smtp,
     };
   }
+);
+
+/**
+ * Address autocomplete for Profile (UK / Nigeria).
+ * Auth required — returns Google Places (New) when keyed, else Nominatim.
+ */
+exports.placesAutocomplete = onCall(
+  {
+    timeoutSeconds: 30,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const input = String(request.data?.input || "").trim();
+    const country = String(request.data?.country || "uk")
+      .trim()
+      .toLowerCase();
+    const regionCode = country === "nigeria" || country === "ng" ? "ng" : "gb";
+    // Why: optional — set GOOGLE_MAPS_API_KEY on Functions to prefer Places API
+    // (New). When unset, Nominatim still returns UK/NG suggestions.
+    const key = String(process.env.GOOGLE_MAPS_API_KEY || "").trim();
+    try {
+      const result = await autocompleteAddress({
+        input,
+        regionCode,
+        mapsApiKey: key || undefined,
+      });
+      return {
+        ok: true,
+        source: result.source,
+        predictions: result.predictions,
+      };
+    } catch (err) {
+      console.error("places_autocomplete_failed", err?.message || String(err));
+      throw new HttpsError(
+        "internal",
+        err?.message || "address_search_failed",
+      );
+    }
+  },
 );

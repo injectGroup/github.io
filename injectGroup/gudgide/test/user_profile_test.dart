@@ -45,4 +45,15 @@ void main() {
     );
     expect(profile.computeIdentityLevel(Corridor.uk), 60);
   });
+
+  test('addressCountry round-trips through Firestore map', () {
+    final profile = UserProfile(
+      fullAddress: '10 Downing Street, London',
+      addressCountry: AddressCountry.uk,
+    );
+    final map = profile.toFirestore();
+    expect(map['addressCountry'], 'uk');
+    final loaded = UserProfile.fromFirestore(Map<String, dynamic>.from(map));
+    expect(loaded.addressCountry, AddressCountry.uk);
+  });
 }
