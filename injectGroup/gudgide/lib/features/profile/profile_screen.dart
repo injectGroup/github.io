@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
@@ -10,6 +11,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/address_finder_screen.dart';
+import 'package:gudgide/widgets/digit_code_edit_screen.dart';
 import 'package:gudgide/widgets/edit_text_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
@@ -26,6 +28,10 @@ class ProfileScreen extends StatelessWidget {
   final SessionState session;
   final ThemeController themeController;
 
+  static const int _ninLength = 11;
+  static const int _passportLength = 9;
+  static const int _ukIdLength = 16;
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -35,6 +41,7 @@ class ProfileScreen extends StatelessWidget {
         final gateway = PaymentsService.gatewayForRegion(session.paymentRegion);
         final complete = session.identityLevel >= 100;
         final scheme = Theme.of(context).colorScheme;
+        final primaryIsUk = session.corridor == Corridor.uk;
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
@@ -96,7 +103,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'}'
+                    '${primaryIsUk ? 'United Kingdom' : 'Nigeria'} primary'
                     ' · ${session.pathway?.label ?? 'Pathway not set'}'
                     ' · ${session.readinessStage ?? 'Readiness not set'}',
                     style: Theme.of(context).textTheme.bodySmall,
@@ -115,92 +122,54 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
-            _ProfileSection(
-              title: 'Account',
-              child: Column(
-                children: [
-                  _EditableTile(
-                    title: 'Full legal name',
-                    value: p.fullLegalName,
-                    onEdit: () => _editField(
-                      context,
-                      label: 'Full legal name',
-                      initial: p.fullLegalName,
-                      onSave: (v) async {
-                        session.patchProfile(
-                          (cur) => cur.copyWith(fullLegalName: v),
-                        );
-                        await AuthService().persistProfile(session);
-                      },
-                    ),
-                  ),
-                  _EditableTile(
-                    title: 'Email',
-                    value: p.email.isEmpty
-                        ? '—'
-                        : '${p.email}${p.emailVerified ? ' · verified' : ' · not verified'}',
-                    onEdit: p.emailVerified
-                        ? null
-                        : () => _editField(
-                              context,
-                              label: 'Email',
-                              initial: p.email,
-                              onSave: (v) async {
-                                session.patchProfile(
-                                  (cur) => cur.copyWith(email: v),
-                                );
-                                await AuthService().persistProfile(session);
-                              },
-                            ),
-                  ),
-                ],
+            _IdCardAccount(
+              profile: p,
+              onEditName: () => _editField(
+                context,
+                label: 'Full legal name',
+                initial: p.fullLegalName,
+                onSave: (v) async {
+                  session.patchProfile(
+                    (cur) => cur.copyWith(fullLegalName: v),
+                  );
+                  await AuthService().persistProfile(session);
+                },
+              ),
+              onEditEmail: p.emailVerified
+                  ? null
+                  : () => _editField(
+                        context,
+                        label: 'Email',
+                        initial: p.email,
+                        onSave: (v) async {
+                          session.patchProfile(
+                            (cur) => cur.copyWith(email: v),
+                          );
+                          await AuthService().persistProfile(session);
+                        },
+                      ),
+              onChangePhoto: () => _uploadImage(
+                context,
+                label: 'profile_photo',
+                apply: (url) => session.patchProfile(
+                  (cur) => cur.copyWith(profilePhotoUrl: url),
+                ),
               ),
             ),
+            // Why: country blocks hold phone + address + IDs together — not
+            // scattered across Contact / Identity.
             _ProfileSection(
-              title: 'Contact',
-              child: Column(
-                children: [
-                  _EditableTile(
-                    title: 'Phone',
-                    value: p.phone,
-                    onEdit: () => PhoneEditScreen.open(
-                      context,
-                      session: session,
-                    ),
-                  ),
-                  _EditableTile(
-                    title: 'Full address',
-                    value: p.fullAddress.isEmpty
-                        ? '—'
-                        : [
-                            if (p.addressCountry != null)
-                              p.addressCountry == AddressCountry.uk
-                                  ? '🇬🇧 UK'
-                                  : '🇳🇬 Nigeria',
-                            p.fullAddress,
-                          ].join(' · '),
-                    onEdit: () => AddressFinderScreen.open(
-                      context,
-                      session: session,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Why: corridor is primary (required); the other country stays
-            // optional unless the user marks secondary residence.
-            _ProfileSection(
-              title: session.corridor == Corridor.uk
-                  ? 'UK identity · primary (required)'
-                  : 'Nigeria identity · primary (required)',
-              child: session.corridor == Corridor.uk
-                  ? _ukIdentityFields(context)
-                  : _ngIdentityFields(context),
+              title: primaryIsUk
+                  ? '🇬🇧 UK details · primary (required)'
+                  : '🇳🇬 Nigeria details · primary (required)',
+              child: primaryIsUk
+                  ? _ukDetails(context)
+                  : _ngDetails(context),
             ),
             _ProfileSection(
-              title: session.corridor == Corridor.uk
-                  ? 'Nigeria identity · secondary'
-                  : 'UK identity · secondary',
+              title: primaryIsUk
+                  ? '🇳🇬 Nigeria details · secondary'
+                  : '🇬🇧 UK details · secondary',
               child: Column(
                 children: [
                   SwitchListTile(
@@ -220,10 +189,10 @@ class ProfileScreen extends StatelessWidget {
                       await AuthService().persistProfile(session);
                     },
                   ),
-                  if (session.corridor == Corridor.uk)
-                    _ngIdentityFields(context)
+                  if (primaryIsUk)
+                    _ngDetails(context)
                   else
-                    _ukIdentityFields(context),
+                    _ukDetails(context),
                 ],
               ),
             ),
@@ -275,10 +244,28 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _ukIdentityFields(BuildContext context) {
+  Widget _ukDetails(BuildContext context) {
     final p = session.profile;
     return Column(
       children: [
+        _EditableTile(
+          title: 'UK phone',
+          value: p.resolvedPhoneUk(),
+          onEdit: () => PhoneEditScreen.open(
+            context,
+            session: session,
+            dial: PhoneDialCode.uk,
+          ),
+        ),
+        _EditableTile(
+          title: 'UK address',
+          value: p.resolvedUkAddress(),
+          onEdit: () => AddressFinderScreen.open(
+            context,
+            session: session,
+            lockedCountry: AddressCountry.uk,
+          ),
+        ),
         _EditableTile(
           title: 'ID type',
           value: p.ukIdType == UkIdType.drivingLicence
@@ -291,14 +278,16 @@ class ProfileScreen extends StatelessWidget {
         _EditableTile(
           title: 'ID number',
           value: p.ukIdNumber,
-          onEdit: () => _editField(
+          onEdit: () => DigitCodeEditScreen.open(
             context,
-            label: 'ID number',
-            initial: p.ukIdNumber,
+            title: 'UK ID number',
+            subtitle: 'Enter each character of your UK ID number.',
+            length: _ukIdLength,
+            initialValue: p.ukIdNumber,
+            digitsOnly: false,
+            helperText: 'Letters and numbers · without spaces',
             onSave: (v) async {
-              session.patchProfile(
-                (cur) => cur.copyWith(ukIdNumber: v),
-              );
+              session.patchProfile((cur) => cur.copyWith(ukIdNumber: v));
               await AuthService().persistProfile(session);
             },
           ),
@@ -324,21 +313,40 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _ngIdentityFields(BuildContext context) {
+  Widget _ngDetails(BuildContext context) {
     final p = session.profile;
     return Column(
       children: [
         _EditableTile(
+          title: 'Nigeria phone',
+          value: p.resolvedPhoneNg(),
+          onEdit: () => PhoneEditScreen.open(
+            context,
+            session: session,
+            dial: PhoneDialCode.nigeria,
+          ),
+        ),
+        _EditableTile(
+          title: 'Nigeria address',
+          value: p.resolvedNgAddress(),
+          onEdit: () => AddressFinderScreen.open(
+            context,
+            session: session,
+            lockedCountry: AddressCountry.nigeria,
+          ),
+        ),
+        _EditableTile(
           title: 'NIN',
           value: p.nin,
-          onEdit: () => _editField(
+          onEdit: () => DigitCodeEditScreen.open(
             context,
-            label: 'NIN',
-            initial: p.nin,
+            title: 'NIN',
+            subtitle: 'Enter each digit of your National Identification Number.',
+            length: _ninLength,
+            initialValue: p.nin,
+            helperText: '11 digits',
             onSave: (v) async {
-              session.patchProfile(
-                (cur) => cur.copyWith(nin: v),
-              );
+              session.patchProfile((cur) => cur.copyWith(nin: v));
               await AuthService().persistProfile(session);
             },
           ),
@@ -363,14 +371,16 @@ class ProfileScreen extends StatelessWidget {
         _EditableTile(
           title: 'Passport number',
           value: p.passportNumber,
-          onEdit: () => _editField(
+          onEdit: () => DigitCodeEditScreen.open(
             context,
-            label: 'Passport number',
-            initial: p.passportNumber,
+            title: 'Passport number',
+            subtitle: 'Enter each character of your passport number.',
+            length: _passportLength,
+            initialValue: p.passportNumber,
+            digitsOnly: false,
+            helperText: 'Letters and numbers · without spaces',
             onSave: (v) async {
-              session.patchProfile(
-                (cur) => cur.copyWith(passportNumber: v),
-              );
+              session.patchProfile((cur) => cur.copyWith(passportNumber: v));
               await AuthService().persistProfile(session);
             },
           ),
@@ -463,6 +473,159 @@ class ProfileScreen extends StatelessWidget {
       hint: label,
       multiline: multiline,
       onAutoSave: onSave,
+    );
+  }
+}
+
+/// Account block styled like an ID card: photo, legal name, email.
+class _IdCardAccount extends StatelessWidget {
+  const _IdCardAccount({
+    required this.profile,
+    required this.onEditName,
+    required this.onEditEmail,
+    required this.onChangePhoto,
+  });
+
+  final UserProfile profile;
+  final VoidCallback onEditName;
+  final VoidCallback? onEditEmail;
+  final VoidCallback onChangePhoto;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final name = profile.fullLegalName.trim().isEmpty
+        ? 'Full legal name'
+        : profile.fullLegalName.trim();
+    final email = profile.email.trim().isEmpty
+        ? 'Email'
+        : '${profile.email}${profile.emailVerified ? '' : ' · not verified'}';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Account', style: textTheme.titleMedium),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 40,
+                        backgroundColor: scheme.primaryContainer,
+                        backgroundImage: profile.profilePhotoUrl.isEmpty
+                            ? null
+                            : NetworkImage(profile.profilePhotoUrl),
+                        child: profile.profilePhotoUrl.isEmpty
+                            ? Icon(
+                                Icons.person,
+                                size: 40,
+                                color: scheme.onPrimaryContainer,
+                              )
+                            : null,
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Material(
+                          color: scheme.primary,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: onChangePhoto,
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(
+                                Icons.photo_camera_outlined,
+                                size: 16,
+                                color: scheme.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: onEditName,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  name,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        InkWell(
+                          onTap: onEditEmail,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  email,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              if (onEditEmail != null)
+                                Icon(
+                                  Icons.edit_outlined,
+                                  size: 18,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (profile.emailVerified) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Verified',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

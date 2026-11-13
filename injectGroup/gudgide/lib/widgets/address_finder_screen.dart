@@ -15,17 +15,22 @@ class AddressFinderScreen extends StatefulWidget {
     required this.session,
     this.auth,
     this.places,
+    this.lockedCountry,
   });
 
   final SessionState session;
   final AuthService? auth;
   final PlacesClient? places;
 
+  /// When set, country toggle is fixed (UK or Nigeria section on Profile).
+  final AddressCountry? lockedCountry;
+
   static Future<void> open(
     BuildContext context, {
     required SessionState session,
     AuthService? auth,
     PlacesClient? places,
+    AddressCountry? lockedCountry,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -33,6 +38,7 @@ class AddressFinderScreen extends StatefulWidget {
           session: session,
           auth: auth,
           places: places,
+          lockedCountry: lockedCountry,
         ),
       ),
     );
@@ -68,7 +74,8 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
   void initState() {
     super.initState();
     final profile = widget.session.profile;
-    _country = profile.addressCountry ??
+    _country = widget.lockedCountry ??
+        profile.addressCountry ??
         (widget.session.corridor == Corridor.uk
             ? AddressCountry.uk
             : AddressCountry.nigeria);
@@ -79,9 +86,12 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     _city = TextEditingController(text: profile.addressCity);
     _region = TextEditingController(text: profile.addressRegion);
     _postal = TextEditingController(text: profile.addressPostalCode);
-    // Why: older profiles only have fullAddress — seed street so nothing is lost.
-    if (!_hasStructuredText() && profile.fullAddress.trim().isNotEmpty) {
-      _street.text = profile.fullAddress.trim();
+    // Why: seed from the country-specific address when structured parts are empty.
+    final countryAddress = _country == AddressCountry.uk
+        ? profile.resolvedUkAddress()
+        : profile.resolvedNgAddress();
+    if (!_hasStructuredText() && countryAddress.trim().isNotEmpty) {
+      _street.text = countryAddress.trim();
     }
     for (final c in [_house, _street, _line2, _city, _region, _postal]) {
       c.addListener(_onAddressChanged);
@@ -199,10 +209,21 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
         addressPostalCode: _postal.text,
         addressCountry: _country,
       );
-      // Why: form values win for this screen; merge still fills other blanks.
+      final primaryCountry = widget.session.corridor == Corridor.uk
+          ? AddressCountry.uk
+          : AddressCountry.nigeria;
+      final isPrimary = _country == primaryCountry;
+      // Why: store per-country address; keep legacy fullAddress for primary.
       return merged.copyWith(
         addressCountry: _country,
-        fullAddress: composed.isNotEmpty ? composed : cur.fullAddress,
+        fullAddress:
+            isPrimary && composed.isNotEmpty ? composed : cur.fullAddress,
+        ukFullAddress: _country == AddressCountry.uk
+            ? composed
+            : cur.ukFullAddress,
+        ngFullAddress: _country == AddressCountry.nigeria
+            ? composed
+            : cur.ngFullAddress,
         addressHouseNumber: _house.text.trim(),
         addressStreet: _street.text.trim(),
         addressLine2: _line2.text.trim(),
@@ -278,23 +299,36 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  SegmentedButton<AddressCountry>(
-                    segments: const [
-                      ButtonSegment(
-                        value: AddressCountry.uk,
-                        label: Text('🇬🇧 UK'),
+                  if (widget.lockedCountry != null)
+                    InputDecorator(
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        isDense: true,
                       ),
-                      ButtonSegment(
-                        value: AddressCountry.nigeria,
-                        label: Text('🇳🇬 Nigeria'),
+                      child: Text(
+                        _country == AddressCountry.uk
+                            ? '🇬🇧 United Kingdom'
+                            : '🇳🇬 Nigeria',
                       ),
-                    ],
-                    selected: {_country},
-                    onSelectionChanged: (set) {
-                      if (set.isEmpty) return;
-                      _setCountry(set.first);
-                    },
-                  ),
+                    )
+                  else
+                    SegmentedButton<AddressCountry>(
+                      segments: const [
+                        ButtonSegment(
+                          value: AddressCountry.uk,
+                          label: Text('🇬🇧 UK'),
+                        ),
+                        ButtonSegment(
+                          value: AddressCountry.nigeria,
+                          label: Text('🇳🇬 Nigeria'),
+                        ),
+                      ],
+                      selected: {_country},
+                      onSelectionChanged: (set) {
+                        if (set.isEmpty) return;
+                        _setCountry(set.first);
+                      },
+                    ),
                   const SizedBox(height: 24),
                   Text('Find address', style: textTheme.titleSmall),
                   const SizedBox(height: 8),

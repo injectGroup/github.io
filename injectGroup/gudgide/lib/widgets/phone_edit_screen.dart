@@ -1,21 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:gudgide/core/phone_dial.dart';
-import 'package:gudgide/core/profile_merge.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/widgets/digit_code_field.dart';
 
-/// Phone editor: dial-code shortcut + one outlined cell per national digit.
+/// Phone editor for one country dial (UK or Nigeria) using digit cells.
 class PhoneEditScreen extends StatefulWidget {
   const PhoneEditScreen({
     super.key,
     required this.session,
+    required this.dial,
     this.auth,
   });
 
   final SessionState session;
+  final PhoneDialCode dial;
   final AuthService? auth;
 
   /// National mobiles (UK / NG) without trunk `0` are 10 digits.
@@ -24,11 +25,16 @@ class PhoneEditScreen extends StatefulWidget {
   static Future<void> open(
     BuildContext context, {
     required SessionState session,
+    required PhoneDialCode dial,
     AuthService? auth,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => PhoneEditScreen(session: session, auth: auth),
+        builder: (_) => PhoneEditScreen(
+          session: session,
+          dial: dial,
+          auth: auth,
+        ),
       ),
     );
   }
@@ -38,83 +44,52 @@ class PhoneEditScreen extends StatefulWidget {
 }
 
 class _PhoneEditScreenState extends State<PhoneEditScreen> {
-  late PhoneDialCode _dial;
-  late final List<TextEditingController> _digits;
-  late final List<FocusNode> _focusNodes;
+  late String _national;
   Timer? _debounce;
   bool _saving = false;
   String? _status;
-  bool _distributing = false;
 
   AuthService get _auth => widget.auth ?? AuthService();
-
-  String get _nationalText =>
-      _digits.map((c) => c.text).join().replaceAll(RegExp(r'\D'), '');
 
   @override
   void initState() {
     super.initState();
-    final stored = widget.session.profile.phone;
-    _dial = PhoneDialCode.detect(stored) ??
-        PhoneDialCode.fromCorridor(widget.session.corridor);
-    final national = PhoneDialCode.nationalNumber(stored, _dial);
-    _digits = List.generate(
-      PhoneEditScreen.nationalLength,
-      (i) => TextEditingController(
-        text: i < national.length ? national[i] : '',
-      ),
-    );
-    _focusNodes = List.generate(
-      PhoneEditScreen.nationalLength,
-      (_) => FocusNode(),
-    );
-    for (final node in _focusNodes) {
-      node.addListener(_onFocusSelectAll);
-    }
-    for (final c in _digits) {
-      c.addListener(_onChanged);
-    }
-  }
-
-  void _onFocusSelectAll() {
-    for (var i = 0; i < _focusNodes.length; i++) {
-      if (_focusNodes[i].hasFocus && _digits[i].text.isNotEmpty) {
-        _digits[i].selection = TextSelection(
-          baseOffset: 0,
-          extentOffset: _digits[i].text.length,
-        );
-      }
-    }
+    final profile = widget.session.profile;
+    final stored = widget.dial == PhoneDialCode.uk
+        ? profile.resolvedPhoneUk()
+        : profile.resolvedPhoneNg();
+    _national = PhoneDialCode.nationalNumber(stored, widget.dial);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    for (final node in _focusNodes) {
-      node.removeListener(_onFocusSelectAll);
-      node.dispose();
-    }
-    for (final c in _digits) {
-      c.removeListener(_onChanged);
-      c.dispose();
-    }
     super.dispose();
   }
 
-  void _onChanged() {
-    if (_distributing) return;
+  void _onChanged(String national) {
+    setState(() => _national = national);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 700), () {
       unawaited(_persist(silent: true));
     });
-    setState(() {});
   }
 
   Future<void> _persist({required bool silent}) async {
-    final composed = PhoneDialCode.compose(_dial, _nationalText);
-    widget.session.patchProfile(
-      (cur) => ProfileMerge.apply(cur, phone: composed),
-    );
+    final composed = PhoneDialCode.compose(widget.dial, _national);
+    widget.session.patchProfile((cur) {
+      final next = widget.dial == PhoneDialCode.uk
+          ? cur.copyWith(phoneUk: composed)
+          : cur.copyWith(phoneNg: composed);
+      // Why: keep legacy [phone] as the primary corridor number for older gates.
+      final primaryDial = PhoneDialCode.fromCorridor(widget.session.corridor);
+      final primaryPhone = primaryDial == PhoneDialCode.uk
+          ? (widget.dial == PhoneDialCode.uk ? composed : next.phoneUk)
+          : (widget.dial == PhoneDialCode.nigeria ? composed : next.phoneNg);
+      return next.copyWith(
+        phone: primaryPhone.isNotEmpty ? primaryPhone : next.phone,
+      );
+    });
     try {
       await _auth.persistProfile(widget.session);
       if (!mounted) return;
@@ -142,52 +117,15 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
     if (mounted) setState(() => _saving = false);
   }
 
-  void _applyDigitsFrom(int start, String raw) {
-    final only = raw.replaceAll(RegExp(r'\D'), '');
-    if (only.isEmpty) {
-      _digits[start].clear();
-      _onChanged();
-      return;
-    }
-
-    _distributing = true;
-    try {
-      for (var i = 0; i < only.length && start + i < _digits.length; i++) {
-        _digits[start + i].text = only[i];
-      }
-      final next = start + only.length;
-      if (next < _focusNodes.length) {
-        _focusNodes[next].requestFocus();
-      } else {
-        _focusNodes.last.unfocus();
-      }
-    } finally {
-      _distributing = false;
-    }
-    _onChanged();
-  }
-
-  KeyEventResult _onDigitKey(int index, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    if (event.logicalKey != LogicalKeyboardKey.backspace) {
-      return KeyEventResult.ignored;
-    }
-    if (_digits[index].text.isNotEmpty) return KeyEventResult.ignored;
-    if (index == 0) return KeyEventResult.ignored;
-    _digits[index - 1].clear();
-    _focusNodes[index - 1].requestFocus();
-    _onChanged();
-    return KeyEventResult.handled;
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final preview = PhoneDialCode.compose(_dial, _nationalText);
+    final preview = PhoneDialCode.compose(widget.dial, _national);
+    final country = widget.dial == PhoneDialCode.uk ? 'UK' : 'Nigeria';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Phone')),
+      appBar: AppBar(title: Text('$country phone')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -195,72 +133,37 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Mobile number',
+                '$country mobile',
                 style: textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
               Text(
-                'One number — pick UK or Nigeria, then type each digit.',
+                'Type each digit. You can keep both UK and Nigeria numbers for travel.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 20),
-              Text(
-                'Phone number',
-                style: textTheme.labelLarge?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              InputDecorator(
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 10,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              // Why: dial code on its own row; digit cells use Expanded so each
-              // TextField gets a finite width (Wrap/LayoutBuilder crashed web).
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _DialCodeChip(
-                  dial: _dial,
-                  onChanged: (next) {
-                    setState(() => _dial = next);
-                    _onChanged();
-                  },
+                child: Text(
+                  '${widget.dial.flag}  ${widget.dial.code}',
+                  style: textTheme.titleSmall,
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: List.generate(PhoneEditScreen.nationalLength, (i) {
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
-                      child: Focus(
-                        onKeyEvent: (_, event) => _onDigitKey(i, event),
-                        child: TextField(
-                          controller: _digits[i],
-                          focusNode: _focusNodes[i],
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          style: textTheme.titleMedium,
-                          autofillHints: i == 0
-                              ? const [
-                                  AutofillHints.telephoneNumberNational,
-                                ]
-                              : null,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(
-                              vertical: 14,
-                            ),
-                            counterText: '',
-                          ),
-                          onChanged: (value) => _applyDigitsFrom(i, value),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
+              DigitCodeField(
+                length: PhoneEditScreen.nationalLength,
+                value: _national,
+                onChanged: _onChanged,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
               ),
               const SizedBox(height: 8),
               Text(
@@ -305,55 +208,6 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Compact flag + dial-code menu above the digit cells.
-class _DialCodeChip extends StatelessWidget {
-  const _DialCodeChip({
-    required this.dial,
-    required this.onChanged,
-  });
-
-  final PhoneDialCode dial;
-  final ValueChanged<PhoneDialCode> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return PopupMenuButton<PhoneDialCode>(
-      tooltip: 'Country code',
-      initialValue: dial,
-      onSelected: onChanged,
-      itemBuilder: (context) => PhoneDialCode.values
-          .map(
-            (d) => PopupMenuItem(
-              value: d,
-              child: Text(d.menuLabel),
-            ),
-          )
-          .toList(),
-      child: InputDecorator(
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(),
-          isDense: true,
-          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${dial.flag}  ${dial.code}',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            Icon(
-              Icons.arrow_drop_down,
-              color: scheme.onSurfaceVariant,
-            ),
-          ],
         ),
       ),
     );

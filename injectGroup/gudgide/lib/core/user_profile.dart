@@ -1,4 +1,5 @@
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/services/companion_router.dart';
 
 /// Government ID type collected for UK corridor users.
@@ -16,8 +17,13 @@ class UserProfile {
     this.uid,
     this.fullLegalName = '',
     this.email = '',
+    this.profilePhotoUrl = '',
     this.phone = '',
+    this.phoneUk = '',
+    this.phoneNg = '',
     this.fullAddress = '',
+    this.ukFullAddress = '',
+    this.ngFullAddress = '',
     this.addressHouseNumber = '',
     this.addressStreet = '',
     this.addressLine2 = '',
@@ -44,10 +50,21 @@ class UserProfile {
   String? uid;
   String fullLegalName;
   String email;
-  String phone;
-  String fullAddress;
+  String profilePhotoUrl;
 
-  /// Structured contact address (composed into [fullAddress] on save).
+  /// Legacy / primary contact phone (kept in sync with corridor phone).
+  String phone;
+
+  /// Country-specific mobiles (travel confirmation). UK + NG for now.
+  String phoneUk;
+  String phoneNg;
+
+  /// Legacy / primary composed address.
+  String fullAddress;
+  String ukFullAddress;
+  String ngFullAddress;
+
+  /// Structured parts for the address last edited.
   String addressHouseNumber;
   String addressStreet;
   String addressLine2;
@@ -77,6 +94,46 @@ class UserProfile {
       fullLegalName.trim().isNotEmpty &&
       email.trim().isNotEmpty &&
       emailVerified;
+
+  String phoneForCountry(AddressCountry country) =>
+      country == AddressCountry.uk ? phoneUk : phoneNg;
+
+  String addressForCountry(AddressCountry country) =>
+      country == AddressCountry.uk ? ukFullAddress : ngFullAddress;
+
+  String phoneForCorridor(Corridor corridor) =>
+      phoneForCountry(
+        corridor == Corridor.uk ? AddressCountry.uk : AddressCountry.nigeria,
+      );
+
+  String addressForCorridor(Corridor corridor) =>
+      addressForCountry(
+        corridor == Corridor.uk ? AddressCountry.uk : AddressCountry.nigeria,
+      );
+
+  /// Prefer country-specific phones; fall back to legacy [phone].
+  String resolvedPhoneUk() {
+    if (phoneUk.trim().isNotEmpty) return phoneUk;
+    if (PhoneDialCode.detect(phone) == PhoneDialCode.uk) return phone;
+    return phoneUk;
+  }
+
+  String resolvedPhoneNg() {
+    if (phoneNg.trim().isNotEmpty) return phoneNg;
+    if (PhoneDialCode.detect(phone) == PhoneDialCode.nigeria) return phone;
+    return phoneNg;
+  }
+
+  String resolvedUkAddress() =>
+      ukFullAddress.trim().isNotEmpty ? ukFullAddress : (addressCountry == AddressCountry.uk ? fullAddress : '');
+
+  String resolvedNgAddress() =>
+      ngFullAddress.trim().isNotEmpty ? ngFullAddress : (addressCountry == AddressCountry.nigeria ? fullAddress : '');
+
+  bool contactCompleteFor(Corridor corridor) {
+    return phoneForCorridor(corridor).trim().isNotEmpty &&
+        addressForCorridor(corridor).trim().isNotEmpty;
+  }
 
   bool get hasContact =>
       phone.trim().isNotEmpty && fullAddress.trim().isNotEmpty;
@@ -132,9 +189,15 @@ class UserProfile {
         passportImageUrl.trim().isNotEmpty;
   }
 
-  bool ukIdentityComplete() => ukIdentityDocsOnly() && hasContact;
+  bool ukIdentityComplete() =>
+      ukIdentityDocsOnly() &&
+      resolvedPhoneUk().trim().isNotEmpty &&
+      resolvedUkAddress().trim().isNotEmpty;
 
-  bool ngIdentityComplete() => ngIdentityDocsOnly() && hasContact;
+  bool ngIdentityComplete() =>
+      ngIdentityDocsOnly() &&
+      resolvedPhoneNg().trim().isNotEmpty &&
+      resolvedNgAddress().trim().isNotEmpty;
 
   bool identityDocsComplete(Corridor corridor) =>
       corridor == Corridor.uk ? ukIdentityComplete() : ngIdentityComplete();
@@ -158,7 +221,7 @@ class UserProfile {
     if (fullLegalName.trim().isNotEmpty) level = 20;
     if (email.trim().isNotEmpty && uid != null) level = 40;
     if (emailVerified) level = 60;
-    if (hasContact) level = 80;
+    if (contactCompleteFor(corridor) || hasContact) level = 80;
     if (!primaryIdentityComplete(corridor)) return level;
     if (secondaryResidenceRequired && !secondaryIdentityComplete(corridor)) {
       return 90;
@@ -171,8 +234,13 @@ class UserProfile {
   Map<String, Object?> toFirestore() => {
         'fullLegalName': fullLegalName,
         'email': email,
+        'profilePhotoUrl': profilePhotoUrl,
         'phone': phone,
+        'phoneUk': phoneUk,
+        'phoneNg': phoneNg,
         'fullAddress': fullAddress,
+        'ukFullAddress': ukFullAddress,
+        'ngFullAddress': ngFullAddress,
         'addressHouseNumber': addressHouseNumber,
         'addressStreet': addressStreet,
         'addressLine2': addressLine2,
@@ -199,12 +267,41 @@ class UserProfile {
     final planName = data['planTier'] as String?;
     final ukTypeName = data['ukIdType'] as String?;
     final addressCountryName = data['addressCountry'] as String?;
+    final legacyPhone = (data['phone'] as String?) ?? '';
+    var phoneUk = (data['phoneUk'] as String?) ?? '';
+    var phoneNg = (data['phoneNg'] as String?) ?? '';
+    // Why: older profiles only had one phone — split by dial code once.
+    if (phoneUk.isEmpty && phoneNg.isEmpty && legacyPhone.isNotEmpty) {
+      final dial = PhoneDialCode.detect(legacyPhone);
+      if (dial == PhoneDialCode.uk) {
+        phoneUk = legacyPhone;
+      } else if (dial == PhoneDialCode.nigeria) {
+        phoneNg = legacyPhone;
+      }
+    }
+    final legacyAddress = (data['fullAddress'] as String?) ?? '';
+    var ukFullAddress = (data['ukFullAddress'] as String?) ?? '';
+    var ngFullAddress = (data['ngFullAddress'] as String?) ?? '';
+    if (ukFullAddress.isEmpty &&
+        ngFullAddress.isEmpty &&
+        legacyAddress.isNotEmpty) {
+      if (addressCountryName == 'nigeria') {
+        ngFullAddress = legacyAddress;
+      } else {
+        ukFullAddress = legacyAddress;
+      }
+    }
     return UserProfile(
       uid: uid ?? data['uid'] as String?,
       fullLegalName: (data['fullLegalName'] as String?) ?? '',
       email: (data['email'] as String?) ?? '',
-      phone: (data['phone'] as String?) ?? '',
-      fullAddress: (data['fullAddress'] as String?) ?? '',
+      profilePhotoUrl: (data['profilePhotoUrl'] as String?) ?? '',
+      phone: legacyPhone,
+      phoneUk: phoneUk,
+      phoneNg: phoneNg,
+      fullAddress: legacyAddress,
+      ukFullAddress: ukFullAddress,
+      ngFullAddress: ngFullAddress,
       addressHouseNumber: (data['addressHouseNumber'] as String?) ?? '',
       addressStreet: (data['addressStreet'] as String?) ?? '',
       addressLine2: (data['addressLine2'] as String?) ?? '',
@@ -241,8 +338,13 @@ class UserProfile {
     String? uid,
     String? fullLegalName,
     String? email,
+    String? profilePhotoUrl,
     String? phone,
+    String? phoneUk,
+    String? phoneNg,
     String? fullAddress,
+    String? ukFullAddress,
+    String? ngFullAddress,
     String? addressHouseNumber,
     String? addressStreet,
     String? addressLine2,
@@ -267,8 +369,13 @@ class UserProfile {
       uid: uid ?? this.uid,
       fullLegalName: fullLegalName ?? this.fullLegalName,
       email: email ?? this.email,
+      profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       phone: phone ?? this.phone,
+      phoneUk: phoneUk ?? this.phoneUk,
+      phoneNg: phoneNg ?? this.phoneNg,
       fullAddress: fullAddress ?? this.fullAddress,
+      ukFullAddress: ukFullAddress ?? this.ukFullAddress,
+      ngFullAddress: ngFullAddress ?? this.ngFullAddress,
       addressHouseNumber: addressHouseNumber ?? this.addressHouseNumber,
       addressStreet: addressStreet ?? this.addressStreet,
       addressLine2: addressLine2 ?? this.addressLine2,

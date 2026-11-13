@@ -10,7 +10,9 @@ void main() {
       email: 'ada@example.com',
       emailVerified: true,
       phone: '+447700900123',
+      phoneUk: '+447700900123',
       fullAddress: '1 Test Street, London SW1A 1AA',
+      ukFullAddress: '1 Test Street, London SW1A 1AA',
       ukIdType: UkIdType.passport,
       ukIdNumber: '123456789',
       ukIdImageUrl: 'https://example.com/id.jpg',
@@ -26,7 +28,9 @@ void main() {
       email: 'chioma@example.com',
       emailVerified: true,
       phone: '+2348012345678',
+      phoneNg: '+2348012345678',
       fullAddress: '24 Moleye Street, Yaba, Lagos',
+      ngFullAddress: '24 Moleye Street, Yaba, Lagos',
       nin: '12345678901',
       ninImageUrl: 'https://example.com/nin.jpg',
       passportNumber: 'A12345678',
@@ -64,7 +68,9 @@ void main() {
       email: 'ada@example.com',
       emailVerified: true,
       phone: '+447700900123',
+      phoneUk: '+447700900123',
       fullAddress: '1 Test Street, London SW1A 1AA',
+      ukFullAddress: '1 Test Street, London SW1A 1AA',
       ukIdType: UkIdType.passport,
       ukIdNumber: '123456789',
       ukIdImageUrl: 'https://example.com/id.jpg',
@@ -72,6 +78,16 @@ void main() {
     );
     expect(profile.computeIdentityLevel(Corridor.uk), 90);
     expect(profile.isComplete(Corridor.uk), isFalse);
+  });
+
+  test('legacy phone splits into UK or NG slot on load', () {
+    final loaded = UserProfile.fromFirestore({
+      'phone': '+2348012345678',
+      'fullAddress': '24 Moleye Street, Yaba, Lagos',
+      'addressCountry': 'nigeria',
+    });
+    expect(loaded.phoneNg, '+2348012345678');
+    expect(loaded.ngFullAddress, '24 Moleye Street, Yaba, Lagos');
   });
 
   test('composeFullAddress joins structured parts', () {
