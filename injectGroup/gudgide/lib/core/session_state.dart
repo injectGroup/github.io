@@ -111,6 +111,47 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Enter the app shell for a returning signed-in account (cold start / restore).
+  ///
+  /// Why: access-gate + OTP already ran when the account was created; replaying
+  /// onboarding when Auth still has a user is wrong. Incomplete ID stays on Profile.
+  void restoreCompletedOnboarding({
+    Corridor? corridor,
+    MigrationPathway? pathway,
+    String? readinessStage,
+  }) {
+    if (corridor != null) {
+      this.corridor = corridor;
+      paymentRegion = corridor == Corridor.uk ? 'UK' : 'NG';
+    }
+    if (pathway != null) this.pathway = pathway;
+    if (readinessStage != null) this.readinessStage = readinessStage;
+    onboardingComplete = true;
+    registrationStep = RegistrationChatStep.idle;
+    registrationFlowStarted = false;
+    profileRegistrationNudgeShown = false;
+    _syncIdentityLevel();
+    notifyListeners();
+  }
+
+  /// Clear in-memory progress after sign-out so the next visitor sees onboarding.
+  void resetForSignedOut() {
+    onboardingComplete = false;
+    locationGranted = false;
+    legalAgeConfirmed = false;
+    legalAgeRejected = false;
+    vpnAttestedClear = false;
+    vpnLocked = false;
+    pathway = null;
+    readinessStage = null;
+    identityLevel = 0;
+    registrationStep = RegistrationChatStep.idle;
+    registrationFlowStarted = false;
+    profileRegistrationNudgeShown = false;
+    pendingDebugOtp = null;
+    notifyListeners();
+  }
+
   void markProfileRegistrationNudgeShown() {
     profileRegistrationNudgeShown = true;
     notifyListeners();

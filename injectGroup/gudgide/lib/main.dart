@@ -75,6 +75,7 @@ class _GudGideAppState extends State<GudGideApp> {
               themeController: widget.themeController,
               locationGate: widget.locationGate,
               accountAuth: widget.accountAuth,
+              firebaseReady: widget.firebaseReady,
             ),
             builder: (context, child) {
               final content = child ?? const SizedBox.shrink();

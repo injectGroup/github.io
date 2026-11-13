@@ -1397,12 +1397,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     return [
       FilledButton(
-        onPressed: () {
+        onPressed: () async {
           widget.session.completeOnboarding(
             corridor: corridor,
             pathway: pathway!,
             readinessStage: readiness!,
           );
+          if (!widget.session.onboardingComplete) return;
+          // Why: persist so the next cold start restores past onboarding.
+          final auth = _auth;
+          if (auth is! AuthService) return;
+          try {
+            await auth.persistProfile(widget.session);
+          } catch (e, st) {
+            debugPrint('Persist onboardingComplete failed: $e\n$st');
+          }
         },
         child: const Text('Start exploring gudgide'),
       ),

@@ -40,6 +40,9 @@ abstract class AccountAuthClient {
     required SessionState session,
     required String code,
   });
+
+  /// Cold-start: if Auth already has a user, load profile and skip onboarding.
+  Future<void> restoreSessionIfSignedIn(SessionState session);
 }
 
 /// Offline stand-in so onboarding widget tests skip Firebase.
@@ -139,6 +142,11 @@ class FakeAccountAuth implements AccountAuthClient {
     }
     session.setPendingDebugOtp(null);
     return true;
+  }
+
+  @override
+  Future<void> restoreSessionIfSignedIn(SessionState session) async {
+    // Why: widget tests and offline Fake have no persisted Auth session.
   }
 }
 
@@ -349,6 +357,7 @@ class AuthService implements AccountAuthClient {
       'pathway': session.pathway?.name,
       'readinessStage': session.readinessStage,
       'identityLevel': session.identityLevel,
+      'onboardingComplete': session.onboardingComplete,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
 
@@ -367,14 +376,44 @@ class AuthService implements AccountAuthClient {
     final user = _auth.currentUser;
     if (user == null) return;
     final snap = await _db.collection('users').doc(user.uid).get();
-    if (!snap.exists || snap.data() == null) return;
+    if (!snap.exists || snap.data() == null) {
+      // Why: Auth user exists but profile doc missing — still skip onboarding;
+      // Profile menu collects remaining identity.
+      session.applyProfile(
+        session.profile.copyWith(
+          uid: user.uid,
+          email: (user.email ?? session.profile.email).trim().toLowerCase(),
+          emailVerified: user.emailVerified || session.profile.emailVerified,
+          fullLegalName: session.profile.fullLegalName.isNotEmpty
+              ? session.profile.fullLegalName
+              : (user.displayName ?? ''),
+        ),
+      );
+      return;
+    }
     final data = snap.data()!;
     session.applyProfile(UserProfile.fromFirestore(data, uid: user.uid));
+    // Why: Auth is source of truth for emailVerified after restore.
+    if (user.emailVerified && !session.profile.emailVerified) {
+      session.applyProfile(
+        session.profile.copyWith(emailVerified: true),
+      );
+    }
     final corridorName = data['corridor'] as String?;
+    Corridor? corridor;
     if (corridorName == 'uk') {
-      session.updateGuide(corridor: Corridor.uk);
+      corridor = Corridor.uk;
     } else if (corridorName == 'nigeria') {
-      session.updateGuide(corridor: Corridor.nigeria);
+      corridor = Corridor.nigeria;
+    }
+    final pathway = _pathwayFromName(data['pathway'] as String?);
+    final readiness = data['readinessStage'] as String?;
+    if (corridor != null || pathway != null || readiness != null) {
+      session.updateGuide(
+        corridor: corridor,
+        pathway: pathway,
+        readinessStage: readiness,
+      );
     }
     if (data['roles'] is List) {
       final roles = (data['roles'] as List).map((e) => '$e').toList();
@@ -390,12 +429,43 @@ class AuthService implements AccountAuthClient {
     // Why: re-evaluate first-claimer lock + invite visibility after profile load.
     await AdminAccessService(auth: _auth, firestore: _db)
         .refreshAccess(session);
+
+    final storedComplete = data['onboardingComplete'] == true;
+    // Why: legacy users may lack the flag but already finished account intake.
+    final legacyComplete = user.emailVerified || session.profile.emailVerified;
+    if (storedComplete || legacyComplete) {
+      session.restoreCompletedOnboarding(
+        corridor: corridor,
+        pathway: pathway,
+        readinessStage: readiness,
+      );
+    }
+  }
+
+  MigrationPathway? _pathwayFromName(String? name) {
+    if (name == null || name.isEmpty) return null;
+    for (final value in MigrationPathway.values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// Cold-start restore: any Auth account skips launch + onboarding.
+  @override
+  Future<void> restoreSessionIfSignedIn(SessionState session) async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    await loadProfileInto(session);
+    if (!session.onboardingComplete) {
+      // Why: account detected even without a Firestore profile row yet.
+      session.restoreCompletedOnboarding();
+    }
   }
 
   Future<void> signOut(SessionState session) async {
     await _auth.signOut();
     session.applyProfile(UserProfile());
     session.clearAdminAccess();
-    session.setRegistrationStep(RegistrationChatStep.idle);
+    session.resetForSignedOut();
   }
 }

@@ -230,6 +230,37 @@ void main() {
     expect(s.onboardingComplete, isTrue);
   });
 
+  test('signed-in restore skips onboarding without access gate', () {
+    final s = SessionState();
+    s.restoreCompletedOnboarding(
+      corridor: Corridor.uk,
+      pathway: MigrationPathway.workers,
+      readinessStage: 'Ready to apply',
+    );
+    expect(s.onboardingComplete, isTrue);
+    expect(s.corridor, Corridor.uk);
+    expect(s.pathway, MigrationPathway.workers);
+    s.resetForSignedOut();
+    expect(s.onboardingComplete, isFalse);
+    expect(s.pathway, isNull);
+  });
+
+  testWidgets('launch screen has no skip-intro hint', (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text('You can skip the intro on the next screen.'),
+      findsNothing,
+    );
+    expect(find.text('Continue with AI guide'), findsOneWidget);
+  });
+
   test('under-18 rejection blocks access gate completion', () {
     final s = SessionState();
     s.markLocationGranted();

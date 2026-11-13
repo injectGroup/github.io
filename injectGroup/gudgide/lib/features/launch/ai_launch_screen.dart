@@ -144,14 +144,6 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                     onPressed: widget.onContinue,
                     child: const Text('Continue with AI guide'),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'You can skip the intro on the next screen.',
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
                 ],
               ),
             ),

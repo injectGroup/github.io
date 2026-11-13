@@ -18,12 +18,16 @@ class AppShell extends StatefulWidget {
     required this.themeController,
     this.locationGate,
     this.accountAuth,
+    this.firebaseReady = false,
   });
 
   final SessionState session;
   final ThemeController themeController;
   final LocationGateClient? locationGate;
   final AccountAuthClient? accountAuth;
+
+  /// When true, attempt Auth cold-start restore before showing onboarding.
+  final bool firebaseReady;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -35,12 +39,42 @@ class _AppShellState extends State<AppShell> {
   /// Session-only: every cold start before onboarding shows the AI launch.
   bool _aiLaunchSeen = false;
 
+  /// False until Auth restore finishes (or is skipped when Firebase is offline).
+  bool _authRestoreDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Why: offline / widget tests have no Auth persistence — paint immediately.
+    if (!widget.firebaseReady) {
+      _authRestoreDone = true;
+      return;
+    }
+    _restoreSignedInSession();
+  }
+
+  Future<void> _restoreSignedInSession() async {
+    final auth = widget.accountAuth ?? AuthService();
+    try {
+      await auth.restoreSessionIfSignedIn(widget.session);
+    } catch (e, st) {
+      // Why: never block first paint on a restore failure — fall through to onboarding.
+      debugPrint('Auth session restore failed: $e\n$st');
+    }
+    if (mounted) setState(() => _authRestoreDone = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
+        if (!_authRestoreDone) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
         if (!session.onboardingComplete) {
           if (!_aiLaunchSeen) {
             return AiLaunchScreen(
