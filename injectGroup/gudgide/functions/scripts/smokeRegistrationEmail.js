@@ -47,6 +47,7 @@ async function main() {
     code,
     email: to,
     firstName: "Smoke",
+    pathway: process.env.SMOKE_PATHWAY || "other",
     expiresMinutes: 15,
   });
   const mailMeta = await sendMail({

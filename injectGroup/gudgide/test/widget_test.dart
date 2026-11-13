@@ -46,7 +46,7 @@ Future<void> _completeAccessGate(WidgetTester tester) async {
   expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m 18 or older'));
   await tester.pump();
-  await _completeAccountSteps(tester);
+  // Why: VPN + corridor/pathway now run before account so OTP email is pathway-aware.
   expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m not using a VPN'));
   await tester.pump();
@@ -184,8 +184,8 @@ void main() {
     await tester.pump();
     expect(session.legalAgeConfirmed, isTrue);
     expect(session.legalAgeRejected, isFalse);
-    expect(find.textContaining('What’s your first name'), findsOneWidget);
-    expect(find.text('Yes — I’m not using a VPN'), findsNothing);
+    expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
+    expect(find.textContaining('What’s your first name'), findsNothing);
   });
 
   test('identity gate for community chat', () {

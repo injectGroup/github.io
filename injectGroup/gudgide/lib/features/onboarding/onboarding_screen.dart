@@ -18,18 +18,19 @@ import 'package:gudgide/widgets/legal_footer.dart';
 
 enum _RevealPhase { typing, text, image }
 
-/// Sequential hard gate before pathway intake.
-/// Account (name → email → password → OTP) sits after age, before VPN.
+/// Sequential hard gate, then pathway, then account.
+/// Why: confirmation email is pathway-aware — category must be chosen before OTP.
+/// Order: location → age → VPN → corridor → pathway → readiness → account → OTP.
 enum _AccessGateStage {
   location,
   age,
+  vpn,
+  corridor,
   firstName,
   lastName,
   email,
   password,
   awaitOtp,
-  vpn,
-  corridor,
   blocked,
 }
 
@@ -440,15 +441,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     widget.session.markLegalAgeConfirmed();
-    const nextPrompt =
-        'Thanks. Let’s create your account. What’s your first name?';
+    final nextPrompt = widget.session.vpnLocked
+        ? 'Thanks. We spotted a VPN — turn it off, then confirm below.'
+        : 'Thanks. Confirm you’re not on a VPN so we can trust your real location.';
     // Why: one setState for user bubble + stage + AI reply — fewer web rasters
     // than chained _pushUser/_pushAi around the age tap that was blanking Chrome.
     _reactToCommunication(nextPrompt);
     setState(() {
       messages.add(const _ChatTurn(fromAi: false, text: 'Yes — I’m 18 or older'));
-      _gateStage = _AccessGateStage.firstName;
-      messages.add(const _ChatTurn(fromAi: true, text: nextPrompt));
+      _gateStage = _AccessGateStage.vpn;
+      messages.add(_ChatTurn(fromAi: true, text: nextPrompt));
     });
     _scrollToEnd();
   }
@@ -637,11 +639,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       return;
     }
-    final vpnPrompt = widget.session.vpnLocked
-        ? 'Email confirmed. We spotted a VPN — turn it off, then confirm below.'
-        : 'Email confirmed. Last gate: confirm you’re not on a VPN so we can trust your real location.';
-    setState(() => _gateStage = _AccessGateStage.vpn);
-    _pushAi(vpnPrompt);
+    // Why: pathway already chosen — finish onboarding handoff after email confirm.
+    setState(() {
+      step = 3;
+      _gateStage = _AccessGateStage.corridor;
+    });
+    _pushAi(
+      'Email confirmed. ${_aiPromptForStep}',
+    );
   }
 
   bool _looksLikeEmail(String value) =>
@@ -711,6 +716,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _pushUser(label);
+    widget.session.updateGuide(corridor: value);
     setState(() {
       corridor = value;
       step = 1;
@@ -720,6 +726,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _choosePathway(MigrationPathway value) {
     _pushUser(value.label);
+    widget.session.updateGuide(corridor: corridor, pathway: value);
     setState(() {
       pathway = value;
       step = 2;
@@ -754,11 +761,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _chooseReadiness(String value) {
     _pushUser(value);
+    widget.session.updateGuide(
+      corridor: corridor,
+      pathway: pathway,
+      readinessStage: value,
+    );
+    const nextPrompt =
+        'Great. Let’s create your account. What’s your first name?';
     setState(() {
       readiness = value;
-      step = 3;
+      _gateStage = _AccessGateStage.firstName;
     });
-    _pushAi(_aiPromptForStep);
+    _pushAi(nextPrompt);
   }
 
   Widget _optionButton({

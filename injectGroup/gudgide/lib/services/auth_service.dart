@@ -68,9 +68,9 @@ class AuthService implements AccountAuthClient {
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _db = firestore ?? FirebaseFirestore.instance,
+       _functions = functions ?? FirebaseFunctions.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
@@ -129,11 +129,13 @@ class AuthService implements AccountAuthClient {
     try {
       final callable = _functions.httpsCallable('sendRegistrationOtp');
       final fullName = session.profile.fullLegalName.trim();
-      final firstName =
-          fullName.isEmpty ? '' : fullName.split(RegExp(r'\s+')).first;
+      final firstName = fullName.isEmpty
+          ? ''
+          : fullName.split(RegExp(r'\s+')).first;
       final result = await callable.call(<String, dynamic>{
         'email': session.profile.email,
         if (firstName.isNotEmpty) 'firstName': firstName,
+        if (session.pathway != null) 'pathway': session.pathway!.name,
       });
       final data = Map<String, dynamic>.from(result.data as Map);
       final debugCode = data['debugCode'] as String?;
@@ -170,8 +172,7 @@ class AuthService implements AccountAuthClient {
     final trimmed = code.trim();
     final user = _auth.currentUser;
 
-    if (session.pendingDebugOtp != null &&
-        session.pendingDebugOtp == trimmed) {
+    if (session.pendingDebugOtp != null && session.pendingDebugOtp == trimmed) {
       await _markEmailVerified(session, user?.uid);
       return true;
     }

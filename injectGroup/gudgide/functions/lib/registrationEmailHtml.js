@@ -1,6 +1,7 @@
 /**
  * Branded registration confirmation email (HTML + text + CID assets).
  * Why: first OTP mail is a brand moment; plain text alone is hard to copy on mobile.
+ * Pathway-aware copy (diaspora categories) + gold brand palette from GudGideColors.
  * Email clients block JS clipboard — large selectable digits + copy-icon affordance.
  */
 const path = require("path");
@@ -11,11 +12,104 @@ const APP_URL = "https://gudgide.web.app";
 const SUPPORT_EMAIL = "support@gudgide.com";
 const SITE_URL = "https://gudgide.com";
 
+/** Match lib/core/theme.dart GudGideColors (email-safe hex). */
+const GOLD = {
+  primary: "#7B5800",
+  bright: "#B48307",
+  cream: "#F7F0E7",
+  creamDeep: "#F6E0BB",
+  wash: "#EDE4D6",
+  ink: "#1E1B16",
+  muted: "#6C5C3F",
+  softText: "#C9BBA8",
+};
+
 const CID = {
   logo: "gudgide-logo@cid",
   hero: "gudgide-bots-hero@cid",
   copy: "gudgide-copy-icon@cid",
 };
+
+/**
+ * Pathway keys mirror Flutter `MigrationPathway.name`.
+ * Default is diaspora — gudgide is not student-only.
+ */
+const PATHWAY_COPY = {
+  students: {
+    label: "Student",
+    journeyNoun: "student journey",
+    crewLine: "Your student journey crew is ready.",
+    loveHeadline: "Why students love gudgide",
+    pitch:
+      "AI and community support for visas, housing, banking, and settling in — with people who get the student path.",
+  },
+  workers: {
+    label: "Worker",
+    journeyNoun: "worker journey",
+    crewLine: "Your worker journey crew is ready.",
+    loveHeadline: "Why workers love gudgide",
+    pitch:
+      "AI and community support for work visas, housing, banking, and thriving abroad — with peers on the same path.",
+  },
+  asylum: {
+    label: "Asylum / Humanitarian",
+    journeyNoun: "protection journey",
+    crewLine: "Your protection journey crew is ready.",
+    loveHeadline: "Why applicants love gudgide",
+    pitch:
+      "AI and community support for protection pathways, housing, and settling in — with careful, compassionate guidance.",
+  },
+  family: {
+    label: "Family / Dependant",
+    journeyNoun: "family journey",
+    crewLine: "Your family journey crew is ready.",
+    loveHeadline: "Why families love gudgide",
+    pitch:
+      "AI and community support for dependants, reunions, housing, and settling in — together with people who understand.",
+  },
+  visitors: {
+    label: "Visitor",
+    journeyNoun: "visitor journey",
+    crewLine: "Your visitor journey crew is ready.",
+    loveHeadline: "Why visitors love gudgide",
+    pitch:
+      "AI and community support for short stays, business trips, and arriving prepared — with tips that travel with you.",
+  },
+  temporaryReligious: {
+    label: "Temporary / Religious worker",
+    journeyNoun: "temporary / religious worker journey",
+    crewLine: "Your temporary / religious worker journey crew is ready.",
+    loveHeadline: "Why temporary workers love gudgide",
+    pitch:
+      "AI and community support for temporary and religious work stays — practical help for life abroad.",
+  },
+  innovator: {
+    label: "Innovator / Scale-up",
+    journeyNoun: "founder journey",
+    crewLine: "Your founder journey crew is ready.",
+    loveHeadline: "Why founders love gudgide",
+    pitch:
+      "AI and community support for Innovator and Scale-up paths — networks, settling in, and building abroad.",
+  },
+  ancestryYms: {
+    label: "Ancestry / Youth Mobility",
+    journeyNoun: "ancestry / youth mobility journey",
+    crewLine: "Your ancestry / youth mobility journey crew is ready.",
+    loveHeadline: "Why YMS & ancestry travellers love gudgide",
+    pitch:
+      "AI and community support for Ancestry and Youth Mobility — arrive ready, live well, stay connected.",
+  },
+  other: {
+    label: "Diaspora",
+    journeyNoun: "diaspora journey",
+    crewLine: "Your diaspora journey crew is ready.",
+    loveHeadline: "Why the diaspora loves gudgide",
+    pitch:
+      "AI and community support across every pathway — visas, housing, banking, and thriving abroad.",
+  },
+};
+
+const DEFAULT_PATHWAY = PATHWAY_COPY.other;
 
 function escapeHtml(value) {
   return String(value || "")
@@ -29,6 +123,14 @@ function formatCodeGroups(code) {
   const digits = String(code || "").replace(/\D/g, "").slice(0, 6);
   if (digits.length !== 6) return digits;
   return `${digits.slice(0, 3)} ${digits.slice(3)}`;
+}
+
+function resolvePathwayCopy(pathway) {
+  const key = String(pathway || "")
+    .trim()
+    .toLowerCase();
+  if (key && PATHWAY_COPY[key]) return PATHWAY_COPY[key];
+  return DEFAULT_PATHWAY;
 }
 
 function emailAttachments() {
@@ -61,7 +163,13 @@ function emailAttachments() {
 }
 
 /**
- * @param {{ code: string, email?: string, firstName?: string, expiresMinutes?: number }} opts
+ * @param {{
+ *   code: string,
+ *   email?: string,
+ *   firstName?: string,
+ *   pathway?: string,
+ *   expiresMinutes?: number,
+ * }} opts
  */
 function buildRegistrationConfirmationEmail(opts) {
   const code = String(opts.code || "").replace(/\D/g, "").slice(0, 6);
@@ -70,32 +178,40 @@ function buildRegistrationConfirmationEmail(opts) {
   const safeGrouped = escapeHtml(grouped);
   const expiresMinutes = Number(opts.expiresMinutes || 15);
   const name = String(opts.firstName || "").trim();
+  const pathway = resolvePathwayCopy(opts.pathway);
   const helloText = name ? `Welcome, ${name}` : "Welcome to gudgide";
-  const helloHtml = name ? `Welcome, ${escapeHtml(name)}` : "Welcome to gudgide";
+  const helloHtml = name
+    ? `Welcome, ${escapeHtml(name)}`
+    : "Welcome to gudgide";
   const emailLine = opts.email
     ? `Sent to ${escapeHtml(String(opts.email).trim().toLowerCase())}`
     : "Your registration confirmation";
+  const journeyNoun = pathway.journeyNoun;
+  const crewLine = pathway.crewLine;
+  const loveHeadline = pathway.loveHeadline;
+  const pitch = pathway.pitch;
 
   const subject = `Welcome to gudgide — your confirmation number is ${code}`;
 
   const text = [
     helloText,
     "",
-    "You're one step away from your UK–Nigeria student guide.",
+    `${crewLine} You're one step away from your ${journeyNoun}.`,
     "",
     `Your confirmation number: ${code}`,
     `(Tip: select the digits and copy — it expires in ${expiresMinutes} minutes.)`,
     "",
     "What you can do next in gudgide:",
-    "- Chat with General AI for visa, housing, and arrival questions",
-    "- Discover trusted services near your campus corridor",
-    "- Meet your journey guide and complete identity at your pace",
+    "- Community and experts always happy to help",
+    "- Live and thrive abroad: get access to important information and support you need to succeed abroad",
+    "- Stay protected under UK law and our policies",
     "",
     `Open the app: ${APP_URL}`,
     `Need help? ${SUPPORT_EMAIL}`,
     "",
     "—",
-    "gudgide · trading name of Recapture Me Ltd (UK) / RECAPTURE LTD (Nigeria)",
+    "gudgide · AI and community powered support for the diaspora",
+    "You're protected by UK law and our policies.",
     SITE_URL,
   ].join("\n");
 
@@ -107,60 +223,64 @@ function buildRegistrationConfirmationEmail(opts) {
   <meta name="color-scheme" content="light">
   <title>${escapeHtml(subject)}</title>
 </head>
-<body style="margin:0;padding:0;background:#f0f9f8;color:#0f172a;font-family:Georgia,'Times New Roman',serif;">
+<body style="margin:0;padding:0;background:${GOLD.cream};color:${GOLD.ink};font-family:Georgia,'Times New Roman',serif;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
     Your gudgide confirmation number is ${safeCode}. It expires in ${expiresMinutes} minutes.
   </div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f9f8;padding:24px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GOLD.cream};padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cce8e4;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid ${GOLD.wash};">
           <tr>
-            <td style="padding:28px 28px 8px 28px;text-align:center;background:linear-gradient(180deg,#ecfdf9 0%,#ffffff 100%);">
+            <td style="padding:28px 28px 8px 28px;text-align:center;background:linear-gradient(180deg,${GOLD.creamDeep} 0%,#ffffff 100%);">
               <img src="cid:${CID.logo}" width="56" height="56" alt="gudgide" style="display:inline-block;border:0;border-radius:14px;">
-              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;color:#0f766e;font-weight:700;">gudgide</p>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;color:${GOLD.primary};font-weight:700;">gudgide</p>
             </td>
           </tr>
           <tr>
             <td style="padding:8px 20px 0 20px;">
-              <img src="cid:${CID.hero}" width="560" alt="Colourful gudgide guide bots welcoming you" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
+              <img src="cid:${CID.hero}" width="560" alt="gudgide guide bots ready to travel with you" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
             </td>
           </tr>
           <tr>
             <td style="padding:28px 28px 8px 28px;text-align:center;">
-              <h1 style="margin:0;font-size:40px;line-height:1.1;letter-spacing:-0.03em;color:#0f172a;font-weight:700;">
+              <h1 style="margin:0;font-size:40px;line-height:1.1;letter-spacing:-0.03em;color:${GOLD.ink};font-weight:700;">
                 ${helloHtml}!
               </h1>
-              <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.45;color:#334155;">
-                Your student journey crew is ready. Confirm your email with the number below.
+              <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.45;color:${GOLD.muted};">
+                ${escapeHtml(crewLine)} Confirm your email with the number below.
               </p>
-              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#64748b;">
-                ${emailLine}
+              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#807667;">
+                ${emailLine}${
+                  opts.pathway
+                    ? ` · ${escapeHtml(pathway.label)} pathway`
+                    : ""
+                }
               </p>
             </td>
           </tr>
           <tr>
             <td style="padding:20px 28px 8px 28px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0f766e;border-radius:18px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GOLD.primary};border-radius:18px;">
                 <tr>
                   <td style="padding:22px 20px;text-align:center;">
-                    <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#99f6e4;font-weight:700;">
+                    <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:${GOLD.creamDeep};font-weight:700;">
                       Confirmation number
                     </p>
                     <p style="margin:14px 0 0 0;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:44px;line-height:1;letter-spacing:0.22em;color:#ffffff;font-weight:700;-webkit-user-select:all;user-select:all;">
                       ${safeGrouped}
                     </p>
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:18px auto 0 auto;background:#0d9488;border-radius:999px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:18px auto 0 auto;background:${GOLD.bright};border-radius:999px;">
                       <tr>
                         <td style="padding:10px 18px;">
                           <img src="cid:${CID.copy}" width="18" height="18" alt="" style="vertical-align:middle;border:0;margin-right:8px;">
-                          <span style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#ecfdf9;font-weight:600;vertical-align:middle;">
+                          <span style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#ffffff;font-weight:600;vertical-align:middle;">
                             Select digits · long-press to copy · ${safeCode}
                           </span>
                         </td>
                       </tr>
                     </table>
-                    <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#ccfbf1;">
+                    <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:${GOLD.creamDeep};">
                       Expires in ${expiresMinutes} minutes · enter it in the gudgide app
                     </p>
                   </td>
@@ -170,11 +290,11 @@ function buildRegistrationConfirmationEmail(opts) {
           </tr>
           <tr>
             <td style="padding:28px 28px 8px 28px;">
-              <h2 style="margin:0;font-size:24px;line-height:1.25;color:#0f172a;letter-spacing:-0.02em;">
-                Why students love gudgide
+              <h2 style="margin:0;font-size:24px;line-height:1.25;color:${GOLD.ink};letter-spacing:-0.02em;">
+                ${escapeHtml(loveHeadline)}
               </h2>
-              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#475569;">
-                Trusted UK–Nigeria guidance for visas, housing, banking, and settling in — with a human handoff when advice gets personal.
+              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.muted};">
+                ${escapeHtml(pitch)}
               </p>
             </td>
           </tr>
@@ -183,16 +303,16 @@ function buildRegistrationConfirmationEmail(opts) {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td width="33%" valign="top" style="padding:8px;font-family:Arial,Helvetica,sans-serif;">
-                    <p style="margin:0;font-size:15px;font-weight:700;color:#0f766e;">Ask anything</p>
-                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#64748b;">General AI grounded on official sources.</p>
+                    <p style="margin:0;font-size:15px;font-weight:700;color:${GOLD.primary};">Ask anything</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#807667;">Community and experts always happy to help</p>
                   </td>
                   <td width="33%" valign="top" style="padding:8px;font-family:Arial,Helvetica,sans-serif;">
-                    <p style="margin:0;font-size:15px;font-weight:700;color:#0f766e;">Discover nearby</p>
-                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#64748b;">Services and meet-ups by corridor.</p>
+                    <p style="margin:0;font-size:15px;font-weight:700;color:${GOLD.primary};">Live and thrive abroad</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#807667;">Get access to important information and support you need to succeed abroad</p>
                   </td>
                   <td width="33%" valign="top" style="padding:8px;font-family:Arial,Helvetica,sans-serif;">
-                    <p style="margin:0;font-size:15px;font-weight:700;color:#0f766e;">Stay protected</p>
-                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#64748b;">UK &amp; Nigeria registered operators.</p>
+                    <p style="margin:0;font-size:15px;font-weight:700;color:${GOLD.primary};">Stay protected</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;line-height:1.45;color:#807667;">You're protected by UK law and our policies</p>
                   </td>
                 </tr>
               </table>
@@ -200,31 +320,31 @@ function buildRegistrationConfirmationEmail(opts) {
           </tr>
           <tr>
             <td style="padding:20px 28px 28px 28px;text-align:center;">
-              <a href="${APP_URL}" style="display:inline-block;background:#0f766e;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:999px;">
+              <a href="${APP_URL}" style="display:inline-block;background:${GOLD.primary};color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:999px;">
                 Open gudgide
               </a>
-              <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#64748b;">
+              <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#807667;">
                 Already in the app? Paste your confirmation number to continue.
               </p>
             </td>
           </tr>
           <tr>
-            <td style="padding:24px 28px;background:#0b1220;text-align:center;">
+            <td style="padding:24px 28px;background:${GOLD.ink};text-align:center;">
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;color:#ffffff;">
                 gudgide
               </p>
-              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#94a3b8;">
-                Trading name of Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria).<br>
-                Student guidance · not personalised immigration or legal advice.
+              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:${GOLD.softText};">
+                AI and community powered support for the diaspora.<br>
+                You're protected by UK law and our policies.
               </p>
-              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#cbd5e1;">
-                <a href="${APP_URL}" style="color:#5eead4;text-decoration:none;">App</a>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#EDE4D6;">
+                <a href="${APP_URL}" style="color:${GOLD.creamDeep};text-decoration:none;">App</a>
                 &nbsp;·&nbsp;
-                <a href="${SITE_URL}" style="color:#5eead4;text-decoration:none;">gudgide.com</a>
+                <a href="${SITE_URL}" style="color:${GOLD.creamDeep};text-decoration:none;">gudgide.com</a>
                 &nbsp;·&nbsp;
-                <a href="mailto:${SUPPORT_EMAIL}" style="color:#5eead4;text-decoration:none;">${SUPPORT_EMAIL}</a>
+                <a href="mailto:${SUPPORT_EMAIL}" style="color:${GOLD.creamDeep};text-decoration:none;">${SUPPORT_EMAIL}</a>
               </p>
-              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#64748b;">
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9A9184;">
                 You received this because someone started a gudgide account with this address.
                 If that wasn’t you, ignore this email or contact support.
               </p>
@@ -242,13 +362,17 @@ function buildRegistrationConfirmationEmail(opts) {
     text,
     html,
     attachments: emailAttachments(),
+    pathwayKey: String(opts.pathway || "other").trim().toLowerCase() || "other",
   };
 }
 
 module.exports = {
   buildRegistrationConfirmationEmail,
   emailAttachments,
+  resolvePathwayCopy,
+  PATHWAY_COPY,
   CID,
   APP_URL,
   SUPPORT_EMAIL,
+  GOLD,
 };

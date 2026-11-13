@@ -22,7 +22,7 @@
 
 Onboarding confirmation numbers are sent by callable `sendRegistrationOtp` over **Gmail SMTP** (`smtp.gmail.com`), same pattern as injectWebApp (not Trigger Email).
 
-Mail is **multipart HTML + plain text**. HTML uses inline CID attachments from `functions/assets/email/` (logo, original 3D guide-bot hero, copy icon). Clients cannot run clipboard JS — the confirmation digits are oversized + `user-select: all` with a copy-icon affordance so mobile long-press/select is easy.
+Mail is **multipart HTML + plain text**. HTML uses inline CID attachments from `functions/assets/email/` (logo, original 3D travel-bot hero, copy icon). Brand palette is **gold** (`#7B5800` / `#B48307`). Copy is **pathway-aware** (`students`, `workers`, `family`, …; default `other` → diaspora journey). Clients cannot run clipboard JS — the confirmation digits are oversized + `user-select: all` with a copy-icon affordance so mobile long-press/select is easy.
 
 | Item | Value |
 | --- | --- |

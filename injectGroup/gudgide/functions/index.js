@@ -321,10 +321,14 @@ exports.sendRegistrationOtp = onCall(
       const firstName = String(request.data?.firstName || "")
         .trim()
         .split(/\s+/)[0];
+      const pathway = String(request.data?.pathway || "")
+        .trim()
+        .toLowerCase();
       const branded = buildRegistrationConfirmationEmail({
         code,
         email,
         firstName,
+        pathway,
         expiresMinutes: 15,
       });
       mailMeta = await sendMail({
@@ -424,10 +428,14 @@ exports.smokeTestRegistrationEmail = onCall(
 
     const smtp = await verifySmtp(pass);
     const code = generateOtp();
+    const pathway = String(request.data?.pathway || "other")
+      .trim()
+      .toLowerCase();
     const branded = buildRegistrationConfirmationEmail({
       code,
       email: to,
       firstName: "Smoke",
+      pathway,
       expiresMinutes: 15,
     });
     const mailMeta = await sendMail({
