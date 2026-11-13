@@ -111,7 +111,7 @@ class LegalDocuments {
         LegalSection(
           heading: '5. Fees and payments',
           paragraphs: [
-            'Where a feature is paid, the price is shown before you confirm payment. United Kingdom corridor payments may be processed by Stripe. Nigeria corridor payments may be processed by Paystack.',
+            'Where a feature is paid, the price is shown before you confirm payment. United Kingdom corridor charges are in GBP. Nigeria corridor charges are in NGN.',
             'Job seekers are not charged by $name for job placement.',
           ],
         ),
@@ -176,7 +176,7 @@ class LegalDocuments {
             'No job-placement fees for job seekers;',
             'AI guidance is general information only; personalised or high-risk cases are escalated to human support or regulated partners where required;',
             'Community moderation for solicitation, fraud patterns, and misuse of personal data;',
-            'Transparent pricing before any paid charge; payments processed by Stripe (UK corridor) or Paystack (Nigeria corridor).',
+            'Transparent pricing before any paid charge; UK corridor in GBP and Nigeria corridor in NGN.',
           ],
         ),
         LegalSection(

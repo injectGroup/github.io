@@ -394,7 +394,7 @@ function buildPaymentEmail(opts) {
   const gateway = String(opts.gateway || "");
   const currency = String(opts.currency || "").toUpperCase();
   const amountMinor = Number(opts.amountMinor || 0);
-  // Why: Stripe/Paystack intents use minor units (pence/kobo).
+  // Why: Checkout intents use minor units (pence/kobo).
   const displayAmount =
     currency && Number.isFinite(amountMinor) && amountMinor > 0
       ? `${currency} ${(amountMinor / 100).toLocaleString("en-GB", {

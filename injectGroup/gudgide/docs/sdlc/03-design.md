@@ -32,7 +32,7 @@ Flutter (iOS / Android / Web)
   → Firebase Auth / Firestore / Storage
   → Callable Functions (ragChat, escalateHitl, moderateMessage)
 Firebase Hosting ← Flutter web build (gudgide.web.app)
-Payments: Stripe (UK) · Paystack (NG)
+Payments: UK (GBP) · Nigeria (NGN)
 ```
 
 ## Information architecture

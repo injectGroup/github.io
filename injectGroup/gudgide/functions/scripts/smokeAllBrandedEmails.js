@@ -79,7 +79,7 @@ async function main() {
         email: "customer@example.com",
         product: "gudgide_plus_monthly",
         status: "recorded",
-        gateway: "paystack",
+        gateway: "nigeria",
         currency: "NGN",
         amountMinor: 750000,
       }),

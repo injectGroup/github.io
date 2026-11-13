@@ -73,7 +73,7 @@ class HelpSupportScreen extends StatelessWidget {
                 _FaqTile(
                   question: 'How do payments work?',
                   answer:
-                      'UK corridor users pay via Stripe; Nigeria corridor users via Paystack. '
+                      'Prices follow your corridor (UK GBP or Nigeria NGN). '
                       'Open Profile → Plan for Plus and advisor booking.',
                 ),
               ],

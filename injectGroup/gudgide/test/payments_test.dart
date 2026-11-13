@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/services/payments.dart';
 
 void main() {
-  test('UK uses Stripe and NG uses Paystack', () {
-    expect(PaymentsService.gatewayForRegion('UK'), PaymentGateway.stripe);
-    expect(PaymentsService.gatewayForRegion('NG'), PaymentGateway.paystack);
+  test('UK and NG map to corridor gateways', () {
+    expect(PaymentsService.gatewayForRegion('UK'), PaymentGateway.uk);
+    expect(PaymentsService.gatewayForRegion('NG'), PaymentGateway.nigeria);
   });
 
   test('checkout intent carries currency', () {
@@ -13,7 +13,7 @@ void main() {
       product: 'plus',
       amountMinor: 999,
     );
-    expect(uk['gateway'], 'stripe');
+    expect(uk['gateway'], 'uk');
     expect(uk['currency'], 'gbp');
 
     final ng = PaymentsService.createCheckoutIntent(
@@ -21,7 +21,7 @@ void main() {
       product: 'plus',
       amountMinor: 1500000,
     );
-    expect(ng['gateway'], 'paystack');
+    expect(ng['gateway'], 'nigeria');
     expect(ng['currency'], 'ngn');
   });
 }

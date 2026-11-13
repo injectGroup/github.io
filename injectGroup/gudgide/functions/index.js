@@ -599,7 +599,7 @@ exports.verifyRegistrationOtp = onCall(
 
 /**
  * Record payment intent / checkout and email user + team@gudgide.com.
- * MVP: called from Plan after stub checkout; later wire Stripe/Paystack webhooks.
+ * MVP: called from Plan after stub checkout; later wire live payment webhooks.
  */
 exports.reportPaymentEvent = onCall(
   { secrets: [mailPass], timeoutSeconds: 30 },

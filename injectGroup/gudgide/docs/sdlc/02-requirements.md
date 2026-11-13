@@ -48,8 +48,8 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 
 ### Payments
 
-- Stripe for UK corridor users
-- Paystack for NG corridor users
+- UK corridor charges in GBP
+- Nigeria corridor charges in NGN
 - Plus / advisor fee hooks
 
 ### Admin

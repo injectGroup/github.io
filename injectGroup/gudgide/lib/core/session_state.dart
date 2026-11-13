@@ -22,7 +22,7 @@ class SessionState extends ChangeNotifier {
   final List<ChatLine> communityMessages = [];
   final List<String> badges = [];
   int journeyStep = 0;
-  String paymentRegion = 'NG'; // NG → Paystack, UK → Stripe
+  String paymentRegion = 'NG'; // NG → NGN, UK → GBP
   final List<FeedbackItem> feedback = [];
   final List<ModerationFlag> flags = [];
   final List<String> staffEmails = [];

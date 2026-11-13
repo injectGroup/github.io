@@ -1,8 +1,8 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
-/// Dual gateway selector — Stripe for UK, Paystack for Nigeria.
-enum PaymentGateway { stripe, paystack }
+/// Corridor billing rail — UK (GBP) or Nigeria (NGN).
+enum PaymentGateway { uk, nigeria }
 
 class PaymentsService {
   PaymentsService({FirebaseFunctions? functions})
@@ -12,16 +12,16 @@ class PaymentsService {
 
   static PaymentGateway gatewayForRegion(String region) {
     return region.toUpperCase() == 'UK'
-        ? PaymentGateway.stripe
-        : PaymentGateway.paystack;
+        ? PaymentGateway.uk
+        : PaymentGateway.nigeria;
   }
 
   static String label(PaymentGateway g) => switch (g) {
-        PaymentGateway.stripe => 'Stripe (UK)',
-        PaymentGateway.paystack => 'Paystack (Nigeria)',
+        PaymentGateway.uk => 'United Kingdom',
+        PaymentGateway.nigeria => 'Nigeria',
       };
 
-  /// MVP: returns a checkout intent descriptor; wire SDKs with live keys later.
+  /// MVP: returns a checkout intent descriptor; wire live checkout later.
   static Map<String, Object> createCheckoutIntent({
     required String region,
     required String product,
@@ -32,7 +32,7 @@ class PaymentsService {
       'gateway': gateway.name,
       'product': product,
       'amountMinor': amountMinor,
-      'currency': gateway == PaymentGateway.stripe ? 'gbp' : 'ngn',
+      'currency': gateway == PaymentGateway.uk ? 'gbp' : 'ngn',
       'status': 'ready_for_sdk',
     };
   }

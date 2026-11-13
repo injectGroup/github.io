@@ -28,7 +28,7 @@ Confirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gate
 - Greenfield Flutter iOS / Android / Web on Firebase `gudgide`
 - Menus: Chat, Discover, Journey (+ onboarding AI, Profile, Admin)
 - RAG grounded on GOV.UK lists/guides + HITL escalation
-- Payments: Stripe (UK) / Paystack (NG)
+- Payments: UK corridor (GBP) / Nigeria corridor (NGN)
 - Identity levels, VPN lock, NG/UK corridor flags
 
 ## Non-goals (planning)
@@ -58,7 +58,7 @@ Confirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gate
 | Dimension | Finding |
 | --- | --- |
 | Technical | Flutter multi-platform + Firebase Auth/Firestore/Functions/Hosting is viable; site already exists |
-| Financial | MVP uses existing Firebase project; paid advisor / Plus via Stripe+Paystack later |
+| Financial | MVP uses existing Firebase project; paid advisor / Plus corridor billing later |
 | Risk | Identity/VPN, moderation, RAG hallucination, compliance (ICO/DPIA) |
 | Decision | **GO** |
 

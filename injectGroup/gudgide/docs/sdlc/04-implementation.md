@@ -20,7 +20,7 @@ Ship the MVP as vertical slices against design and coding guidelines (Flutter + 
 | `gudgide-discover-directory` | Discover | Geo directory (5 UK hubs + NG mirror); Meet & Greet coming-soon + feedback |
 | `gudgide-journey-gamification` | Journey | Pathway milestones/badges; advisor gate placeholders |
 | `gudgide-rag-hitl` | RAG + HITL | Functions grounded on GOV.UK; citation UI; HITL ticket escalation |
-| `gudgide-payments` | Payments | Stripe (UK) + Paystack (NG) for Plus / advisor fees |
+| `gudgide-payments` | Payments | UK (GBP) + Nigeria (NGN) for Plus / advisor fees |
 | `gudgide-admin-dashboards` | Admin | Super-admin invite; staff/partner roles; flagged users; feedback inbox |
 
 ## UI anti-slop (implementation)

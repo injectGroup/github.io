@@ -95,7 +95,7 @@ Capture a formal SRS for the gudgide Community MVP with MoSCoW priorities and co
 | Narrative | `docs/sdlc/02-requirements.md` |
 
 ## Must themes
-AI onboarding · Chat moderation · Discover · Journey · Identity/VPN · Stripe/Paystack · Admin · Feedback → CS · GOV.UK citations only
+AI onboarding · Chat moderation · Discover · Journey · Identity/VPN · Corridor billing · Admin · Feedback → CS · GOV.UK citations only
 
 ## Done when
 - Must vs Won’t clear on board
@@ -160,7 +160,7 @@ Implement MVP modules as vertical-slice tasks against design and coding guidelin
 | `gudgide-discover-directory` | Geo directory + Meet & Greet soon |
 | `gudgide-journey-gamification` | Milestones / badges / advisor gates |
 | `gudgide-rag-hitl` | RAG citations + HITL |
-| `gudgide-payments` | Stripe UK + Paystack NG |
+| `gudgide-payments` | UK GBP + Nigeria NGN |
 | `gudgide-admin-dashboards` | Super-admin / staff / partner |
 
 ## Done when
@@ -320,7 +320,7 @@ CARDS += [
         details="""## Scope (in)
 - Greenfield Flutter iOS/Android/Web on Firebase `gudgide`
 - Onboarding AI, Chat, Discover, Journey, Profile, Admin
-- RAG GOV.UK + HITL; Stripe UK + Paystack NG
+- RAG GOV.UK + HITL; UK GBP + Nigeria NGN
 
 ## Non-goals
 ISO audits; live IAA marketplace; Meet & Greet venues; remittance/cargo/investments
@@ -452,7 +452,7 @@ CARDS += [
 3. Discover geo directory + Meet & Greet coming soon + feedback
 4. Journey milestones/badges + advisor gates
 5. RAG citations + HITL
-6. Stripe UK + Paystack NG
+6. UK GBP + Nigeria NGN
 7. Admin/super-admin + feedback → CS
 
 ## Won’t (now)
@@ -494,7 +494,7 @@ Remittance; live Meet & Greet venues; ISO audits; live IAA marketplace
 - [x] AI onboarding chat (character bots: general + travel), location NG vs UK, pathway categories + readiness stages
 - [x] Menus: Chat (identity-gated community + AI/CS moderation), Discover (geo directory + Meet & Greet coming-soon + feedback), Journey (milestones/badges + HITL paid advisor hooks)
 - [x] Identity levels (NG: NIN/passport/phone); VPN lock; NG/UK flags
-- [x] Payments: Stripe UK / Paystack NG
+- [x] Payments: UK GBP / Nigeria NGN
 - [x] Admin + super-admin invite/staff/partner dashboards
 - [x] Compliance: general GOV.UK facts only in AI; personalised advice → HITL / IAA partner booking
 - [x] Feedback forms on every menu → CS dashboard
@@ -882,13 +882,13 @@ IMPL = [
     ),
     (
         "gudgide-payments",
-        "Payments · Stripe UK + Paystack NG",
-        "Wire Stripe (UK) and Paystack (NG) for Plus / advisor fees.",
+        "Payments · UK GBP + Nigeria NGN",
+        "Wire UK (GBP) and Nigeria (NGN) for Plus / advisor fees.",
         "Corridor-specific rails are required for UK vs NG users.",
-        "## Steps\n- [x] Corridor → rail routing helpers\n- [x] Stripe UK wiring hooks\n- [x] Paystack NG wiring hooks\n- [x] Plus / advisor fee placeholders\n",
+        "## Steps\n- [x] Corridor → rail routing helpers\n- [x] UK GBP wiring hooks\n- [x] Nigeria NGN wiring hooks\n- [x] Plus / advisor fee placeholders\n",
         "paying gudgide user",
         "to pay on the correct local rail",
-        "UK uses Stripe and NG uses Paystack",
+        "UK uses GBP and NG uses NGN",
     ),
     (
         "gudgide-admin-dashboards",

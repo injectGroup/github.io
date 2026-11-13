@@ -22,7 +22,7 @@ Prove MVP quality with unit tests, Auth/Firestore rules integration checks, web 
 | Identity gates | Level thresholds for chat join; profile completeness |
 | Moderation | Keyword/fraud flag triggers; strike → ban transitions |
 | Journey | Pathway stage machine; milestone unlock rules |
-| Payments routing | UK → Stripe path; NG → Paystack path (pure helpers) |
+| Payments routing | UK → GBP path; NG → NGN path (pure helpers) |
 
 ## Integration
 
@@ -44,7 +44,7 @@ Prove MVP quality with unit tests, Auth/Firestore rules integration checks, web 
 | Pathway + readiness | ✓ | ✓ |
 | Identity prompts | NIN/passport/phone | UK-appropriate docs/phone |
 | Discover hubs | NG mirror | WC1/EC1, B1, M1, EH1, CF10 |
-| Payment rail | Paystack | Stripe |
+| Payment rail | NGN | GBP |
 | AI citation present | ✓ | ✓ |
 | Personalised advice → HITL | ✓ | ✓ |
 | Feedback form → admin inbox | ✓ | ✓ |

@@ -13,7 +13,7 @@ In-app **Terms and Conditions** and **Customer Protection** show both registrati
 ## Stack
 - Flutter (iOS, Android, Web)
 - Firebase Auth / Firestore / Functions / Hosting
-- Stripe (UK) + Paystack (NG) payment routing
+- UK (GBP) + Nigeria (NGN) payment routing
 
 ## Run locally
 ```bash

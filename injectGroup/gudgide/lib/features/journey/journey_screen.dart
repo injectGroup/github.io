@@ -4,7 +4,6 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/core/theme_controller.dart';
-import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
@@ -30,7 +29,6 @@ class JourneyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final step = session.journeyStep.clamp(0, milestones.length - 1);
-    final gateway = PaymentsService.gatewayForRegion(session.paymentRegion);
     final gated = session.identityLevel < 100;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -140,7 +138,7 @@ class JourneyScreen extends StatelessWidget {
           },
           child: Text(
             step >= milestones.length - 1
-                ? 'Book advisor (${PaymentsService.label(gateway)})'
+                ? 'Book advisor'
                 : 'Complete milestone',
           ),
         ),

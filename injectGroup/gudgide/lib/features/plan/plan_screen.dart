@@ -4,7 +4,7 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
-/// Plus subscription and paid advisor billing (Stripe UK / Paystack NG).
+/// Plus subscription and paid advisor billing (UK GBP / Nigeria NGN).
 class PlanScreen extends StatelessWidget {
   const PlanScreen({super.key, required this.session});
 
@@ -36,8 +36,8 @@ class PlanScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(
-            'Choose how you want to use gudgide. Payments use '
-            '${PaymentsService.label(gateway)} for your corridor.',
+            'Choose how you want to use gudgide. Prices follow your '
+            '${PaymentsService.label(gateway)} corridor.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
@@ -61,8 +61,8 @@ class PlanScreen extends StatelessWidget {
               title: const Text('gudgide Plus'),
               subtitle: Text(
                 session.paymentRegion == 'UK'
-                    ? 'Priority Agency desk, advisor booking discounts · £9.99/mo via Stripe'
-                    : 'Priority Agency desk, advisor booking discounts · ₦7,500/mo via Paystack',
+                    ? 'Priority Agency desk, advisor booking discounts · £9.99/mo'
+                    : 'Priority Agency desk, advisor booking discounts · ₦7,500/mo',
               ),
               isThreeLine: true,
               trailing: isPlus
@@ -85,8 +85,8 @@ class PlanScreen extends StatelessWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Plus activated (checkout ${intent['status']} via '
-                              '${PaymentsService.label(gateway)}). Receipt emailed; team notified.',
+                              'Plus activated (checkout ${intent['status']}). '
+                              'Receipt emailed; team notified.',
                             ),
                           ),
                         );
@@ -121,13 +121,13 @@ class PlanScreen extends StatelessWidget {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    'Advisor intent ready · ${intent['currency']} ${intent['amountMinor']} via '
-                    '${PaymentsService.label(gateway)}. Team notified at team@gudgide.com.',
+                    'Advisor intent ready · ${intent['currency']} ${intent['amountMinor']}. '
+                    'Team notified at team@gudgide.com.',
                   ),
                 ),
               );
             },
-            child: Text('Book advisor (${PaymentsService.label(gateway)})'),
+            child: const Text('Book advisor'),
           ),
           const SizedBox(height: 24),
           Text('Billing corridor', style: Theme.of(context).textTheme.titleMedium),
