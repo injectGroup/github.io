@@ -15,6 +15,9 @@ const { buildRegistrationConfirmationEmail } = require(
 );
 const {
   buildSignupWelcomeEmail,
+  buildOtpOpsReportEmail,
+  buildSignupOpsReportEmail,
+  buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
 } = require(path.join(__dirname, "..", "lib", "brandedEmail"));
@@ -37,36 +40,50 @@ async function main() {
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const messages = [
     {
-      key: "otp",
+      key: "otp-customer",
       ...buildRegistrationConfirmationEmail({
         code,
-        email: to,
-        firstName: "Team",
-        pathway: "other",
+        email: "customer@example.com",
+        firstName: "Ada",
+        pathway: "students",
         expiresMinutes: 15,
       }),
-      subjectPrefix: "[preview · otp] ",
+      subjectPrefix: "[preview · otp-customer] ",
     },
     {
-      key: "signup",
-      ...buildSignupWelcomeEmail({
-        firstName: "Team",
-        email: to,
-        pathwayLabel: "Diaspora",
+      key: "otp-ops",
+      ...buildOtpOpsReportEmail({
+        uid: "preview-uid",
+        email: "customer@example.com",
+        firstName: "Ada",
+        pathway: "students",
+        corridor: "nigeria",
       }),
-      subjectPrefix: "[preview · signup] ",
+      subjectPrefix: "",
     },
     {
-      key: "payment",
-      ...buildPaymentEmail({
+      key: "signup-ops",
+      ...buildSignupOpsReportEmail({
+        uid: "preview-uid",
+        email: "customer@example.com",
+        firstName: "Ada",
+        pathway: "students",
+        corridor: "nigeria",
+      }),
+      subjectPrefix: "",
+    },
+    {
+      key: "payment-ops",
+      ...buildPaymentOpsReportEmail({
+        uid: "preview-uid",
+        email: "customer@example.com",
         product: "gudgide_plus_monthly",
         status: "recorded",
         gateway: "paystack",
         currency: "NGN",
         amountMinor: 750000,
-        email: to,
       }),
-      subjectPrefix: "[preview · payment] ",
+      subjectPrefix: "",
     },
     {
       key: "alert",
@@ -77,7 +94,7 @@ async function main() {
         escalationId: `esc-preview-${code}`,
         snippet: "Branded alert template preview for team inbox review.",
       }),
-      subjectPrefix: "[preview · alert] ",
+      subjectPrefix: "",
     },
   ];
 

@@ -21,10 +21,13 @@ const {
 } = require("./lib/registrationEmailHtml");
 const {
   buildSignupWelcomeEmail,
+  buildOtpOpsReportEmail,
   buildSignupOpsReportEmail,
+  buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
 } = require("./lib/brandedEmail");
+const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 
 initializeApp();
 const db = getFirestore();
@@ -389,8 +392,8 @@ function generateOtp() {
 
 /**
  * Emails a 6-digit registration confirmation number via Gmail SMTP.
- * Secret: MAIL_PASS (Workspace App Password for team@gudgide.com).
- * BCC: team@gudgide.com when the user address differs (ops reporting).
+ * Secret: MAIL_PASS. Customer gets branded OTP; team@ gets a separate ops report
+ * (not a BCC replica; confirmation code omitted from ops mail).
  * When MAIL_PASS is missing at runtime, returns debugCode for MVP chat only.
  */
 exports.sendRegistrationOtp = onCall(
@@ -414,9 +417,18 @@ exports.sendRegistrationOtp = onCall(
 
     const code = generateOtp();
     const expiresAt = Date.now() + 15 * 60 * 1000;
+    const pathway = String(request.data?.pathway || "other")
+      .trim()
+      .toLowerCase() || "other";
+    const firstName = String(request.data?.firstName || "")
+      .trim()
+      .split(/\s+/)[0];
+    const corridor = String(request.data?.corridor || "").trim();
     await db.collection("emailOtps").doc(uid).set({
       hash: hashOtp(code),
       email,
+      pathway,
+      corridor,
       expiresAt,
       createdAt: FieldValue.serverTimestamp(),
     });
@@ -424,14 +436,9 @@ exports.sendRegistrationOtp = onCall(
     let emailed = false;
     let mailMeta = null;
     let mailError = null;
+    let opsReported = false;
     try {
       const pass = mailPass.value();
-      const firstName = String(request.data?.firstName || "")
-        .trim()
-        .split(/\s+/)[0];
-      const pathway = String(request.data?.pathway || "")
-        .trim()
-        .toLowerCase();
       const branded = buildRegistrationConfirmationEmail({
         code,
         email,
@@ -439,6 +446,7 @@ exports.sendRegistrationOtp = onCall(
         pathway,
         expiresMinutes: 15,
       });
+      // Why: customer-only — team@ must not receive a replica of this HTML.
       mailMeta = await sendMail({
         mailPass: pass,
         to: email,
@@ -446,9 +454,26 @@ exports.sendRegistrationOtp = onCall(
         text: branded.text,
         html: branded.html,
         attachments: branded.attachments,
-        bccReporting: true,
+        bccReporting: false,
       });
       emailed = true;
+
+      const ops = buildOtpOpsReportEmail({
+        uid,
+        email,
+        firstName,
+        pathway,
+        corridor,
+      });
+      const opsMeta = await safeSendMail(pass, {
+        to: REPORTING_EMAIL,
+        subject: ops.subject,
+        text: ops.text,
+        html: ops.html,
+        attachments: ops.attachments,
+        bccReporting: false,
+      });
+      opsReported = Boolean(opsMeta);
     } catch (err) {
       mailError = err?.message || String(err);
       console.error("sendRegistrationOtp_mail_failed", mailError);
@@ -460,11 +485,11 @@ exports.sendRegistrationOtp = onCall(
     return {
       sent: true,
       emailed,
+      opsReported,
       reportingEmail: REPORTING_EMAIL,
       ...(mailMeta
         ? {
             messageId: mailMeta.messageId,
-            bccApplied: mailMeta.bccApplied,
           }
         : {}),
       ...(mailError && !emailed ? { mailError: "delivery_failed" } : {}),
@@ -517,7 +542,10 @@ exports.verifyRegistrationOtp = onCall(
       .split(/\s+/)[0];
     const pathway = String(
       request.data?.pathway || userData.pathway || "other"
-    );
+    )
+      .trim()
+      .toLowerCase() || "other";
+    const pathwayLabel = resolvePathwayCopy(pathway).label;
     let pass = null;
     try {
       pass = mailPass.value();
@@ -528,21 +556,23 @@ exports.verifyRegistrationOtp = onCall(
       const welcome = buildSignupWelcomeEmail({
         firstName,
         email,
-        pathwayLabel: pathway,
+        pathwayLabel,
       });
+      // Why: customer welcome only — ops gets a separate [signup] report.
       await safeSendMail(pass, {
         to: email,
         subject: welcome.subject,
         text: welcome.text,
         html: welcome.html,
         attachments: welcome.attachments,
-        bccReporting: true,
+        bccReporting: false,
       });
     }
     if (pass) {
       const ops = buildSignupOpsReportEmail({
         uid,
         email,
+        firstName,
         pathway,
         corridor: userData.corridor,
       });
@@ -600,41 +630,51 @@ exports.reportPaymentEvent = onCall(
       pass = null;
     }
     let emailed = false;
+    let opsReported = false;
     if (pass) {
-      const branded = buildPaymentEmail({
-        product,
-        status,
-        gateway,
-        currency,
-        amountMinor,
-        email,
-      });
-      const to = email || REPORTING_EMAIL;
-      const meta = await safeSendMail(pass, {
-        to,
-        subject: branded.subject,
-        text: branded.text,
-        html: branded.html,
-        attachments: branded.attachments,
-        bccReporting: true,
-      });
-      emailed = Boolean(meta);
-      // Why: when user email missing, To is already team@; still ensure ops sees it.
-      if (!email) {
-        await safeSendMail(pass, {
-          to: REPORTING_EMAIL,
+      if (email) {
+        const branded = buildPaymentEmail({
+          product,
+          status,
+          gateway,
+          currency,
+          amountMinor,
+          email,
+        });
+        const meta = await safeSendMail(pass, {
+          to: email,
           subject: branded.subject,
           text: branded.text,
           html: branded.html,
           attachments: branded.attachments,
           bccReporting: false,
         });
+        emailed = Boolean(meta);
       }
+      const ops = buildPaymentOpsReportEmail({
+        uid,
+        email,
+        product,
+        status,
+        gateway,
+        currency,
+        amountMinor,
+      });
+      const opsMeta = await safeSendMail(pass, {
+        to: REPORTING_EMAIL,
+        subject: ops.subject,
+        text: ops.text,
+        html: ops.html,
+        attachments: ops.attachments,
+        bccReporting: false,
+      });
+      opsReported = Boolean(opsMeta);
     }
 
     return {
       ok: true,
       emailed,
+      opsReported,
       reportingEmail: REPORTING_EMAIL,
     };
   }

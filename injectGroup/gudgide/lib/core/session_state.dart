@@ -136,6 +136,14 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Clear pathway/readiness when the user goes back during onboarding.
+  /// Why: updateGuide cannot null pathway; stale Student stuck on session caused
+  /// OTP emails to keep "Student pathway" after a mistap / go-back (web session).
+  void clearPathwaySelection() {
+    pathway = null;
+    readinessStage = null;
+  }
+
   void setIdentityLevel(int level) {
     identityLevel = level.clamp(0, 100);
     notifyListeners();

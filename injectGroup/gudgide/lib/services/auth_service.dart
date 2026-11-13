@@ -242,10 +242,13 @@ class AuthService implements AccountAuthClient {
       final firstName = fullName.isEmpty
           ? ''
           : fullName.split(RegExp(r'\s+')).first;
+      // Why: always send pathway (default other→diaspora) so Functions never
+      // inherit a stale students value from an empty/omitted field alone.
       final result = await callable.call(<String, dynamic>{
         'email': session.profile.email,
         if (firstName.isNotEmpty) 'firstName': firstName,
-        if (session.pathway != null) 'pathway': session.pathway!.name,
+        'pathway': session.pathway?.name ?? 'other',
+        'corridor': session.corridor.name,
       });
       final data = Map<String, dynamic>.from(result.data as Map);
       final debugCode = data['debugCode'] as String?;

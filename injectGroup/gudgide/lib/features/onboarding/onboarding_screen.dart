@@ -802,6 +802,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _afterRegisteredAccount() async {
+    // Why: re-sync local onboarding pathway onto session before OTP so a
+    // go-back mistap cannot leave a stale Student pathway on the email.
+    if (pathway != null) {
+      widget.session.updateGuide(
+        corridor: corridor,
+        pathway: pathway,
+        readinessStage: readiness,
+      );
+    } else {
+      widget.session.clearPathwaySelection();
+    }
     final email = widget.session.profile.email;
     final debugCode = await _auth.sendRegistrationOtp(widget.session);
     if (!mounted) return;
@@ -1001,6 +1012,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Return to Nigeria / UK choice after a mistap on corridor.
   void _goBackToCorridor() {
     _pushUser('Go back');
+    widget.session.clearPathwaySelection();
     setState(() {
       step = 0;
       _gateStage = _AccessGateStage.corridor;
@@ -1015,6 +1027,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Return to pathway choice from readiness.
   void _goBackToPathway() {
     _pushUser('Go back');
+    widget.session.clearPathwaySelection();
     setState(() {
       pathway = null;
       readiness = null;

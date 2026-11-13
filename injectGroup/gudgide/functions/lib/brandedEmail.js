@@ -270,35 +270,117 @@ function buildSignupWelcomeEmail(opts) {
   });
 }
 
+function opsDetailBlock(lines) {
+  return lines.filter(Boolean).join("\n");
+}
+
 /**
- * Ops-facing signup report (also BCC'd when sent to user; can send To team only).
+ * Ops report when a confirmation OTP is emailed (never includes the code).
+ */
+function buildOtpOpsReportEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const uid = String(opts.uid || "");
+  const pathway = String(opts.pathway || "other");
+  const corridor = String(opts.corridor || "");
+  const firstName = String(opts.firstName || "").trim();
+  const subject = `[otp-sent] ${email || uid || "user"}`;
+  const detail = opsDetailBlock([
+    `event: confirmation_email_sent`,
+    `uid: ${uid || "—"}`,
+    `email: ${email || "—"}`,
+    firstName ? `name: ${firstName}` : null,
+    `pathway: ${pathway}`,
+    corridor ? `corridor: ${corridor}` : null,
+    `at: ${new Date().toISOString()}`,
+  ]);
+  const text = `gudgide ops report — confirmation email sent\n\n${detail}\n\n(Confirmation code omitted for security.)`;
+
+  return buildBrandedShell({
+    subject,
+    headline: "Confirmation email sent",
+    lead: "A registrant was sent a confirmation number. Review the account details below — the code itself is not included.",
+    metaLine: "Ops report · team@gudgide.com",
+    highlightTitle: "Registrant details",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
+    ctaLabel: "Open Firebase console",
+    ctaUrl: "https://console.firebase.google.com/project/gudgide/overview",
+    text,
+  });
+}
+
+/**
+ * Ops-facing signup report after email verified (To team only — not a customer replica).
  */
 function buildSignupOpsReportEmail(opts) {
   const email = String(opts.email || "").trim().toLowerCase();
   const uid = String(opts.uid || "");
   const pathway = String(opts.pathway || "other");
   const corridor = String(opts.corridor || "");
+  const firstName = String(opts.firstName || "").trim();
   const subject = `[signup] ${email || uid || "new user"}`;
-  const detail = [
+  const detail = opsDetailBlock([
+    `event: signup_email_verified`,
     `uid: ${uid || "—"}`,
     `email: ${email || "—"}`,
+    firstName ? `name: ${firstName}` : null,
     `pathway: ${pathway}`,
     corridor ? `corridor: ${corridor}` : null,
     `at: ${new Date().toISOString()}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ]);
   const text = `New gudgide signup confirmed\n\n${detail}`;
 
   return buildBrandedShell({
     subject,
     headline: "New signup confirmed",
-    lead: "A registrant verified their email and completed account confirmation.",
+    lead: "A registrant verified their email. Account details for ops follow — this is not a copy of the customer welcome email.",
     metaLine: "Ops report · team@gudgide.com",
     highlightTitle: "Signup details",
     highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
     ctaLabel: "Open ops console",
     ctaUrl: "https://console.firebase.google.com/project/gudgide/overview",
+    text,
+  });
+}
+
+/**
+ * Ops payment report (To team only).
+ */
+function buildPaymentOpsReportEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const uid = String(opts.uid || "");
+  const product = String(opts.product || "payment");
+  const status = String(opts.status || "recorded");
+  const gateway = String(opts.gateway || "");
+  const currency = String(opts.currency || "").toUpperCase();
+  const amountMinor = Number(opts.amountMinor || 0);
+  const displayAmount =
+    currency && Number.isFinite(amountMinor) && amountMinor > 0
+      ? `${currency} ${(amountMinor / 100).toLocaleString("en-GB", {
+          minimumFractionDigits: currency === "NGN" ? 0 : 2,
+          maximumFractionDigits: 2,
+        })}`
+      : "—";
+  const subject = `[payment] ${product} · ${status} · ${email || uid || "user"}`;
+  const detail = opsDetailBlock([
+    `event: payment_${status}`,
+    `uid: ${uid || "—"}`,
+    `email: ${email || "—"}`,
+    `product: ${product}`,
+    `amount: ${displayAmount}`,
+    gateway ? `gateway: ${gateway}` : null,
+    `at: ${new Date().toISOString()}`,
+  ]);
+  const text = `gudgide ops report — payment\n\n${detail}`;
+
+  return buildBrandedShell({
+    subject,
+    headline: "Payment activity report",
+    lead: "A payment event was recorded. Ops summary below — not a replica of the customer receipt.",
+    metaLine: "Ops report · team@gudgide.com",
+    highlightTitle: "Payment details",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
+    ctaLabel: "Open Firebase console",
+    ctaUrl: "https://console.firebase.google.com/project/gudgide/firestore",
     text,
   });
 }
@@ -398,7 +480,9 @@ module.exports = {
   buildBrandedShell,
   marketingTrioHtml,
   buildSignupWelcomeEmail,
+  buildOtpOpsReportEmail,
   buildSignupOpsReportEmail,
+  buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
 };

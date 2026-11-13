@@ -24,11 +24,13 @@ All important outbound mail shares the **gold** branded HTML shell (`functions/l
 
 | Event | User mail | team@gudgide.com |
 | --- | --- | --- |
-| Registration OTP | Branded confirmation (`sendRegistrationOtp`) | BCC when To ≠ team@ |
-| Signup verified | Welcome after `verifyRegistrationOtp` | Dedicated `[signup]` ops report + BCC on welcome |
-| Payment / Plus / advisor | Branded receipt via `reportPaymentEvent` | BCC (or To when no user email) |
+| Registration OTP | Branded confirmation (`sendRegistrationOtp`) | Separate `[otp-sent]` ops report (no code, no customer replica) |
+| Signup verified | Welcome after `verifyRegistrationOtp` | Separate `[signup]` ops report |
+| Payment / Plus / advisor | Branded receipt via `reportPaymentEvent` | Separate `[payment]` ops report |
 | HITL escalation / distress | — | Branded `[alert:escalation]` |
 | Moderation contact leak | — | Branded `[alert:moderation]` |
+
+Customer marketing HTML is **never BCC’d** to team@. Ops mails are dedicated reports with user details. Confirmation codes are omitted from ops mail.
 
 | Item | Value |
 | --- | --- |

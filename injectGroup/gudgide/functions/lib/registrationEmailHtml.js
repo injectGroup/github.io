@@ -34,75 +34,78 @@ const CID = {
  * Pathway keys mirror Flutter `MigrationPathway.name`.
  * Default is diaspora — gudgide is not student-only.
  */
+/** Brand voice is always diaspora; pathway only tunes the pitch section + meta label. */
+const DIASPORA_CREW = "Your diaspora journey crew is ready.";
+
 const PATHWAY_COPY = {
   students: {
     label: "Student",
-    journeyNoun: "student journey",
-    crewLine: "Your student journey crew is ready.",
-    loveHeadline: "Why students love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for the student path",
     pitch:
       "AI and community support for visas, housing, banking, and settling in — with people who get the student path.",
   },
   workers: {
     label: "Worker",
-    journeyNoun: "worker journey",
-    crewLine: "Your worker journey crew is ready.",
-    loveHeadline: "Why workers love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for workers abroad",
     pitch:
       "AI and community support for work visas, housing, banking, and thriving abroad — with peers on the same path.",
   },
   asylum: {
     label: "Asylum / Humanitarian",
-    journeyNoun: "protection journey",
-    crewLine: "Your protection journey crew is ready.",
-    loveHeadline: "Why applicants love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for protection pathways",
     pitch:
       "AI and community support for protection pathways, housing, and settling in — with careful, compassionate guidance.",
   },
   family: {
     label: "Family / Dependant",
-    journeyNoun: "family journey",
-    crewLine: "Your family journey crew is ready.",
-    loveHeadline: "Why families love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for families abroad",
     pitch:
       "AI and community support for dependants, reunions, housing, and settling in — together with people who understand.",
   },
   visitors: {
     label: "Visitor",
-    journeyNoun: "visitor journey",
-    crewLine: "Your visitor journey crew is ready.",
-    loveHeadline: "Why visitors love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for visitors",
     pitch:
       "AI and community support for short stays, business trips, and arriving prepared — with tips that travel with you.",
   },
   temporaryReligious: {
     label: "Temporary / Religious worker",
-    journeyNoun: "temporary / religious worker journey",
-    crewLine: "Your temporary / religious worker journey crew is ready.",
-    loveHeadline: "Why temporary workers love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for temporary workers",
     pitch:
       "AI and community support for temporary and religious work stays — practical help for life abroad.",
   },
   innovator: {
     label: "Innovator / Scale-up",
-    journeyNoun: "founder journey",
-    crewLine: "Your founder journey crew is ready.",
-    loveHeadline: "Why founders love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for founders abroad",
     pitch:
       "AI and community support for Innovator and Scale-up paths — networks, settling in, and building abroad.",
   },
   ancestryYms: {
     label: "Ancestry / Youth Mobility",
-    journeyNoun: "ancestry / youth mobility journey",
-    crewLine: "Your ancestry / youth mobility journey crew is ready.",
-    loveHeadline: "Why YMS & ancestry travellers love gudgide",
+    journeyNoun: "diaspora journey",
+    crewLine: DIASPORA_CREW,
+    loveHeadline: "Support for YMS & ancestry travellers",
     pitch:
       "AI and community support for Ancestry and Youth Mobility — arrive ready, live well, stay connected.",
   },
   other: {
     label: "Diaspora",
     journeyNoun: "diaspora journey",
-    crewLine: "Your diaspora journey crew is ready.",
+    crewLine: DIASPORA_CREW,
     loveHeadline: "Why the diaspora loves gudgide",
     pitch:
       "AI and community support across every pathway — visas, housing, banking, and thriving abroad.",
