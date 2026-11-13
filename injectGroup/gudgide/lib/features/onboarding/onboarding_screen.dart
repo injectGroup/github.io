@@ -30,6 +30,8 @@ enum _AccessGateStage {
   lastName,
   email,
   password,
+  /// Email already registered; user retries password or switches email.
+  existingAccount,
   awaitOtp,
   blocked,
 }
@@ -144,6 +146,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.lastName ||
       _gateStage == _AccessGateStage.email ||
       _gateStage == _AccessGateStage.password ||
+      _gateStage == _AccessGateStage.existingAccount ||
       _gateStage == _AccessGateStage.awaitOtp;
 
   List<String> get readinessOptions {
@@ -428,8 +431,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final text = _composer.text.trim();
     if (text.isEmpty || _accountBusy || !_needsAccountComposer) return;
     final stage = _gateStage;
-    final display =
-        stage == _AccessGateStage.password ? '••••••••' : text;
+    final hidesSecret = stage == _AccessGateStage.password ||
+        (stage == _AccessGateStage.existingAccount && !_looksLikeEmail(text));
+    final display = hidesSecret ? '••••••••' : text;
     _composer.clear();
     setState(() {
       messages.add(_ChatTurn(fromAi: false, text: display));
@@ -448,6 +452,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         await _onEmail(text);
       } else if (stage == _AccessGateStage.password) {
         await _onPassword(text);
+      } else if (stage == _AccessGateStage.existingAccount) {
+        await _onExistingAccountInput(text);
       } else if (stage == _AccessGateStage.awaitOtp) {
         await _onOtp(text);
       }
@@ -480,7 +486,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         .toList();
   }
 
-  Future<RagReply> _askOnboarding(String message, String stage) {
+  Future<RagReply> _askOnboarding(
+    String message,
+    String stage, {
+    Map<String, String>? authEvent,
+  }) {
     return _rag.ask(
       message,
       context: RagAskContext(
@@ -489,9 +499,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         corridor: widget.session.corridor == Corridor.uk ? 'UK' : 'NG',
         pathway: pathway?.name,
         history: _onboardingHistory,
+        authEvent: authEvent,
       ),
     );
   }
+
+  /// LLM narrates Auth outcomes; password values are never included.
+  Future<String> _narrateAuth({
+    required String stage,
+    required String guidanceMessage,
+    required Map<String, String> authEvent,
+    required String fallback,
+  }) async {
+    final reply = await _askOnboarding(
+      guidanceMessage,
+      stage,
+      authEvent: authEvent,
+    );
+    final text = reply.text.trim();
+    return text.isNotEmpty ? text : fallback;
+  }
+
+  bool _isWrongPasswordCode(String code) =>
+      code == 'wrong-password' ||
+      code == 'invalid-credential' ||
+      code == 'invalid-login-credentials';
 
   Future<void> _onFirstName(String name) async {
     // Why: LLM reasons freely; we advance ONLY when it returns a real name extract.
@@ -558,43 +590,285 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _pushAi('Password must be at least 8 characters.');
       return;
     }
+    final email = widget.session.profile.email.trim().toLowerCase();
     try {
       await _auth.registerWithEmailPassword(
         session: widget.session,
-        email: widget.session.profile.email,
+        email: email,
         password: password,
         fullLegalName: widget.session.profile.fullLegalName,
       );
-      final debugCode = await _auth.sendRegistrationOtp(widget.session);
       if (!mounted) return;
-      setState(() => _gateStage = _AccessGateStage.awaitOtp);
-      final hint = debugCode == null
-          ? 'Check your inbox for a confirmation number, then type it here.'
-          : 'We emailed a confirmation number to ${widget.session.profile.email}. '
-              'Type that code here to confirm. '
-              '(Dev preview code: $debugCode)';
-      _pushAi(hint);
+      await _afterRegisteredAccount();
     } on FirebaseAuthException catch (e) {
-      final hint = switch (e.code) {
-        'email-already-in-use' =>
-          'That email is already registered — try a different one, or sign in.',
+      if (e.code == 'email-already-in-use') {
+        await _trySignInOrRecover(email: email, password: password);
+        return;
+      }
+      final fallback = switch (e.code) {
         'invalid-email' =>
-          'That email does not look valid. Go back and check the spelling.',
+          'That email does not look valid. What’s the email we should use?',
         'weak-password' =>
           'Please choose a stronger password (at least 8 characters).',
         'operation-not-allowed' || 'configuration-not-found' =>
           'Email sign-up is not available right now. Please try again shortly.',
         _ =>
-          'I could not create the account yet (${e.code}). '
-              'If this email is already registered, try a different one.',
+          'I could not create the account yet (${e.code}). Please try again.',
       };
-      _pushAi(hint);
+      final text = await _narrateAuth(
+        stage: 'password',
+        guidanceMessage:
+            'Account creation failed with Auth code ${e.code}. Explain the error and the next step. Never ask them to send you a password.',
+        authEvent: {
+          'outcome': 'register_failed',
+          'code': e.code,
+          'email': email,
+        },
+        fallback: fallback,
+      );
+      if (!mounted) return;
+      if (e.code == 'invalid-email') {
+        setState(() => _gateStage = _AccessGateStage.email);
+      }
+      _pushAi(text);
     } catch (e) {
       _pushAi(
-        'I could not create the account yet: $e. '
-        'If this email is already registered, try a different one.',
+        'I could not create the account yet: $e. Please try again.',
       );
     }
+  }
+
+  Future<void> _trySignInOrRecover({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _auth.signInWithEmailPassword(
+        session: widget.session,
+        email: email,
+        password: password,
+      );
+      if (!mounted) return;
+      await _afterSignedInExistingAccount();
+    } on FirebaseAuthException catch (e) {
+      if (_isWrongPasswordCode(e.code)) {
+        if (!mounted) return;
+        setState(() => _gateStage = _AccessGateStage.existingAccount);
+        final text = await _narrateAuth(
+          stage: 'existingAccount',
+          guidanceMessage:
+              'This email is already registered but the password did not match. '
+              'Ask them to enter the correct password for this account, or type a '
+              'different email to create a new account.',
+          authEvent: {
+            'outcome': 'wrong_password',
+            'email': email,
+          },
+          fallback:
+              'That email is already registered, but this password didn’t match. '
+              'Enter the correct password, or type a different email to sign up.',
+        );
+        if (!mounted) return;
+        _pushAi(text);
+        return;
+      }
+      final text = await _narrateAuth(
+        stage: 'existingAccount',
+        guidanceMessage:
+            'Sign-in failed with Auth code ${e.code} after the email was already '
+            'registered. Explain the error and offer retry password or a new email.',
+        authEvent: {
+          'outcome': 'sign_in_failed',
+          'code': e.code,
+          'email': email,
+        },
+        fallback:
+            'I couldn’t sign you in (${e.code}). Try the correct password, or '
+            'use a different email to create a new account.',
+      );
+      if (!mounted) return;
+      setState(() => _gateStage = _AccessGateStage.existingAccount);
+      _pushAi(text);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _gateStage = _AccessGateStage.existingAccount);
+      _pushAi(
+        'I couldn’t sign you in: $e. Try the correct password, or use a '
+        'different email to create a new account.',
+      );
+    }
+  }
+
+  Future<void> _onExistingAccountInput(String text) async {
+    final email = widget.session.profile.email.trim().toLowerCase();
+
+    // New email → finish signup on that address after they set a password.
+    if (_looksLikeEmail(text)) {
+      final reply = await _askOnboarding(
+        text,
+        'existingAccount',
+        authEvent: {
+          'outcome': 'user_offered_email',
+          'previousEmail': email,
+        },
+      );
+      final nextEmail =
+          (reply.extract?['email']?.trim().toLowerCase() ?? text.trim().toLowerCase());
+      final intent = reply.extract?['intent']?.trim() ?? '';
+      final switchOk = reply.stageComplete &&
+          _looksLikeEmail(nextEmail) &&
+          (intent.isEmpty || intent == 'switchEmail' || intent == 'continue');
+      if (!switchOk) {
+        _pushAi(
+          reply.text.trim().isNotEmpty
+              ? reply.text.trim()
+              : 'Please type a full email like name@example.com, or enter the '
+                  'password for $email.',
+        );
+        return;
+      }
+      if (nextEmail == email) {
+        _pushAi(
+          reply.text.trim().isNotEmpty
+              ? reply.text.trim()
+              : 'That’s the same email that’s already registered. Enter the '
+                  'correct password, or a different email to create a new account.',
+        );
+        return;
+      }
+      widget.session.patchProfile((p) => p.copyWith(email: nextEmail));
+      setState(() => _gateStage = _AccessGateStage.password);
+      _pushAi(
+        reply.text.trim().isNotEmpty
+            ? reply.text.trim()
+            : 'Got it — we’ll use $nextEmail. Create a password (at least 8 '
+                'characters). Your details are secure.',
+      );
+      return;
+    }
+
+    // Password retry — never send the secret to the LLM.
+    if (text.length < 8) {
+      final reply = await _askOnboarding(
+        text,
+        'existingAccount',
+        authEvent: {
+          'outcome': 'wrong_password',
+          'email': email,
+        },
+      );
+      _pushAi(
+        reply.text.trim().isNotEmpty
+            ? reply.text.trim()
+            : 'Enter the correct password for $email (at least 8 characters), '
+                'or type a different email to create a new account.',
+      );
+      return;
+    }
+
+    try {
+      await _auth.signInWithEmailPassword(
+        session: widget.session,
+        email: email,
+        password: text,
+      );
+      if (!mounted) return;
+      await _afterSignedInExistingAccount();
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      final textOut = await _narrateAuth(
+        stage: 'existingAccount',
+        guidanceMessage: _isWrongPasswordCode(e.code)
+            ? 'Password retry failed. Ask again for the correct password or a different email.'
+            : 'Sign-in failed with Auth code ${e.code}. Explain and offer password retry or a new email.',
+        authEvent: {
+          'outcome': _isWrongPasswordCode(e.code)
+              ? 'wrong_password'
+              : 'sign_in_failed',
+          'code': e.code,
+          'email': email,
+        },
+        fallback:
+            'That password still didn’t work for $email. Try again, or type a '
+            'different email to sign up.',
+      );
+      if (!mounted) return;
+      _pushAi(textOut);
+    } catch (e) {
+      _pushAi(
+        'I couldn’t sign you in: $e. Try the correct password, or a different email.',
+      );
+    }
+  }
+
+  Future<void> _afterRegisteredAccount() async {
+    final email = widget.session.profile.email;
+    final debugCode = await _auth.sendRegistrationOtp(widget.session);
+    if (!mounted) return;
+    setState(() => _gateStage = _AccessGateStage.awaitOtp);
+    final fallback = debugCode == null
+        ? 'Account created. Check your inbox for a confirmation number, then type it here.'
+        : 'Account created. We emailed a confirmation number to $email. '
+            'Type that code here to confirm. '
+            '(Dev preview code: $debugCode)';
+    final text = await _narrateAuth(
+      stage: 'accountAuth',
+      guidanceMessage:
+          'New account registered successfully. Tell the user to enter the email confirmation number next. Do not invent the code.',
+      authEvent: {
+        'outcome': 'registered',
+        'email': email,
+        if (debugCode != null) 'debugCodeHint': 'available_in_client_only',
+      },
+      fallback: fallback,
+    );
+    if (!mounted) return;
+    // Why: keep the local debug preview when SMTP is unset in MVP.
+    _pushAi(
+      debugCode != null && !text.contains(debugCode)
+          ? '$text (Dev preview code: $debugCode)'
+          : text,
+    );
+  }
+
+  Future<void> _afterSignedInExistingAccount() async {
+    final email = widget.session.profile.email;
+    final verified = widget.session.profile.emailVerified;
+    final text = await _narrateAuth(
+      stage: 'accountAuth',
+      guidanceMessage: verified
+          ? 'User signed in successfully to an existing verified account. '
+              'Tell them they are signed in and we continue onboarding.'
+          : 'User signed in successfully but email is not verified yet. '
+              'Tell them they are signed in and must enter the email confirmation number.',
+      authEvent: {
+        'outcome': 'signed_in',
+        'email': email,
+        'emailVerified': verified ? 'true' : 'false',
+      },
+      fallback: verified
+          ? 'Welcome back — you’re signed in. Let’s keep going with your guide.'
+          : 'Welcome back — you’re signed in. Enter the confirmation number from your email next.',
+    );
+    if (!mounted) return;
+
+    if (verified) {
+      setState(() {
+        step = 3;
+        _gateStage = _AccessGateStage.corridor;
+      });
+      _pushAi('$text ${_aiPromptForStep}');
+      return;
+    }
+
+    final debugCode = await _auth.sendRegistrationOtp(widget.session);
+    if (!mounted) return;
+    setState(() => _gateStage = _AccessGateStage.awaitOtp);
+    _pushAi(
+      debugCode == null
+          ? text
+          : '$text (Dev preview code: $debugCode)',
+    );
   }
 
   Future<void> _onOtp(String code) async {
@@ -603,19 +877,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       code: code,
     );
     if (!ok) {
-      _pushAi(
-        'That code did not match. Please check your email and try again.',
+      final text = await _narrateAuth(
+        stage: 'awaitOtp',
+        guidanceMessage:
+            'The confirmation code did not match. Ask them to check the email and try again.',
+        authEvent: {
+          'outcome': 'otp_failed',
+          'email': widget.session.profile.email,
+        },
+        fallback:
+            'That code did not match. Please check your email and try again.',
       );
+      if (!mounted) return;
+      _pushAi(text);
       return;
     }
+    final text = await _narrateAuth(
+      stage: 'accountAuth',
+      guidanceMessage:
+          'Email confirmation succeeded. Congratulate them and continue onboarding handoff.',
+      authEvent: {
+        'outcome': 'otp_verified',
+        'email': widget.session.profile.email,
+      },
+      fallback: 'Email confirmed.',
+    );
+    if (!mounted) return;
     // Why: pathway already chosen — finish onboarding handoff after email confirm.
     setState(() {
       step = 3;
       _gateStage = _AccessGateStage.corridor;
     });
-    _pushAi(
-      'Email confirmed. ${_aiPromptForStep}',
-    );
+    _pushAi('$text ${_aiPromptForStep}');
   }
 
   bool _looksLikeEmail(String value) =>
@@ -626,6 +919,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _AccessGateStage.lastName => 'Type your last name…',
         _AccessGateStage.email => 'Type your email…',
         _AccessGateStage.password => 'Type your password…',
+        _AccessGateStage.existingAccount =>
+          'Correct password, or a different email…',
         _AccessGateStage.awaitOtp => 'Type the email code…',
         _ => 'Type your reply…',
       };
@@ -865,13 +1160,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: TextField(
                               controller: _composer,
                               enabled: !_accountBusy,
+                              // Why: existingAccount accepts password OR a new
+                              // email — keep text visible so addresses stay typable.
                               obscureText:
                                   _gateStage == _AccessGateStage.password,
                               autocorrect:
                                   _gateStage != _AccessGateStage.password &&
+                                      _gateStage !=
+                                          _AccessGateStage.existingAccount &&
                                       _gateStage != _AccessGateStage.email,
                               keyboardType:
-                                  _gateStage == _AccessGateStage.email
+                                  _gateStage == _AccessGateStage.email ||
+                                          _gateStage ==
+                                              _AccessGateStage.existingAccount
                                       ? TextInputType.emailAddress
                                       : _gateStage == _AccessGateStage.awaitOtp
                                           ? TextInputType.number
@@ -972,6 +1273,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         case _AccessGateStage.lastName:
         case _AccessGateStage.email:
         case _AccessGateStage.password:
+        case _AccessGateStage.existingAccount:
         case _AccessGateStage.awaitOtp:
           return const [];
         case _AccessGateStage.vpn:

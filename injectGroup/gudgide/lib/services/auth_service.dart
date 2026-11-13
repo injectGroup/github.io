@@ -15,6 +15,13 @@ abstract class AccountAuthClient {
     required String fullLegalName,
   });
 
+  /// Signs in an existing account and loads `users/{uid}` into [session].
+  Future<void> signInWithEmailPassword({
+    required SessionState session,
+    required String email,
+    required String password,
+  });
+
   Future<String?> sendRegistrationOtp(SessionState session);
 
   Future<bool> verifyRegistrationOtp({
@@ -27,6 +34,27 @@ abstract class AccountAuthClient {
 class FakeAccountAuth implements AccountAuthClient {
   static const debugOtp = '123456';
 
+  /// email (lowercase) → password for simulated Auth.
+  final Map<String, String> _passwords = {};
+
+  /// email → whether the fake account is email-verified.
+  final Map<String, bool> _emailVerified = {};
+
+  /// Pre-seed an existing account (for email-already-in-use tests).
+  void seedAccount({
+    required String email,
+    required String password,
+    bool emailVerified = true,
+    String uid = 'fake-existing-uid',
+  }) {
+    final key = email.trim().toLowerCase();
+    _passwords[key] = password;
+    _emailVerified[key] = emailVerified;
+    _uids[key] = uid;
+  }
+
+  final Map<String, String> _uids = {};
+
   @override
   Future<void> registerWithEmailPassword({
     required SessionState session,
@@ -34,12 +62,47 @@ class FakeAccountAuth implements AccountAuthClient {
     required String password,
     required String fullLegalName,
   }) async {
+    final key = email.trim().toLowerCase();
+    if (_passwords.containsKey(key)) {
+      throw FirebaseAuthException(code: 'email-already-in-use');
+    }
+    final uid = 'fake-uid-${_passwords.length + 1}';
+    _passwords[key] = password;
+    _emailVerified[key] = false;
+    _uids[key] = uid;
     session.applyProfile(
       session.profile.copyWith(
-        uid: 'fake-uid',
-        email: email.trim(),
+        uid: uid,
+        email: key,
         fullLegalName: fullLegalName.trim(),
         emailVerified: false,
+      ),
+    );
+  }
+
+  @override
+  Future<void> signInWithEmailPassword({
+    required SessionState session,
+    required String email,
+    required String password,
+  }) async {
+    final key = email.trim().toLowerCase();
+    final stored = _passwords[key];
+    if (stored == null) {
+      throw FirebaseAuthException(code: 'user-not-found');
+    }
+    if (stored != password) {
+      throw FirebaseAuthException(code: 'wrong-password');
+    }
+    final uid = _uids[key] ?? 'fake-uid';
+    final verified = _emailVerified[key] ?? false;
+    final existingName = session.profile.fullLegalName.trim();
+    session.applyProfile(
+      session.profile.copyWith(
+        uid: uid,
+        email: key,
+        emailVerified: verified,
+        fullLegalName: existingName.isNotEmpty ? existingName : 'Returning User',
       ),
     );
   }
@@ -57,6 +120,10 @@ class FakeAccountAuth implements AccountAuthClient {
   }) async {
     if (code.trim() != debugOtp) return false;
     session.patchProfile((p) => p.copyWith(emailVerified: true));
+    final email = session.profile.email.trim().toLowerCase();
+    if (email.isNotEmpty) {
+      _emailVerified[email] = true;
+    }
     session.setPendingDebugOtp(null);
     return true;
   }
@@ -98,7 +165,7 @@ class AuthService implements AccountAuthClient {
 
     final profile = session.profile.copyWith(
       uid: user.uid,
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       fullLegalName: fullLegalName.trim(),
       emailVerified: false,
     );
@@ -114,6 +181,48 @@ class AuthService implements AccountAuthClient {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> signInWithEmailPassword({
+    required SessionState session,
+    required String email,
+    required String password,
+  }) async {
+    final credential = await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = credential.user;
+    if (user == null) {
+      throw StateError('auth_sign_in_failed');
+    }
+
+    final onboardingName = session.profile.fullLegalName.trim();
+    await loadProfileInto(session);
+
+    // Why: Auth is source of truth for emailVerified; keep onboarding name if
+    // Firestore profile has no legal name yet.
+    final loadedName = session.profile.fullLegalName.trim();
+    session.applyProfile(
+      session.profile.copyWith(
+        uid: user.uid,
+        email: (user.email ?? email).trim().toLowerCase(),
+        emailVerified: user.emailVerified || session.profile.emailVerified,
+        fullLegalName: loadedName.isNotEmpty ? loadedName : onboardingName,
+      ),
+    );
+
+    if (onboardingName.isNotEmpty && loadedName.isEmpty) {
+      await user.updateDisplayName(onboardingName);
+      await _db.collection('users').doc(user.uid).set({
+        'fullLegalName': onboardingName,
+        'corridor': session.corridor.name,
+        'pathway': session.pathway?.name,
+        'readinessStage': session.readinessStage,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
   }
 
   /// Requests a confirmation number emailed to the user.

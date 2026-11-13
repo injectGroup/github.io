@@ -37,6 +37,7 @@ class RagAskContext {
     this.corridor,
     this.pathway,
     this.history = const [],
+    this.authEvent,
   });
 
   final String surface;
@@ -44,6 +45,10 @@ class RagAskContext {
   final String? corridor;
   final String? pathway;
   final List<Map<String, String>> history;
+
+  /// Client-side Auth outcome for the LLM (never includes passwords).
+  /// e.g. `{outcome: signed_in|wrong_password|registered|…, email: …}`.
+  final Map<String, String>? authEvent;
 }
 
 /// Calls Cloud Function `ragChat` (Vertex Gemini). Conversational — not a form parser.
@@ -112,13 +117,20 @@ class RagClient {
         if (context.corridor != null) 'corridor': context.corridor,
         if (context.pathway != null) 'pathway': context.pathway,
         if (context.history.isNotEmpty) 'history': context.history,
+        if (context.authEvent != null && context.authEvent!.isNotEmpty)
+          'authEvent': context.authEvent,
       };
       final result = await callable.call(payload).timeout(timeout);
       final data = Map<String, dynamic>.from(result.data as Map);
       return _fromFunctionData(data, fallbackCompanion: companionHint);
     } on FirebaseFunctionsException catch (e) {
       if (isOnboarding) {
-        return _offlineOnboarding(message, context.stage, companionHint);
+        return _offlineOnboarding(
+          message,
+          context.stage,
+          companionHint,
+          authEvent: context.authEvent,
+        );
       }
       return _offlineCommunity(
         message,
@@ -127,7 +139,12 @@ class RagClient {
       );
     } catch (_) {
       if (isOnboarding) {
-        return _offlineOnboarding(message, context.stage, companionHint);
+        return _offlineOnboarding(
+          message,
+          context.stage,
+          companionHint,
+          authEvent: context.authEvent,
+        );
       }
       return _offlineCommunity(
         message,
@@ -204,14 +221,49 @@ class RagClient {
   RagReply _offlineOnboarding(
     String message,
     String? stage,
-    GuideCompanion companion,
-  ) {
+    GuideCompanion companion, {
+    Map<String, String>? authEvent,
+  }) {
     final trimmed = message.trim();
-    if (_questionLike.hasMatch(trimmed)) {
+    final outcome = authEvent?['outcome']?.trim() ?? '';
+
+    if (outcome == 'signed_in') {
+      final verified = authEvent?['emailVerified'] == 'true';
+      return RagReply(
+        companion: GuideCompanion.general,
+        text: verified
+            ? 'Welcome back — you’re signed in. Let’s keep going with your guide.'
+            : 'Welcome back — you’re signed in. Please enter the confirmation '
+                'number we email you so we can verify this account.',
+        citations: const [],
+        stageComplete: true,
+        extract: {'intent': verified ? 'continue' : 'awaitOtp'},
+        offline: true,
+        mode: 'offline',
+      );
+    }
+    if (outcome == 'registered') {
+      return RagReply(
+        companion: GuideCompanion.general,
+        text:
+            'Account created. Check your inbox for a confirmation number, then '
+            'type it here.',
+        citations: const [],
+        stageComplete: true,
+        extract: {'intent': 'awaitOtp'},
+        offline: true,
+        mode: 'offline',
+      );
+    }
+    if (_questionLike.hasMatch(trimmed) &&
+        outcome != 'signed_in' &&
+        outcome != 'registered') {
       final nudge = switch (stage) {
         'firstName' => 'When you’re ready, what’s your first name?',
         'lastName' => 'When you’re ready, what’s your last name?',
         'email' => 'When you’re ready, what email should we use?',
+        'existingAccount' =>
+          'Enter the correct password, or a different email to create a new account.',
         _ => 'How else can I help with this step?',
       };
       return RagReply(
@@ -222,6 +274,40 @@ class RagClient {
             '$nudge',
         citations: const [],
         stageComplete: false,
+        offline: true,
+        mode: 'offline',
+      );
+    }
+
+    if (outcome == 'wrong_password' || stage == 'existingAccount') {
+      final emailHint = authEvent?['email']?.trim();
+      if (trimmed.contains('@') &&
+          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)) {
+        return RagReply(
+          companion: GuideCompanion.general,
+          text:
+              'Got it — we’ll use ${trimmed.toLowerCase()} for a new account. '
+              'Create a password (at least 8 characters). Your details are secure.',
+          citations: const [],
+          stageComplete: true,
+          extract: {
+            'intent': 'switchEmail',
+            'email': trimmed.toLowerCase(),
+          },
+          offline: true,
+          mode: 'offline',
+        );
+      }
+      return RagReply(
+        companion: GuideCompanion.general,
+        text: emailHint == null || emailHint.isEmpty
+            ? 'That password didn’t match. Enter the correct password for this '
+                'email, or type a different email to create a new account.'
+            : 'That password didn’t match $emailHint. Enter the correct '
+                'password, or type a different email to sign up instead.',
+        citations: const [],
+        stageComplete: false,
+        extract: {'intent': 'retryPassword'},
         offline: true,
         mode: 'offline',
       );

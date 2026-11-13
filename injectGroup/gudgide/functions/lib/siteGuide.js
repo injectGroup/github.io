@@ -6,10 +6,11 @@ function getAppGuide(topic) {
   const guide = {
     onboarding: {
       summary:
-        "Onboarding order: welcome → location → 18+ → first name → last name → email → password → email OTP → no-VPN → pathway → readiness → handoff to Journey. Stage machine is authoritative; AI only replies and extracts fields.",
+        "Onboarding order: welcome → location → 18+ → no-VPN → corridor → pathway → readiness → first name → last name → email → password → email OTP → handoff. If email is already registered, Auth tries sign-in with the typed password; wrong password → AI asks for the right password or a different email; new email completes signup. Stage machine is authoritative; AI narrates Auth outcomes and extracts fields/intents.",
       tips: [
         "Your details are secure — name, email, and password stay private",
         "Password and OTP are never sent to the AI model",
+        "Use lookup_account_by_email to check whether an address already exists (no secrets returned)",
       ],
     },
     chat: {

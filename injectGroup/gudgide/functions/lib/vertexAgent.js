@@ -144,7 +144,7 @@ const toolDeclarations = [
   {
     name: "propose_field_update",
     description:
-      "Onboarding only: propose a structured field extract for the client stage machine. Never writes Auth.",
+      "Onboarding only: propose a structured field extract for the client stage machine. Never writes Auth. field may be firstName|lastName|email|fullLegalName|intent (intent values: retryPassword|switchEmail|continue|awaitOtp).",
     parameters: {
       type: FunctionDeclarationSchemaType.OBJECT,
       properties: {
@@ -154,26 +154,58 @@ const toolDeclarations = [
       required: ["field", "value"],
     },
   },
+  {
+    name: "lookup_account_by_email",
+    description:
+      "Onboarding only: check Auth/Firestore whether an email already has a gudgide account. Returns exists + emailVerified only — never passwords or secrets.",
+    parameters: {
+      type: FunctionDeclarationSchemaType.OBJECT,
+      properties: {
+        email: { type: FunctionDeclarationSchemaType.STRING },
+      },
+      required: ["email"],
+    },
+  },
 ];
 
-function buildSystemInstruction({ surface, stage, companionHint, corridor, pathway }) {
+function buildSystemInstruction({
+  surface,
+  stage,
+  companionHint,
+  corridor,
+  pathway,
+  authEvent,
+}) {
+  const authEventBlock =
+    authEvent && typeof authEvent === "object"
+      ? `\nAUTH EVENT (client already ran Auth — narrate this honestly; never invent Auth outcomes):\n${JSON.stringify(authEvent)}\n`
+      : "";
+
   const onboarding =
     surface === "onboarding"
       ? `
 ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form parser):
 - Account step hint: ${stage || "unknown"}. Hard gates (location / 18+ / VPN) stay in the UI; you own free-text conversation.
-- Speak freely: answer privacy, why we need an account, what gudgide is, GOV.UK facts, Discover/Journey. Use get_app_guide and Google Search when helpful.
+- Speak freely: answer privacy, why we need an account, what gudgide is, GOV.UK facts, Discover/Journey. Use get_app_guide, lookup_account_by_email, and Google Search when helpful.
 - NEVER treat a question or sentence as a person's name. Not names: "can I…", "what if…", "do I have to…", "why…".
-- Only set extract / propose_field_update when the user clearly gave that field (real given name, family name, or email).
+- Only set extract / propose_field_update when the user clearly gave that field (real given name, family name, or email) or a clear account intent.
 - If they asked a question instead: answer helpfully, extract=null, stageComplete=false, then gently invite the field again.
 - If they gave first+last on firstName: extract both, stageComplete=true, mention you noticed the last name.
 - Email stage — check the address is correct before accepting:
   - Valid shape only: local@domain.tld (must include @ and a dot in the domain). Reject "a@", "@b.com", "a@b", spaces, or plain text without an address.
   - If invalid or incomplete: extract=null, stageComplete=false, briefly say what’s wrong, ask them to type the full email again.
   - If valid: extract.email = that address only (lowercase), stageComplete=true, and echo it in your reply so they can spot typos (e.g. “Got it — we’ll use you@example.com. Create a password…”).
+  - You may call lookup_account_by_email before accepting; if exists=true, still accept the email and warn they may be signing into an existing account when they enter their password.
+- existingAccount / accountAuth stages (email already registered):
+  - Client Auth outcomes arrive as AUTH EVENT. Narrate success/errors clearly in warm plain English.
+  - outcome signed_in → congratulate, say they are signed in, stageComplete=true, extract.intent=continue (or awaitOtp if emailVerified is false).
+  - outcome registered → tell them to enter the email confirmation code, extract.intent=awaitOtp, stageComplete=true.
+  - outcome wrong_password → ask for the correct password OR a different email to create a new account. stageComplete=false unless they clearly switched email.
+  - If the user types a new email: validate it, extract.email + extract.intent=switchEmail, stageComplete=true, invite a password for the new signup.
+  - If they say they will retry the password (without sending digits to you): extract.intent=retryPassword, stageComplete=false.
 - Be honest: name/email/password are required for an account. Reassure simply: your details are secure. Do not mention community in onboarding replies.
-- Password/OTP values are never sent to you.
-`
+- Password/OTP values are never sent to you. Never ask the user to paste a password into chat for you to “check” — the app handles Auth; you only narrate outcomes and guide next steps.
+${authEventBlock}`
       : `
 COMMUNITY / APP MODE:
 - Behave like Gemini: search the web when facts may change; use retrieve_sources, get_app_guide, lookup_directory.
@@ -207,7 +239,7 @@ Respond with a single JSON object (no markdown fences):
   "citations": [{"title": string, "url": string, "stale": boolean}],
   "hitl": boolean,
   "stageComplete": boolean,
-  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string } | null,
+  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp" } | null,
   "toolsUsed": string[]
 }`;
 }
@@ -277,6 +309,7 @@ async function runVertexAgent(ctx, handlers) {
     pathway,
     history = [],
     seedChunks = [],
+    authEvent = null,
   } = ctx;
 
   const isOnboarding = surface === "onboarding";
@@ -300,6 +333,7 @@ async function runVertexAgent(ctx, handlers) {
             companionHint,
             corridor,
             pathway,
+            authEvent,
           }),
         },
       ],
@@ -322,12 +356,17 @@ async function runVertexAgent(ctx, handlers) {
       ? `\nPre-retrieved corpus sources:\n${JSON.stringify(seedChunks.slice(0, 6))}`
       : "";
 
+  const authEventText =
+    authEvent && typeof authEvent === "object"
+      ? `\nAUTH EVENT JSON: ${JSON.stringify(authEvent)}\n`
+      : "";
+
   const contents = [
     {
       role: "user",
       parts: [
         {
-          text: `User message: ${message}\n${historyText ? `Recent history:\n${historyText}` : ""}${seed}\nUse tools / Google Search when helpful, then return the JSON reply.`,
+          text: `User message: ${message}\n${historyText ? `Recent history:\n${historyText}` : ""}${seed}${authEventText}Use tools / Google Search when helpful, then return the JSON reply.`,
         },
       ],
     },
@@ -442,7 +481,8 @@ async function runVertexAgent(ctx, handlers) {
             (mergedExtract.firstName ||
               mergedExtract.lastName ||
               mergedExtract.email ||
-              mergedExtract.fullLegalName)
+              mergedExtract.fullLegalName ||
+              mergedExtract.intent)
         );
 
   const sanitized =
@@ -475,7 +515,14 @@ async function runVertexAgent(ctx, handlers) {
 /**
  * Deterministic fallback when Vertex is unavailable.
  */
-function offlineAgentReply({ message, companionHint, seedChunks, surface, stage }) {
+function offlineAgentReply({
+  message,
+  companionHint,
+  seedChunks,
+  surface,
+  stage,
+  authEvent,
+}) {
   const citations = (seedChunks || []).slice(0, 4).map((c) => ({
     title: c.title,
     url: c.url,
@@ -484,6 +531,73 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
 
   if (surface === "onboarding") {
     const trimmed = String(message || "").trim();
+    const outcome =
+      authEvent && typeof authEvent === "object"
+        ? String(authEvent.outcome || "")
+        : "";
+    if (outcome === "signed_in") {
+      const verified = String(authEvent.emailVerified || "") === "true";
+      return {
+        companion: "general",
+        text: verified
+          ? "Welcome back — you’re signed in. Let’s keep going with your guide."
+          : "Welcome back — you’re signed in. Enter the confirmation number from your email to verify this account.",
+        checklist: [],
+        citations: [],
+        hitl: false,
+        stageComplete: true,
+        extract: { intent: verified ? "continue" : "awaitOtp" },
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
+    }
+    if (outcome === "registered") {
+      return {
+        companion: "general",
+        text: "Account created. Check your inbox for a confirmation number, then type it here.",
+        checklist: [],
+        citations: [],
+        hitl: false,
+        stageComplete: true,
+        extract: { intent: "awaitOtp" },
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
+    }
+    if (outcome === "wrong_password" || stage === "existingAccount") {
+      const emailOk = extractEmailCandidate(trimmed);
+      if (emailOk) {
+        return {
+          companion: "general",
+          text: `Got it — we’ll use ${emailOk} for a new account. Create a password (at least 8 characters). Your details are secure.`,
+          checklist: [],
+          citations: [],
+          hitl: false,
+          stageComplete: true,
+          extract: { intent: "switchEmail", email: emailOk },
+          toolsUsed: ["offline_fallback"],
+          escalationId: null,
+          offline: true,
+        };
+      }
+      const emailHint = authEvent?.email ? String(authEvent.email) : "";
+      return {
+        companion: "general",
+        text: emailHint
+          ? `That password didn’t match ${emailHint}. Enter the correct password, or type a different email to sign up instead.`
+          : "That password didn’t match. Enter the correct password for this email, or type a different email to create a new account.",
+        checklist: [],
+        citations: [],
+        hitl: false,
+        stageComplete: false,
+        extract: { intent: "retryPassword" },
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
+    }
     const looksQuestion =
       /\?/.test(trimmed) ||
       /^(can|could|what|why|how|do|does|is|are|will|would|should|may|i\s)/i.test(
@@ -500,7 +614,9 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
               ? "When you’re ready, what’s your last name?"
               : stage === "email"
                 ? "When you’re ready, what email should we use?"
-                : "How else can I help with this step?"),
+                : stage === "existingAccount"
+                  ? "Enter the correct password, or a different email to create a new account."
+                  : "How else can I help with this step?"),
         checklist: [],
         citations: [],
         hitl: false,
@@ -639,6 +755,7 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
 module.exports = {
   runVertexAgent,
   offlineAgentReply,
+  extractEmailCandidate,
   MODEL,
   LOCATION,
   PROJECT,

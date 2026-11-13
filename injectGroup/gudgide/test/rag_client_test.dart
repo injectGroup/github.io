@@ -45,4 +45,42 @@ void main() {
     expect(reply.extract?['firstName'], 'Ada');
     expect(reply.extract?['lastName'], 'Okafor');
   });
+
+  test('offline authEvent signed_in narrates welcome back', () async {
+    final client = RagClient();
+    final reply = await client.ask(
+      'Password submitted for account setup.',
+      context: const RagAskContext(
+        surface: 'onboarding',
+        stage: 'accountAuth',
+        authEvent: {
+          'outcome': 'signed_in',
+          'email': 'ada@example.com',
+          'emailVerified': 'true',
+        },
+      ),
+    );
+    expect(reply.offline, isTrue);
+    expect(reply.stageComplete, isTrue);
+    expect(reply.extract?['intent'], 'continue');
+    expect(reply.text.toLowerCase(), contains('signed in'));
+  });
+
+  test('offline existingAccount accepts a switch email', () async {
+    final client = RagClient();
+    final reply = await client.ask(
+      'newada@example.com',
+      context: const RagAskContext(
+        surface: 'onboarding',
+        stage: 'existingAccount',
+        authEvent: {
+          'outcome': 'wrong_password',
+          'email': 'ada@example.com',
+        },
+      ),
+    );
+    expect(reply.stageComplete, isTrue);
+    expect(reply.extract?['intent'], 'switchEmail');
+    expect(reply.extract?['email'], 'newada@example.com');
+  });
 }
