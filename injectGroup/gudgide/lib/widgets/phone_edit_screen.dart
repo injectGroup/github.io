@@ -5,6 +5,7 @@ import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
+import 'package:gudgide/widgets/number_confirm_panel.dart';
 
 /// Phone editor for one country dial (UK or Nigeria) using digit cells.
 class PhoneEditScreen extends StatefulWidget {
@@ -46,8 +47,8 @@ class PhoneEditScreen extends StatefulWidget {
 class _PhoneEditScreenState extends State<PhoneEditScreen> {
   late String _national;
   Timer? _debounce;
-  bool _saving = false;
-  String? _status;
+  bool _busy = false;
+  NumberConfirmPhase _phase = NumberConfirmPhase.idle;
 
   AuthService get _auth => widget.auth ?? AuthService();
 
@@ -68,14 +69,20 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
   }
 
   void _onChanged(String national) {
-    setState(() => _national = national);
+    setState(() {
+      _national = national;
+      if (_phase == NumberConfirmPhase.confirmed ||
+          _phase == NumberConfirmPhase.failed) {
+        _phase = NumberConfirmPhase.idle;
+      }
+    });
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 700), () {
-      unawaited(_persist(silent: true));
+      unawaited(_persistQuiet());
     });
   }
 
-  Future<void> _persist({required bool silent}) async {
+  Future<void> _writeProfile() async {
     final composed = PhoneDialCode.compose(widget.dial, _national);
     widget.session.patchProfile((cur) {
       final next = widget.dial == PhoneDialCode.uk
@@ -90,31 +97,48 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
         phone: primaryPhone.isNotEmpty ? primaryPhone : next.phone,
       );
     });
+    await _auth.persistProfile(widget.session);
+  }
+
+  Future<void> _persistQuiet() async {
     try {
-      await _auth.persistProfile(widget.session);
-      if (!mounted) return;
-      if (!silent) {
-        setState(() => _status = 'Saved');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Phone number saved')),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _status = 'Couldn’t save');
-      if (!silent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Save failed: $e')),
-        );
-      }
+      await _writeProfile();
+    } catch (_) {
+      // Quiet auto-save — Confirm surfaces errors.
     }
   }
 
-  Future<void> _onSavePressed() async {
+  Future<void> _onConfirmPressed() async {
+    if (_national.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your phone number first')),
+      );
+      return;
+    }
     _debounce?.cancel();
-    setState(() => _saving = true);
-    await _persist(silent: false);
-    if (mounted) setState(() => _saving = false);
+    setState(() => _busy = true);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final result = await runSimulatedNumberConfirm(
+      persist: _writeProfile,
+      isMounted: () => mounted,
+      onPhase: (phase) {
+        if (mounted) setState(() => _phase = phase);
+      },
+      verifyDelay: reduceMotion
+          ? const Duration(milliseconds: 200)
+          : const Duration(milliseconds: 1600),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (result == NumberConfirmPhase.confirmed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Phone number confirmed')),
+      );
+    } else if (result == NumberConfirmPhase.failed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn’t confirm phone number')),
+      );
+    }
   }
 
   @override
@@ -123,6 +147,7 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
     final textTheme = Theme.of(context).textTheme;
     final preview = PhoneDialCode.compose(widget.dial, _national);
     final country = widget.dial == PhoneDialCode.uk ? 'UK' : 'Nigeria';
+    final confirmed = _phase == NumberConfirmPhase.confirmed;
 
     return Scaffold(
       appBar: AppBar(title: Text('$country phone')),
@@ -190,21 +215,25 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
                           style: textTheme.titleSmall,
                         ),
                       ),
-                      if (_status != null)
-                        Text(
-                          _status!,
-                          style: textTheme.labelMedium?.copyWith(
-                            color: scheme.primary,
-                          ),
-                        ),
                     ],
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              NumberConfirmPanel(
+                phase: _phase,
+                subjectLabel: 'phone number',
+              ),
               const Spacer(),
               FilledButton(
-                onPressed: _saving ? null : _onSavePressed,
-                child: Text(_saving ? 'Saving…' : 'Save'),
+                onPressed: _busy ? null : _onConfirmPressed,
+                child: Text(
+                  _busy
+                      ? 'Checking…'
+                      : confirmed
+                          ? 'Confirmed'
+                          : 'Confirm',
+                ),
               ),
             ],
           ),

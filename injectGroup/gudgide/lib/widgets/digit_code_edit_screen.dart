@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
+import 'package:gudgide/widgets/number_confirm_panel.dart';
 
 /// Full-screen pin-style editor for phones, NIN, passport, and ID numbers.
 class DigitCodeEditScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class DigitCodeEditScreen extends StatefulWidget {
     this.helperText,
     this.prefix,
     this.autofillHints,
+    this.confirmSubjectLabel,
   });
 
   final String title;
@@ -28,6 +30,9 @@ class DigitCodeEditScreen extends StatefulWidget {
   final Widget? prefix;
   final Iterable<String>? autofillHints;
 
+  /// Shown in “Checking your …” / “… confirmed” copy.
+  final String? confirmSubjectLabel;
+
   static Future<void> open(
     BuildContext context, {
     required String title,
@@ -39,6 +44,7 @@ class DigitCodeEditScreen extends StatefulWidget {
     String? helperText,
     Widget? prefix,
     Iterable<String>? autofillHints,
+    String? confirmSubjectLabel,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -52,6 +58,7 @@ class DigitCodeEditScreen extends StatefulWidget {
           helperText: helperText,
           prefix: prefix,
           autofillHints: autofillHints,
+          confirmSubjectLabel: confirmSubjectLabel,
         ),
       ),
     );
@@ -64,8 +71,11 @@ class DigitCodeEditScreen extends StatefulWidget {
 class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
   late String _value;
   Timer? _debounce;
-  bool _saving = false;
-  String? _status;
+  bool _busy = false;
+  NumberConfirmPhase _phase = NumberConfirmPhase.idle;
+
+  String get _subject =>
+      widget.confirmSubjectLabel ?? widget.title.toLowerCase();
 
   @override
   void initState() {
@@ -80,47 +90,65 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
   }
 
   void _onChanged(String next) {
-    setState(() => _value = next);
+    setState(() {
+      _value = next;
+      if (_phase == NumberConfirmPhase.confirmed ||
+          _phase == NumberConfirmPhase.failed) {
+        _phase = NumberConfirmPhase.idle;
+      }
+    });
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 700), () {
-      unawaited(_persist(silent: true));
+      unawaited(_persistQuiet());
     });
   }
 
-  Future<void> _persist({required bool silent}) async {
+  Future<void> _persistQuiet() async {
     try {
       await widget.onSave(_value);
-      if (!mounted) return;
-      if (!silent) {
-        setState(() => _status = 'Saved');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${widget.title} saved')),
-        );
-      } else {
-        setState(() => _status = 'Saved');
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _status = 'Couldn’t save');
-      if (!silent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Save failed: $e')),
-        );
-      }
+    } catch (_) {
+      // Quiet auto-save — confirm path surfaces errors.
     }
   }
 
-  Future<void> _onSavePressed() async {
+  Future<void> _onConfirmPressed() async {
+    if (_value.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Enter your $_subject first')),
+      );
+      return;
+    }
     _debounce?.cancel();
-    setState(() => _saving = true);
-    await _persist(silent: false);
-    if (mounted) setState(() => _saving = false);
+    setState(() => _busy = true);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final result = await runSimulatedNumberConfirm(
+      persist: () => widget.onSave(_value),
+      isMounted: () => mounted,
+      onPhase: (phase) {
+        if (mounted) setState(() => _phase = phase);
+      },
+      verifyDelay: reduceMotion
+          ? const Duration(milliseconds: 200)
+          : const Duration(milliseconds: 1600),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (result == NumberConfirmPhase.confirmed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${widget.title} confirmed')),
+      );
+    } else if (result == NumberConfirmPhase.failed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Couldn’t confirm ${widget.title}')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final confirmed = _phase == NumberConfirmPhase.confirmed;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -159,17 +187,21 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
                   ),
                 ),
               ],
-              if (_status != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _status!,
-                  style: textTheme.labelMedium?.copyWith(color: scheme.primary),
-                ),
-              ],
+              const SizedBox(height: 16),
+              NumberConfirmPanel(
+                phase: _phase,
+                subjectLabel: _subject,
+              ),
               const Spacer(),
               FilledButton(
-                onPressed: _saving ? null : _onSavePressed,
-                child: Text(_saving ? 'Saving…' : 'Save'),
+                onPressed: _busy ? null : _onConfirmPressed,
+                child: Text(
+                  _busy
+                      ? 'Checking…'
+                      : confirmed
+                          ? 'Confirmed'
+                          : 'Confirm',
+                ),
               ),
             ],
           ),

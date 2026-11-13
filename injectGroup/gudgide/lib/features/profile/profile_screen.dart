@@ -286,6 +286,7 @@ class ProfileScreen extends StatelessWidget {
             initialValue: p.ukIdNumber,
             digitsOnly: false,
             helperText: 'Letters and numbers · without spaces',
+            confirmSubjectLabel: 'ID number',
             onSave: (v) async {
               session.patchProfile((cur) => cur.copyWith(ukIdNumber: v));
               await AuthService().persistProfile(session);
@@ -345,6 +346,7 @@ class ProfileScreen extends StatelessWidget {
             length: _ninLength,
             initialValue: p.nin,
             helperText: '11 digits',
+            confirmSubjectLabel: 'NIN',
             onSave: (v) async {
               session.patchProfile((cur) => cur.copyWith(nin: v));
               await AuthService().persistProfile(session);
@@ -379,6 +381,7 @@ class ProfileScreen extends StatelessWidget {
             initialValue: p.passportNumber,
             digitsOnly: false,
             helperText: 'Letters and numbers · without spaces',
+            confirmSubjectLabel: 'passport number',
             onSave: (v) async {
               session.patchProfile((cur) => cur.copyWith(passportNumber: v));
               await AuthService().persistProfile(session);
