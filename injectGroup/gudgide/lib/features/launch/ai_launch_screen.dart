@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
+import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 
@@ -40,6 +42,11 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
     super.didChangeDependencies();
     if (_motionBound) return;
     _motionBound = true;
+    // Why: defer mood — notifying BotPresence during build asserts.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      BotPresence.maybeOf(context)?.setMood(BotMood.happy);
+    });
     if (!MediaQuery.disableAnimationsOf(context)) {
       _controller.forward();
     } else {
@@ -211,7 +218,8 @@ class _GeneralAiHeroState extends State<_GeneralAiHero>
       child: const BotAvatar(
         shape: BotShape.square,
         size: 96,
-        animate: false,
+        animate: true,
+        mood: BotMood.happy,
       ),
     );
 

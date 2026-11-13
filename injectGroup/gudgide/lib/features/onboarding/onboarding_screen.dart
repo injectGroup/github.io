@@ -7,7 +7,9 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
+import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 
@@ -209,7 +211,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     });
   }
 
+  void _reactToCommunication(String text) {
+    BotPresence.maybeOf(context)?.setMoodFromText(text);
+  }
+
   void _pushUser(String text) {
+    _reactToCommunication(text);
     setState(() {
       messages.add(_ChatTurn(fromAi: false, text: text));
     });
@@ -217,6 +224,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _pushAi(String text) {
+    _reactToCommunication(text);
     setState(() {
       messages.add(_ChatTurn(fromAi: true, text: text));
     });
@@ -253,6 +261,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
 
     final beat = _welcomeBeats[index];
+    _reactToCommunication(beat.text);
     setState(() {
       welcomeBusy = true;
       _welcomeIndex = index;
@@ -405,6 +414,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         : 'Thanks. Last step: confirm you’re not on a VPN so we can trust your real location.';
     // Why: one setState for user bubble + stage + AI reply — fewer web rasters
     // than chained _pushUser/_pushAi around the age tap that was blanking Chrome.
+    _reactToCommunication(vpnPrompt);
     setState(() {
       messages.add(const _ChatTurn(fromAi: false, text: 'Yes — I’m 18 or older'));
       _gateStage = _AccessGateStage.vpn;
@@ -419,15 +429,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     widget.session.markLegalAgeRejected();
+    const blockedText =
+        'Thanks for being honest. gudgide is only for people 18 or older. '
+        'If you chose that by mistake, tap “Yes — I’m 18 or older” below to continue.';
+    // Why: age block is a hard stop — force sad lips even without keyword hits.
+    BotPresence.maybeOf(context)?.setMood(BotMood.sad);
     setState(() {
       messages.add(const _ChatTurn(fromAi: false, text: 'No — I’m under 18'));
       _gateStage = _AccessGateStage.blocked;
       messages.add(
         const _ChatTurn(
           fromAi: true,
-          text:
-              'Thanks for being honest. gudgide is only for people 18 or older. '
-              'If you chose that by mistake, tap “Yes — I’m 18 or older” below to continue.',
+          text: blockedText,
         ),
       );
     });
@@ -601,12 +614,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       _ChatBubble(
                         turn: messages[i],
                         lookingDown: false,
-                        // Why: only the latest AI turn blinks — N blinking
-                        // CustomPaint avatars flooded CanvasKit and flashed white.
-                        // Web: keep avatars static; blink timers still stress CanvasKit.
-                        animateAvatar: !kIsWeb &&
-                            messages[i].fromAi &&
-                            i == messages.length - 1,
+                        // Why: only the latest AI turn blinks/tracks gaze —
+                        // many timers once flooded CanvasKit and flashed white.
+                        animateAvatar:
+                            messages[i].fromAi && i == messages.length - 1,
                         // Why: General (square) owns the whole onboarding arc.
                         // Agency only joins later in Chat when a topic needs it.
                         shape: BotShape.square,
@@ -839,6 +850,8 @@ class _ChatBubble extends StatelessWidget {
             lookingDown: lookingDown,
             size: 44,
             animate: animateAvatar,
+            mood: BotSentiment.fromText(turn.text),
+            trackGaze: animateAvatar,
           ),
           const SizedBox(width: 10),
           Flexible(

@@ -1,17 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/services/bot_sentiment.dart';
+import 'package:gudgide/widgets/bot_presence.dart';
 
 enum BotShape { square, circle }
 
-/// Character bots: square (general) / circle (travel) with optional blink.
+/// Character bots: square (general) / circle (travel) with expressive faces.
 ///
-/// Why widgets (not [CustomPaint]): Flutter web CanvasKit was failing shader
-/// compiles on frequent CustomPaint RRect/circle redraws, flashing the screen
-/// white when many bubbles each blinked on a timer.
+/// Why widgets (not heavy [CustomPaint] blink loops): Flutter web CanvasKit
+/// flashed white when many history bubbles each blinked on a timer. Only
+/// [animate] avatars blink + track gaze; history stays static.
 class BotAvatar extends StatefulWidget {
   const BotAvatar({
     super.key,
@@ -19,6 +20,8 @@ class BotAvatar extends StatefulWidget {
     this.lookingDown = false,
     this.size = 56,
     this.animate = true,
+    this.mood,
+    this.trackGaze = true,
   });
 
   final BotShape shape;
@@ -28,46 +31,56 @@ class BotAvatar extends StatefulWidget {
   /// When false, eyes stay open (use for history bubbles to avoid blink storms).
   final bool animate;
 
+  /// Overrides [BotPresence] mood when set (e.g. per-message history).
+  final BotMood? mood;
+
+  /// Follow the latest screen tap when [BotPresence] is available.
+  final bool trackGaze;
+
   @override
   State<BotAvatar> createState() => _BotAvatarState();
 }
 
 class _BotAvatarState extends State<BotAvatar> {
+  final GlobalKey _faceKey = GlobalKey();
   Timer? _blinkTimer;
   bool _eyesClosed = false;
+  Offset _pupilNudge = Offset.zero;
+  Offset? _lastPointer;
 
-  bool get _shouldAnimate => widget.animate && !kIsWeb;
+  bool get _shouldAnimate => widget.animate;
 
   @override
   void initState() {
     super.initState();
-    // Why: Flutter web CanvasKit still whites out under blink timer setStates
-    // once welcome photos + access-gate bubbles pile up (seen at 18+ step).
     if (_shouldAnimate) _scheduleBlink();
   }
 
   @override
   void didUpdateWidget(covariant BotAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final wasAnimating = oldWidget.animate && !kIsWeb;
-    final nowAnimating = _shouldAnimate;
-    if (wasAnimating && !nowAnimating) {
+    if (oldWidget.animate && !widget.animate) {
       _blinkTimer?.cancel();
       _blinkTimer = null;
       if (_eyesClosed && mounted) {
         setState(() => _eyesClosed = false);
       }
-    } else if (!wasAnimating && nowAnimating) {
+    } else if (!oldWidget.animate && widget.animate) {
       _scheduleBlink();
+    }
+    if (oldWidget.lookingDown != widget.lookingDown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyGaze(_lastPointer);
+      });
     }
   }
 
   void _scheduleBlink() {
     _blinkTimer?.cancel();
     if (!_shouldAnimate) return;
-    // Why: longer gap than before — fewer web rasterizer hits per minute.
+    // Why: human-ish interval ~3–7s; only the active avatar schedules this.
     _blinkTimer = Timer(
-      Duration(milliseconds: 4200 + math.Random().nextInt(3200)),
+      Duration(milliseconds: 2800 + math.Random().nextInt(4200)),
       () {
         if (!mounted || !_shouldAnimate) return;
         final reduce = MediaQuery.disableAnimationsOf(context);
@@ -76,13 +89,41 @@ class _BotAvatarState extends State<BotAvatar> {
           return;
         }
         setState(() => _eyesClosed = true);
-        _blinkTimer = Timer(const Duration(milliseconds: 120), () {
+        _blinkTimer = Timer(const Duration(milliseconds: 140), () {
           if (!mounted) return;
           setState(() => _eyesClosed = false);
           _scheduleBlink();
         });
       },
     );
+  }
+
+  void _applyGaze(Offset? pointerGlobal) {
+    if (!mounted) return;
+    if (widget.lookingDown) {
+      final next = Offset(0, widget.size * 0.08);
+      if (next != _pupilNudge) setState(() => _pupilNudge = next);
+      return;
+    }
+    if (!widget.trackGaze || !_shouldAnimate || pointerGlobal == null) {
+      if (_pupilNudge != Offset.zero) setState(() => _pupilNudge = Offset.zero);
+      return;
+    }
+    final box = _faceKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final center = box.localToGlobal(box.size.center(Offset.zero));
+    final delta = pointerGlobal - center;
+    final maxNudge = widget.size * 0.07;
+    final distance = delta.distance;
+    final next = distance < 1
+        ? Offset.zero
+        : Offset(
+            (delta.dx / distance) * maxNudge,
+            (delta.dy / distance) * maxNudge,
+          );
+    if ((next - _pupilNudge).distance > 0.35) {
+      setState(() => _pupilNudge = next);
+    }
   }
 
   @override
@@ -93,22 +134,40 @@ class _BotAvatarState extends State<BotAvatar> {
 
   @override
   Widget build(BuildContext context) {
+    final presence = BotPresence.maybeOf(context);
+    final mood = widget.mood ?? presence?.mood ?? BotMood.neutral;
+    final pointer = presence?.pointerGlobal;
+    if (pointer != _lastPointer) {
+      _lastPointer = pointer;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyGaze(pointer);
+      });
+    }
+
     final brightness = Theme.of(context).brightness;
     // Why: square = general gold; circle = agency theme-blue (distinct roles).
     final fill = widget.shape == BotShape.circle
         ? GudGideTheme.agencyBotFill(brightness)
         : GudGideTheme.botFill(brightness);
-    final eye = GudGideTheme.botEye(brightness);
+    final eyeWhite = GudGideTheme.botEye(brightness);
     final pupil = GudGideTheme.botPupil(brightness);
-    final eyeY = widget.lookingDown ? 0.48 : 0.38;
-    final pupilDy = widget.lookingDown ? 1.5 : 0.0;
-    final eyeRadius = widget.size * 0.08;
+    final lip = brightness == Brightness.dark
+        ? GudGideColors.cream
+        : GudGideColors.secondaryBackground;
+
+    // Large eyes that dominate the face (~42% of face each).
+    final eyeDiameter = widget.size * 0.42;
+    final eyeTop = widget.size * 0.14;
+    final leftEyeLeft = widget.size * 0.06;
+    final rightEyeLeft = widget.size * 0.52;
+    final mouthTop = widget.size * 0.72;
 
     return Semantics(
       label: widget.shape == BotShape.square
           ? 'General migration companion'
           : 'Travel agent companion',
       child: SizedBox(
+        key: _faceKey,
         width: widget.size,
         height: widget.size,
         child: DecoratedBox(
@@ -122,22 +181,28 @@ class _BotAvatarState extends State<BotAvatar> {
                 : null,
           ),
           child: Stack(
+            clipBehavior: Clip.hardEdge,
             children: [
               _eye(
-                left: widget.size * 0.32 - eyeRadius,
-                top: widget.size * eyeY - (_eyesClosed ? 1 : eyeRadius),
-                eye: eye,
+                left: leftEyeLeft,
+                top: eyeTop,
+                diameter: eyeDiameter,
+                eyeWhite: eyeWhite,
                 pupil: pupil,
-                eyeRadius: eyeRadius,
-                pupilDy: pupilDy,
               ),
               _eye(
-                left: widget.size * 0.68 - eyeRadius,
-                top: widget.size * eyeY - (_eyesClosed ? 1 : eyeRadius),
-                eye: eye,
+                left: rightEyeLeft,
+                top: eyeTop,
+                diameter: eyeDiameter,
+                eyeWhite: eyeWhite,
                 pupil: pupil,
-                eyeRadius: eyeRadius,
-                pupilDy: pupilDy,
+              ),
+              Positioned(
+                left: widget.size * 0.28,
+                top: mouthTop,
+                width: widget.size * 0.44,
+                height: widget.size * 0.18,
+                child: _Lips(mood: mood, color: lip),
               ),
             ],
           ),
@@ -149,49 +214,141 @@ class _BotAvatarState extends State<BotAvatar> {
   Widget _eye({
     required double left,
     required double top,
-    required Color eye,
+    required double diameter,
+    required Color eyeWhite,
     required Color pupil,
-    required double eyeRadius,
-    required double pupilDy,
   }) {
     if (_eyesClosed) {
       return Positioned(
         left: left,
-        top: top,
+        top: top + diameter * 0.42,
         child: Container(
-          width: eyeRadius * 2,
-          height: 2,
+          width: diameter,
+          height: math.max(2.5, diameter * 0.08),
           decoration: BoxDecoration(
-            color: eye,
-            borderRadius: BorderRadius.circular(1),
+            color: eyeWhite.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
       );
     }
+
+    final pupilSize = diameter * 0.46;
+    final maxInside = (diameter - pupilSize) / 2 - 1;
+    final clampedNudge = Offset(
+      _pupilNudge.dx.clamp(-maxInside, maxInside),
+      _pupilNudge.dy.clamp(-maxInside, maxInside),
+    );
+
     return Positioned(
       left: left,
       top: top,
-      width: eyeRadius * 2,
-      height: eyeRadius * 2,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(color: eye, shape: BoxShape.circle),
-            child: SizedBox(width: eyeRadius * 2, height: eyeRadius * 2),
-          ),
-          Transform.translate(
-            offset: Offset(0, pupilDy),
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: pupil, shape: BoxShape.circle),
-              child: SizedBox(
-                width: eyeRadius * 0.9,
-                height: eyeRadius * 0.9,
-              ),
+      width: diameter,
+      height: diameter,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: eyeWhite,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 2,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Transform.translate(
+            offset: clampedNudge,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                DecoratedBox(
+                  decoration:
+                      BoxDecoration(color: pupil, shape: BoxShape.circle),
+                  child: SizedBox(width: pupilSize, height: pupilSize),
+                ),
+                Positioned(
+                  left: pupilSize * 0.18,
+                  top: pupilSize * 0.14,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: eyeWhite.withValues(alpha: 0.85),
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox(
+                      width: pupilSize * 0.22,
+                      height: pupilSize * 0.22,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _Lips extends StatelessWidget {
+  const _Lips({required this.mood, required this.color});
+
+  final BotMood mood;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _LipsPainter(mood: mood, color: color),
+    );
+  }
+}
+
+/// Single small paint for mouth curves — not used for blink storms.
+class _LipsPainter extends CustomPainter {
+  _LipsPainter({required this.mood, required this.color});
+
+  final BotMood mood;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(2.0, size.height * 0.18)
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path();
+    final leftX = size.width * 0.12;
+    final rightX = size.width * 0.88;
+
+    switch (mood) {
+      case BotMood.neutral:
+        path.moveTo(leftX, size.height * 0.45);
+        path.lineTo(rightX, size.height * 0.45);
+      case BotMood.happy:
+        path.moveTo(leftX, size.height * 0.28);
+        path.quadraticBezierTo(
+          size.width * 0.5,
+          size.height * 0.95,
+          rightX,
+          size.height * 0.28,
+        );
+      case BotMood.sad:
+        path.moveTo(leftX, size.height * 0.72);
+        path.quadraticBezierTo(
+          size.width * 0.5,
+          size.height * 0.05,
+          rightX,
+          size.height * 0.72,
+        );
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LipsPainter oldDelegate) =>
+      oldDelegate.mood != mood || oldDelegate.color != color;
 }

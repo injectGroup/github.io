@@ -7,6 +7,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/widgets/bot_presence.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,13 +30,16 @@ class GudGideApp extends StatefulWidget {
     required this.firebaseReady,
     ThemeController? themeController,
     SessionState? session,
+    BotPresence? botPresence,
     this.locationGate,
   })  : themeController = themeController ?? ThemeController(),
-        session = session ?? SessionState();
+        session = session ?? SessionState(),
+        botPresence = botPresence ?? BotPresence();
 
   final bool firebaseReady;
   final ThemeController themeController;
   final SessionState session;
+  final BotPresence botPresence;
   final LocationGateClient? locationGate;
 
   @override
@@ -46,38 +50,50 @@ class _GudGideAppState extends State<GudGideApp> {
   @override
   void dispose() {
     widget.themeController.dispose();
+    widget.botPresence.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.themeController,
-      builder: (context, _) {
-        return MaterialApp(
-          title: GudGideLegal.brand,
-          debugShowCheckedModeBanner: false,
-          theme: GudGideTheme.light(),
-          darkTheme: GudGideTheme.dark(),
-          themeMode: widget.themeController.mode,
-          home: AppShell(
-            session: widget.session,
-            themeController: widget.themeController,
-            locationGate: widget.locationGate,
-          ),
-          builder: (context, child) {
-            final content = child ?? const SizedBox.shrink();
-            // Why: brand + operators already live in Help / legal docs; no ready-state watermark.
-            if (widget.firebaseReady) return content;
-            return Banner(
-              message: 'offline-firebase',
-              location: BannerLocation.topEnd,
-              color: GudGideColors.primary,
-              child: content,
-            );
-          },
-        );
-      },
+    return BotPresenceScope(
+      presence: widget.botPresence,
+      child: ListenableBuilder(
+        listenable: widget.themeController,
+        builder: (context, _) {
+          return MaterialApp(
+            title: GudGideLegal.brand,
+            debugShowCheckedModeBanner: false,
+            theme: GudGideTheme.light(),
+            darkTheme: GudGideTheme.dark(),
+            themeMode: widget.themeController.mode,
+            home: AppShell(
+              session: widget.session,
+              themeController: widget.themeController,
+              locationGate: widget.locationGate,
+            ),
+            builder: (context, child) {
+              final content = child ?? const SizedBox.shrink();
+              // Why: translucent listener so taps anywhere steer AI gaze without
+              // stealing button hits (child still receives the pointer).
+              final gazed = Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (event) {
+                  widget.botPresence.lookAtGlobal(event.position);
+                },
+                child: content,
+              );
+              if (widget.firebaseReady) return gazed;
+              return Banner(
+                message: 'offline-firebase',
+                location: BannerLocation.topEnd,
+                color: GudGideColors.primary,
+                child: gazed,
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

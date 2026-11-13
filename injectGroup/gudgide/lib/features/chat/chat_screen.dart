@@ -6,7 +6,9 @@ import 'package:gudgide/features/chat/registration_flow.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
+import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/feedback_sheet.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -70,6 +72,7 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => _busy = true);
       controller.clear();
       setState(() => lookingDown = false);
+      BotPresence.maybeOf(context)?.setMoodFromText(text);
       await registration.handleUserText(session, text);
       if (mounted) setState(() => _busy = false);
       return;
@@ -88,6 +91,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
     if (ModerationService.looksLikeContactExfil(text)) {
       session.warnUser('contact_exfiltration');
+      const securityText =
+          'Sharing contact details or moving conversations off-platform is not allowed. Warning applied.';
+      BotPresence.maybeOf(context)?.setMoodFromText(securityText);
       session.addCommunityMessage(
         ChatLine(
           author: 'gudgide AI Security',
@@ -103,6 +109,7 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
+    BotPresence.maybeOf(context)?.setMoodFromText(text);
     session.addCommunityMessage(
       ChatLine(
         author: 'You',
@@ -115,7 +122,9 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => lookingDown = false);
 
     final reply = await rag.ask(text);
+    if (!mounted) return;
     setState(() => lastReply = reply);
+    BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
     session.addCommunityMessage(
       ChatLine(
         author: CompanionRouter.authorLabel(
@@ -180,6 +189,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     shape: CompanionRouter.shapeFor(headerCompanion),
                     size: 40,
                     lookingDown: lookingDown,
+                    animate: true,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -271,6 +281,8 @@ class _ChatScreenState extends State<ChatScreen> {
                             shape: CompanionRouter.shapeFor(m.companion!),
                             size: 28,
                             animate: false,
+                            mood: BotSentiment.fromText(m.text),
+                            trackGaze: false,
                           ),
                           const SizedBox(width: 8),
                         ],
