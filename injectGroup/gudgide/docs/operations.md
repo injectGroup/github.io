@@ -11,6 +11,41 @@
 - In-app feedback → Admin feedback inbox
 - Moderation flags → Admin moderation list (2-strike ban)
 - HITL escalations → Firestore `escalations` + staff review
+- **Reporting email:** `team@gudgide.com` (BCC on registration OTP when the user address differs)
+
+## Registration email (OTP)
+
+Onboarding confirmation numbers are sent by callable `sendRegistrationOtp` over **Gmail SMTP** (`smtp.gmail.com`), same pattern as injectWebApp (not Trigger Email).
+
+| Item | Value |
+| --- | --- |
+| SMTP user | `team@injectgroup.com` (App Password that works today; override `MAIL_USER`) |
+| From | `gudgide <team@injectgroup.com>` (must match SMTP mailbox) |
+| Secret | `MAIL_PASS` — Google Workspace **App Password** for the SMTP user |
+| Reporting BCC | `team@gudgide.com` |
+| Verify callable | `verifyRegistrationOtp` |
+| Ops smoke callable | `smokeTestRegistrationEmail` (admin / superAdmin claim) |
+
+When `team@gudgide.com` has its own App Password, set `MAIL_USER`/`MAIL_FROM` to that mailbox and rotate `MAIL_PASS` so From is on-domain.
+
+### Set the secret (do not commit)
+
+```bash
+firebase functions:secrets:set MAIL_PASS --project gudgide
+# paste the 16-character App Password, then:
+firebase deploy --only functions:sendRegistrationOtp,functions:verifyRegistrationOtp,functions:smokeTestRegistrationEmail --project gudgide
+```
+
+### Local smoke (before or after deploy)
+
+```bash
+cd functions
+MAIL_PASS='xxxx xxxx xxxx xxxx' npm run smoke:email
+# optional different inbox:
+MAIL_PASS='...' SMOKE_TO=you@example.com npm run smoke:email
+```
+
+When From and To are both `team@gudgide.com`, check the **Sent** folder (Gmail often skips Inbox for self-mail). Successful SMTP still writes `mailSmokeTests` when using the admin callable.
 
 ## Patch cadence
 - Weekly dependency review (`flutter pub outdated`)

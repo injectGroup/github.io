@@ -3,15 +3,24 @@
  * Why: Vertex Gemini agent grounded on GOV.UK/NHS corpus; HITL for personalised advice.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { companionHintForMessage } = require("./lib/companionRouter");
 const { retrieveSources, lookupDirectory, FALLBACK_SOURCES } = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply } = require("./lib/vertexAgent");
 const { getAppGuide } = require("./lib/siteGuide");
+const {
+  REPORTING_EMAIL,
+  sendMail,
+  verifySmtp,
+} = require("./lib/mail");
 
 initializeApp();
 const db = getFirestore();
+
+/** Gmail App Password for team@gudgide.com (smtp.gmail.com). Never commit the value. */
+const mailPass = defineSecret("MAIL_PASS");
 
 const GOVUK_SOURCES = FALLBACK_SOURCES.map((s) => ({
   title: s.title,
@@ -258,7 +267,6 @@ exports.escalateHitl = onCall(async (request) => {
 });
 
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
 
 function hashOtp(code) {
   return crypto.createHash("sha256").update(String(code)).digest("hex");
@@ -269,69 +277,75 @@ function generateOtp() {
 }
 
 /**
- * Emails a 6-digit registration confirmation number.
- * Set SMTP_HOST / SMTP_USER / SMTP_PASS / SMTP_FROM for real delivery.
- * When SMTP is missing, returns debugCode so chat can complete in MVP/dev.
+ * Emails a 6-digit registration confirmation number via Gmail SMTP.
+ * Secret: MAIL_PASS (Workspace App Password for team@gudgide.com).
+ * BCC: team@gudgide.com when the user address differs (ops reporting).
+ * When MAIL_PASS is missing at runtime, returns debugCode for MVP chat only.
  */
-exports.sendRegistrationOtp = onCall(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in required");
-  }
-  const uid = request.auth.uid;
-  const email = String(
-    request.data?.email || request.auth.token.email || ""
-  ).trim();
-  if (!email) {
-    throw new HttpsError("invalid-argument", "email required");
-  }
+exports.sendRegistrationOtp = onCall(
+  {
+    secrets: [mailPass],
+    timeoutSeconds: 30,
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const email = String(
+      request.data?.email || request.auth.token.email || ""
+    )
+      .trim()
+      .toLowerCase();
+    if (!email) {
+      throw new HttpsError("invalid-argument", "email required");
+    }
 
-  const code = generateOtp();
-  const expiresAt = Date.now() + 15 * 60 * 1000;
-  await db.collection("emailOtps").doc(uid).set({
-    hash: hashOtp(code),
-    email,
-    expiresAt,
-    createdAt: FieldValue.serverTimestamp(),
-  });
+    const code = generateOtp();
+    const expiresAt = Date.now() + 15 * 60 * 1000;
+    await db.collection("emailOtps").doc(uid).set({
+      hash: hashOtp(code),
+      email,
+      expiresAt,
+      createdAt: FieldValue.serverTimestamp(),
+    });
 
-  const smtpHost = process.env.SMTP_HOST;
-  let emailed = false;
-  if (smtpHost) {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_SECURE === "true",
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || "noreply@gudgide.com",
-      to: email,
-      subject: "gudgide confirmation number",
-      text: `Your gudgide confirmation number is ${code}. It expires in 15 minutes.`,
-    });
-    emailed = true;
-  } else {
-    // Queue for Firebase "Trigger Email" extension when installed.
-    await db.collection("mail").add({
-      to: email,
-      message: {
+    let emailed = false;
+    let mailMeta = null;
+    let mailError = null;
+    try {
+      const pass = mailPass.value();
+      mailMeta = await sendMail({
+        mailPass: pass,
+        to: email,
         subject: "gudgide confirmation number",
         text: `Your gudgide confirmation number is ${code}. It expires in 15 minutes.`,
-      },
-    });
-  }
+        bccReporting: true,
+      });
+      emailed = true;
+    } catch (err) {
+      mailError = err?.message || String(err);
+      console.error("sendRegistrationOtp_mail_failed", mailError);
+    }
 
-  const returnCode =
-    process.env.OTP_RETURN_CODE !== "false" && emailed === false;
-  return {
-    sent: true,
-    emailed,
-    ...(returnCode ? { debugCode: code } : {}),
-  };
-});
+    // Why: keep onboarding unblocked in MVP when App Password is not set yet.
+    const returnCode =
+      process.env.OTP_RETURN_CODE !== "false" && emailed === false;
+    return {
+      sent: true,
+      emailed,
+      reportingEmail: REPORTING_EMAIL,
+      ...(mailMeta
+        ? {
+            messageId: mailMeta.messageId,
+            bccApplied: mailMeta.bccApplied,
+          }
+        : {}),
+      ...(mailError && !emailed ? { mailError: "delivery_failed" } : {}),
+      ...(returnCode ? { debugCode: code } : {}),
+    };
+  }
+);
 
 exports.verifyRegistrationOtp = onCall(async (request) => {
   if (!request.auth) {
@@ -363,3 +377,75 @@ exports.verifyRegistrationOtp = onCall(async (request) => {
   );
   return { verified: true };
 });
+
+/**
+ * Ops smoke: verify SMTP auth and send a probe message to team@gudgide.com.
+ * Requires signed-in caller with custom claim `admin` or `superAdmin`.
+ * Check Sent (and Inbox if From≠To) on the Workspace mailbox.
+ */
+exports.smokeTestRegistrationEmail = onCall(
+  {
+    secrets: [mailPass],
+    timeoutSeconds: 30,
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const token = request.auth.token || {};
+    const isAdmin =
+      token.admin === true ||
+      token.superAdmin === true ||
+      (Array.isArray(token.roles) &&
+        (token.roles.includes("admin") ||
+          token.roles.includes("superAdmin")));
+    if (!isAdmin) {
+      throw new HttpsError("permission-denied", "admin required");
+    }
+
+    const to = String(request.data?.to || REPORTING_EMAIL)
+      .trim()
+      .toLowerCase();
+    const pass = mailPass.value();
+
+    const smtp = await verifySmtp(pass);
+    const code = generateOtp();
+    const mailMeta = await sendMail({
+      mailPass: pass,
+      to,
+      // Why: when To === From (team@), Gmail may skip Inbox; Sent still proves SMTP.
+      subject: `gudgide SMTP smoke test · ${code}`,
+      text: [
+        "gudgide registration email smoke test",
+        "",
+        `Probe code: ${code}`,
+        `Reporting inbox: ${REPORTING_EMAIL}`,
+        `Requested at: ${new Date().toISOString()}`,
+        "",
+        "If you see this in Sent (or Inbox), SMTP delivery works.",
+      ].join("\n"),
+      // Avoid BCC self when smoking the reporting mailbox.
+      bccReporting: to !== REPORTING_EMAIL.toLowerCase(),
+    });
+
+    await db.collection("mailSmokeTests").add({
+      to,
+      reportingEmail: REPORTING_EMAIL,
+      messageId: mailMeta.messageId,
+      probeCode: code,
+      smtpUser: smtp.user,
+      createdBy: request.auth.uid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return {
+      ok: true,
+      emailed: true,
+      to,
+      reportingEmail: REPORTING_EMAIL,
+      messageId: mailMeta.messageId,
+      probeCode: code,
+      smtp,
+    };
+  }
+);

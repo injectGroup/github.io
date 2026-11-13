@@ -58,6 +58,8 @@ Firebase Hosting ← Flutter web build
 | `feedback/{id}` | per-menu feedback |
 | `escalations/{id}` | HITL tickets |
 | `adminInvites/{id}` | staff/partner invites |
+| `emailOtps/{uid}` | hashed registration confirmation codes (15 min TTL) |
+| `mailSmokeTests/{id}` | ops SMTP smoke results (messageId, probe code) |
 
 ## RBAC
 
