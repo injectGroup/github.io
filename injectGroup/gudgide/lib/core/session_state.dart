@@ -38,11 +38,11 @@ class SessionState extends ChangeNotifier {
   bool get canJoinCommunityChat =>
       identityLevel >= 100 && !banned && !vpnLocked;
 
-  /// General AI may collect registration before identity is complete.
-  bool get canUseRegistrationChat =>
-      onboardingComplete && !banned && !vpnLocked && identityLevel < 100;
-
+  /// Identity incomplete after onboarding — finish phone/address/ID on Profile.
   bool get needsRegistration => onboardingComplete && identityLevel < 100;
+
+  /// One-shot community nudge pointing incomplete users to Profile.
+  bool profileRegistrationNudgeShown = false;
 
   /// Location + age + no-VPN attestation — required before intake continues.
   bool get accessGateComplete =>
@@ -91,11 +91,19 @@ class SessionState extends ChangeNotifier {
     this.corridor = corridor;
     this.pathway = pathway;
     this.readinessStage = readinessStage;
+    // Why: account + email OTP happen in onboarding; remaining ID is Profile-only.
+    if (!profile.emailVerified) return;
     onboardingComplete = true;
     paymentRegion = corridor == Corridor.uk ? 'UK' : 'NG';
-    registrationStep = RegistrationChatStep.legalName;
+    registrationStep = RegistrationChatStep.idle;
     registrationFlowStarted = false;
+    profileRegistrationNudgeShown = false;
     _syncIdentityLevel();
+    notifyListeners();
+  }
+
+  void markProfileRegistrationNudgeShown() {
+    profileRegistrationNudgeShown = true;
     notifyListeners();
   }
 

@@ -6,6 +6,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
+import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 
@@ -32,6 +33,7 @@ class GudGideApp extends StatefulWidget {
     SessionState? session,
     BotPresence? botPresence,
     this.locationGate,
+    this.accountAuth,
   })  : themeController = themeController ?? ThemeController(),
         session = session ?? SessionState(),
         botPresence = botPresence ?? BotPresence();
@@ -41,6 +43,7 @@ class GudGideApp extends StatefulWidget {
   final SessionState session;
   final BotPresence botPresence;
   final LocationGateClient? locationGate;
+  final AccountAuthClient? accountAuth;
 
   @override
   State<GudGideApp> createState() => _GudGideAppState();
@@ -71,6 +74,7 @@ class _GudGideAppState extends State<GudGideApp> {
               session: widget.session,
               themeController: widget.themeController,
               locationGate: widget.locationGate,
+              accountAuth: widget.accountAuth,
             ),
             builder: (context, child) {
               final content = child ?? const SizedBox.shrink();

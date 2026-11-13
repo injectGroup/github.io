@@ -172,7 +172,8 @@ class UserProfile {
   }
 }
 
-/// Steps for the General AI post-home registration wizard.
+/// Legacy registration step markers (account now created in onboarding;
+/// remaining identity is completed on Profile).
 enum RegistrationChatStep {
   idle,
   legalName,

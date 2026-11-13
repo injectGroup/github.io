@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/main.dart';
+import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 
 Future<void> _passAiLaunch(WidgetTester tester) async {
@@ -17,6 +18,27 @@ Future<void> _passAiLaunch(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> _typeComposer(WidgetTester tester, String text) async {
+  await tester.enterText(find.byType(TextField), text);
+  await tester.pump();
+  await tester.tap(find.byIcon(Icons.send));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+Future<void> _completeAccountSteps(WidgetTester tester) async {
+  expect(find.textContaining('What’s your first name'), findsOneWidget);
+  await _typeComposer(tester, 'Ada');
+  expect(find.textContaining('What’s your last name'), findsOneWidget);
+  await _typeComposer(tester, 'Lovelace');
+  expect(find.textContaining('What email address'), findsOneWidget);
+  await _typeComposer(tester, 'ada@example.com');
+  expect(find.textContaining('Create a password'), findsOneWidget);
+  await _typeComposer(tester, 'password123');
+  expect(find.textContaining('confirmation number'), findsOneWidget);
+  await _typeComposer(tester, FakeAccountAuth.debugOtp);
+}
+
 Future<void> _completeAccessGate(WidgetTester tester) async {
   await tester.tap(find.text('Share my location'));
   await tester.pump();
@@ -24,6 +46,7 @@ Future<void> _completeAccessGate(WidgetTester tester) async {
   expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m 18 or older'));
   await tester.pump();
+  await _completeAccountSteps(tester);
   expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m not using a VPN'));
   await tester.pump();
@@ -41,6 +64,7 @@ void main() {
       GudGideApp(
         firebaseReady: false,
         locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
       ),
     );
     await tester.pump();
@@ -71,6 +95,7 @@ void main() {
       GudGideApp(
         firebaseReady: false,
         locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
       ),
     );
     await tester.pump();
@@ -110,6 +135,7 @@ void main() {
       GudGideApp(
         firebaseReady: false,
         locationGate: FakeLocationGate(fix: null),
+        accountAuth: FakeAccountAuth(),
       ),
     );
     await tester.pump();
@@ -134,6 +160,7 @@ void main() {
         firebaseReady: false,
         session: session,
         locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
       ),
     );
     await tester.pump();
@@ -148,7 +175,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('only for people 18 or older'), findsWidgets);
     expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
-    expect(find.text('Yes — I’m not using a VPN'), findsNothing);
+    expect(find.textContaining('What’s your first name'), findsNothing);
     expect(session.legalAgeConfirmed, isFalse);
     expect(session.legalAgeRejected, isTrue);
     expect(session.accessGateComplete, isFalse);
@@ -157,7 +184,8 @@ void main() {
     await tester.pump();
     expect(session.legalAgeConfirmed, isTrue);
     expect(session.legalAgeRejected, isFalse);
-    expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
+    expect(find.textContaining('What’s your first name'), findsOneWidget);
+    expect(find.text('Yes — I’m not using a VPN'), findsNothing);
   });
 
   test('identity gate for community chat', () {
@@ -183,6 +211,14 @@ void main() {
       pathway: MigrationPathway.students,
       readinessStage: 'Exploring',
     );
+    // Why: email must be verified during onboarding before shell entry.
+    expect(s.onboardingComplete, isFalse);
+    s.patchProfile((p) => p.copyWith(emailVerified: true, email: 'a@b.com'));
+    s.completeOnboarding(
+      corridor: Corridor.nigeria,
+      pathway: MigrationPathway.students,
+      readinessStage: 'Exploring',
+    );
     expect(s.onboardingComplete, isTrue);
   });
 
@@ -191,6 +227,7 @@ void main() {
     s.markLocationGranted();
     s.markLegalAgeRejected();
     s.markVpnAttestedClear();
+    s.patchProfile((p) => p.copyWith(emailVerified: true));
     expect(s.legalAgeRejected, isTrue);
     expect(s.legalAgeConfirmed, isFalse);
     expect(s.accessGateComplete, isFalse);

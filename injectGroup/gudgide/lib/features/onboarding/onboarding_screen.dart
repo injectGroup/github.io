@@ -6,6 +6,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
@@ -16,7 +17,19 @@ import 'package:gudgide/widgets/legal_footer.dart';
 enum _RevealPhase { typing, text, image }
 
 /// Sequential hard gate before pathway intake.
-enum _AccessGateStage { location, age, vpn, corridor, blocked }
+/// Account (name → email → password → OTP) sits after age, before VPN.
+enum _AccessGateStage {
+  location,
+  age,
+  firstName,
+  lastName,
+  email,
+  password,
+  awaitOtp,
+  vpn,
+  corridor,
+  blocked,
+}
 
 class _ChatTurn {
   const _ChatTurn({
@@ -54,11 +67,13 @@ class OnboardingScreen extends StatefulWidget {
     required this.session,
     required this.themeController,
     this.locationGate,
+    this.accountAuth,
   });
 
   final SessionState session;
   final ThemeController themeController;
   final LocationGateClient? locationGate;
+  final AccountAuthClient? accountAuth;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -108,12 +123,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Timer? _welcomeTimer;
   _AccessGateStage _gateStage = _AccessGateStage.location;
   bool _locationBusy = false;
+  bool _accountBusy = false;
+  String _pendingFirstName = '';
+  final _composer = TextEditingController();
   LocationFix? _locationFix;
   late final LocationGateClient _locationGate =
       widget.locationGate ?? GeolocatorLocationGate();
+  late final AccountAuthClient _auth =
+      widget.accountAuth ?? AuthService();
 
   static const _accessGatePrompt =
-      'Quick check before we start. We need your real location, a yes that you’re 18+, and a yes that you’re not on a VPN. We don’t guess your country — location keeps your Nigeria ↔ UK advice accurate. We can’t continue without these.';
+      'Quick check before we start. We need your real location, a yes that you’re 18+, then your name and a private account (email + password + email code), and a yes that you’re not on a VPN. We don’t guess your country — location keeps your Nigeria ↔ UK advice accurate.';
+
+  bool get _needsAccountComposer =>
+      _gateStage == _AccessGateStage.firstName ||
+      _gateStage == _AccessGateStage.lastName ||
+      _gateStage == _AccessGateStage.email ||
+      _gateStage == _AccessGateStage.password ||
+      _gateStage == _AccessGateStage.awaitOtp;
 
   List<String> get readinessOptions {
     switch (pathway) {
@@ -163,6 +190,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _welcomeTimer?.cancel();
+    _composer.dispose();
     scrollController.dispose();
     super.dispose();
   }
@@ -364,7 +392,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ? 'Where are you in your work journey right now?'
                 : 'What’s your main next step?',
         3 =>
-          'You’re ready. Next: your Journey milestones — plus Chat and Discover once we verify your identity.',
+          'You’re ready. Finish phone, address, and ID on Profile to unlock community chat — then explore Journey and Discover.',
         _ => _accessGatePrompt,
       };
 
@@ -409,19 +437,147 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     widget.session.markLegalAgeConfirmed();
-    final vpnPrompt = widget.session.vpnLocked
-        ? 'We spotted a VPN. gudgide needs your real location, so turn it off, then confirm below.'
-        : 'Thanks. Last step: confirm you’re not on a VPN so we can trust your real location.';
+    const nextPrompt =
+        'Thanks. Let’s create your private account — not shared in community chat. '
+        'What’s your first name?';
     // Why: one setState for user bubble + stage + AI reply — fewer web rasters
     // than chained _pushUser/_pushAi around the age tap that was blanking Chrome.
-    _reactToCommunication(vpnPrompt);
+    _reactToCommunication(nextPrompt);
     setState(() {
       messages.add(const _ChatTurn(fromAi: false, text: 'Yes — I’m 18 or older'));
-      _gateStage = _AccessGateStage.vpn;
-      messages.add(_ChatTurn(fromAi: true, text: vpnPrompt));
+      _gateStage = _AccessGateStage.firstName;
+      messages.add(const _ChatTurn(fromAi: true, text: nextPrompt));
     });
     _scrollToEnd();
   }
+
+  Future<void> _submitAccountComposer() async {
+    final text = _composer.text.trim();
+    if (text.isEmpty || _accountBusy || !_needsAccountComposer) return;
+    final stage = _gateStage;
+    final display =
+        stage == _AccessGateStage.password ? '••••••••' : text;
+    _composer.clear();
+    setState(() {
+      messages.add(_ChatTurn(fromAi: false, text: display));
+      _accountBusy = true;
+    });
+    _scrollToEnd();
+
+    try {
+      switch (stage) {
+        case _AccessGateStage.firstName:
+          await _onFirstName(text);
+        case _AccessGateStage.lastName:
+          await _onLastName(text);
+        case _AccessGateStage.email:
+          await _onEmail(text);
+        case _AccessGateStage.password:
+          await _onPassword(text);
+        case _AccessGateStage.awaitOtp:
+          await _onOtp(text);
+        default:
+          break;
+      }
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  Future<void> _onFirstName(String name) async {
+    if (name.length < 2) {
+      _pushAi('Please enter your first name (at least 2 characters).');
+      return;
+    }
+    _pendingFirstName = name.trim();
+    setState(() => _gateStage = _AccessGateStage.lastName);
+    _pushAi('Got it. What’s your last name?');
+  }
+
+  Future<void> _onLastName(String name) async {
+    if (name.length < 2) {
+      _pushAi('Please enter your last name (at least 2 characters).');
+      return;
+    }
+    final full = '${_pendingFirstName.trim()} ${name.trim()}'.trim();
+    widget.session.patchProfile((p) => p.copyWith(fullLegalName: full));
+    setState(() => _gateStage = _AccessGateStage.email);
+    _pushAi(
+      'Thanks, $full. What email address should we use for your account?',
+    );
+  }
+
+  Future<void> _onEmail(String email) async {
+    if (!_looksLikeEmail(email)) {
+      _pushAi('That does not look like an email. Please try again.');
+      return;
+    }
+    widget.session.patchProfile((p) => p.copyWith(email: email.trim()));
+    setState(() => _gateStage = _AccessGateStage.password);
+    _pushAi(
+      'Got it. Create a password (at least 8 characters). '
+      'It stays private — we never show it in community chat.',
+    );
+  }
+
+  Future<void> _onPassword(String password) async {
+    if (password.length < 8) {
+      _pushAi('Password must be at least 8 characters.');
+      return;
+    }
+    try {
+      await _auth.registerWithEmailPassword(
+        session: widget.session,
+        email: widget.session.profile.email,
+        password: password,
+        fullLegalName: widget.session.profile.fullLegalName,
+      );
+      final debugCode = await _auth.sendRegistrationOtp(widget.session);
+      if (!mounted) return;
+      setState(() => _gateStage = _AccessGateStage.awaitOtp);
+      final hint = debugCode == null
+          ? 'Check your inbox for a confirmation number, then type it here.'
+          : 'We emailed a confirmation number to ${widget.session.profile.email}. '
+              'Type that code here to confirm. '
+              '(Dev preview code: $debugCode)';
+      _pushAi(hint);
+    } catch (e) {
+      _pushAi(
+        'I could not create the account yet: $e. '
+        'If this email is already registered, try a different one.',
+      );
+    }
+  }
+
+  Future<void> _onOtp(String code) async {
+    final ok = await _auth.verifyRegistrationOtp(
+      session: widget.session,
+      code: code,
+    );
+    if (!ok) {
+      _pushAi(
+        'That code did not match. Please check your email and try again.',
+      );
+      return;
+    }
+    final vpnPrompt = widget.session.vpnLocked
+        ? 'Email confirmed. We spotted a VPN — turn it off, then confirm below.'
+        : 'Email confirmed. Last gate: confirm you’re not on a VPN so we can trust your real location.';
+    setState(() => _gateStage = _AccessGateStage.vpn);
+    _pushAi(vpnPrompt);
+  }
+
+  bool _looksLikeEmail(String value) =>
+      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim());
+
+  String get _composerHint => switch (_gateStage) {
+        _AccessGateStage.firstName => 'Type your first name…',
+        _AccessGateStage.lastName => 'Type your last name…',
+        _AccessGateStage.email => 'Type your email…',
+        _AccessGateStage.password => 'Type your password…',
+        _AccessGateStage.awaitOtp => 'Type the email code…',
+        _ => 'Type your reply…',
+      };
 
   void _rejectLegalAge() {
     if (_gateStage != _AccessGateStage.age &&
@@ -647,6 +803,47 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         onPressed: _skipWelcome,
                         child: const Text('Skip intro'),
                       ),
+                    ] else if (_needsAccountComposer) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _composer,
+                              enabled: !_accountBusy,
+                              obscureText:
+                                  _gateStage == _AccessGateStage.password,
+                              autocorrect:
+                                  _gateStage != _AccessGateStage.password &&
+                                      _gateStage != _AccessGateStage.email,
+                              keyboardType:
+                                  _gateStage == _AccessGateStage.email
+                                      ? TextInputType.emailAddress
+                                      : _gateStage == _AccessGateStage.awaitOtp
+                                          ? TextInputType.number
+                                          : TextInputType.name,
+                              textInputAction: TextInputAction.send,
+                              decoration: InputDecoration(
+                                hintText: _composerHint,
+                              ),
+                              onSubmitted: (_) => _submitAccountComposer(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            onPressed:
+                                _accountBusy ? null : _submitAccountComposer,
+                            icon: _accountBusy
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.send),
+                          ),
+                        ],
+                      ),
                     ] else ...[
                       ..._options(),
                     ],
@@ -703,6 +900,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: const Text('No — I’m under 18'),
             ),
           ];
+        case _AccessGateStage.firstName:
+        case _AccessGateStage.lastName:
+        case _AccessGateStage.email:
+        case _AccessGateStage.password:
+        case _AccessGateStage.awaitOtp:
+          return const [];
         case _AccessGateStage.vpn:
           if (widget.session.vpnLocked) {
             return [

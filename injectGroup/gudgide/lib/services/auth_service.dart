@@ -6,8 +6,64 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 
+/// Account create + email OTP used by onboarding (and Fake for widget tests).
+abstract class AccountAuthClient {
+  Future<void> registerWithEmailPassword({
+    required SessionState session,
+    required String email,
+    required String password,
+    required String fullLegalName,
+  });
+
+  Future<String?> sendRegistrationOtp(SessionState session);
+
+  Future<bool> verifyRegistrationOtp({
+    required SessionState session,
+    required String code,
+  });
+}
+
+/// Offline stand-in so onboarding widget tests skip Firebase.
+class FakeAccountAuth implements AccountAuthClient {
+  static const debugOtp = '123456';
+
+  @override
+  Future<void> registerWithEmailPassword({
+    required SessionState session,
+    required String email,
+    required String password,
+    required String fullLegalName,
+  }) async {
+    session.applyProfile(
+      session.profile.copyWith(
+        uid: 'fake-uid',
+        email: email.trim(),
+        fullLegalName: fullLegalName.trim(),
+        emailVerified: false,
+      ),
+    );
+  }
+
+  @override
+  Future<String?> sendRegistrationOtp(SessionState session) async {
+    session.setPendingDebugOtp(debugOtp);
+    return debugOtp;
+  }
+
+  @override
+  Future<bool> verifyRegistrationOtp({
+    required SessionState session,
+    required String code,
+  }) async {
+    if (code.trim() != debugOtp) return false;
+    session.patchProfile((p) => p.copyWith(emailVerified: true));
+    session.setPendingDebugOtp(null);
+    return true;
+  }
+}
+
 /// Firebase Auth + registration OTP + profile persistence.
-class AuthService {
+class AuthService implements AccountAuthClient {
   AuthService({
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
@@ -23,6 +79,7 @@ class AuthService {
   User? get currentUser => _auth.currentUser;
 
   /// Creates the Firebase Auth account and seeds `users/{uid}`.
+  @override
   Future<void> registerWithEmailPassword({
     required SessionState session,
     required String email,
@@ -62,7 +119,8 @@ class AuthService {
   /// Requests a confirmation number emailed to the user.
   ///
   /// When SMTP is not configured on Functions, the callable may return
-  /// `debugCode` so the General AI can confirm the journey in chat.
+  /// `debugCode` so onboarding can confirm the email.
+  @override
   Future<String?> sendRegistrationOtp(SessionState session) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -100,6 +158,7 @@ class AuthService {
         .toString();
   }
 
+  @override
   Future<bool> verifyRegistrationOtp({
     required SessionState session,
     required String code,
@@ -186,6 +245,6 @@ class AuthService {
   Future<void> signOut(SessionState session) async {
     await _auth.signOut();
     session.applyProfile(UserProfile());
-    session.setRegistrationStep(RegistrationChatStep.legalName);
+    session.setRegistrationStep(RegistrationChatStep.idle);
   }
 }

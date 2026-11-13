@@ -8,6 +8,7 @@ import 'package:gudgide/features/journey/journey_screen.dart';
 import 'package:gudgide/features/launch/ai_launch_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
+import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 
 class AppShell extends StatefulWidget {
@@ -16,11 +17,13 @@ class AppShell extends StatefulWidget {
     required this.session,
     required this.themeController,
     this.locationGate,
+    this.accountAuth,
   });
 
   final SessionState session;
   final ThemeController themeController;
   final LocationGateClient? locationGate;
+  final AccountAuthClient? accountAuth;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -50,6 +53,7 @@ class _AppShellState extends State<AppShell> {
             session: session,
             themeController: widget.themeController,
             locationGate: widget.locationGate,
+            accountAuth: widget.accountAuth,
           );
         }
 
