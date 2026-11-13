@@ -50,6 +50,8 @@ function createTransporter(mailPassValue) {
  *   to: string,
  *   subject: string,
  *   text: string,
+ *   html?: string,
+ *   attachments?: import("nodemailer").SendMailOptions["attachments"],
  *   bccReporting?: boolean,
  * }} opts
  */
@@ -72,6 +74,8 @@ async function sendMail(opts) {
     bcc,
     subject: opts.subject,
     text: opts.text,
+    ...(opts.html ? { html: opts.html } : {}),
+    ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
   });
 
   return {

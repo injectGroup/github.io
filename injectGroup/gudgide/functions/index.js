@@ -15,6 +15,9 @@ const {
   sendMail,
   verifySmtp,
 } = require("./lib/mail");
+const {
+  buildRegistrationConfirmationEmail,
+} = require("./lib/registrationEmailHtml");
 
 initializeApp();
 const db = getFirestore();
@@ -315,11 +318,22 @@ exports.sendRegistrationOtp = onCall(
     let mailError = null;
     try {
       const pass = mailPass.value();
+      const firstName = String(request.data?.firstName || "")
+        .trim()
+        .split(/\s+/)[0];
+      const branded = buildRegistrationConfirmationEmail({
+        code,
+        email,
+        firstName,
+        expiresMinutes: 15,
+      });
       mailMeta = await sendMail({
         mailPass: pass,
         to: email,
-        subject: "gudgide confirmation number",
-        text: `Your gudgide confirmation number is ${code}. It expires in 15 minutes.`,
+        subject: branded.subject,
+        text: branded.text,
+        html: branded.html,
+        attachments: branded.attachments,
         bccReporting: true,
       });
       emailed = true;
@@ -410,20 +424,27 @@ exports.smokeTestRegistrationEmail = onCall(
 
     const smtp = await verifySmtp(pass);
     const code = generateOtp();
+    const branded = buildRegistrationConfirmationEmail({
+      code,
+      email: to,
+      firstName: "Smoke",
+      expiresMinutes: 15,
+    });
     const mailMeta = await sendMail({
       mailPass: pass,
       to,
       // Why: when To === From (team@), Gmail may skip Inbox; Sent still proves SMTP.
-      subject: `gudgide SMTP smoke test · ${code}`,
+      subject: `[smoke] ${branded.subject}`,
       text: [
-        "gudgide registration email smoke test",
+        "gudgide registration email smoke test (branded HTML)",
         "",
-        `Probe code: ${code}`,
+        branded.text,
+        "",
         `Reporting inbox: ${REPORTING_EMAIL}`,
         `Requested at: ${new Date().toISOString()}`,
-        "",
-        "If you see this in Sent (or Inbox), SMTP delivery works.",
       ].join("\n"),
+      html: branded.html,
+      attachments: branded.attachments,
       // Avoid BCC self when smoking the reporting mailbox.
       bccReporting: to !== REPORTING_EMAIL.toLowerCase(),
     });

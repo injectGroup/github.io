@@ -14,6 +14,9 @@ const path = require("path");
 const { REPORTING_EMAIL, sendMail, verifySmtp } = require(
   path.join(__dirname, "..", "lib", "mail")
 );
+const { buildRegistrationConfirmationEmail } = require(
+  path.join(__dirname, "..", "lib", "registrationEmailHtml")
+);
 
 async function main() {
   const pass = process.env.MAIL_PASS;
@@ -40,17 +43,26 @@ async function main() {
   const smtp = await verifySmtp(pass);
   console.log("SMTP verify OK", smtp);
 
+  const branded = buildRegistrationConfirmationEmail({
+    code,
+    email: to,
+    firstName: "Smoke",
+    expiresMinutes: 15,
+  });
   const mailMeta = await sendMail({
     mailPass: pass,
     to,
-    subject: `gudgide SMTP smoke test · ${code}`,
+    subject: `[smoke] ${branded.subject}`,
     text: [
-      "gudgide registration email smoke test (local script)",
+      "gudgide registration email smoke test (local script · branded HTML)",
       "",
-      `Probe code: ${code}`,
+      branded.text,
+      "",
       `Reporting inbox: ${REPORTING_EMAIL}`,
       `Requested at: ${new Date().toISOString()}`,
     ].join("\n"),
+    html: branded.html,
+    attachments: branded.attachments,
     bccReporting: to !== REPORTING_EMAIL.toLowerCase(),
   });
 

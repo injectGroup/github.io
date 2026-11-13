@@ -128,8 +128,12 @@ class AuthService implements AccountAuthClient {
     }
     try {
       final callable = _functions.httpsCallable('sendRegistrationOtp');
+      final fullName = session.profile.fullLegalName.trim();
+      final firstName =
+          fullName.isEmpty ? '' : fullName.split(RegExp(r'\s+')).first;
       final result = await callable.call(<String, dynamic>{
         'email': session.profile.email,
+        if (firstName.isNotEmpty) 'firstName': firstName,
       });
       final data = Map<String, dynamic>.from(result.data as Map);
       final debugCode = data['debugCode'] as String?;

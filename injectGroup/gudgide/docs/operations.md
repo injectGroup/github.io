@@ -22,12 +22,15 @@
 
 Onboarding confirmation numbers are sent by callable `sendRegistrationOtp` over **Gmail SMTP** (`smtp.gmail.com`), same pattern as injectWebApp (not Trigger Email).
 
+Mail is **multipart HTML + plain text**. HTML uses inline CID attachments from `functions/assets/email/` (logo, original 3D guide-bot hero, copy icon). Clients cannot run clipboard JS — the confirmation digits are oversized + `user-select: all` with a copy-icon affordance so mobile long-press/select is easy.
+
 | Item | Value |
 | --- | --- |
 | SMTP user | `team@injectgroup.com` (App Password that works today; override `MAIL_USER`) |
 | From | `gudgide <team@injectgroup.com>` (must match SMTP mailbox) |
 | Secret | `MAIL_PASS` — Google Workspace **App Password** for the SMTP user |
 | Reporting BCC | `team@gudgide.com` |
+| Template | `functions/lib/registrationEmailHtml.js` |
 | Verify callable | `verifyRegistrationOtp` |
 | Ops smoke callable | `smokeTestRegistrationEmail` (admin / superAdmin claim) |
 
