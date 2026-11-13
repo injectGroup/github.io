@@ -8,6 +8,7 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { companionHintForMessage } = require("./lib/companionRouter");
 const { retrieveSources, lookupDirectory, FALLBACK_SOURCES } = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply } = require("./lib/vertexAgent");
+const { getAppGuide } = require("./lib/siteGuide");
 
 initializeApp();
 const db = getFirestore();
@@ -129,6 +130,7 @@ exports.ragChat = onCall(
       lookup_directory: async (args) => ({
         listings: await lookupDirectory(db, args || {}),
       }),
+      get_app_guide: async (args) => getAppGuide(args?.topic),
       create_escalation: async (args) => {
         const id = await writeEscalation(
           uid,

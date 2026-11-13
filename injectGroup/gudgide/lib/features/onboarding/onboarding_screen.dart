@@ -466,19 +466,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _scrollToEnd();
 
     try {
-      switch (stage) {
-        case _AccessGateStage.firstName:
-          await _onFirstName(text);
-        case _AccessGateStage.lastName:
-          await _onLastName(text);
-        case _AccessGateStage.email:
-          await _onEmail(text);
-        case _AccessGateStage.password:
-          await _onPassword(text);
-        case _AccessGateStage.awaitOtp:
-          await _onOtp(text);
-        default:
-          break;
+      // Why: explicit ifs — never fall through stages; each free-text turn
+      // must produce an AI bubble even when Vertex is slow/offline.
+      if (stage == _AccessGateStage.firstName) {
+        await _onFirstName(text);
+      } else if (stage == _AccessGateStage.lastName) {
+        await _onLastName(text);
+      } else if (stage == _AccessGateStage.email) {
+        await _onEmail(text);
+      } else if (stage == _AccessGateStage.password) {
+        await _onPassword(text);
+      } else if (stage == _AccessGateStage.awaitOtp) {
+        await _onOtp(text);
+      }
+    } catch (e) {
+      if (mounted) {
+        _pushAi(
+          'I hit a snag processing that ($e). Please try again — '
+          'I’m still here to help with this step.',
+        );
       }
     } finally {
       if (mounted) setState(() => _accountBusy = false);
@@ -498,12 +504,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _onFirstName(String name) async {
-    // Why: stage machine stays authoritative; LLM only drafts reply + extract.
+    // Why: always ask the agent (12s timeout → offline reply) so the chat
+    // never goes silent after the user bubble.
     final reply = await _askOnboarding(name, 'firstName');
     final extracted = reply.extract?['firstName']?.trim();
+    final tokens = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     final first = (extracted != null && extracted.length >= 2)
         ? extracted
-        : name.trim().split(RegExp(r'\s+')).first;
+        : (tokens.isNotEmpty ? tokens.first : name.trim());
     if (first.length < 2) {
       _pushAi(
         reply.text.trim().isNotEmpty
@@ -514,21 +522,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     _pendingFirstName = first;
     final maybeLast = reply.extract?['lastName']?.trim();
-    if (maybeLast != null && maybeLast.length >= 2) {
-      // User likely typed full name — keep last for the next stage prompt.
-      _pushAi(
-        reply.text.trim().isNotEmpty
-            ? reply.text
-            : 'Thanks, $first. I also noticed “$maybeLast” — confirm your last name next, or type a correction.',
-      );
-    } else {
-      _pushAi(
-        reply.text.trim().isNotEmpty
-            ? reply.text
-            : 'Got it. What’s your last name?',
-      );
-    }
+    final aiText = reply.text.trim().isNotEmpty
+        ? reply.text.trim()
+        : (maybeLast != null && maybeLast.length >= 2
+            ? 'Thanks, $first. I also noticed “$maybeLast” — confirm your last name next, or type a correction.'
+            : 'Nice to meet you, $first. What’s your last name?');
     setState(() => _gateStage = _AccessGateStage.lastName);
+    _pushAi(aiText);
   }
 
   Future<void> _onLastName(String name) async {

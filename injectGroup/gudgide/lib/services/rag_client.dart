@@ -43,7 +43,7 @@ class RagAskContext {
   final List<Map<String, String>> history;
 }
 
-/// Calls Cloud Function `ragChat` (Vertex Gemini). Local canned text only if offline.
+/// Calls Cloud Function `ragChat` (Vertex Gemini). Always falls back if slow/offline.
 class RagClient {
   RagClient({
     FirebaseFunctions? functions,
@@ -58,6 +58,12 @@ class RagClient {
       _functionsOverride ?? FirebaseFunctions.instance;
 
   FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
+
+  /// Onboarding must feel instant — short timeout then offline reply.
+  static const onboardingTimeout = Duration(seconds: 12);
+
+  /// Community can wait longer for search + tools.
+  static const communityTimeout = Duration(seconds: 45);
 
   static const sources = [
     {
@@ -81,9 +87,14 @@ class RagClient {
     RagAskContext context = const RagAskContext(),
   }) async {
     final companionHint = CompanionRouter.forMessage(message);
+    final isOnboarding = context.surface == 'onboarding';
+    final timeout = isOnboarding ? onboardingTimeout : communityTimeout;
 
     try {
-      final callable = _functions.httpsCallable('ragChat');
+      final callable = _functions.httpsCallable(
+        'ragChat',
+        options: HttpsCallableOptions(timeout: timeout),
+      );
       final payload = <String, dynamic>{
         'message': message,
         'surface': context.surface,
@@ -93,12 +104,11 @@ class RagClient {
         if (context.pathway != null) 'pathway': context.pathway,
         if (context.history.isNotEmpty) 'history': context.history,
       };
-      final result = await callable.call(payload);
+      final result = await callable.call(payload).timeout(timeout);
       final data = Map<String, dynamic>.from(result.data as Map);
       return _fromFunctionData(data, fallbackCompanion: companionHint);
     } on FirebaseFunctionsException catch (e) {
-      // Why: onboarding often runs before Auth — Functions may reject community-only.
-      if (context.surface == 'onboarding') {
+      if (isOnboarding) {
         return _offlineOnboarding(message, context.stage, companionHint);
       }
       return _offlineCommunity(
@@ -107,7 +117,7 @@ class RagClient {
         note: 'AI offline (${e.code}). Showing cached factual guidance.',
       );
     } catch (_) {
-      if (context.surface == 'onboarding') {
+      if (isOnboarding) {
         return _offlineOnboarding(message, context.stage, companionHint);
       }
       return _offlineCommunity(
@@ -163,10 +173,9 @@ class RagClient {
       if (extract.isEmpty) extract = null;
     }
 
+    final text = (data['text'] as String?)?.trim();
     return RagReply(
-      text: (data['text'] as String?)?.trim().isNotEmpty == true
-          ? data['text'] as String
-          : 'No reply from the guide.',
+      text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       citations: citations.isEmpty ? sources : citations,
       checklist: checklist,
       companion: companion,
@@ -186,21 +195,57 @@ class RagClient {
     final extract = <String, String>{};
     final trimmed = message.trim();
     if (stage == 'firstName') {
-      final parts = trimmed.split(RegExp(r'\s+'));
-      extract['firstName'] = parts.isNotEmpty ? parts.first : trimmed;
-      if (parts.length > 1) {
-        extract['lastName'] = parts.sublist(1).join(' ');
+      final parts = trimmed.split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+      final list = parts.toList();
+      extract['firstName'] = list.isNotEmpty ? list.first : trimmed;
+      if (list.length > 1) {
+        extract['lastName'] = list.sublist(1).join(' ');
       }
-    } else if (stage == 'lastName') {
+      final first = extract['firstName'] ?? '';
+      return RagReply(
+        companion: GuideCompanion.general,
+        text: first.length >= 2
+            ? 'Nice to meet you, $first. What’s your last name?'
+            : 'Please enter your first name (at least 2 characters).',
+        citations: const [],
+        checklist: const [],
+        extract: extract.isEmpty ? null : extract,
+        offline: true,
+        mode: 'offline',
+      );
+    }
+    if (stage == 'lastName') {
       extract['lastName'] = trimmed;
-    } else if (stage == 'email') {
+      return RagReply(
+        companion: GuideCompanion.general,
+        text: trimmed.length >= 2
+            ? 'Thanks. What email address should we use for your account?'
+            : 'Please enter your last name (at least 2 characters).',
+        citations: const [],
+        checklist: const [],
+        extract: extract,
+        offline: true,
+        mode: 'offline',
+      );
+    }
+    if (stage == 'email') {
       extract['email'] = trimmed;
+      return RagReply(
+        companion: GuideCompanion.general,
+        text:
+            'Got it. Create a password (at least 8 characters). '
+            'It stays private — we never show it in community chat.',
+        citations: const [],
+        checklist: const [],
+        extract: extract,
+        offline: true,
+        mode: 'offline',
+      );
     }
 
     return RagReply(
       companion: GuideCompanion.general,
-      text:
-          'Thanks — I captured what I could. Continue with the next step when you are ready.',
+      text: 'Thanks — continue with the next step when you are ready.',
       citations: const [],
       checklist: const [],
       extract: extract.isEmpty ? null : extract,
@@ -258,6 +303,5 @@ class RagClient {
     );
   }
 
-  /// Whether the signed-in user can call community ragChat.
   bool get isSignedIn => _auth.currentUser != null;
 }

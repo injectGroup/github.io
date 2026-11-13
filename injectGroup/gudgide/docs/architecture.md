@@ -9,7 +9,7 @@
 
 - **Clients:** Single Flutter codebase → iOS, Android, Web
 - **Backend:** Firebase Auth, Cloud Firestore, Cloud Storage, Cloud Functions, Hosting (`https://gudgide.web.app`)
-- **AI:** Single **Vertex AI Gemini** agent via Cloud Function `ragChat` (ADC on Functions — no client API keys). Speaks as **General** or **Agency** personas; keyword `CompanionRouter` is a required hint, not the reply engine. Answers must cite timestamped `ragCorpus` (GOV.UK / UKVI / NHS / credit); personalised immigration advice freezes automation and opens HITL escalation
+- **AI:** Single **Vertex AI Gemini** agent via Cloud Function `ragChat` (ADC on Functions — no client API keys). Speaks as **General** or **Agency** personas; keyword `CompanionRouter` is a required hint, not the reply engine. Community/app chat uses **Google Search grounding** (Gemini-class live web) plus corpus / directory / `get_app_guide` tools. Onboarding free-text always gets a reply (12s timeout → offline extract). Answers cite `ragCorpus` + search; personalised immigration advice freezes automation and opens HITL escalation
 - **Payments:** Stripe (UK users) · Paystack (Nigeria users)
 
 ```

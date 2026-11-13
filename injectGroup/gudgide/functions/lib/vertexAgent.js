@@ -1,5 +1,6 @@
 /**
- * Vertex AI Gemini agent — single model, General|Agency personas, tool loop.
+ * Vertex AI Gemini agent — Gemini-class chat with Google Search + app tools.
+ * One model, General|Agency personas.
  */
 const { VertexAI, FunctionDeclarationSchemaType } = require("@google-cloud/vertexai");
 
@@ -11,7 +12,7 @@ const toolDeclarations = [
   {
     name: "retrieve_sources",
     description:
-      "Retrieve timestamped GOV.UK / NHS / credit guidance chunks for the user question.",
+      "Retrieve timestamped GOV.UK / NHS / credit guidance chunks from the gudgide corpus.",
     parameters: {
       type: FunctionDeclarationSchemaType.OBJECT,
       properties: {
@@ -32,6 +33,20 @@ const toolDeclarations = [
       properties: {
         hub: { type: FunctionDeclarationSchemaType.STRING },
         category: { type: FunctionDeclarationSchemaType.STRING },
+      },
+    },
+  },
+  {
+    name: "get_app_guide",
+    description:
+      "Explain how gudgide works in-app (onboarding, chat, discover, journey, profile).",
+    parameters: {
+      type: FunctionDeclarationSchemaType.OBJECT,
+      properties: {
+        topic: {
+          type: FunctionDeclarationSchemaType.STRING,
+          description: "onboarding | chat | discover | journey | profile | all",
+        },
       },
     },
   },
@@ -80,27 +95,32 @@ function buildSystemInstruction({ surface, stage, companionHint, corridor, pathw
       ? `
 ONBOARDING MODE (hard rules):
 - The client stage machine is authoritative. Current stage: ${stage || "unknown"}.
-- You ONLY draft a short reply for the user's free-text and may propose_field_update for the current field.
+- ALWAYS reply in natural conversational English (1–3 short sentences).
+- Call propose_field_update for the field you extracted (firstName / lastName / email).
 - Do NOT invent new stages, skip age/VPN/location/pathway gates, or claim the account was created.
-- If the user gives first+last when asked for first name, extract firstName only (or both via propose_field_update) and ask them to confirm.
-- Password/OTP: never echo secrets; acknowledge briefly and ask them to continue in the app field.
+- If the user gives first+last when asked for first name, extract firstName and lastName, acknowledge both, and ask them to confirm last name next.
+- If the reply is nonsense or unclear, politely ask again for the field.
+- Password/OTP: never echo secrets.
 `
-      : "";
+      : `
+COMMUNITY / APP MODE:
+- You behave like Gemini: search the web when facts may have changed, use retrieve_sources for indexed GOV.UK/NHS chunks, get_app_guide for in-app how-to, lookup_directory for local places.
+- Prefer official .gov.uk / nhs.uk / moneyhelper.org.uk links in citations.
+`;
 
-  return `You are the gudgide AI guide for Nigerian ↔ UK migration and settlement.
+  return `You are the gudgide AI guide — a Gemini-class assistant for Nigerian ↔ UK migration and settlement.
 You speak as ONE of two personas in every reply:
-- general (square bot): everyday factual GOV.UK / NHS / credit guidance
+- general (square bot): everyday factual guidance and app help
 - agency (circle bot): travel bookings, biometrics/TB appointments, meet & greet, document packs, logistics
 
 Keyword companion hint for this turn: ${companionHint}.
 Prefer that persona unless the user clearly needs the other; if you override, set companionOverrideReason.
 
 Compliance:
-- General facts only with citations from retrieved official sources.
+- General facts only; cite official sources (search + corpus).
 - NEVER give personalised immigration advice (should I apply, will I get the visa, my refusal, asylum strategy).
 - On personalised advice or distress: call create_escalation and set hitl=true.
 - Contact sharing / WhatsApp / Telegram / phone dumps: call flag_moderation.
-- If retrieved chunks are stale, warn the user to open the live GOV.UK/NHS URL.
 
 Corridor: ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
 ${onboarding}
@@ -137,6 +157,38 @@ function parseJsonLoose(text) {
   }
 }
 
+function citationsFromGrounding(response) {
+  const out = [];
+  try {
+    const meta =
+      response?.candidates?.[0]?.groundingMetadata ||
+      response?.candidates?.[0]?.grounding_metadata;
+    const chunks =
+      meta?.groundingChunks ||
+      meta?.grounding_chunks ||
+      meta?.groundingSupports ||
+      [];
+    for (const c of chunks) {
+      const web = c.web || c.retrievedContext || c;
+      const uri = web.uri || web.url;
+      const title = web.title || "Web source";
+      if (uri) out.push({ title, url: uri, stale: false });
+    }
+    const queries = meta?.webSearchQueries || meta?.web_search_queries || [];
+    if (queries.length && !out.length) {
+      // Search ran but chunks missing — still signal search was used.
+      out.push({
+        title: `Web search: ${queries[0]}`,
+        url: "https://www.gov.uk/browse/visas-immigration",
+        stale: false,
+      });
+    }
+  } catch (_) {
+    // ignore
+  }
+  return out;
+}
+
 /**
  * @param {object} ctx
  * @param {object} handlers tool name -> async (args) => result
@@ -153,7 +205,18 @@ async function runVertexAgent(ctx, handlers) {
     seedChunks = [],
   } = ctx;
 
+  const isOnboarding = surface === "onboarding";
   const vertexAI = new VertexAI({ project: PROJECT, location: LOCATION });
+
+  // Why: Google Search grounding = Gemini-like live web answers for community/app chat.
+  // Onboarding stays function-calling + JSON so extract stays reliable.
+  const tools = isOnboarding
+    ? [{ functionDeclarations: toolDeclarations }]
+    : [
+        { googleSearch: {} },
+        { functionDeclarations: toolDeclarations },
+      ];
+
   const model = vertexAI.getGenerativeModel({
     model: MODEL,
     systemInstruction: {
@@ -170,22 +233,22 @@ async function runVertexAgent(ctx, handlers) {
         },
       ],
     },
-    tools: [{ functionDeclarations: toolDeclarations }],
+    tools,
     generationConfig: {
-      temperature: 0.3,
+      temperature: isOnboarding ? 0.4 : 0.5,
       maxOutputTokens: 2048,
       responseMimeType: "application/json",
     },
   });
 
   const historyText = (history || [])
-    .slice(-6)
+    .slice(-8)
     .map((h) => `${h.role || "user"}: ${h.text || ""}`)
     .join("\n");
 
   const seed =
     seedChunks && seedChunks.length
-      ? `\nPre-retrieved sources:\n${JSON.stringify(seedChunks.slice(0, 6))}`
+      ? `\nPre-retrieved corpus sources:\n${JSON.stringify(seedChunks.slice(0, 6))}`
       : "";
 
   const contents = [
@@ -193,7 +256,7 @@ async function runVertexAgent(ctx, handlers) {
       role: "user",
       parts: [
         {
-          text: `User message: ${message}\n${historyText ? `Recent history:\n${historyText}` : ""}${seed}\nReturn the JSON reply after any needed tool calls.`,
+          text: `User message: ${message}\n${historyText ? `Recent history:\n${historyText}` : ""}${seed}\nUse tools / Google Search when helpful, then return the JSON reply.`,
         },
       ],
     },
@@ -250,32 +313,47 @@ async function runVertexAgent(ctx, handlers) {
     rounds += 1;
   }
 
-  const finalParts = result?.response?.candidates?.[0]?.content?.parts || [];
+  const response = result?.response;
+  const finalParts = response?.candidates?.[0]?.content?.parts || [];
   const textPart = finalParts.find((p) => p.text)?.text || "";
   const parsed = parseJsonLoose(textPart) || {};
+  const groundingCitations = citationsFromGrounding(response);
 
   const companion =
     parsed.companion === "agency" || parsed.companion === "general"
       ? parsed.companion
       : companionHint;
 
+  let citations = Array.isArray(parsed.citations)
+    ? parsed.citations
+        .filter((c) => c && c.url)
+        .map((c) => ({
+          title: String(c.title || "Source"),
+          url: String(c.url),
+          stale: Boolean(c.stale),
+        }))
+    : [];
+  if (!citations.length && groundingCitations.length) {
+    citations = groundingCitations;
+  } else if (groundingCitations.length) {
+    citations = [...citations, ...groundingCitations].slice(0, 10);
+  }
+
+  const text =
+    parsed.text ||
+    (textPart && !textPart.trim().startsWith("{")
+      ? textPart.trim()
+      : null) ||
+    "I could not draft a grounded answer. Please check the official GOV.UK sources below.";
+
+  if (groundingCitations.length) toolsUsed.push("google_search");
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
-    text:
-      parsed.text ||
-      "I could not draft a grounded answer. Please check the official GOV.UK sources below.",
+    text,
     checklist: Array.isArray(parsed.checklist) ? parsed.checklist.slice(0, 8) : [],
-    citations: Array.isArray(parsed.citations)
-      ? parsed.citations
-          .filter((c) => c && c.url)
-          .map((c) => ({
-            title: String(c.title || "Source"),
-            url: String(c.url),
-            stale: Boolean(c.stale),
-          }))
-          .slice(0, 8)
-      : [],
+    citations: citations.slice(0, 10),
     hitl: Boolean(parsed.hitl) || hitlForced,
     extract: parsed.extract || extract,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
@@ -297,19 +375,58 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
 
   if (surface === "onboarding") {
     const extract = {};
+    const trimmed = String(message || "").trim();
     if (stage === "firstName") {
-      const parts = String(message).trim().split(/\s+/);
+      const parts = trimmed.split(/\s+/).filter(Boolean);
       extract.firstName = parts[0] || "";
       if (parts.length > 1) extract.lastName = parts.slice(1).join(" ");
-    } else if (stage === "lastName") {
-      extract.lastName = String(message).trim();
-    } else if (stage === "email") {
-      extract.email = String(message).trim();
+      const first = extract.firstName;
+      return {
+        companion: "general",
+        text: first
+          ? `Nice to meet you, ${first}. What’s your last name?`
+          : "Please share your first name so we can set up your account.",
+        checklist: [],
+        citations: [],
+        hitl: false,
+        extract,
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
+    }
+    if (stage === "lastName") {
+      extract.lastName = trimmed;
+      return {
+        companion: "general",
+        text: `Thanks. What email address should we use for your account?`,
+        checklist: [],
+        citations: [],
+        hitl: false,
+        extract,
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
+    }
+    if (stage === "email") {
+      extract.email = trimmed;
+      return {
+        companion: "general",
+        text:
+          "Got it. Create a password (at least 8 characters). It stays private — we never show it in community chat.",
+        checklist: [],
+        citations: [],
+        hitl: false,
+        extract,
+        toolsUsed: ["offline_fallback"],
+        escalationId: null,
+        offline: true,
+      };
     }
     return {
       companion: "general",
-      text:
-        "Thanks — I captured what I could from your message. Continue with the next step in the app.",
+      text: "Thanks — continue with the next step in the app.",
       checklist: [],
       citations: [],
       hitl: false,
