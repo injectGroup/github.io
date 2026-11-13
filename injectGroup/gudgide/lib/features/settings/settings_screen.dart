@@ -2,34 +2,80 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/widgets/feedback_sheet.dart';
 
 /// Account, guide, appearance, privacy, and security settings.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.session,
     required this.themeController,
+    this.adminAccess,
   });
 
   final SessionState session;
   final ThemeController themeController;
+  final AdminAccessClient? adminAccess;
 
   static Future<void> open(
     BuildContext context, {
     required SessionState session,
     required ThemeController themeController,
+    AdminAccessClient? adminAccess,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
           session: session,
           themeController: themeController,
+          adminAccess: adminAccess,
         ),
       ),
     );
+  }
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  late final AdminAccessClient _adminAccess =
+      widget.adminAccess ?? AdminAccessService();
+  bool _adminBusy = false;
+
+  SessionState get session => widget.session;
+  ThemeController get themeController => widget.themeController;
+
+  @override
+  void initState() {
+    super.initState();
+    // Why: refresh claim/invite visibility whenever Settings opens.
+    _adminAccess.refreshAccess(session);
+  }
+
+  Future<void> _onAdminSwitch(bool enabled) async {
+    if (_adminBusy) return;
+    setState(() => _adminBusy = true);
+    final result =
+        await _adminAccess.setAdminEnabled(session, enabled: enabled);
+    if (!mounted) return;
+    setState(() => _adminBusy = false);
+    if (!result.ok && result.message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message!)),
+      );
+    } else if (enabled && session.roles.contains('superAdmin')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You are the super admin. Invite staff from the Admin tab.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -47,6 +93,14 @@ class SettingsScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: session,
         builder: (context, _) {
+          final adminSubtitle = !session.adminBootstrapClaimed
+              ? 'First person to enable becomes super admin'
+              : session.roles.contains('superAdmin')
+                  ? 'Super admin — invite staff from the Admin tab'
+                  : session.roles.contains('staff')
+                      ? 'Staff access enabled'
+                      : 'Invited — enable to open the Admin tab';
+
           return ListView(
             children: [
               const ListTile(
@@ -131,11 +185,13 @@ class SettingsScreen extends StatelessWidget {
                 value: session.vpnLocked,
                 onChanged: session.setVpnLocked,
               ),
-              SwitchListTile(
-                title: const Text('Staff / admin dashboard'),
-                value: session.isAdmin,
-                onChanged: (_) => session.toggleAdmin(),
-              ),
+              if (session.canSeeAdminSwitch)
+                SwitchListTile(
+                  title: const Text('Staff / admin dashboard'),
+                  subtitle: Text(adminSubtitle),
+                  value: session.isAdmin,
+                  onChanged: _adminBusy ? null : _onAdminSwitch,
+                ),
               const Divider(),
               ListTile(
                 title: const Text('Account email'),

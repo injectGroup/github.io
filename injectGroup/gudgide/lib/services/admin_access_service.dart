@@ -1,0 +1,441 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:gudgide/core/session_state.dart';
+
+/// Result of enabling / disabling the Admin dashboard switch.
+class AdminSwitchResult {
+  const AdminSwitchResult({required this.ok, this.message});
+
+  final bool ok;
+  final String? message;
+}
+
+/// First-claimer superAdmin + invite-gated Staff / admin switch.
+abstract class AdminAccessClient {
+  Future<void> refreshAccess(SessionState session);
+
+  Future<AdminSwitchResult> setAdminEnabled(
+    SessionState session, {
+    required bool enabled,
+  });
+
+  Future<AdminSwitchResult> inviteStaff(
+    SessionState session, {
+    required String email,
+  });
+}
+
+/// Process-wide store so Fake clients share claim/invite state in tests.
+class InMemoryAdminStore {
+  InMemoryAdminStore();
+
+  static final InMemoryAdminStore instance = InMemoryAdminStore();
+
+  String? superAdminUid;
+  String? superAdminEmail;
+  final Map<String, List<String>> rolesByUid = {};
+  final Map<String, String> invitesByEmail = {};
+
+  void reset() {
+    superAdminUid = null;
+    superAdminEmail = null;
+    rolesByUid.clear();
+    invitesByEmail.clear();
+  }
+}
+
+/// Offline / widget-test stand-in (shared [InMemoryAdminStore]).
+class FakeAdminAccess implements AdminAccessClient {
+  FakeAdminAccess({InMemoryAdminStore? store})
+      : _store = store ?? InMemoryAdminStore.instance;
+
+  final InMemoryAdminStore _store;
+
+  @override
+  Future<void> refreshAccess(SessionState session) async {
+    final email = _normalizeEmail(session.profile.email);
+    final uid = session.profile.uid;
+    final claimed = _store.superAdminUid != null;
+    final roles = uid == null
+        ? const <String>[]
+        : List<String>.from(_store.rolesByUid[uid] ?? const []);
+    final invited =
+        email.isNotEmpty && _store.invitesByEmail.containsKey(email);
+    final isSuper = roles.contains('superAdmin');
+    final isStaffRole =
+        roles.contains('staff') || roles.contains('partner') || isSuper;
+    final canSee = email.isEmpty
+        ? false
+        : !claimed || isSuper || isStaffRole || invited;
+
+    session.applyAdminAccess(
+      roles: roles,
+      bootstrapClaimed: claimed,
+      canSeeAdminSwitch: canSee,
+      // Why: keep Admin tab on when role already granted; invitees stay off until switch.
+      isAdmin: isStaffRole,
+    );
+  }
+
+  @override
+  Future<AdminSwitchResult> setAdminEnabled(
+    SessionState session, {
+    required bool enabled,
+  }) async {
+    final email = _normalizeEmail(session.profile.email);
+    final uid = session.profile.uid;
+    if (email.isEmpty || uid == null) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Sign in with a verified email before enabling admin.',
+      );
+    }
+
+    if (!enabled) {
+      // Why: superAdmin keeps the role; switch only hides the Admin tab.
+      if ((_store.rolesByUid[uid] ?? const []).contains('superAdmin')) {
+        session.applyAdminAccess(
+          roles: _store.rolesByUid[uid] ?? const ['superAdmin'],
+          bootstrapClaimed: true,
+          canSeeAdminSwitch: true,
+          isAdmin: false,
+        );
+        return const AdminSwitchResult(ok: true);
+      }
+      final roles = List<String>.from(_store.rolesByUid[uid] ?? const []);
+      roles.removeWhere((r) => r == 'staff' || r == 'partner');
+      _store.rolesByUid[uid] = roles;
+      await refreshAccess(session);
+      session.applyAdminAccess(
+        roles: roles,
+        bootstrapClaimed: _store.superAdminUid != null,
+        canSeeAdminSwitch: session.canSeeAdminSwitch,
+        isAdmin: false,
+      );
+      return const AdminSwitchResult(ok: true);
+    }
+
+    if (_store.superAdminUid == null) {
+      _store.superAdminUid = uid;
+      _store.superAdminEmail = email;
+      _store.rolesByUid[uid] = ['superAdmin'];
+      session.applyAdminAccess(
+        roles: const ['superAdmin'],
+        bootstrapClaimed: true,
+        canSeeAdminSwitch: true,
+        isAdmin: true,
+      );
+      return const AdminSwitchResult(ok: true);
+    }
+
+    if (_store.superAdminUid == uid ||
+        (_store.rolesByUid[uid] ?? const []).contains('superAdmin')) {
+      session.applyAdminAccess(
+        roles: const ['superAdmin'],
+        bootstrapClaimed: true,
+        canSeeAdminSwitch: true,
+        isAdmin: true,
+      );
+      return const AdminSwitchResult(ok: true);
+    }
+
+    if (!_store.invitesByEmail.containsKey(email)) {
+      await refreshAccess(session);
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Admin access is locked. Ask the super admin for an invite.',
+      );
+    }
+
+    final role = _store.invitesByEmail[email] ?? 'staff';
+    final roles = List<String>.from(_store.rolesByUid[uid] ?? const []);
+    if (!roles.contains(role)) roles.add(role);
+    _store.rolesByUid[uid] = roles;
+    session.applyAdminAccess(
+      roles: roles,
+      bootstrapClaimed: true,
+      canSeeAdminSwitch: true,
+      isAdmin: true,
+    );
+    return const AdminSwitchResult(ok: true);
+  }
+
+  @override
+  Future<AdminSwitchResult> inviteStaff(
+    SessionState session, {
+    required String email,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can invite staff.',
+      );
+    }
+    final normalized = _normalizeEmail(email);
+    if (normalized.isEmpty || !normalized.contains('@')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Enter a valid staff email.',
+      );
+    }
+    _store.invitesByEmail[normalized] = 'staff';
+    if (!session.staffEmails.contains(normalized)) {
+      session.inviteStaff(normalized);
+    }
+    return const AdminSwitchResult(ok: true);
+  }
+}
+
+/// Firestore-backed first-claimer + invite gate.
+class AdminAccessService implements AdminAccessClient {
+  AdminAccessService({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _db = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
+
+  DocumentReference<Map<String, dynamic>> get _bootstrapRef =>
+      _db.collection('config').doc('adminBootstrap');
+
+  DocumentReference<Map<String, dynamic>> _inviteRef(String email) =>
+      _db.collection('adminInvites').doc(_normalizeEmail(email));
+
+  @override
+  Future<void> refreshAccess(SessionState session) async {
+    final user = _auth.currentUser;
+    final email = _normalizeEmail(session.profile.email.isNotEmpty
+        ? session.profile.email
+        : user?.email ?? '');
+    final uid = session.profile.uid ?? user?.uid;
+
+    var claimed = false;
+    try {
+      final boot = await _bootstrapRef.get();
+      claimed = boot.exists;
+    } catch (e, st) {
+      debugPrint('admin bootstrap read failed: $e\n$st');
+    }
+
+    var roles = List<String>.from(session.roles);
+    if (uid != null) {
+      try {
+        final snap = await _db.collection('users').doc(uid).get();
+        final data = snap.data();
+        if (data != null && data['roles'] is List) {
+          roles = (data['roles'] as List).map((e) => '$e').toList();
+        }
+      } catch (e, st) {
+        debugPrint('admin roles read failed: $e\n$st');
+      }
+    }
+
+    var invited = false;
+    if (email.isNotEmpty) {
+      try {
+        final invite = await _inviteRef(email).get();
+        invited = invite.exists;
+      } catch (e, st) {
+        debugPrint('admin invite read failed: $e\n$st');
+      }
+    }
+
+    final isSuper = roles.contains('superAdmin');
+    final isStaff =
+        roles.contains('staff') || roles.contains('partner') || isSuper;
+    final canSee = email.isEmpty
+        ? false
+        : !claimed || isSuper || roles.contains('staff') ||
+            roles.contains('partner') ||
+            invited;
+
+    session.applyAdminAccess(
+      roles: roles,
+      bootstrapClaimed: claimed,
+      canSeeAdminSwitch: canSee,
+      isAdmin: isStaff,
+    );
+
+    try {
+      final invites = await _db
+          .collection('adminInvites')
+          .orderBy('createdAt', descending: true)
+          .limit(50)
+          .get();
+      session.replaceStaffEmails(
+        invites.docs
+            .map((d) => _normalizeEmail('${d.data()['email'] ?? d.id}'))
+            .where((e) => e.isNotEmpty)
+            .toList(),
+      );
+    } catch (_) {
+      // Why: invite list is superAdmin-only; ignore for customers.
+    }
+  }
+
+  @override
+  Future<AdminSwitchResult> setAdminEnabled(
+    SessionState session, {
+    required bool enabled,
+  }) async {
+    final user = _auth.currentUser;
+    final email = _normalizeEmail(session.profile.email.isNotEmpty
+        ? session.profile.email
+        : user?.email ?? '');
+    final uid = session.profile.uid ?? user?.uid;
+    if (email.isEmpty || uid == null || user == null) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Sign in with a verified email before enabling admin.',
+      );
+    }
+
+    if (!enabled) {
+      session.applyAdminAccess(
+        roles: session.roles,
+        bootstrapClaimed: session.adminBootstrapClaimed,
+        canSeeAdminSwitch: session.canSeeAdminSwitch,
+        isAdmin: false,
+      );
+      return const AdminSwitchResult(ok: true);
+    }
+
+    try {
+      final boot = await _bootstrapRef.get();
+      if (!boot.exists) {
+        await _db.runTransaction((tx) async {
+          final fresh = await tx.get(_bootstrapRef);
+          if (fresh.exists) {
+            throw StateError('bootstrap_already_claimed');
+          }
+          tx.set(_bootstrapRef, {
+            'superAdminUid': uid,
+            'superAdminEmail': email,
+            'claimedAt': FieldValue.serverTimestamp(),
+          });
+          tx.set(
+            _db.collection('users').doc(uid),
+            {
+              'roles': ['superAdmin'],
+              'updatedAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        });
+        session.applyAdminAccess(
+          roles: const ['superAdmin'],
+          bootstrapClaimed: true,
+          canSeeAdminSwitch: true,
+          isAdmin: true,
+        );
+        return const AdminSwitchResult(ok: true);
+      }
+
+      final data = boot.data();
+      final ownerUid = data?['superAdminUid'] as String?;
+      if (ownerUid == uid || session.roles.contains('superAdmin')) {
+        await _db.collection('users').doc(uid).set({
+          'roles': ['superAdmin'],
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+        session.applyAdminAccess(
+          roles: const ['superAdmin'],
+          bootstrapClaimed: true,
+          canSeeAdminSwitch: true,
+          isAdmin: true,
+        );
+        return const AdminSwitchResult(ok: true);
+      }
+
+      final invite = await _inviteRef(email).get();
+      if (!invite.exists) {
+        await refreshAccess(session);
+        return const AdminSwitchResult(
+          ok: false,
+          message: 'Admin access is locked. Ask the super admin for an invite.',
+        );
+      }
+
+      final role = '${invite.data()?['role'] ?? 'staff'}';
+      final nextRoles = List<String>.from(session.roles);
+      if (!nextRoles.contains(role)) nextRoles.add(role);
+      await _db.collection('users').doc(uid).set({
+        'roles': nextRoles,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      await _inviteRef(email).set({
+        'acceptedAt': FieldValue.serverTimestamp(),
+        'acceptedByUid': uid,
+      }, SetOptions(merge: true));
+      session.applyAdminAccess(
+        roles: nextRoles,
+        bootstrapClaimed: true,
+        canSeeAdminSwitch: true,
+        isAdmin: true,
+      );
+      return const AdminSwitchResult(ok: true);
+    } on FirebaseException catch (e) {
+      debugPrint('admin setAdminEnabled failed: ${e.code} ${e.message}');
+      return AdminSwitchResult(
+        ok: false,
+        message: e.message ?? 'Could not update admin access (${e.code}).',
+      );
+    } catch (e) {
+      if ('$e'.contains('bootstrap_already_claimed')) {
+        await refreshAccess(session);
+        return const AdminSwitchResult(
+          ok: false,
+          message: 'Admin access is locked. Ask the super admin for an invite.',
+        );
+      }
+      debugPrint('admin setAdminEnabled failed: $e');
+      return AdminSwitchResult(
+        ok: false,
+        message: 'Could not update admin access.',
+      );
+    }
+  }
+
+  @override
+  Future<AdminSwitchResult> inviteStaff(
+    SessionState session, {
+    required String email,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can invite staff.',
+      );
+    }
+    final normalized = _normalizeEmail(email);
+    if (normalized.isEmpty || !normalized.contains('@')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Enter a valid staff email.',
+      );
+    }
+    final inviter = _auth.currentUser?.uid;
+    try {
+      await _inviteRef(normalized).set({
+        'email': normalized,
+        'role': 'staff',
+        'invitedByUid': inviter,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!session.staffEmails.contains(normalized)) {
+        session.inviteStaff(normalized);
+      }
+      return const AdminSwitchResult(ok: true);
+    } on FirebaseException catch (e) {
+      return AdminSwitchResult(
+        ok: false,
+        message: e.message ?? 'Invite failed (${e.code}).',
+      );
+    }
+  }
+}
+
+String _normalizeEmail(String email) => email.trim().toLowerCase();

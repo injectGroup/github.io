@@ -57,7 +57,8 @@ Firebase Hosting ← Flutter web build
 | `journeys/{uid}` | pathway, stage, milestones, badges |
 | `feedback/{id}` | per-menu feedback |
 | `escalations/{id}` | HITL tickets |
-| `adminInvites/{id}` | staff/partner invites |
+| `config/adminBootstrap` | first-claimer lock (`superAdminUid`, email, `claimedAt`) |
+| `adminInvites/{email}` | staff/partner invites (doc id = lowercased email) |
 | `emailOtps/{uid}` | hashed registration confirmation codes (15 min TTL) |
 | `mailSmokeTests/{id}` | ops SMTP smoke results (messageId, probe code) |
 
@@ -68,7 +69,7 @@ Firebase Hosting ← Flutter web build
 | `user` | own profile, join chat if identity 100, discover, journey |
 | `staff` | CS dashboard, flags, feedback |
 | `partner` | limited partner listings / referral views |
-| `superAdmin` | invite roles, ban, configure |
+| `superAdmin` | invite roles, ban, configure; first Settings admin-switch claimer |
 
 ## RAG + HITL contract
 

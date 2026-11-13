@@ -19,9 +19,37 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if signedIn() && (uid() == userId || isStaff());
-      allow create: if signedIn() && uid() == userId;
-      allow update: if signedIn() && (uid() == userId || hasRole('superAdmin'));
+      allow create: if signedIn() && uid() == userId
+        && (!('roles' in request.resource.data)
+            || request.resource.data.roles.size() == 0);
+      // Why: customers may update their profile but not self-assign roles,
+      // except first-claimer superAdmin after config/adminBootstrap exists for them,
+      // or invited staff accepting an adminInvites/{email} doc.
+      allow update: if signedIn() && (
+        hasRole('superAdmin')
+        || (uid() == userId
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['roles']))
+        || (uid() == userId
+            && existsAfter(/databases/$(database)/documents/config/adminBootstrap)
+            && getAfter(/databases/$(database)/documents/config/adminBootstrap)
+                .data.superAdminUid == uid()
+            && request.resource.data.roles.hasOnly(['superAdmin']))
+        || (uid() == userId
+            && request.auth.token.email != null
+            && exists(/databases/$(database)/documents/adminInvites/$(request.auth.token.email))
+            && request.resource.data.roles.hasAny(['staff', 'partner']))
+      );
       allow delete: if hasRole('superAdmin');
+    }
+
+    // First customer to claim becomes superAdmin; readable by all signed-in users.
+    match /config/adminBootstrap {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.superAdminUid == uid()
+        && request.resource.data.keys().hasAll(['superAdminUid', 'superAdminEmail', 'claimedAt']);
+      allow update, delete: if hasRole('superAdmin');
     }
 
     match /identityVerification/{userId} {
@@ -70,8 +98,13 @@ service cloud.firestore {
       allow read, update: if isStaff() || resource.data.userId == uid();
     }
 
-    match /adminInvites/{id} {
-      allow read, write: if hasRole('superAdmin');
+    // Doc id = lowercased invite email so invitees can read their own invite.
+    match /adminInvites/{emailId} {
+      allow read: if hasRole('superAdmin')
+        || (signedIn()
+            && request.auth.token.email != null
+            && emailId == request.auth.token.email);
+      allow create, update, delete: if hasRole('superAdmin');
     }
 
     // OTP hashes are written only by Cloud Functions (Admin SDK).

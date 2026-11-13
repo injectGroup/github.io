@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/services/admin_access_service.dart';
 
 /// Account create + email OTP used by onboarding (and Fake for widget tests).
 abstract class AccountAuthClient {
@@ -357,11 +358,26 @@ class AuthService implements AccountAuthClient {
     } else if (corridorName == 'nigeria') {
       session.updateGuide(corridor: Corridor.nigeria);
     }
+    if (data['roles'] is List) {
+      final roles = (data['roles'] as List).map((e) => '$e').toList();
+      session.applyAdminAccess(
+        roles: roles,
+        bootstrapClaimed: session.adminBootstrapClaimed,
+        canSeeAdminSwitch: session.canSeeAdminSwitch,
+        isAdmin: roles.contains('superAdmin') ||
+            roles.contains('staff') ||
+            roles.contains('partner'),
+      );
+    }
+    // Why: re-evaluate first-claimer lock + invite visibility after profile load.
+    await AdminAccessService(auth: _auth, firestore: _db)
+        .refreshAccess(session);
   }
 
   Future<void> signOut(SessionState session) async {
     await _auth.signOut();
     session.applyProfile(UserProfile());
+    session.clearAdminAccess();
     session.setRegistrationStep(RegistrationChatStep.idle);
   }
 }

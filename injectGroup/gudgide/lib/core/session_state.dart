@@ -28,6 +28,15 @@ class SessionState extends ChangeNotifier {
   final List<String> staffEmails = [];
   bool isAdmin = false;
 
+  /// RBAC roles from `users/{uid}.roles` (e.g. superAdmin, staff, partner).
+  List<String> roles = [];
+
+  /// True after `config/adminBootstrap` exists (first claimer locked).
+  bool adminBootstrapClaimed = false;
+
+  /// Settings shows Staff / admin switch only when this is true.
+  bool canSeeAdminSwitch = true;
+
   UserProfile profile = UserProfile();
   RegistrationChatStep registrationStep = RegistrationChatStep.idle;
   bool registrationFlowStarted = false;
@@ -193,10 +202,43 @@ class SessionState extends ChangeNotifier {
   }
 
   void inviteStaff(String email) {
-    staffEmails.add(email);
+    final normalized = email.trim().toLowerCase();
+    if (normalized.isEmpty || staffEmails.contains(normalized)) return;
+    staffEmails.add(normalized);
     notifyListeners();
   }
 
+  void replaceStaffEmails(List<String> emails) {
+    staffEmails
+      ..clear()
+      ..addAll(emails);
+    notifyListeners();
+  }
+
+  /// Applies bootstrap / invite visibility and Admin tab state.
+  void applyAdminAccess({
+    required List<String> roles,
+    required bool bootstrapClaimed,
+    required bool canSeeAdminSwitch,
+    required bool isAdmin,
+  }) {
+    this.roles = List<String>.from(roles);
+    adminBootstrapClaimed = bootstrapClaimed;
+    this.canSeeAdminSwitch = canSeeAdminSwitch;
+    this.isAdmin = isAdmin;
+    notifyListeners();
+  }
+
+  void clearAdminAccess() {
+    roles = [];
+    adminBootstrapClaimed = false;
+    canSeeAdminSwitch = true;
+    isAdmin = false;
+    staffEmails.clear();
+    notifyListeners();
+  }
+
+  @Deprecated('Use AdminAccessClient.setAdminEnabled')
   void toggleAdmin() {
     isAdmin = !isAdmin;
     notifyListeners();
