@@ -5,6 +5,7 @@ import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
 import 'package:gudgide/features/discover/discover_screen.dart';
 import 'package:gudgide/features/journey/journey_screen.dart';
+import 'package:gudgide/features/launch/ai_launch_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/services/location_gate.dart';
@@ -28,6 +29,9 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int index = 0;
 
+  /// Session-only: every cold start before onboarding shows the AI launch.
+  bool _aiLaunchSeen = false;
+
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
@@ -35,6 +39,12 @@ class _AppShellState extends State<AppShell> {
       listenable: session,
       builder: (context, _) {
         if (!session.onboardingComplete) {
+          if (!_aiLaunchSeen) {
+            return AiLaunchScreen(
+              key: const ValueKey('gudgide-ai-launch'),
+              onContinue: () => setState(() => _aiLaunchSeen = true),
+            );
+          }
           return OnboardingScreen(
             key: const ValueKey('gudgide-onboarding'),
             session: session,

@@ -67,11 +67,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _welcomeBeats = <_WelcomeBeat>[
     _WelcomeBeat(
       text:
-          'Hey — welcome to gudgide. Your friendly guide for travel and life abroad.',
+          'Hey — welcome to gudgide. I’m your AI guide for travel and life abroad.',
     ),
     _WelcomeBeat(
       text:
-          'You’re not doing this alone. We stay with you — clear next steps, real advice, and support that helps you succeed.',
+          'You’re not doing this alone. Your AI companion stays with you — clear next steps, real advice, and support that helps you succeed.',
       imageAsset: 'assets/onboarding/welcome_journey_sunset.jpg',
     ),
     _WelcomeBeat(
@@ -348,7 +348,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   String get _aiPromptForStep => switch (step) {
         1 =>
-          'Nice. I’m your gudgide companion. Which UK path are you aiming for?',
+          'Nice. I’m your gudgide AI companion. Which UK path are you aiming for?',
         2 => pathway == MigrationPathway.students
             ? 'Where are you in your student journey right now?'
             : pathway == MigrationPathway.workers
@@ -548,7 +548,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const Expanded(
                     child: GudGideBrandMark(
                       logoSize: 40,
-                      subtitle: 'Your lifetime companion in the diaspora',
+                      subtitle: GudGideLegal.brandCaption,
                     ),
                   ),
                   ListenableBuilder(

@@ -53,15 +53,15 @@ void main() {
       );
       expect(
         CompanionRouter.authorLabel(GuideCompanion.general, hitl: false),
-        'gudgide · General',
+        'gudgide AI · General',
       );
       expect(
         CompanionRouter.authorLabel(GuideCompanion.agency, hitl: false),
-        'gudgide · Agency',
+        'gudgide AI · Agency',
       );
       expect(
         CompanionRouter.authorLabel(GuideCompanion.agency, hitl: true),
-        'gudgide · Human escalation',
+        'gudgide AI · Human escalation',
       );
     });
   });

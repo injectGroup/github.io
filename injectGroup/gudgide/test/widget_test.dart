@@ -6,6 +6,16 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/main.dart';
 import 'package:gudgide/services/location_gate.dart';
 
+Future<void> _passAiLaunch(WidgetTester tester) async {
+  expect(find.text('Meet your AI guide'), findsOneWidget);
+  expect(find.text('gudgide · General AI'), findsOneWidget);
+  expect(find.textContaining('AI-powered guidance'), findsOneWidget);
+  final continueBtn = find.widgetWithText(FilledButton, 'Continue with AI guide');
+  await tester.ensureVisible(continueBtn);
+  await tester.tap(continueBtn);
+  await tester.pump();
+}
+
 Future<void> _completeAccessGate(WidgetTester tester) async {
   await tester.tap(find.text('Share my location'));
   await tester.pump();
@@ -24,7 +34,8 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('shows gudgide onboarding brand and access gate', (tester) async {
+  testWidgets('shows AI launch then onboarding brand and access gate',
+      (tester) async {
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,
@@ -32,7 +43,9 @@ void main() {
       ),
     );
     await tester.pump();
+    await _passAiLaunch(tester);
     expect(find.text('gudgide'), findsWidgets);
+    expect(find.text(GudGideLegal.brandCaption), findsOneWidget);
     expect(find.text('Skip intro'), findsOneWidget);
     await tester.tap(find.text('Skip intro'));
     await tester.pump();
@@ -44,7 +57,7 @@ void main() {
     expect(find.textContaining('Step 1 of 4'), findsOneWidget);
     expect(
       find.text(
-        'Hey — welcome to gudgide. Your friendly guide for travel and life abroad.',
+        'Hey — welcome to gudgide. I’m your AI guide for travel and life abroad.',
       ),
       findsOneWidget,
     );
@@ -60,6 +73,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _passAiLaunch(tester);
     await tester.tap(find.text('Skip intro'));
     await tester.pump();
     await _completeAccessGate(tester);
@@ -98,6 +112,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _passAiLaunch(tester);
     await tester.tap(find.text('Skip intro'));
     await tester.pump();
     await tester.tap(find.text('Share my location'));
@@ -121,6 +136,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await _passAiLaunch(tester);
     await tester.tap(find.text('Skip intro'));
     await tester.pump();
     await tester.tap(find.text('Share my location'));

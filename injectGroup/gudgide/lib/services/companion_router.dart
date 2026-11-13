@@ -40,9 +40,9 @@ abstract final class CompanionRouter {
       companion == GuideCompanion.agency ? BotShape.circle : BotShape.square;
 
   static String authorLabel(GuideCompanion companion, {required bool hitl}) {
-    if (hitl) return 'gudgide · Human escalation';
+    if (hitl) return 'gudgide AI · Human escalation';
     return companion == GuideCompanion.agency
-        ? 'gudgide · Agency'
-        : 'gudgide · General';
+        ? 'gudgide AI · Agency'
+        : 'gudgide AI · General';
   }
 }

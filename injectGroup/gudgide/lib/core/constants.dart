@@ -5,10 +5,18 @@
 /// Filings detail and personal contacts stay out of in-app legal copy.
 class GudGideLegal {
   /// Stylised product mark used in casual UI (domains/package remain `gudgide`).
+  /// Why: keep the wordmark as **gudgide** — signal AI in caption/launch, not by
+  /// renaming the product to “Gudgide AI”.
   static const brand = 'gudgide';
 
   /// Handshake companion mark (monochrome line art; tinted in UI).
   static const logoAsset = 'assets/brand/gudgide_logo.png';
+
+  /// Header caption under the wordmark — AI-first without renaming the brand.
+  static const brandCaption = 'Your AI companion in the diaspora';
+
+  /// Short product line for launch / store-style surfaces.
+  static const aiTagline = 'AI-powered guidance for travel and life abroad';
 
   /// Legal trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria).
   static const tradingName = 'gudgide';
