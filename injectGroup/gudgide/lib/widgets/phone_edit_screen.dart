@@ -6,7 +6,7 @@ import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 
-/// Phone editor: dial-code dropdown (+44 / +234 with flags) + national number.
+/// Phone editor: one input area — dial-code shortcut + national digits together.
 class PhoneEditScreen extends StatefulWidget {
   const PhoneEditScreen({
     super.key,
@@ -119,71 +119,40 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Choose UK or Nigeria, then enter the rest of your number.',
+                'One number — pick UK or Nigeria, then type the rest.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 128,
-                    child: DropdownButtonFormField<PhoneDialCode>(
-                      // ignore: deprecated_member_use
-                      value: _dial,
-                      decoration: const InputDecoration(
-                        labelText: 'Code',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 14,
-                        ),
-                      ),
-                      items: PhoneDialCode.values
-                          .map(
-                            (d) => DropdownMenuItem(
-                              value: d,
-                              child: Text('${d.flag}  ${d.code}'),
-                            ),
-                          )
-                          .toList(),
-                      selectedItemBuilder: (context) => PhoneDialCode.values
-                          .map(
-                            (d) => Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text('${d.flag} ${d.code}'),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (next) {
-                        if (next == null) return;
-                        setState(() => _dial = next);
-                        _onChanged();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _national,
-                      keyboardType: TextInputType.phone,
-                      autofillHints: const [AutofillHints.telephoneNumberNational],
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[\d\s]')),
-                      ],
-                      decoration: InputDecoration(
-                        labelText: 'Number',
-                        hintText: _dial == PhoneDialCode.uk
-                            ? '7700 900123'
-                            : '801 234 5678',
-                        border: const OutlineInputBorder(),
-                        helperText: 'Without the leading 0',
-                      ),
-                    ),
-                  ),
+              // Why: single outlined control so the dial code + digits read as
+              // one phone number, not two separate fields.
+              TextField(
+                controller: _national,
+                keyboardType: TextInputType.phone,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[\d\s]')),
                 ],
+                decoration: InputDecoration(
+                  labelText: 'Phone number',
+                  hintText: _dial == PhoneDialCode.uk
+                      ? '7700 900123'
+                      : '801 234 5678',
+                  helperText: 'Without the leading 0',
+                  border: const OutlineInputBorder(),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 0,
+                  ),
+                  prefixIcon: _DialCodePrefix(
+                    dial: _dial,
+                    onChanged: (next) {
+                      setState(() => _dial = next);
+                      _onChanged();
+                    },
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               DecoratedBox(
@@ -218,6 +187,60 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
               FilledButton(
                 onPressed: _saving ? null : _onSavePressed,
                 child: Text(_saving ? 'Saving…' : 'Save'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact flag + dial-code menu embedded inside the phone [TextField].
+class _DialCodePrefix extends StatelessWidget {
+  const _DialCodePrefix({
+    required this.dial,
+    required this.onChanged,
+  });
+
+  final PhoneDialCode dial;
+  final ValueChanged<PhoneDialCode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: PopupMenuButton<PhoneDialCode>(
+        tooltip: 'Country code',
+        initialValue: dial,
+        onSelected: onChanged,
+        itemBuilder: (context) => PhoneDialCode.values
+            .map(
+              (d) => PopupMenuItem(
+                value: d,
+                child: Text(d.menuLabel),
+              ),
+            )
+            .toList(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${dial.flag}  ${dial.code}',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              Icon(
+                Icons.arrow_drop_down,
+                color: scheme.onSurfaceVariant,
+              ),
+              Container(
+                width: 1,
+                height: 28,
+                margin: const EdgeInsets.only(left: 4),
+                color: scheme.outlineVariant,
               ),
             ],
           ),
