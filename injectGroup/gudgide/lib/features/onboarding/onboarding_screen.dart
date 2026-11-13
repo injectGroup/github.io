@@ -599,9 +599,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         animateAvatar: !kIsWeb &&
                             messages[i].fromAi &&
                             i == messages.length - 1,
-                        shape: step >= 3
-                            ? BotShape.circle
-                            : BotShape.square,
+                        // Why: General (square) owns the whole onboarding arc.
+                        // Agency only joins later in Chat when a topic needs it.
+                        shape: BotShape.square,
                       ),
                   ],
                 ),

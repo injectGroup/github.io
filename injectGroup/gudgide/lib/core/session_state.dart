@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/services/companion_router.dart';
 
 /// In-memory session for MVP flows (Firestore-backed later per uid).
 class SessionState extends ChangeNotifier {
@@ -128,6 +129,7 @@ class ChatLine {
     required this.corridor,
     required this.at,
     this.fromAi = false,
+    this.companion,
   });
 
   final String author;
@@ -135,6 +137,9 @@ class ChatLine {
   final Corridor corridor;
   final DateTime at;
   final bool fromAi;
+
+  /// Which companion spoke when [fromAi] — null for user / security lines.
+  final GuideCompanion? companion;
 }
 
 class FeedbackItem {

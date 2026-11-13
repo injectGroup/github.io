@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
@@ -21,6 +22,14 @@ class _ChatScreenState extends State<ChatScreen> {
   final rag = RagClient();
   bool lookingDown = false;
   RagReply? lastReply;
+
+  /// Header bot: last AI companion that spoke, else General (onboarding default).
+  GuideCompanion get _headerCompanion {
+    for (final m in widget.session.communityMessages.reversed) {
+      if (m.fromAi && m.companion != null) return m.companion!;
+    }
+    return GuideCompanion.general;
+  }
 
   @override
   void dispose() {
@@ -83,11 +92,15 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => lastReply = reply);
     session.addCommunityMessage(
       ChatLine(
-        author: reply.hitl ? 'gudgide · Human escalation' : 'gudgide AI',
+        author: CompanionRouter.authorLabel(
+          reply.companion,
+          hitl: reply.hitl,
+        ),
         text: reply.text,
         corridor: session.corridor,
         at: DateTime.now(),
         fromAi: true,
+        companion: reply.companion,
       ),
     );
   }
@@ -95,17 +108,24 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
+    final headerCompanion = _headerCompanion;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
           child: Row(
             children: [
-              const BotAvatar(shape: BotShape.square, size: 40),
+              BotAvatar(
+                shape: CompanionRouter.shapeFor(headerCompanion),
+                size: 40,
+                lookingDown: lookingDown,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Community chat · AI moderated',
+                  headerCompanion == GuideCompanion.agency
+                      ? 'Community chat · Agency desk'
+                      : 'Community chat · General guide',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
@@ -149,7 +169,7 @@ class _ChatScreenState extends State<ChatScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Text(
-            'Guidelines: share information carefully, do not solicit, do not exchange personal contacts. Fraud attempts are flagged to staff.',
+            'Guidelines: share information carefully, do not solicit, do not exchange personal contacts. Fraud attempts are flagged to staff. Ask the Agency desk for bookings and appointments; General covers everyday guidance.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -162,15 +182,30 @@ class _ChatScreenState extends State<ChatScreen> {
               final flag = m.corridor == Corridor.nigeria ? 'NG' : 'UK';
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${m.author} · $flag',
-                      style: Theme.of(context).textTheme.labelLarge,
+                    if (m.fromAi && m.companion != null) ...[
+                      BotAvatar(
+                        shape: CompanionRouter.shapeFor(m.companion!),
+                        size: 28,
+                        animate: false,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${m.author} · $flag',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(m.text),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(m.text),
                   ],
                 ),
               );
