@@ -172,9 +172,7 @@ class _GeneralAiHero extends StatefulWidget {
   State<_GeneralAiHero> createState() => _GeneralAiHeroState();
 }
 
-class _GeneralAiHeroState extends State<_GeneralAiHero>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse;
+class _GeneralAiHeroState extends State<_GeneralAiHero> {
   final _rng = math.Random();
   Timer? _smileTimer;
   BotMood _mood = BotMood.neutral;
@@ -182,35 +180,25 @@ class _GeneralAiHeroState extends State<_GeneralAiHero>
   @override
   void initState() {
     super.initState();
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    );
-    if (!widget.reduceMotion) {
-      _pulse.repeat(reverse: true);
-      _scheduleSmile();
-    }
+    if (!widget.reduceMotion) _scheduleSmile();
   }
 
   @override
   void didUpdateWidget(covariant _GeneralAiHero oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.reduceMotion && _pulse.isAnimating) {
-      _pulse.stop();
-      _pulse.value = 0;
+    if (widget.reduceMotion) {
       _smileTimer?.cancel();
       _smileTimer = null;
       if (_mood != BotMood.neutral) {
         setState(() => _mood = BotMood.neutral);
       }
-    } else if (!widget.reduceMotion && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
+    } else if (_smileTimer == null) {
       _scheduleSmile();
     }
   }
 
-  /// Why: launch-only life — blink lives in [BotAvatar]; smile is occasional
-  /// here so other screens keep mood-driven mouths without a smile timer.
+  /// Why: launch-only smile — bob/sway + blink live in [BotAvatar]; other
+  /// screens keep mood-driven mouths without a smile timer.
   void _scheduleSmile() {
     _smileTimer?.cancel();
     if (widget.reduceMotion) return;
@@ -231,31 +219,17 @@ class _GeneralAiHeroState extends State<_GeneralAiHero>
   @override
   void dispose() {
     _smileTimer?.cancel();
-    _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Why: no circular halo — the square companion stands alone on launch.
-    final bot = BotAvatar(
+    // Why: glossy cube + idle motion come from BotAvatar; no extra scale pulse.
+    return BotAvatar(
       shape: BotShape.square,
       size: 96,
-      animate: true,
+      animate: !widget.reduceMotion,
       mood: _mood,
-    );
-
-    if (widget.reduceMotion) return bot;
-
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, child) {
-        return Transform.scale(
-          scale: 1.0 + (_pulse.value * 0.04),
-          child: child,
-        );
-      },
-      child: bot,
     );
   }
 }
