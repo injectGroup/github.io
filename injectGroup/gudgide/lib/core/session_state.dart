@@ -7,6 +7,8 @@ class SessionState extends ChangeNotifier {
   bool vpnLocked = false;
   bool locationGranted = false;
   bool legalAgeConfirmed = false;
+  /// True when the user chose under-18 — hard stop for the access gate.
+  bool legalAgeRejected = false;
   bool vpnAttestedClear = false;
   Corridor corridor = Corridor.nigeria;
   MigrationPathway? pathway;
@@ -46,6 +48,13 @@ class SessionState extends ChangeNotifier {
 
   void markLegalAgeConfirmed() {
     legalAgeConfirmed = true;
+    legalAgeRejected = false;
+    // Why: same as [markLocationGranted] — local UI owns the rebuild.
+  }
+
+  void markLegalAgeRejected() {
+    legalAgeConfirmed = false;
+    legalAgeRejected = true;
     // Why: same as [markLocationGranted] — local UI owns the rebuild.
   }
 

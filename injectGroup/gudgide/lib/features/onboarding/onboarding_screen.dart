@@ -14,7 +14,7 @@ import 'package:gudgide/widgets/legal_footer.dart';
 enum _RevealPhase { typing, text, image }
 
 /// Sequential hard gate before pathway intake.
-enum _AccessGateStage { location, age, vpn, corridor }
+enum _AccessGateStage { location, age, vpn, corridor, blocked }
 
 class _ChatTurn {
   const _ChatTurn({
@@ -409,6 +409,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _scrollToEnd();
   }
 
+  void _rejectLegalAge() {
+    if (_gateStage != _AccessGateStage.age) return;
+    widget.session.markLegalAgeRejected();
+    setState(() {
+      messages.add(const _ChatTurn(fromAi: false, text: 'No — I’m under 18'));
+      _gateStage = _AccessGateStage.blocked;
+      messages.add(
+        const _ChatTurn(
+          fromAi: true,
+          text:
+              'Thanks for being honest. gudgide is only for people 18 or older, so we have to stop here. Come back when you’re of age.',
+        ),
+      );
+    });
+    _scrollToEnd();
+  }
+
   void _confirmNoVpn() {
     if (_gateStage != _AccessGateStage.vpn) return;
     if (widget.session.vpnLocked) {
@@ -642,6 +659,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             FilledButton(
               onPressed: _confirmLegalAge,
               child: const Text('Yes — I’m 18 or older'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _rejectLegalAge,
+              child: const Text('No — I’m under 18'),
+            ),
+          ];
+        case _AccessGateStage.blocked:
+          return [
+            Text(
+              'This app isn’t available under 18.',
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
             ),
           ];
         case _AccessGateStage.vpn:

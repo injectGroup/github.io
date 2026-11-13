@@ -111,6 +111,32 @@ void main() {
     expect(find.text('Yes — I’m 18 or older'), findsNothing);
   });
 
+  testWidgets('under-18 age choice blocks further onboarding', (tester) async {
+    final session = SessionState();
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        session: session,
+        locationGate: FakeLocationGate(),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Skip intro'));
+    await tester.pump();
+    await tester.tap(find.text('Share my location'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('No — I’m under 18'), findsOneWidget);
+    await tester.tap(find.text('No — I’m under 18'));
+    await tester.pump();
+    expect(find.textContaining('only for people 18 or older'), findsOneWidget);
+    expect(find.text('Yes — I’m not using a VPN'), findsNothing);
+    expect(find.text('Guide me for Nigeria'), findsNothing);
+    expect(session.legalAgeConfirmed, isFalse);
+    expect(session.legalAgeRejected, isTrue);
+    expect(session.accessGateComplete, isFalse);
+  });
+
   test('identity gate for community chat', () {
     final s = SessionState();
     expect(s.canJoinCommunityChat, isFalse);
@@ -135,5 +161,21 @@ void main() {
       readinessStage: 'Exploring',
     );
     expect(s.onboardingComplete, isTrue);
+  });
+
+  test('under-18 rejection blocks access gate completion', () {
+    final s = SessionState();
+    s.markLocationGranted();
+    s.markLegalAgeRejected();
+    s.markVpnAttestedClear();
+    expect(s.legalAgeRejected, isTrue);
+    expect(s.legalAgeConfirmed, isFalse);
+    expect(s.accessGateComplete, isFalse);
+    s.completeOnboarding(
+      corridor: Corridor.nigeria,
+      pathway: MigrationPathway.students,
+      readinessStage: 'Exploring',
+    );
+    expect(s.onboardingComplete, isFalse);
   });
 }
