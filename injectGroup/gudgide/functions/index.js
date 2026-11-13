@@ -860,7 +860,8 @@ exports.uploadIdentityImage = onCall(
     }
     const path = `users/${uid}/identity/${label}_${randomUUID()}.jpg`;
     try {
-      const bucket = getStorage().bucket();
+      // Why: pin the Firebase Storage default bucket created for gudgide.
+      const bucket = getStorage().bucket("gudgide.firebasestorage.app");
       const file = bucket.file(path);
       await file.save(buffer, {
         metadata: {
