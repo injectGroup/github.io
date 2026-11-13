@@ -12,6 +12,7 @@ class RagReply {
     this.hitl = false,
     this.escalationId,
     this.extract,
+    this.stageComplete = false,
     this.offline = false,
     this.mode = 'rag',
   });
@@ -23,6 +24,8 @@ class RagReply {
   final String? escalationId;
   final GuideCompanion companion;
   final Map<String, String>? extract;
+  /// True only when the LLM (or careful offline) decided the field is ready.
+  final bool stageComplete;
   final bool offline;
   final String mode;
 }
@@ -43,7 +46,7 @@ class RagAskContext {
   final List<Map<String, String>> history;
 }
 
-/// Calls Cloud Function `ragChat` (Vertex Gemini). Always falls back if slow/offline.
+/// Calls Cloud Function `ragChat` (Vertex Gemini). Conversational — not a form parser.
 class RagClient {
   RagClient({
     FirebaseFunctions? functions,
@@ -59,11 +62,10 @@ class RagClient {
 
   FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
 
-  /// Onboarding must feel instant — short timeout then offline reply.
-  static const onboardingTimeout = Duration(seconds: 12);
+  /// Give Vertex time to reason; offline only after this.
+  static const onboardingTimeout = Duration(seconds: 40);
 
-  /// Community can wait longer for search + tools.
-  static const communityTimeout = Duration(seconds: 45);
+  static const communityTimeout = Duration(seconds: 55);
 
   static const sources = [
     {
@@ -81,6 +83,13 @@ class RagClient {
           'https://www.gov.uk/government/publications/register-of-licensed-sponsors-students',
     },
   ];
+
+  static final _questionLike = RegExp(
+    r"(\?|^(can|could|what|why|how|do|does|is|are|will|would|should|may|i)\b)",
+    caseSensitive: false,
+  );
+
+  static final _nameToken = RegExp(r"^[A-Za-z][A-Za-z'\-]{1,39}$");
 
   Future<RagReply> ask(
     String message, {
@@ -174,6 +183,9 @@ class RagClient {
     }
 
     final text = (data['text'] as String?)?.trim();
+    final stageComplete = data['stageComplete'] == true ||
+        (data['stageComplete'] != false && extract != null);
+
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       citations: citations.isEmpty ? sources : citations,
@@ -182,75 +194,102 @@ class RagClient {
       hitl: data['hitl'] == true,
       escalationId: data['escalationId']?.toString(),
       extract: extract,
+      stageComplete: stageComplete && extract != null,
       offline: data['mode'] == 'offline',
       mode: data['mode']?.toString() ?? 'rag',
     );
   }
 
+  /// Offline must never invent a name from a question sentence.
   RagReply _offlineOnboarding(
     String message,
     String? stage,
     GuideCompanion companion,
   ) {
-    final extract = <String, String>{};
     final trimmed = message.trim();
-    if (stage == 'firstName') {
-      final parts = trimmed.split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-      final list = parts.toList();
-      extract['firstName'] = list.isNotEmpty ? list.first : trimmed;
-      if (list.length > 1) {
-        extract['lastName'] = list.sublist(1).join(' ');
-      }
-      final first = extract['firstName'] ?? '';
-      return RagReply(
-        companion: GuideCompanion.general,
-        text: first.length >= 2
-            ? 'Nice to meet you, $first. What’s your last name?'
-            : 'Please enter your first name (at least 2 characters).',
-        citations: const [],
-        checklist: const [],
-        extract: extract.isEmpty ? null : extract,
-        offline: true,
-        mode: 'offline',
-      );
-    }
-    if (stage == 'lastName') {
-      extract['lastName'] = trimmed;
-      return RagReply(
-        companion: GuideCompanion.general,
-        text: trimmed.length >= 2
-            ? 'Thanks. What email address should we use for your account?'
-            : 'Please enter your last name (at least 2 characters).',
-        citations: const [],
-        checklist: const [],
-        extract: extract,
-        offline: true,
-        mode: 'offline',
-      );
-    }
-    if (stage == 'email') {
-      extract['email'] = trimmed;
+    if (_questionLike.hasMatch(trimmed)) {
+      final nudge = switch (stage) {
+        'firstName' => 'When you’re ready, what’s your first name?',
+        'lastName' => 'When you’re ready, what’s your last name?',
+        'email' => 'When you’re ready, what email should we use?',
+        _ => 'How else can I help with this step?',
+      };
       return RagReply(
         companion: GuideCompanion.general,
         text:
-            'Got it. Create a password (at least 8 characters). '
-            'It stays private — we never show it in community chat.',
+            'Yes — I’m here to talk that through. You need a private account '
+            '(name, email, password) to use gudgide securely. We don’t collect '
+            'personal details in community chat; fuller ID is only later on Profile '
+            'if you want community access. $nudge',
         citations: const [],
-        checklist: const [],
-        extract: extract,
+        stageComplete: false,
         offline: true,
         mode: 'offline',
       );
     }
 
+    final parts =
+        trimmed.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final looksLikeNamePhrase = parts.isNotEmpty &&
+        parts.length <= 3 &&
+        parts.every(_nameToken.hasMatch);
+
+    if (stage == 'firstName' && looksLikeNamePhrase) {
+      final extract = <String, String>{'firstName': parts.first};
+      if (parts.length > 1) {
+        extract['lastName'] = parts.sublist(1).join(' ');
+      }
+      return RagReply(
+        companion: GuideCompanion.general,
+        text: 'Nice to meet you, ${parts.first}. What’s your last name?',
+        extract: extract,
+        stageComplete: true,
+        offline: true,
+        mode: 'offline',
+        citations: const [],
+      );
+    }
+    if (stage == 'lastName' && looksLikeNamePhrase) {
+      return RagReply(
+        companion: GuideCompanion.general,
+        text: 'Thanks. What email address should we use for your account?',
+        extract: {'lastName': trimmed},
+        stageComplete: true,
+        offline: true,
+        mode: 'offline',
+        citations: const [],
+      );
+    }
+    if (stage == 'email' && trimmed.contains('@')) {
+      return RagReply(
+        companion: GuideCompanion.general,
+        text:
+            'Got it. Create a password (at least 8 characters). '
+            'It stays private — we never show it in community chat.',
+        extract: {'email': trimmed},
+        stageComplete: true,
+        offline: true,
+        mode: 'offline',
+        citations: const [],
+      );
+    }
+
+    final prompt = switch (stage) {
+      'firstName' =>
+        'Happy to chat — when you’re ready, please share your first name (just the name).',
+      'lastName' =>
+        'Happy to chat — when you’re ready, please share your last name.',
+      'email' =>
+        'Happy to chat — when you’re ready, share the email for your account.',
+      _ => 'I’m here — tell me how I can help with this step.',
+    };
     return RagReply(
       companion: GuideCompanion.general,
-      text: 'Thanks — continue with the next step when you are ready.',
-      citations: const [],
-      checklist: const [],
-      extract: extract.isEmpty ? null : extract,
+      text: prompt,
+      stageComplete: false,
       offline: true,
       mode: 'offline',
+      citations: const [],
     );
   }
 

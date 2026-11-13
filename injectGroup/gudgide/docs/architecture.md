@@ -39,7 +39,7 @@ Firebase Hosting ← Flutter web build
 
 | Surface | Behaviour |
 | --- | --- |
-| **Onboarding** | Client `_AccessGateStage` machine is authoritative (location/age/VPN/pathway buttons + validators). LLM is invoked only on free-text (name/email); returns `text` + optional `extract`. Password/OTP never sent to the model. |
+| **Onboarding** | Free-text is a real Vertex Gemini conversation (search + tools). Hard gates stay as UI buttons (location/age/VPN). Stage advances **only** when the model returns `stageComplete` + valid `extract` — questions are answered without advancing. Password/OTP never sent to the model. |
 | **Community chat** | Signed-in `ragChat`; tools: retrieve sources, directory lookup, create escalation, flag moderation |
 | **Discover** | Reads `directoryListings` (seeded hubs); agent may `lookup_directory` in chat |
 

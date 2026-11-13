@@ -491,6 +491,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  List<Map<String, String>> get _onboardingHistory {
+    return messages
+        .where((m) => m.text.trim().isNotEmpty)
+        .toList()
+        .reversed
+        .take(10)
+        .toList()
+        .reversed
+        .map(
+          (m) => <String, String>{
+            'role': m.fromAi ? 'model' : 'user',
+            'text': m.text,
+          },
+        )
+        .toList();
+  }
+
   Future<RagReply> _askOnboarding(String message, String stage) {
     return _rag.ask(
       message,
@@ -499,83 +516,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         stage: stage,
         corridor: widget.session.corridor == Corridor.uk ? 'UK' : 'NG',
         pathway: pathway?.name,
+        history: _onboardingHistory,
       ),
     );
   }
 
   Future<void> _onFirstName(String name) async {
-    // Why: always ask the agent (12s timeout → offline reply) so the chat
-    // never goes silent after the user bubble.
+    // Why: LLM reasons freely; we advance ONLY when it returns a real name extract.
     final reply = await _askOnboarding(name, 'firstName');
-    final extracted = reply.extract?['firstName']?.trim();
-    final tokens = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-    final first = (extracted != null && extracted.length >= 2)
-        ? extracted
-        : (tokens.isNotEmpty ? tokens.first : name.trim());
-    if (first.length < 2) {
-      _pushAi(
-        reply.text.trim().isNotEmpty
-            ? reply.text
-            : 'Please enter your first name (at least 2 characters).',
-      );
+    final aiText = reply.text.trim().isNotEmpty
+        ? reply.text.trim()
+        : 'I’m here — when you’re ready, what’s your first name?';
+    final first = reply.extract?['firstName']?.trim() ?? '';
+    final canAdvance = reply.stageComplete && first.length >= 2;
+    if (!canAdvance) {
+      _pushAi(aiText);
       return;
     }
     _pendingFirstName = first;
-    final maybeLast = reply.extract?['lastName']?.trim();
-    final aiText = reply.text.trim().isNotEmpty
-        ? reply.text.trim()
-        : (maybeLast != null && maybeLast.length >= 2
-            ? 'Thanks, $first. I also noticed “$maybeLast” — confirm your last name next, or type a correction.'
-            : 'Nice to meet you, $first. What’s your last name?');
     setState(() => _gateStage = _AccessGateStage.lastName);
     _pushAi(aiText);
   }
 
   Future<void> _onLastName(String name) async {
     final reply = await _askOnboarding(name, 'lastName');
-    final extracted = reply.extract?['lastName']?.trim();
-    final last = (extracted != null && extracted.length >= 2)
-        ? extracted
-        : name.trim();
-    if (last.length < 2) {
-      _pushAi(
-        reply.text.trim().isNotEmpty
-            ? reply.text
-            : 'Please enter your last name (at least 2 characters).',
-      );
+    final aiText = reply.text.trim().isNotEmpty
+        ? reply.text.trim()
+        : 'I’m here — when you’re ready, what’s your last name?';
+    final last = reply.extract?['lastName']?.trim() ?? '';
+    final canAdvance = reply.stageComplete && last.length >= 2;
+    if (!canAdvance) {
+      _pushAi(aiText);
       return;
     }
     final full = '${_pendingFirstName.trim()} $last'.trim();
     widget.session.patchProfile((p) => p.copyWith(fullLegalName: full));
     setState(() => _gateStage = _AccessGateStage.email);
-    _pushAi(
-      reply.text.trim().isNotEmpty
-          ? reply.text
-          : 'Thanks, $full. What email address should we use for your account?',
-    );
+    _pushAi(aiText);
   }
 
   Future<void> _onEmail(String email) async {
     final reply = await _askOnboarding(email, 'email');
-    final extracted = reply.extract?['email']?.trim();
-    final value =
-        (extracted != null && _looksLikeEmail(extracted)) ? extracted : email;
-    if (!_looksLikeEmail(value)) {
-      _pushAi(
-        reply.text.trim().isNotEmpty
-            ? reply.text
-            : 'That does not look like an email. Please try again.',
-      );
+    final aiText = reply.text.trim().isNotEmpty
+        ? reply.text.trim()
+        : 'I’m here — when you’re ready, what email should we use?';
+    final value = reply.extract?['email']?.trim() ?? '';
+    final canAdvance = reply.stageComplete && _looksLikeEmail(value);
+    if (!canAdvance) {
+      _pushAi(aiText);
       return;
     }
     widget.session.patchProfile((p) => p.copyWith(email: value.trim()));
     setState(() => _gateStage = _AccessGateStage.password);
-    _pushAi(
-      reply.text.trim().isNotEmpty
-          ? reply.text
-          : 'Got it. Create a password (at least 8 characters). '
-              'It stays private — we never show it in community chat.',
-    );
+    _pushAi(aiText);
   }
 
   Future<void> _onPassword(String password) async {

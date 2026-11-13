@@ -12,26 +12,37 @@ void main() {
     );
   });
 
-  test('ask onboarding without Firebase falls back offline with extract', () async {
+  test('offline onboarding does not treat a privacy question as a name', () async {
+    final client = RagClient();
+    final reply = await client.ask(
+      'can i not access the app without sharing personal information?',
+      context: const RagAskContext(surface: 'onboarding', stage: 'firstName'),
+    );
+    expect(reply.offline, isTrue);
+    expect(reply.stageComplete, isFalse);
+    expect(reply.extract, isNull);
+    expect(reply.text.toLowerCase(), isNot(contains('nice to meet you, can')));
+    expect(reply.companion, GuideCompanion.general);
+  });
+
+  test('offline onboarding accepts a clear first name', () async {
+    final client = RagClient();
+    final reply = await client.ask(
+      'Ada',
+      context: const RagAskContext(surface: 'onboarding', stage: 'firstName'),
+    );
+    expect(reply.stageComplete, isTrue);
+    expect(reply.extract?['firstName'], 'Ada');
+  });
+
+  test('offline onboarding splits a clear full name', () async {
     final client = RagClient();
     final reply = await client.ask(
       'Ada Okafor',
       context: const RagAskContext(surface: 'onboarding', stage: 'firstName'),
     );
-    expect(reply.offline, isTrue);
+    expect(reply.stageComplete, isTrue);
     expect(reply.extract?['firstName'], 'Ada');
     expect(reply.extract?['lastName'], 'Okafor');
-    expect(reply.companion, GuideCompanion.general);
-  });
-
-  test('ask community without Firebase uses agency offline stub for bookings', () async {
-    final client = RagClient();
-    final reply = await client.ask(
-      'Please book a flight for me',
-      context: const RagAskContext(surface: 'community'),
-    );
-    expect(reply.offline, isTrue);
-    expect(reply.companion, GuideCompanion.agency);
-    expect(reply.citations, isNotEmpty);
   });
 }

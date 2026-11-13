@@ -93,28 +93,30 @@ function buildSystemInstruction({ surface, stage, companionHint, corridor, pathw
   const onboarding =
     surface === "onboarding"
       ? `
-ONBOARDING MODE (hard rules):
-- The client stage machine is authoritative. Current stage: ${stage || "unknown"}.
-- ALWAYS reply in natural conversational English (1–3 short sentences).
-- Call propose_field_update for the field you extracted (firstName / lastName / email).
-- Do NOT invent new stages, skip age/VPN/location/pathway gates, or claim the account was created.
-- If the user gives first+last when asked for first name, extract firstName and lastName, acknowledge both, and ask them to confirm last name next.
-- If the reply is nonsense or unclear, politely ask again for the field.
-- Password/OTP: never echo secrets.
+ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form parser):
+- Account step hint: ${stage || "unknown"}. Hard gates (location / 18+ / VPN) stay in the UI; you own free-text conversation.
+- Speak freely: answer privacy, why we need an account, what gudgide is, GOV.UK facts, Discover/Journey. Use get_app_guide and Google Search when helpful.
+- NEVER treat a question or sentence as a person's name. Not names: "can I…", "what if…", "do I have to…", "why…".
+- Only set extract / propose_field_update when the user clearly gave that field (real given name, family name, or email).
+- If they asked a question instead: answer helpfully, extract=null, stageComplete=false, then gently invite the field again.
+- If they gave first+last on firstName: extract both, stageComplete=true, mention you noticed the last name.
+- Be honest: name/email/password are required for an account; fuller identity for community chat is later on Profile.
+- Password/OTP values are never sent to you.
 `
       : `
 COMMUNITY / APP MODE:
-- You behave like Gemini: search the web when facts may have changed, use retrieve_sources for indexed GOV.UK/NHS chunks, get_app_guide for in-app how-to, lookup_directory for local places.
-- Prefer official .gov.uk / nhs.uk / moneyhelper.org.uk links in citations.
+- Behave like Gemini: search the web when facts may change; use retrieve_sources, get_app_guide, lookup_directory.
+- Prefer official .gov.uk / nhs.uk / moneyhelper.org.uk links.
 `;
 
   return `You are the gudgide AI guide — a Gemini-class assistant for Nigerian ↔ UK migration and settlement.
-You speak as ONE of two personas in every reply:
-- general (square bot): everyday factual guidance and app help
-- agency (circle bot): travel bookings, biometrics/TB appointments, meet & greet, document packs, logistics
+You reason and communicate freely. You are not a dumb form parser.
 
-Keyword companion hint for this turn: ${companionHint}.
-Prefer that persona unless the user clearly needs the other; if you override, set companionOverrideReason.
+Personas (pick one per reply):
+- general (square bot): everyday guidance, privacy, app how-to, GOV.UK/NHS facts
+- agency (circle bot): travel bookings, biometrics/TB, meet & greet, document packs
+
+Keyword companion hint: ${companionHint} (override with reason if needed).
 
 Compliance:
 - General facts only; cite official sources (search + corpus).
@@ -125,7 +127,7 @@ Compliance:
 Corridor: ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
 ${onboarding}
 
-Respond with a single JSON object (no markdown fences) shaped as:
+Respond with a single JSON object (no markdown fences):
 {
   "companion": "general" | "agency",
   "companionOverrideReason": string|null,
@@ -133,6 +135,7 @@ Respond with a single JSON object (no markdown fences) shaped as:
   "checklist": string[],
   "citations": [{"title": string, "url": string, "stale": boolean}],
   "hitl": boolean,
+  "stageComplete": boolean,
   "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string } | null,
   "toolsUsed": string[]
 }`;
@@ -208,14 +211,11 @@ async function runVertexAgent(ctx, handlers) {
   const isOnboarding = surface === "onboarding";
   const vertexAI = new VertexAI({ project: PROJECT, location: LOCATION });
 
-  // Why: Google Search grounding = Gemini-like live web answers for community/app chat.
-  // Onboarding stays function-calling + JSON so extract stays reliable.
-  const tools = isOnboarding
-    ? [{ functionDeclarations: toolDeclarations }]
-    : [
-        { googleSearch: {} },
-        { functionDeclarations: toolDeclarations },
-      ];
+  // Why: Google Search + function tools on every surface — Gemini-class free chat.
+  const tools = [
+    { googleSearch: {} },
+    { functionDeclarations: toolDeclarations },
+  ];
 
   const model = vertexAI.getGenerativeModel({
     model: MODEL,
@@ -235,7 +235,7 @@ async function runVertexAgent(ctx, handlers) {
     },
     tools,
     generationConfig: {
-      temperature: isOnboarding ? 0.4 : 0.5,
+      temperature: isOnboarding ? 0.5 : 0.6,
       maxOutputTokens: 2048,
       responseMimeType: "application/json",
     },
@@ -348,6 +348,18 @@ async function runVertexAgent(ctx, handlers) {
 
   if (groundingCitations.length) toolsUsed.push("google_search");
 
+  const mergedExtract = parsed.extract || extract;
+  const stageComplete =
+    typeof parsed.stageComplete === "boolean"
+      ? parsed.stageComplete
+      : Boolean(
+          mergedExtract &&
+            (mergedExtract.firstName ||
+              mergedExtract.lastName ||
+              mergedExtract.email ||
+              mergedExtract.fullLegalName)
+        );
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
@@ -355,7 +367,8 @@ async function runVertexAgent(ctx, handlers) {
     checklist: Array.isArray(parsed.checklist) ? parsed.checklist.slice(0, 8) : [],
     citations: citations.slice(0, 10),
     hitl: Boolean(parsed.hitl) || hitlForced,
-    extract: parsed.extract || extract,
+    stageComplete,
+    extract: mergedExtract,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
     escalationId,
     model: MODEL,
@@ -374,42 +387,72 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
   }));
 
   if (surface === "onboarding") {
-    const extract = {};
     const trimmed = String(message || "").trim();
-    if (stage === "firstName") {
-      const parts = trimmed.split(/\s+/).filter(Boolean);
-      extract.firstName = parts[0] || "";
-      if (parts.length > 1) extract.lastName = parts.slice(1).join(" ");
-      const first = extract.firstName;
+    const looksQuestion =
+      /\?/.test(trimmed) ||
+      /^(can|could|what|why|how|do|does|is|are|will|would|should|may|i\s)/i.test(
+        trimmed
+      );
+    if (looksQuestion) {
       return {
         companion: "general",
-        text: first
-          ? `Nice to meet you, ${first}. What’s your last name?`
-          : "Please share your first name so we can set up your account.",
+        text:
+          "Yes — I’m here to talk through that. To use gudgide you do need a private account (name, email, password) so we can keep your journey and chat secure. You don’t share personal details in community chat; fuller ID is only later on Profile if you want community access. " +
+          (stage === "firstName"
+            ? "When you’re ready, what’s your first name?"
+            : stage === "lastName"
+              ? "When you’re ready, what’s your last name?"
+              : stage === "email"
+                ? "When you’re ready, what email should we use?"
+                : "How else can I help with this step?"),
         checklist: [],
         citations: [],
         hitl: false,
-        extract,
+        stageComplete: false,
+        extract: null,
         toolsUsed: ["offline_fallback"],
         escalationId: null,
         offline: true,
       };
     }
-    if (stage === "lastName") {
+    const nameOk = /^[A-Za-z][A-Za-z'\-]{1,39}$/.test(trimmed.split(/\s+/)[0] || "");
+    const extract = {};
+    if (stage === "firstName" && nameOk && !looksQuestion) {
+      const parts = trimmed.split(/\s+/).filter(Boolean);
+      // Only treat as a name if 1–3 short tokens, no question words.
+      if (parts.length <= 3 && parts.every((p) => /^[A-Za-z][A-Za-z'\-]{0,39}$/.test(p))) {
+        extract.firstName = parts[0];
+        if (parts.length > 1) extract.lastName = parts.slice(1).join(" ");
+        return {
+          companion: "general",
+          text: `Nice to meet you, ${extract.firstName}. What’s your last name?`,
+          checklist: [],
+          citations: [],
+          hitl: false,
+          stageComplete: true,
+          extract,
+          toolsUsed: ["offline_fallback"],
+          escalationId: null,
+          offline: true,
+        };
+      }
+    }
+    if (stage === "lastName" && nameOk) {
       extract.lastName = trimmed;
       return {
         companion: "general",
-        text: `Thanks. What email address should we use for your account?`,
+        text: "Thanks. What email address should we use for your account?",
         checklist: [],
         citations: [],
         hitl: false,
+        stageComplete: true,
         extract,
         toolsUsed: ["offline_fallback"],
         escalationId: null,
         offline: true,
       };
     }
-    if (stage === "email") {
+    if (stage === "email" && /@/.test(trimmed)) {
       extract.email = trimmed;
       return {
         companion: "general",
@@ -418,6 +461,7 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
         checklist: [],
         citations: [],
         hitl: false,
+        stageComplete: true,
         extract,
         toolsUsed: ["offline_fallback"],
         escalationId: null,
@@ -426,11 +470,19 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
     }
     return {
       companion: "general",
-      text: "Thanks — continue with the next step in the app.",
+      text:
+        stage === "firstName"
+          ? "Happy to chat — when you’re ready, please share your first name (just the name)."
+          : stage === "lastName"
+            ? "Happy to chat — when you’re ready, please share your last name."
+            : stage === "email"
+              ? "Happy to chat — when you’re ready, share the email for your account."
+              : "I’m here — tell me how I can help with this step.",
       checklist: [],
       citations: [],
       hitl: false,
-      extract,
+      stageComplete: false,
+      extract: null,
       toolsUsed: ["offline_fallback"],
       escalationId: null,
       offline: true,

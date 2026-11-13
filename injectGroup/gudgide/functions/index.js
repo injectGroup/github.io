@@ -205,6 +205,7 @@ exports.ragChat = onCall(
       checklist: agent.checklist || [],
       citations: agent.citations || [],
       hitl: Boolean(agent.hitl),
+      stageComplete: Boolean(agent.stageComplete),
       escalationId: agent.escalationId || null,
       extract: agent.extract || null,
       toolsUsed: agent.toolsUsed || [],
