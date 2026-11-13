@@ -81,6 +81,22 @@ void main() {
     expect(light.bubbleFor(agency: true), light.agencyBubble);
   });
 
+  test('phone-first type scale uses ~17pt body and roomy inputs', () {
+    // Assert scale tokens (not ThemeData.light) — full theme pulls Google Fonts.
+    expect(GudGideTypeScale.body, 17);
+    expect(GudGideTypeScale.bodySmall, 15);
+    expect(GudGideTypeScale.titleSmall, 15);
+    expect(GudGideTypeScale.labelLarge, 15);
+    expect(GudGideTypeScale.navLabel, 13);
+    expect(GudGideTypeScale.appBarTitle, 22);
+    expect(GudGideTypeScale.chipLabel, 15);
+    expect(GudGideTypeScale.buttonVerticalPadding, 16);
+    expect(
+      GudGideTypeScale.inputContentPadding,
+      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    );
+  });
+
   test('typography exposes distinct display, body, and label families', () {
     expect(
       GudGideTypography.primaryFamily(GudGideTypeRole.display),

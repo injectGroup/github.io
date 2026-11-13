@@ -48,6 +48,25 @@ abstract final class GudGideColors {
   static const tertiaryContainerDark = Color(0xFF354632);
 }
 
+/// Phone-first type / touch scale (~iOS 17pt body, comfortable inputs).
+///
+/// Why: named tokens so unit tests can assert sizes without Google Fonts I/O
+/// (full [GudGideTheme.light] / [dark] pulls Inter/Outfit/Roboto).
+abstract final class GudGideTypeScale {
+  static const body = 17.0;
+  static const bodySmall = 15.0;
+  static const titleSmall = 15.0;
+  static const labelLarge = 15.0;
+  static const navLabel = 13.0;
+  static const appBarTitle = 22.0;
+  static const chipLabel = 15.0;
+  static const snackBar = 15.0;
+  static const listSubtitle = 15.0;
+  static const buttonVerticalPadding = 16.0;
+  static const inputContentPadding =
+      EdgeInsets.symmetric(horizontal: 16, vertical: 16);
+}
+
 /// App-wide light / dark Material 3 themes + typed helpers.
 abstract final class GudGideTheme {
   /// General companion fill — brand gold in light and dark (square bot).
@@ -207,8 +226,10 @@ abstract final class GudGideTheme {
       bodyColor: scheme.onSurface,
     );
 
+    // Why: phone-first scale (~iOS 17pt body) so inputs and copy fill mobile
+    // screens; keep display headlines as-is for hierarchy.
     final labelStyle = GudGideTypography.label(
-      fontSize: 12,
+      fontSize: GudGideTypeScale.navLabel,
       fontWeight: FontWeight.w600,
       color: scheme.onSurfaceVariant,
     );
@@ -234,27 +255,32 @@ abstract final class GudGideTheme {
           color: scheme.onSurface,
         ),
         titleMedium: GudGideTypography.body(
-          fontSize: 16,
+          fontSize: GudGideTypeScale.body,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
+        ),
+        titleSmall: GudGideTypography.body(
+          fontSize: GudGideTypeScale.titleSmall,
           fontWeight: FontWeight.w500,
           color: scheme.onSurface,
         ),
         bodyLarge: GudGideTypography.body(
-          fontSize: 16,
+          fontSize: GudGideTypeScale.body,
           height: 1.4,
           color: scheme.onSurface,
         ),
         bodyMedium: GudGideTypography.body(
-          fontSize: 15,
+          fontSize: GudGideTypeScale.body,
           height: 1.4,
           color: scheme.onSurface,
         ),
         bodySmall: GudGideTypography.body(
-          fontSize: 13,
+          fontSize: GudGideTypeScale.bodySmall,
           height: 1.35,
           color: scheme.onSurfaceVariant,
         ),
         labelLarge: GudGideTypography.label(
-          fontSize: 14,
+          fontSize: GudGideTypeScale.labelLarge,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
           color: scheme.onSurface,
@@ -269,7 +295,7 @@ abstract final class GudGideTheme {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: GudGideTypography.display(
-          fontSize: 20,
+          fontSize: GudGideTypeScale.appBarTitle,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
@@ -296,7 +322,11 @@ abstract final class GudGideTheme {
         style: FilledButton.styleFrom(
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: GudGideTypeScale.buttonVerticalPadding,
+          ),
+          minimumSize: const Size(48, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
@@ -304,7 +334,11 @@ abstract final class GudGideTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.onSurface,
           side: BorderSide(color: scheme.outline),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: GudGideTypeScale.buttonVerticalPadding,
+          ),
+          minimumSize: const Size(48, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
@@ -315,11 +349,11 @@ abstract final class GudGideTheme {
         filled: true,
         fillColor: inputFill,
         hintStyle: GudGideTypography.body(
-          fontSize: 15,
+          fontSize: GudGideTypeScale.body,
           color: scheme.onSurfaceVariant,
         ),
         labelStyle: GudGideTypography.body(
-          fontSize: 15,
+          fontSize: GudGideTypeScale.body,
           color: scheme.onSurfaceVariant,
         ),
         border: OutlineInputBorder(
@@ -334,8 +368,7 @@ abstract final class GudGideTheme {
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: scheme.primary, width: 1.5),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        contentPadding: GudGideTypeScale.inputContentPadding,
       ),
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerHighest,
@@ -348,12 +381,12 @@ abstract final class GudGideTheme {
         selectedColor: scheme.primaryContainer,
         disabledColor: scheme.surfaceContainerHighest,
         labelStyle: GudGideTypography.label(
-          fontSize: 13,
+          fontSize: GudGideTypeScale.chipLabel,
           fontWeight: FontWeight.w500,
           color: scheme.onSecondaryContainer,
         ),
         secondaryLabelStyle: GudGideTypography.label(
-          fontSize: 13,
+          fontSize: GudGideTypeScale.chipLabel,
           fontWeight: FontWeight.w500,
           color: scheme.onPrimaryContainer,
         ),
@@ -363,7 +396,7 @@ abstract final class GudGideTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: scheme.inverseSurface,
         contentTextStyle: GudGideTypography.body(
-          fontSize: 14,
+          fontSize: GudGideTypeScale.snackBar,
           color: scheme.onInverseSurface,
         ),
         actionTextColor: scheme.inversePrimary,
@@ -381,12 +414,12 @@ abstract final class GudGideTheme {
         backgroundColor: scheme.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: GudGideTypography.display(
-          fontSize: 20,
+          fontSize: GudGideTypeScale.appBarTitle,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
         contentTextStyle: GudGideTypography.body(
-          fontSize: 15,
+          fontSize: GudGideTypeScale.body,
           color: scheme.onSurface,
         ),
       ),
@@ -411,7 +444,7 @@ abstract final class GudGideTheme {
         iconColor: scheme.onSurfaceVariant,
         textColor: scheme.onSurface,
         subtitleTextStyle: GudGideTypography.body(
-          fontSize: 13,
+          fontSize: GudGideTypeScale.listSubtitle,
           color: scheme.onSurfaceVariant,
         ),
       ),

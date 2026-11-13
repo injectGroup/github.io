@@ -114,7 +114,6 @@ class JourneyScreen extends StatelessWidget {
                 .map(
                   (b) => Chip(
                     label: Text(b),
-                    visualDensity: VisualDensity.compact,
                   ),
                 )
                 .toList(),

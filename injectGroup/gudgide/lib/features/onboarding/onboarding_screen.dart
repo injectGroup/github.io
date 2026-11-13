@@ -1539,7 +1539,7 @@ class _ChatBubble extends StatelessWidget {
   }) {
     return Container(
       constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+        maxWidth: MediaQuery.sizeOf(context).width * 0.88,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -1573,7 +1573,7 @@ class _PhoneShareImage extends StatelessWidget {
       image: true,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.72,
+          maxWidth: MediaQuery.sizeOf(context).width * 0.84,
         ),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
