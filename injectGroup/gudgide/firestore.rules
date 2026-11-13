@@ -50,6 +50,12 @@ service cloud.firestore {
       allow write: if isStaff() || hasRole('partner');
     }
 
+    // Corpus is Admin-SDK write only; signed-in clients may read for transparency.
+    match /ragCorpus/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     match /journeys/{userId} {
       allow read, write: if signedIn() && (uid() == userId || isStaff());
     }

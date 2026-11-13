@@ -9,6 +9,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
+import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
@@ -131,6 +132,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       widget.locationGate ?? GeolocatorLocationGate();
   late final AccountAuthClient _auth =
       widget.accountAuth ?? AuthService();
+  final _rag = RagClient();
 
   static const _accessGatePrompt =
       'Quick check before we start. We need your real location, a yes that you’re 18+, then your name and a private account (email + password + email code), and a yes that you’re not on a VPN. We don’t guess your country — location keeps your Nigeria ↔ UK advice accurate.';
@@ -438,8 +440,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     widget.session.markLegalAgeConfirmed();
     const nextPrompt =
-        'Thanks. Let’s create your private account — not shared in community chat. '
-        'What’s your first name?';
+        'Thanks. Let’s create your account. What’s your first name?';
     // Why: one setState for user bubble + stage + AI reply — fewer web rasters
     // than chained _pushUser/_pushAi around the age tap that was blanking Chrome.
     _reactToCommunication(nextPrompt);
@@ -484,39 +485,96 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  Future<RagReply> _askOnboarding(String message, String stage) {
+    return _rag.ask(
+      message,
+      context: RagAskContext(
+        surface: 'onboarding',
+        stage: stage,
+        corridor: widget.session.corridor == Corridor.uk ? 'UK' : 'NG',
+        pathway: pathway?.name,
+      ),
+    );
+  }
+
   Future<void> _onFirstName(String name) async {
-    if (name.length < 2) {
-      _pushAi('Please enter your first name (at least 2 characters).');
+    // Why: stage machine stays authoritative; LLM only drafts reply + extract.
+    final reply = await _askOnboarding(name, 'firstName');
+    final extracted = reply.extract?['firstName']?.trim();
+    final first = (extracted != null && extracted.length >= 2)
+        ? extracted
+        : name.trim().split(RegExp(r'\s+')).first;
+    if (first.length < 2) {
+      _pushAi(
+        reply.text.trim().isNotEmpty
+            ? reply.text
+            : 'Please enter your first name (at least 2 characters).',
+      );
       return;
     }
-    _pendingFirstName = name.trim();
+    _pendingFirstName = first;
+    final maybeLast = reply.extract?['lastName']?.trim();
+    if (maybeLast != null && maybeLast.length >= 2) {
+      // User likely typed full name — keep last for the next stage prompt.
+      _pushAi(
+        reply.text.trim().isNotEmpty
+            ? reply.text
+            : 'Thanks, $first. I also noticed “$maybeLast” — confirm your last name next, or type a correction.',
+      );
+    } else {
+      _pushAi(
+        reply.text.trim().isNotEmpty
+            ? reply.text
+            : 'Got it. What’s your last name?',
+      );
+    }
     setState(() => _gateStage = _AccessGateStage.lastName);
-    _pushAi('Got it. What’s your last name?');
   }
 
   Future<void> _onLastName(String name) async {
-    if (name.length < 2) {
-      _pushAi('Please enter your last name (at least 2 characters).');
+    final reply = await _askOnboarding(name, 'lastName');
+    final extracted = reply.extract?['lastName']?.trim();
+    final last = (extracted != null && extracted.length >= 2)
+        ? extracted
+        : name.trim();
+    if (last.length < 2) {
+      _pushAi(
+        reply.text.trim().isNotEmpty
+            ? reply.text
+            : 'Please enter your last name (at least 2 characters).',
+      );
       return;
     }
-    final full = '${_pendingFirstName.trim()} ${name.trim()}'.trim();
+    final full = '${_pendingFirstName.trim()} $last'.trim();
     widget.session.patchProfile((p) => p.copyWith(fullLegalName: full));
     setState(() => _gateStage = _AccessGateStage.email);
     _pushAi(
-      'Thanks, $full. What email address should we use for your account?',
+      reply.text.trim().isNotEmpty
+          ? reply.text
+          : 'Thanks, $full. What email address should we use for your account?',
     );
   }
 
   Future<void> _onEmail(String email) async {
-    if (!_looksLikeEmail(email)) {
-      _pushAi('That does not look like an email. Please try again.');
+    final reply = await _askOnboarding(email, 'email');
+    final extracted = reply.extract?['email']?.trim();
+    final value =
+        (extracted != null && _looksLikeEmail(extracted)) ? extracted : email;
+    if (!_looksLikeEmail(value)) {
+      _pushAi(
+        reply.text.trim().isNotEmpty
+            ? reply.text
+            : 'That does not look like an email. Please try again.',
+      );
       return;
     }
-    widget.session.patchProfile((p) => p.copyWith(email: email.trim()));
+    widget.session.patchProfile((p) => p.copyWith(email: value.trim()));
     setState(() => _gateStage = _AccessGateStage.password);
     _pushAi(
-      'Got it. Create a password (at least 8 characters). '
-      'It stays private — we never show it in community chat.',
+      reply.text.trim().isNotEmpty
+          ? reply.text
+          : 'Got it. Create a password (at least 8 characters). '
+              'It stays private — we never show it in community chat.',
     );
   }
 

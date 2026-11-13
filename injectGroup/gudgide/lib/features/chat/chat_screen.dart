@@ -132,7 +132,30 @@ class _ChatScreenState extends State<ChatScreen> {
     controller.clear();
     setState(() => lookingDown = false);
 
-    final reply = await rag.ask(text);
+    final history = session.communityMessages
+        .where((m) => m.text.trim().isNotEmpty)
+        .toList()
+        .reversed
+        .take(6)
+        .toList()
+        .reversed
+        .map(
+          (m) => <String, String>{
+            'role': m.fromAi ? 'model' : 'user',
+            'text': m.text,
+          },
+        )
+        .toList();
+
+    final reply = await rag.ask(
+      text,
+      context: RagAskContext(
+        surface: 'community',
+        corridor: session.corridor == Corridor.nigeria ? 'NG' : 'UK',
+        pathway: session.pathway?.name,
+        history: history,
+      ),
+    );
     if (!mounted) return;
     setState(() => lastReply = reply);
     BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
@@ -142,7 +165,9 @@ class _ChatScreenState extends State<ChatScreen> {
           reply.companion,
           hitl: reply.hitl,
         ),
-        text: reply.text,
+        text: reply.hitl && reply.escalationId != null
+            ? '${reply.text}\n\nSupport ticket: ${reply.escalationId}'
+            : reply.text,
         corridor: session.corridor,
         at: DateTime.now(),
         fromAi: true,
@@ -379,6 +404,34 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (reply.hitl) ...[
+            Material(
+              color: Theme.of(context).colorScheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Text(
+                  reply.escalationId == null
+                      ? 'Human support requested — a adviser will follow up.'
+                      : 'Human support ticket ${reply.escalationId} is open.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onTertiaryContainer,
+                      ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (reply.offline)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Showing offline guidance — reconnect for live Vertex answers.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           Text('Sources', style: Theme.of(context).textTheme.labelLarge),
           ...reply.citations.map(
             (c) => TextButton(

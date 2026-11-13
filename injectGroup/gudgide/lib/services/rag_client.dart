@@ -1,3 +1,5 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
 
@@ -9,6 +11,9 @@ class RagReply {
     this.checklist = const [],
     this.hitl = false,
     this.escalationId,
+    this.extract,
+    this.offline = false,
+    this.mode = 'rag',
   });
 
   final String text;
@@ -17,10 +22,43 @@ class RagReply {
   final bool hitl;
   final String? escalationId;
   final GuideCompanion companion;
+  final Map<String, String>? extract;
+  final bool offline;
+  final String mode;
 }
 
-/// Local fallback when Functions are offline — still citation-bound and HITL-aware.
+class RagAskContext {
+  const RagAskContext({
+    this.surface = 'community',
+    this.stage,
+    this.corridor,
+    this.pathway,
+    this.history = const [],
+  });
+
+  final String surface;
+  final String? stage;
+  final String? corridor;
+  final String? pathway;
+  final List<Map<String, String>> history;
+}
+
+/// Calls Cloud Function `ragChat` (Vertex Gemini). Local canned text only if offline.
 class RagClient {
+  RagClient({
+    FirebaseFunctions? functions,
+    FirebaseAuth? auth,
+  })  : _functionsOverride = functions,
+        _authOverride = auth;
+
+  final FirebaseFunctions? _functionsOverride;
+  final FirebaseAuth? _authOverride;
+
+  FirebaseFunctions get _functions =>
+      _functionsOverride ?? FirebaseFunctions.instance;
+
+  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
+
   static const sources = [
     {
       'title': 'UK visas and immigration',
@@ -38,17 +76,154 @@ class RagClient {
     },
   ];
 
-  Future<RagReply> ask(String message) async {
-    final companion = CompanionRouter.forMessage(message);
+  Future<RagReply> ask(
+    String message, {
+    RagAskContext context = const RagAskContext(),
+  }) async {
+    final companionHint = CompanionRouter.forMessage(message);
 
+    try {
+      final callable = _functions.httpsCallable('ragChat');
+      final payload = <String, dynamic>{
+        'message': message,
+        'surface': context.surface,
+        'companionHint': companionHint.name,
+        if (context.stage != null) 'stage': context.stage,
+        if (context.corridor != null) 'corridor': context.corridor,
+        if (context.pathway != null) 'pathway': context.pathway,
+        if (context.history.isNotEmpty) 'history': context.history,
+      };
+      final result = await callable.call(payload);
+      final data = Map<String, dynamic>.from(result.data as Map);
+      return _fromFunctionData(data, fallbackCompanion: companionHint);
+    } on FirebaseFunctionsException catch (e) {
+      // Why: onboarding often runs before Auth — Functions may reject community-only.
+      if (context.surface == 'onboarding') {
+        return _offlineOnboarding(message, context.stage, companionHint);
+      }
+      return _offlineCommunity(
+        message,
+        companionHint,
+        note: 'AI offline (${e.code}). Showing cached factual guidance.',
+      );
+    } catch (_) {
+      if (context.surface == 'onboarding') {
+        return _offlineOnboarding(message, context.stage, companionHint);
+      }
+      return _offlineCommunity(
+        message,
+        companionHint,
+        note: 'AI offline. Showing cached factual guidance.',
+      );
+    }
+  }
+
+  RagReply _fromFunctionData(
+    Map<String, dynamic> data, {
+    required GuideCompanion fallbackCompanion,
+  }) {
+    final companionName = data['companion'] as String?;
+    final companion = companionName == 'agency'
+        ? GuideCompanion.agency
+        : companionName == 'general'
+            ? GuideCompanion.general
+            : fallbackCompanion;
+
+    final rawCitations = data['citations'];
+    final citations = <Map<String, String>>[];
+    if (rawCitations is List) {
+      for (final c in rawCitations) {
+        if (c is Map) {
+          final title = c['title']?.toString() ?? 'Source';
+          final url = c['url']?.toString() ?? '';
+          if (url.isEmpty) continue;
+          final stale = c['stale'] == true;
+          citations.add({
+            'title': stale ? '$title (may be outdated)' : title,
+            'url': url,
+          });
+        }
+      }
+    }
+
+    final checklist = <String>[];
+    final rawChecklist = data['checklist'];
+    if (rawChecklist is List) {
+      for (final s in rawChecklist) {
+        checklist.add(s.toString());
+      }
+    }
+
+    Map<String, String>? extract;
+    final rawExtract = data['extract'];
+    if (rawExtract is Map) {
+      extract = rawExtract.map(
+        (k, v) => MapEntry(k.toString(), v?.toString() ?? ''),
+      )..removeWhere((k, v) => v.trim().isEmpty);
+      if (extract.isEmpty) extract = null;
+    }
+
+    return RagReply(
+      text: (data['text'] as String?)?.trim().isNotEmpty == true
+          ? data['text'] as String
+          : 'No reply from the guide.',
+      citations: citations.isEmpty ? sources : citations,
+      checklist: checklist,
+      companion: companion,
+      hitl: data['hitl'] == true,
+      escalationId: data['escalationId']?.toString(),
+      extract: extract,
+      offline: data['mode'] == 'offline',
+      mode: data['mode']?.toString() ?? 'rag',
+    );
+  }
+
+  RagReply _offlineOnboarding(
+    String message,
+    String? stage,
+    GuideCompanion companion,
+  ) {
+    final extract = <String, String>{};
+    final trimmed = message.trim();
+    if (stage == 'firstName') {
+      final parts = trimmed.split(RegExp(r'\s+'));
+      extract['firstName'] = parts.isNotEmpty ? parts.first : trimmed;
+      if (parts.length > 1) {
+        extract['lastName'] = parts.sublist(1).join(' ');
+      }
+    } else if (stage == 'lastName') {
+      extract['lastName'] = trimmed;
+    } else if (stage == 'email') {
+      extract['email'] = trimmed;
+    }
+
+    return RagReply(
+      companion: GuideCompanion.general,
+      text:
+          'Thanks — I captured what I could. Continue with the next step when you are ready.',
+      citations: const [],
+      checklist: const [],
+      extract: extract.isEmpty ? null : extract,
+      offline: true,
+      mode: 'offline',
+    );
+  }
+
+  RagReply _offlineCommunity(
+    String message,
+    GuideCompanion companion, {
+    required String note,
+  }) {
     if (ModerationService.looksLikePersonalAdvice(message)) {
       return RagReply(
         companion: GuideCompanion.agency,
         text:
-            'I am an AI and cannot give personalised immigration advice. A human adviser will review this. Use official GOV.UK sources below for general facts only.',
+            '$note I am an AI and cannot give personalised immigration advice. A human adviser should review this. Use official GOV.UK sources below.',
         citations: sources.take(2).toList(),
         hitl: true,
         escalationId: 'local-esc-${DateTime.now().millisecondsSinceEpoch}',
+        offline: true,
+        mode: 'hitl',
       );
     }
 
@@ -56,26 +231,33 @@ class RagClient {
       return RagReply(
         companion: GuideCompanion.agency,
         text:
-            'Agency desk here — I can help with travel bookings, biometrics/TB appointments, and pre-departure logistics. For case-specific immigration advice we escalate to a regulated human. Official sources below.',
+            '$note Agency desk — travel bookings, biometrics/TB appointments, and pre-departure logistics. Case-specific immigration advice escalates to a human.',
         checklist: const [
-          'Share the booking or appointment you need (flight, TB test, biometrics)',
-          'Keep passport / CoS or CAS details ready when packing docs',
-          'Use only official VFS/TLS / GOV.UK channels for payments',
+          'Share the booking or appointment you need',
+          'Keep passport / CoS or CAS details ready',
+          'Use only official VFS/TLS / GOV.UK channels',
         ],
         citations: sources,
+        offline: true,
+        mode: 'offline',
       );
     }
 
     return RagReply(
       companion: GuideCompanion.general,
       text:
-          'General factual guidance only (not personal advice). Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules.',
+          '$note General factual guidance only. Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules.',
       checklist: const [
         'Confirm visa route on GOV.UK',
         'Verify sponsor on the official register',
         'Prepare financial evidence per published rules',
       ],
       citations: sources,
+      offline: true,
+      mode: 'offline',
     );
   }
+
+  /// Whether the signed-in user can call community ragChat.
+  bool get isSignedIn => _auth.currentUser != null;
 }

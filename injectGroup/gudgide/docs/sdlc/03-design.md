@@ -48,10 +48,13 @@ Payments: Stripe (UK) · Paystack (NG)
 
 ## RAG + HITL (contract)
 
-1. Retrieve only from indexed GOV.UK / UKVI / NHS primary sources
-2. Every reply includes clickable citations + checklist steps
-3. **Freeze + escalate** on tailored legal advice, prior refusal, distress, or low confidence
-4. Escalation writes `escalations` and notifies staff
+1. Single **Vertex Gemini** agent (`ragChat`); General/Agency are personas, not separate models
+2. Keyword companion router is a **hint** for the LLM (mirrored in Functions)
+3. Retrieve only from indexed `ragCorpus` (GOV.UK / UKVI / NHS / credit) with **90-day freshness SLA**
+4. Every reply includes clickable citations + checklist steps
+5. Onboarding: stage machine authoritative; LLM reply + field extract only (no password/OTP to model)
+6. **Freeze + escalate** on tailored legal advice, prior refusal, distress, or low confidence → `escalations`
+7. Discover reads seeded `directoryListings` (5 UK hubs + NG)
 
 ## Security sketch
 

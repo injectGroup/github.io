@@ -9,13 +9,13 @@
 
 - **Clients:** Single Flutter codebase → iOS, Android, Web
 - **Backend:** Firebase Auth, Cloud Firestore, Cloud Storage, Cloud Functions, Hosting (`https://gudgide.web.app`)
-- **AI:** RAG via Cloud Functions; answers must cite GOV.UK (or approved primary sources); personalised immigration advice freezes automation and opens HITL escalation
+- **AI:** Single **Vertex AI Gemini** agent via Cloud Function `ragChat` (ADC on Functions — no client API keys). Speaks as **General** or **Agency** personas; keyword `CompanionRouter` is a required hint, not the reply engine. Answers must cite timestamped `ragCorpus` (GOV.UK / UKVI / NHS / credit); personalised immigration advice freezes automation and opens HITL escalation
 - **Payments:** Stripe (UK users) · Paystack (Nigeria users)
 
 ```
 Flutter (mobile/web)
   → Auth / Firestore / Storage
-  → Callable Functions (ragChat, escalateHitl, moderateMessage)
+  → Callable Functions (ragChat → Vertex Gemini + tools, escalateHitl, moderateMessage)
 Firebase Hosting ← Flutter web build
 ```
 
@@ -30,9 +30,18 @@ Firebase Hosting ← Flutter web build
 
 ## Bot characters (LLD)
 
-- **General agent:** square face, blinking eyes, looks at typing bubble
-- **Travel agent:** circle face, same micro-interactions
+- **General agent:** square face, blinking eyes, looks at typing bubble — everyday GOV.UK/NHS facts
+- **Agency (travel) agent:** circle face — bookings, biometrics/TB, meet & greet, logistics
+- Both personas are **labels on one Vertex Gemini model**, not separate models
 - Honour `MediaQuery.disableAnimations` / reduced motion (static frames)
+
+## Agent control plane
+
+| Surface | Behaviour |
+| --- | --- |
+| **Onboarding** | Client `_AccessGateStage` machine is authoritative (location/age/VPN/pathway buttons + validators). LLM is invoked only on free-text (name/email); returns `text` + optional `extract`. Password/OTP never sent to the model. |
+| **Community chat** | Signed-in `ragChat`; tools: retrieve sources, directory lookup, create escalation, flag moderation |
+| **Discover** | Reads `directoryListings` (seeded hubs); agent may `lookup_directory` in chat |
 
 ## Firestore collections
 
@@ -44,6 +53,7 @@ Firebase Hosting ← Flutter web build
 | `chatRooms/{roomId}/messages/{id}` | messages; moderation meta |
 | `moderationFlags/{id}` | keyword/fraud flags for CS |
 | `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG) |
+| `ragCorpus/{id}` | timestamped GOV.UK/NHS/credit snippets (`fetchedAt`, tags, url) |
 | `journeys/{uid}` | pathway, stage, milestones, badges |
 | `feedback/{id}` | per-menu feedback |
 | `escalations/{id}` | HITL tickets |
@@ -60,10 +70,12 @@ Firebase Hosting ← Flutter web build
 
 ## RAG + HITL contract
 
-1. Retrieve only from indexed GOV.UK / UKVI / NHS primary sources (timestamped)
-2. Every AI reply includes clickable citations + checklist steps
-3. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; confidence below threshold
-4. Escalation writes `escalations` + notifies staff dashboard; AI discloses “connecting you to a human”
+1. Retrieve only from indexed GOV.UK / UKVI / NHS / approved credit primaries in `ragCorpus` (timestamped `fetchedAt`)
+2. **Freshness SLA:** default **90 days** (`RAG_FRESHNESS_DAYS`). Stale chunks omitted when fresh ones exist; otherwise cite with `stale: true` and warn the user to open the live URL
+3. Every AI reply includes clickable citations + checklist steps
+4. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`
+5. Escalation writes `escalations` + notifies staff dashboard; AI discloses “connecting you to a human”
+6. Vertex region/model: `VERTEX_LOCATION` (default `us-central1`), `VERTEX_MODEL` (default `gemini-2.0-flash-001`)
 
 ## Security notes
 

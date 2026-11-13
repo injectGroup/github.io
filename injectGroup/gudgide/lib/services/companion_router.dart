@@ -7,7 +7,8 @@ import 'package:gudgide/widgets/bot_avatar.dart';
 /// travel logistics) — not for every post-onboarding bubble.
 enum GuideCompanion { general, agency }
 
-/// MVP keyword gate — mirror style of [ModerationService]; swap for model routing later.
+/// Keyword companion hint for the Vertex Gemini agent (not the reply engine).
+/// Functions mirror this regex; the model may override with a reason in JSON.
 abstract final class CompanionRouter {
   /// Travel-agency expertise: bookings, appointments, logistics, packaging.
   /// Factual “what is a CAS?” stays with General via GOV.UK citations.
