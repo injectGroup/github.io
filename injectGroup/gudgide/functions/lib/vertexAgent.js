@@ -8,6 +8,73 @@ const PROJECT = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "gudgid
 const LOCATION = process.env.VERTEX_LOCATION || "us-central1";
 const MODEL = process.env.VERTEX_MODEL || "gemini-2.0-flash-001";
 
+/** Same shape as the Flutter onboarding gate — local@domain.tld, no spaces. */
+function looksLikeEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+}
+
+/** Pull a single valid address from free text; normalize to lowercase. */
+function extractEmailCandidate(value) {
+  const raw = String(value || "").trim();
+  if (looksLikeEmail(raw)) return raw.toLowerCase();
+  const match = raw.match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
+  if (match && looksLikeEmail(match[0])) return match[0].toLowerCase();
+  return null;
+}
+
+/**
+ * Why: models and the offline `@` heuristic can accept incomplete addresses
+ * (e.g. "a@", "a@b"). Stage machine must not advance on those.
+ */
+function sanitizeOnboardingEmailReply({
+  stage,
+  message,
+  extract,
+  stageComplete,
+  text,
+}) {
+  let nextExtract = extract && typeof extract === "object" ? { ...extract } : null;
+  let complete = Boolean(stageComplete);
+  let reply = String(text || "");
+
+  if (nextExtract?.email != null) {
+    const ok = extractEmailCandidate(nextExtract.email);
+    if (ok) {
+      nextExtract.email = ok;
+    } else {
+      delete nextExtract.email;
+      if (
+        !nextExtract.firstName &&
+        !nextExtract.lastName &&
+        !nextExtract.fullLegalName
+      ) {
+        nextExtract = null;
+      }
+      complete = false;
+    }
+  }
+
+  if (stage === "email") {
+    const fromMessage = extractEmailCandidate(message);
+    if (complete && nextExtract?.email) {
+      // Why: echo the accepted address so the user can spot typos before password.
+      const echoed = reply
+        .toLowerCase()
+        .includes(String(nextExtract.email).toLowerCase());
+      if (!echoed) {
+        reply = `Got it — we’ll use ${nextExtract.email}. Create a password (at least 8 characters). Your details are secure.`;
+      }
+    } else if (!fromMessage && /@/.test(String(message || ""))) {
+      complete = false;
+      nextExtract = null;
+      reply =
+        "That doesn’t look like a full email address (needs something like name@example.com). What’s the email we should use?";
+    }
+  }
+
+  return { extract: nextExtract, stageComplete: complete, text: reply };
+}
+
 const toolDeclarations = [
   {
     name: "retrieve_sources",
@@ -100,6 +167,10 @@ ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form
 - Only set extract / propose_field_update when the user clearly gave that field (real given name, family name, or email).
 - If they asked a question instead: answer helpfully, extract=null, stageComplete=false, then gently invite the field again.
 - If they gave first+last on firstName: extract both, stageComplete=true, mention you noticed the last name.
+- Email stage — check the address is correct before accepting:
+  - Valid shape only: local@domain.tld (must include @ and a dot in the domain). Reject "a@", "@b.com", "a@b", spaces, or plain text without an address.
+  - If invalid or incomplete: extract=null, stageComplete=false, briefly say what’s wrong, ask them to type the full email again.
+  - If valid: extract.email = that address only (lowercase), stageComplete=true, and echo it in your reply so they can spot typos (e.g. “Got it — we’ll use you@example.com. Create a password…”).
 - Be honest: name/email/password are required for an account. Reassure simply: your details are secure. Do not mention community in onboarding replies.
 - Password/OTP values are never sent to you.
 `
@@ -292,8 +363,22 @@ async function runVertexAgent(ctx, handlers) {
         toolResult = { error: String(e?.message || e) };
       }
       if (name === "propose_field_update" && toolResult?.field) {
-        extract = extract || {};
-        extract[toolResult.field] = toolResult.value;
+        const field = String(toolResult.field);
+        let value = toolResult.value;
+        if (field === "email") {
+          value = extractEmailCandidate(value);
+          if (!value) {
+            toolResult = {
+              ...toolResult,
+              ok: false,
+              error: "invalid_email",
+            };
+          }
+        }
+        if (field !== "email" || value) {
+          extract = extract || {};
+          extract[field] = value;
+        }
       }
       if (name === "create_escalation" && toolResult?.escalationId) {
         escalationId = toolResult.escalationId;
@@ -360,15 +445,26 @@ async function runVertexAgent(ctx, handlers) {
               mergedExtract.fullLegalName)
         );
 
+  const sanitized =
+    surface === "onboarding"
+      ? sanitizeOnboardingEmailReply({
+          stage,
+          message,
+          extract: mergedExtract,
+          stageComplete,
+          text,
+        })
+      : { extract: mergedExtract, stageComplete, text };
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
-    text,
+    text: sanitized.text,
     checklist: Array.isArray(parsed.checklist) ? parsed.checklist.slice(0, 8) : [],
     citations: citations.slice(0, 10),
     hitl: Boolean(parsed.hitl) || hitlForced,
-    stageComplete,
-    extract: mergedExtract,
+    stageComplete: sanitized.stageComplete,
+    extract: sanitized.extract,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
     escalationId,
     model: MODEL,
@@ -452,17 +548,33 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
         offline: true,
       };
     }
-    if (stage === "email" && /@/.test(trimmed)) {
-      extract.email = trimmed;
+    if (stage === "email") {
+      const emailOk = extractEmailCandidate(trimmed);
+      if (emailOk) {
+        extract.email = emailOk;
+        return {
+          companion: "general",
+          text: `Got it — we’ll use ${emailOk}. Create a password (at least 8 characters). Your details are secure.`,
+          checklist: [],
+          citations: [],
+          hitl: false,
+          stageComplete: true,
+          extract,
+          toolsUsed: ["offline_fallback"],
+          escalationId: null,
+          offline: true,
+        };
+      }
       return {
         companion: "general",
-        text:
-          "Got it. Create a password (at least 8 characters). Your details are secure.",
+        text: /@/.test(trimmed)
+          ? "That doesn’t look like a full email address (needs something like name@example.com). What’s the email we should use?"
+          : "Happy to chat — when you’re ready, share the email for your account.",
         checklist: [],
         citations: [],
         hitl: false,
-        stageComplete: true,
-        extract,
+        stageComplete: false,
+        extract: null,
         toolsUsed: ["offline_fallback"],
         escalationId: null,
         offline: true,
@@ -475,9 +587,7 @@ function offlineAgentReply({ message, companionHint, seedChunks, surface, stage 
           ? "Happy to chat — when you’re ready, please share your first name (just the name)."
           : stage === "lastName"
             ? "Happy to chat — when you’re ready, please share your last name."
-            : stage === "email"
-              ? "Happy to chat — when you’re ready, share the email for your account."
-              : "I’m here — tell me how I can help with this step.",
+            : "I’m here — tell me how I can help with this step.",
       checklist: [],
       citations: [],
       hitl: false,

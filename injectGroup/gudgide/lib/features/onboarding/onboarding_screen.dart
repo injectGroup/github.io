@@ -563,10 +563,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final value = reply.extract?['email']?.trim() ?? '';
     final canAdvance = reply.stageComplete && _looksLikeEmail(value);
     if (!canAdvance) {
-      _pushAi(aiText);
+      // Why: if the model still claims success on a bad address, prefer a clear retry.
+      final attempt = value.isNotEmpty ? value : email.trim();
+      final needsFormatHint =
+          attempt.contains('@') && !_looksLikeEmail(attempt);
+      _pushAi(
+        needsFormatHint
+            ? 'That doesn’t look like a full email address (needs something like name@example.com). What’s the email we should use?'
+            : aiText,
+      );
       return;
     }
-    widget.session.patchProfile((p) => p.copyWith(email: value.trim()));
+    widget.session.patchProfile(
+      (p) => p.copyWith(email: value.trim().toLowerCase()),
+    );
     setState(() => _gateStage = _AccessGateStage.password);
     _pushAi(aiText);
   }
