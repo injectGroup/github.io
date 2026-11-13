@@ -76,9 +76,17 @@ class _GudGideAppState extends State<GudGideApp> {
               final content = child ?? const SizedBox.shrink();
               // Why: translucent listener so taps anywhere steer AI gaze without
               // stealing button hits (child still receives the pointer).
+              // Why: Grok-like follow — thumb drag / hover continuously steers
+              // the companion turn, not only the initial tap.
               final gazed = Listener(
                 behavior: HitTestBehavior.translucent,
                 onPointerDown: (event) {
+                  widget.botPresence.lookAtGlobal(event.position);
+                },
+                onPointerMove: (event) {
+                  widget.botPresence.lookAtGlobal(event.position);
+                },
+                onPointerHover: (event) {
                   widget.botPresence.lookAtGlobal(event.position);
                 },
                 child: content,

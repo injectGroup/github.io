@@ -62,13 +62,11 @@ abstract final class GudGideTheme {
           ? GudGideColors.infoBright
           : GudGideColors.info;
 
-  static Color botEye(Brightness brightness) => brightness == Brightness.dark
-      ? GudGideColors.secondaryBackground
-      : GudGideColors.cream;
+  /// Grok-style black pill eyes on the glossy shell (both themes).
+  static Color botEye(Brightness brightness) => const Color(0xFF141210);
 
-  static Color botPupil(Brightness brightness) => brightness == Brightness.dark
-      ? GudGideColors.cream
-      : GudGideColors.primaryText;
+  /// Legacy pupil token — pills are solid now; kept for any residual callers.
+  static Color botPupil(Brightness brightness) => botEye(brightness);
 
   /// Light ColorScheme only — safe to assert in unit tests without font I/O.
   static const lightScheme = ColorScheme.light(

@@ -10,6 +10,10 @@ class BotPresence extends ChangeNotifier {
   BotMood mood = BotMood.neutral;
 
   void lookAtGlobal(Offset global) {
+    // Why: pointer move fires often — skip sub-pixel noise so avatars
+    // don't rebuild every frame for no visible change.
+    final prev = pointerGlobal;
+    if (prev != null && (prev - global).distance < 2.5) return;
     pointerGlobal = global;
     notifyListeners();
   }
