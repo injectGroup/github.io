@@ -62,12 +62,23 @@ void main() {
     expect(dark.surfaceTint, GudGideColors.goldBright);
   });
 
-  test('chat bubble on-colors stay readable in both themes', () {
-    expect(GudGideTheme.lightChat.userBubble, GudGideColors.accentCream);
-    expect(GudGideTheme.lightChat.onUserBubble, GudGideColors.primaryText);
-    expect(GudGideTheme.darkChat.userBubble, GudGideColors.goldBright);
-    expect(GudGideTheme.darkChat.onUserBubble, GudGideColors.secondaryBackground);
-    expect(GudGideTheme.darkChat.onAiBubble, GudGideColors.cream);
+  test('chat bubble colors match avatar roles in both themes', () {
+    final light = GudGideTheme.lightChat;
+    final dark = GudGideTheme.darkChat;
+    expect(light.aiBubble, GudGideColors.primary);
+    expect(light.onAiBubble, GudGideColors.primaryBackground);
+    expect(light.agencyBubble, GudGideColors.info);
+    expect(light.onAgencyBubble, GudGideColors.primaryBackground);
+    expect(light.userBubble, GudGideColors.primaryBackground);
+    expect(light.onUserBubble, GudGideColors.primaryText);
+    expect(dark.aiBubble, GudGideColors.goldBright);
+    expect(dark.onAiBubble, GudGideColors.primaryBackground);
+    expect(dark.agencyBubble, GudGideColors.infoBright);
+    expect(dark.onAgencyBubble, GudGideColors.primaryBackground);
+    expect(dark.userBubble, GudGideColors.primaryBackground);
+    expect(dark.onUserBubble, GudGideColors.primaryText);
+    expect(light.bubbleFor(agency: false), light.aiBubble);
+    expect(light.bubbleFor(agency: true), light.agencyBubble);
   });
 
   test('typography exposes distinct display, body, and label families', () {

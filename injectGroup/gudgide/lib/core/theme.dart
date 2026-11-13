@@ -146,19 +146,24 @@ abstract final class GudGideTheme {
     surfaceTint: GudGideColors.goldBright,
   );
 
+  // Why: bubble fill matches avatar — General gold, Agency info blue;
+  // customer stays white / black so humans read as neutral.
   static const lightChat = GudGideChatColors(
-    aiBubble: GudGideColors.primaryBackground,
-    onAiBubble: GudGideColors.primaryText,
-    userBubble: GudGideColors.accentCream,
+    aiBubble: GudGideColors.primary,
+    onAiBubble: GudGideColors.primaryBackground,
+    agencyBubble: GudGideColors.info,
+    onAgencyBubble: GudGideColors.primaryBackground,
+    userBubble: GudGideColors.primaryBackground,
     onUserBubble: GudGideColors.primaryText,
   );
 
-  // Why: goldBright + dark on-color mirrors filled buttons (readable AA).
   static const darkChat = GudGideChatColors(
-    aiBubble: GudGideColors.darkSurface,
-    onAiBubble: GudGideColors.cream,
-    userBubble: GudGideColors.goldBright,
-    onUserBubble: GudGideColors.secondaryBackground,
+    aiBubble: GudGideColors.goldBright,
+    onAiBubble: GudGideColors.primaryBackground,
+    agencyBubble: GudGideColors.infoBright,
+    onAgencyBubble: GudGideColors.primaryBackground,
+    userBubble: GudGideColors.primaryBackground,
+    onUserBubble: GudGideColors.primaryText,
   );
 
   static ThemeData light() => _build(
@@ -429,28 +434,44 @@ abstract final class GudGideTheme {
 }
 
 /// Chat bubble colors that differ from generic surface roles.
+///
+/// [aiBubble] = General (gold avatar). [agencyBubble] = Agency (blue avatar).
+/// [userBubble] = customer / community (white + black text).
 @immutable
 class GudGideChatColors extends ThemeExtension<GudGideChatColors> {
   const GudGideChatColors({
     required this.aiBubble,
     required this.onAiBubble,
+    required this.agencyBubble,
+    required this.onAgencyBubble,
     required this.userBubble,
     required this.onUserBubble,
   });
 
   final Color aiBubble;
   final Color onAiBubble;
+  final Color agencyBubble;
+  final Color onAgencyBubble;
   final Color userBubble;
   final Color onUserBubble;
+
+  /// Fill for an AI line — Agency blue when [agency], else General gold.
+  Color bubbleFor({required bool agency}) =>
+      agency ? agencyBubble : aiBubble;
+
+  Color onBubbleFor({required bool agency}) =>
+      agency ? onAgencyBubble : onAiBubble;
 
   static GudGideChatColors of(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Theme.of(context).extension<GudGideChatColors>() ??
         GudGideChatColors(
-          aiBubble: scheme.surface,
-          onAiBubble: scheme.onSurface,
-          userBubble: scheme.primaryContainer,
-          onUserBubble: scheme.onPrimaryContainer,
+          aiBubble: scheme.primary,
+          onAiBubble: scheme.onPrimary,
+          agencyBubble: GudGideColors.info,
+          onAgencyBubble: GudGideColors.primaryBackground,
+          userBubble: scheme.surface,
+          onUserBubble: scheme.onSurface,
         );
   }
 
@@ -458,12 +479,16 @@ class GudGideChatColors extends ThemeExtension<GudGideChatColors> {
   GudGideChatColors copyWith({
     Color? aiBubble,
     Color? onAiBubble,
+    Color? agencyBubble,
+    Color? onAgencyBubble,
     Color? userBubble,
     Color? onUserBubble,
   }) {
     return GudGideChatColors(
       aiBubble: aiBubble ?? this.aiBubble,
       onAiBubble: onAiBubble ?? this.onAiBubble,
+      agencyBubble: agencyBubble ?? this.agencyBubble,
+      onAgencyBubble: onAgencyBubble ?? this.onAgencyBubble,
       userBubble: userBubble ?? this.userBubble,
       onUserBubble: onUserBubble ?? this.onUserBubble,
     );
@@ -475,6 +500,8 @@ class GudGideChatColors extends ThemeExtension<GudGideChatColors> {
     return GudGideChatColors(
       aiBubble: Color.lerp(aiBubble, other.aiBubble, t)!,
       onAiBubble: Color.lerp(onAiBubble, other.onAiBubble, t)!,
+      agencyBubble: Color.lerp(agencyBubble, other.agencyBubble, t)!,
+      onAgencyBubble: Color.lerp(onAgencyBubble, other.onAgencyBubble, t)!,
       userBubble: Color.lerp(userBubble, other.userBubble, t)!,
       onUserBubble: Color.lerp(onUserBubble, other.onUserBubble, t)!,
     );

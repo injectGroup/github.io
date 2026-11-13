@@ -272,14 +272,22 @@ class _ChatScreenState extends State<ChatScreen> {
                 itemBuilder: (context, i) {
                   final m = session.communityMessages[i];
                   final flag = m.corridor == Corridor.nigeria ? 'NG' : 'UK';
-                  // Why: General + Agency share one AI bubble tint; community
-                  // stays plain so roles stay obvious without companion colors.
+                  // Why: bubble hue matches avatar (gold General / blue Agency);
+                  // customer stays white + black text.
                   final chat = GudGideChatColors.of(context);
                   final scheme = Theme.of(context).colorScheme;
+                  final agency = m.companion == GuideCompanion.agency;
+                  final bubbleColor = m.fromAi
+                      ? chat.bubbleFor(agency: agency)
+                      : chat.userBubble;
+                  final onBubble = m.fromAi
+                      ? chat.onBubbleFor(agency: agency)
+                      : chat.onUserBubble;
+                  final isAi = m.fromAi;
                   final body = Text(
                     m.text,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: m.fromAi ? chat.onAiBubble : null,
+                          color: onBubble,
                         ),
                   );
                   return Padding(
@@ -306,29 +314,34 @@ class _ChatScreenState extends State<ChatScreen> {
                                 style: Theme.of(context).textTheme.labelLarge,
                               ),
                               const SizedBox(height: 4),
-                              if (m.fromAi)
-                                Container(
+                              Align(
+                                alignment: isAi
+                                    ? Alignment.centerLeft
+                                    : Alignment.centerRight,
+                                child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 14,
                                     vertical: 12,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: chat.aiBubble,
-                                    borderRadius: const BorderRadius.only(
-                                      topLeft: Radius.circular(18),
-                                      topRight: Radius.circular(18),
-                                      bottomLeft: Radius.circular(6),
-                                      bottomRight: Radius.circular(18),
+                                    color: bubbleColor,
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: const Radius.circular(18),
+                                      topRight: const Radius.circular(18),
+                                      bottomLeft:
+                                          Radius.circular(isAi ? 6 : 18),
+                                      bottomRight:
+                                          Radius.circular(isAi ? 18 : 6),
                                     ),
                                     border: Border.all(
-                                      color: scheme.outline
-                                          .withValues(alpha: 0.2),
+                                      color: scheme.outline.withValues(
+                                        alpha: isAi ? 0.2 : 0.12,
+                                      ),
                                     ),
                                   ),
                                   child: body,
-                                )
-                              else
-                                body,
+                                ),
+                              ),
                               if (m.localImageBytes != null) ...[
                                 const SizedBox(height: 8),
                                 ClipRRect(
