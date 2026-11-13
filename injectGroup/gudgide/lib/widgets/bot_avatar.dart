@@ -10,9 +10,9 @@ enum BotShape { square, circle }
 
 /// Character bots: square (general) / circle (travel) with expressive faces.
 ///
-/// Visual language: glossy toy plastic (rounded cube / sphere) with black
-/// vertical pill eyes. Live bots idle-bob and perspective-turn the whole
-/// body toward the thumb — Grok-like “rotate into themselves”.
+/// Visual language: glossy toy plastic shell stays fixed; black pill eyes and
+/// lips slide inside the clipped shape toward the thumb (Grok sample: features
+/// move on a stagnant orb — the outer square/circle does not rotate).
 ///
 /// Why widgets (not heavy [CustomPaint] blink loops): Flutter web CanvasKit
 /// flashed white when many history bubbles each blinked on a timer. Only
@@ -50,9 +50,8 @@ class _BotAvatarState extends State<BotAvatar>
   final GlobalKey _faceKey = GlobalKey();
   Timer? _blinkTimer;
   bool _eyesClosed = false;
-  /// Body yaw (Y) / pitch (X) in radians — whole shell turns toward thumb.
-  double _yaw = 0;
-  double _pitch = 0;
+  /// Shared offset for eyes + lips sliding inside the fixed shell.
+  Offset _gazeNudge = Offset.zero;
   Offset? _lastPointer;
   AnimationController? _idle;
 
@@ -124,35 +123,33 @@ class _BotAvatarState extends State<BotAvatar>
   void _applyGaze(Offset? pointerGlobal) {
     if (!mounted) return;
     if (widget.lookingDown) {
-      // Soft nod toward the input field.
-      _setTurn(yaw: 0, pitch: 0.28);
+      _setGazeNudge(Offset(0, widget.size * 0.14));
       return;
     }
     if (!widget.trackGaze || !_shouldAnimate || pointerGlobal == null) {
-      _setTurn(yaw: 0, pitch: 0);
+      _setGazeNudge(Offset.zero);
       return;
     }
     final box = _faceKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final center = box.localToGlobal(box.size.center(Offset.zero));
     final delta = pointerGlobal - center;
-    // Why: normalize by face size so large launch bots and small chat bots
-    // turn with similar drama; clamp so they never fully flip away.
-    final nx = (delta.dx / (widget.size * 2.4)).clamp(-1.0, 1.0);
-    final ny = (delta.dy / (widget.size * 2.4)).clamp(-1.0, 1.0);
-    // Looking right → positive yaw brings the right face edge toward camera
-    // (Grok “turns into itself” foreshortening).
-    _setTurn(yaw: nx * 0.72, pitch: -ny * 0.48);
+    // Why: slide features toward the thumb inside a fixed shell (sample orb).
+    // Cap travel so pills stay readable and clipped by the face edge.
+    final maxTravel = widget.size * 0.22;
+    final distance = delta.distance;
+    final next = distance < 1
+        ? Offset.zero
+        : Offset(
+            (delta.dx / distance) * maxTravel,
+            (delta.dy / distance) * maxTravel,
+          );
+    _setGazeNudge(next);
   }
 
-  void _setTurn({required double yaw, required double pitch}) {
-    if ((yaw - _yaw).abs() < 0.004 && (pitch - _pitch).abs() < 0.004) {
-      return;
-    }
-    setState(() {
-      _yaw = yaw;
-      _pitch = pitch;
-    });
+  void _setGazeNudge(Offset next) {
+    if ((next - _gazeNudge).distance < 0.4) return;
+    setState(() => _gazeNudge = next);
   }
 
   @override
@@ -184,6 +181,26 @@ class _BotAvatarState extends State<BotAvatar>
         ? GudGideColors.cream
         : GudGideColors.secondaryBackground;
 
+    // Why: shell stays put; eyes+lips share one nudge so the face “looks”
+    // by sliding inside the clip — matches the stagnant-orb sample.
+    final features = Transform.translate(
+      offset: reduceMotion ? Offset.zero : _gazeNudge,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          _pillEye(left: widget.size * 0.22, eyeBlack: eyeBlack),
+          _pillEye(left: widget.size * 0.58, eyeBlack: eyeBlack),
+          Positioned(
+            left: widget.size * 0.28,
+            top: widget.size * 0.72,
+            width: widget.size * 0.44,
+            height: widget.size * 0.16,
+            child: _Lips(mood: mood, color: lip),
+          ),
+        ],
+      ),
+    );
+
     final face = Semantics(
       label: widget.shape == BotShape.square
           ? 'General migration companion'
@@ -196,59 +213,28 @@ class _BotAvatarState extends State<BotAvatar>
           size: widget.size,
           shape: widget.shape,
           gloss: gloss,
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              _pillEye(left: widget.size * 0.22, eyeBlack: eyeBlack),
-              _pillEye(left: widget.size * 0.58, eyeBlack: eyeBlack),
-              Positioned(
-                left: widget.size * 0.28,
-                top: widget.size * 0.72,
-                width: widget.size * 0.44,
-                height: widget.size * 0.16,
-                child: _Lips(mood: mood, color: lip),
-              ),
-            ],
-          ),
+          child: features,
         ),
       ),
     );
 
-    // Why: perspective matrix makes the cube foreshorten as it yaws toward
-    // the thumb — the Grok “turns into itself” read.
-    Widget turned = face;
-    if (_shouldAnimate && !reduceMotion && (_yaw != 0 || _pitch != 0)) {
-      turned = Transform(
-        alignment: Alignment.center,
-        filterQuality: FilterQuality.medium,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0016)
-          ..rotateX(_pitch)
-          ..rotateY(-_yaw),
-        child: face,
-      );
-    }
-
     final idle = _idle;
     if (!_shouldAnimate || reduceMotion || idle == null) {
-      return turned;
+      return face;
     }
 
+    // Soft float only — no shell rotation; gaze lives inside the face.
     return AnimatedBuilder(
       animation: idle,
       builder: (context, child) {
         final t = Curves.easeInOut.transform(idle.value);
-        final bob = (t - 0.5) * widget.size * 0.07;
-        final sway = (t - 0.5) * 0.05;
+        final bob = (t - 0.5) * widget.size * 0.05;
         return Transform.translate(
           offset: Offset(0, -bob),
-          child: Transform.rotate(
-            angle: sway,
-            child: child,
-          ),
+          child: child,
         );
       },
-      child: turned,
+      child: face,
     );
   }
 
