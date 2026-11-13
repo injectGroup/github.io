@@ -73,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     _WelcomeBeat(
       text:
-          'You’re not doing this alone. Your AI companion stays with you — clear next steps, real advice, and support that helps you succeed.',
+          'You’re not doing this alone. Your gudgide community stays with you — clear next steps, real advice, and support that helps you succeed.',
       imageAsset: 'assets/onboarding/welcome_journey_sunset.jpg',
     ),
     _WelcomeBeat(
