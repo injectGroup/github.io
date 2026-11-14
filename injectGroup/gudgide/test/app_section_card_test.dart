@@ -18,7 +18,7 @@ void main() {
             scheme = Theme.of(context).colorScheme;
             return const Scaffold(
               body: AppSectionCard(
-                title: 'Overview',
+                title: 'Actions',
                 child: Text('body'),
               ),
             );
@@ -27,7 +27,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Actions'), findsOneWidget);
     expect(find.text('body'), findsOneWidget);
 
     final material = tester.widget<Material>(
@@ -43,8 +43,31 @@ void main() {
     expect(shape.borderRadius, BorderRadius.circular(16));
   });
 
-  test('Journey and Discover keep AppSectionCard section map', () {
-    // Why: stop flat-stream layouts from returning without failing CI.
+  testWidgets('AppSectionIntro has no card Material chrome', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AppSectionIntro(
+            title: 'Overview',
+            child: Text('body'),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('body'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppSectionIntro),
+        matching: find.byType(Material),
+      ),
+      findsNothing,
+    );
+  });
+
+  test('Journey and Discover keep actionable AppSectionCard map', () {
+    // Why: stop flat-stream layouts / boxing intros from returning without failing CI.
     final journey =
         File('lib/features/journey/journey_screen.dart').readAsStringSync();
     final discover =
@@ -53,15 +76,26 @@ void main() {
         File('lib/features/profile/profile_screen.dart').readAsStringSync();
 
     expect(journey.contains('AppSectionCard'), isTrue);
+    expect(journey.contains('AppSectionIntro'), isTrue);
     expect(journey.contains("title: 'Overview'"), isTrue);
     expect(journey.contains("title: 'Actions'"), isTrue);
     expect(journey.contains("title: 'Stages'"), isTrue);
+    expect(
+      RegExp(r"AppSectionCard\(\s*title:\s*'Overview'").hasMatch(journey),
+      isFalse,
+    );
 
     expect(discover.contains('AppSectionCard'), isTrue);
+    expect(discover.contains('AppSectionIntro'), isTrue);
     expect(discover.contains("title: 'About this directory'"), isTrue);
     expect(discover.contains("title: 'Listings'"), isTrue);
     expect(discover.contains("title: 'Meet & Greet'"), isTrue);
     expect(discover.contains("title: 'Categories'"), isTrue);
+    expect(
+      RegExp(r"AppSectionCard\(\s*title:\s*'About this directory'")
+          .hasMatch(discover),
+      isFalse,
+    );
 
     expect(profile.contains('AppSectionCard'), isTrue);
     expect(profile.contains('class _ProfileSection'), isFalse);

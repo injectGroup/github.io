@@ -1,9 +1,41 @@
 import 'package:flutter/material.dart';
 
-/// Titled foreground section card for primary tab shells (Profile, Journey, Discover).
+/// Titled intro on the page background (no card chrome).
 ///
-/// Why: Keep one chrome recipe so shell screens stay legible and do not drift
-/// back to a flat unsectioned stream. See `docs/design/shell-section-cards.md`.
+/// Why: Explanatory copy (Discover about-text, Journey overview) should sit on
+/// the scaffold background; only actionable sections use [AppSectionCard].
+/// See `docs/design/shell-section-cards.md`.
+class AppSectionIntro extends StatelessWidget {
+  const AppSectionIntro({
+    super.key,
+    required this.title,
+    required this.child,
+  });
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Titled foreground section card for actionable blocks on primary tab shells.
+///
+/// Why: Keep one chrome recipe for interactive sections so shell screens stay
+/// legible and do not drift back to a flat unsectioned stream.
+/// See `docs/design/shell-section-cards.md`.
 class AppSectionCard extends StatelessWidget {
   const AppSectionCard({
     super.key,

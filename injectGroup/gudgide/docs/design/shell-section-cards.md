@@ -1,14 +1,21 @@
 # Shell section cards (Profile · Journey · Discover)
 
 **Status:** required UX contract for primary tab shells  
-**Widget:** [`lib/widgets/app_section_card.dart`](../../lib/widgets/app_section_card.dart) (`AppSectionCard`)  
-**Yuzu:** task `task-1794664802469` (section Journey & Discover like Profile)
+**Widgets:** [`lib/widgets/app_section_card.dart`](../../lib/widgets/app_section_card.dart) (`AppSectionCard`, `AppSectionIntro`)  
+**Yuzu:** task `task-1794664802469` (section Journey & Discover like Profile); `task-1794668183839` (actionable-only cards)
 
 ## Goal
 
-Primary tabs should read as **titled foreground cards on the page background** — not one flat stream of text, buttons, and one-off panels. Profile established the pattern; Journey and Discover must keep matching it.
+Primary tabs should read as **titled foreground cards for actionable sections on the page background** — not one flat stream of buttons and panels, and not boxing every block of explanatory copy.
 
-## Required chrome (do not invent parallel recipes)
+## Card vs background
+
+| Kind | Widget | Use when |
+| --- | --- | --- |
+| Actionable section | `AppSectionCard` | User can tap, toggle, or otherwise act (listings, stages, actions, waitlist, profile controls) |
+| Context / overview | `AppSectionIntro` | Explanatory title + body that should sit on the scaffold background (no fill/border) |
+
+## Required card chrome (do not invent parallel recipes)
 
 | Token | Value |
 | --- | --- |
@@ -23,19 +30,20 @@ Nested rows (Journey stages, Discover listings) may use a **lighter nested** fil
 
 ## Screen map
 
-| Screen | Page title (outside cards) | Sections (inside `AppSectionCard`) |
-| --- | --- | --- |
-| Profile | Profile | Progress · country details · App |
-| Journey | Journey (+ pathway) | Overview · Actions · Stages · Badges (when present) |
-| Discover | Discover title | About this directory · Listings · Meet & Greet · Categories |
+| Screen | Page title (outside cards) | Background intro (`AppSectionIntro`) | Actionable sections (`AppSectionCard`) |
+| --- | --- | --- | --- |
+| Profile | Profile | — | Progress · country details · App |
+| Journey | Journey (+ pathway) | Overview | Actions · Stages · Badges (when present) |
+| Discover | Discover title | About this directory | Listings · Meet & Greet · Categories |
 
 ## Anti-regression (agents & humans)
 
-1. **Reuse `AppSectionCard`** for new titled blocks on these tabs. Do not copy private `_FooSection` Material recipes.
-2. **Do not** put Journey/Discover body content back into a flat unsectioned `ListView` of bare `Text` / `Wrap` / ad-hoc `Container` panels.
-3. **Do not** restyle Profile sections with a different radius/fill while leaving Journey/Discover on the old look — one shared widget owns chrome.
-4. Cursor rule: [`.cursor/rules/gudgide-shell-section-cards.mdc`](../../.cursor/rules/gudgide-shell-section-cards.mdc)
-5. Widget regression: `test/app_section_card_test.dart`
+1. **Reuse `AppSectionCard`** for new *actionable* titled blocks on these tabs. Do not copy private `_FooSection` Material recipes.
+2. **Reuse `AppSectionIntro`** for non-actionable overview/about copy. Do not wrap that copy in `AppSectionCard`.
+3. **Do not** put Journey/Discover actionable body content back into a flat unsectioned `ListView` of bare `Text` / `Wrap` / ad-hoc `Container` panels.
+4. **Do not** restyle Profile sections with a different radius/fill while leaving Journey/Discover on the old look — one shared widget owns card chrome.
+5. Cursor rule: [`.cursor/rules/gudgide-shell-section-cards.mdc`](../../.cursor/rules/gudgide-shell-section-cards.mdc)
+6. Widget regression: `test/app_section_card_test.dart`
 
 ## Out of scope
 

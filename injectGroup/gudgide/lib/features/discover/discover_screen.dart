@@ -65,9 +65,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            AppSectionCard(
+            AppSectionIntro(
               title: 'About this directory',
-              bottomPadding: 14,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

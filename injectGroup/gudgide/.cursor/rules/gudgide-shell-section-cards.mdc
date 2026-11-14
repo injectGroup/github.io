@@ -8,8 +8,10 @@ alwaysApply: false
 
 When editing Profile, Journey, or Discover tab bodies:
 
-1. Group related content in `AppSectionCard` from `lib/widgets/app_section_card.dart`.
-2. Do **not** revert Journey or Discover to a flat unsectioned stream (bare texts, wraps, one-off panels without the shared card).
-3. Do **not** invent a second section chrome (different radius/fill/border) for these tabs — change `AppSectionCard` if chrome must evolve.
-4. Nested stage/listing rows may use a lighter inner Material; they stay **inside** an `AppSectionCard`.
-5. Canonical contract: `docs/design/shell-section-cards.md`.
+1. Put **actionable** titled blocks in `AppSectionCard` from `lib/widgets/app_section_card.dart`.
+2. Put **non-actionable** overview/about copy in `AppSectionIntro` (page background — no card chrome). Examples: Journey Overview, Discover About this directory.
+3. Do **not** wrap explanatory intro copy in `AppSectionCard`.
+4. Do **not** revert actionable Journey or Discover sections to a flat unsectioned stream (bare texts, wraps, one-off panels without the shared card).
+5. Do **not** invent a second section chrome (different radius/fill/border) for these tabs — change `AppSectionCard` if card chrome must evolve.
+6. Nested stage/listing rows may use a lighter inner Material; they stay **inside** an `AppSectionCard`.
+7. Canonical contract: `docs/design/shell-section-cards.md`.

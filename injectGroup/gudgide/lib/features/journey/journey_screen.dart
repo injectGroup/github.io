@@ -90,9 +90,8 @@ class _JourneyScreenState extends State<JourneyScreen>
           children: [
             _header(context, progress),
             const SizedBox(height: 12),
-            AppSectionCard(
+            AppSectionIntro(
               title: 'Overview',
-              bottomPadding: 14,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
