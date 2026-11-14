@@ -397,12 +397,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(
-                    // Why: match onboarding — dark icon on light, white on dark.
+                    // Why: filled uses primary gold — black fails contrast in
+                    // light mode; onPrimary is cream/white on that fill.
                     style: IconButton.styleFrom(
                       foregroundColor:
-                          Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white
-                              : Colors.black,
+                          Theme.of(context).colorScheme.onPrimary,
                     ),
                     onPressed: _send,
                     icon: const Icon(Icons.send),

@@ -1228,14 +1228,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                           const SizedBox(width: 8),
                           IconButton.filled(
-                            // Why: filled defaults use onPrimary (cream/dark) which
-                            // flips the wrong way; send needs dark-on-light / white-on-dark.
+                            // Why: filled uses primary gold — onPrimary (cream/
+                            // white) keeps the send glyph readable in light mode.
                             style: IconButton.styleFrom(
                               foregroundColor:
-                                  Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.white
-                                      : Colors.black,
+                                  Theme.of(context).colorScheme.onPrimary,
                             ),
                             onPressed:
                                 _accountBusy ? null : _submitAccountComposer,
@@ -1245,10 +1242,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     height: 18,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Colors.white
-                                          : Colors.black,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimary,
                                     ),
                                   )
                                 : const Icon(Icons.send),
