@@ -27,9 +27,9 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 
 1. **Onboarding (AI chat)** — location NG|UK → pathway category → readiness stage → assign travel agent → Journey
 2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers; nametag + peer Helpful/Verified reactions + async AI answer audit (after Tier 1 + two-speed gate). See [design/community-trust-gamification.md](./design/community-trust-gamification.md)
-3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback
-4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints; Stages 6–7 Coming soon (no remittance/invest product). Axis A (“I Did It”) badges. See [design/journey-curriculum.md](./design/journey-curriculum.md)
-5. **Profile** — identity level, corridor flag, settings; **Player Card** gamification center (progress ring, impact, pin 3 badges; Axis B reputation)
+3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback. Shell layout: titled [`AppSectionCard`](../lib/widgets/app_section_card.dart) sections (About · Listings · Meet & Greet · Categories). See [design/shell-section-cards.md](./design/shell-section-cards.md).
+4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints; Stages 6–7 Coming soon (no remittance/invest product). Axis A (“I Did It”) badges. See [design/journey-curriculum.md](./design/journey-curriculum.md). Shell layout: `AppSectionCard` sections (Overview · Actions · Stages · Badges) — same contract as Profile/Discover.
+5. **Profile** — identity level, corridor flag, settings; **Player Card** gamification center (progress ring, impact, pin 3 badges; Axis B reputation). Shell layout origin for section cards (`AppSectionCard`).
 6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users); corpus quarantine / verification alerts
 
 ## Bot characters (LLD)

@@ -9,6 +9,7 @@ import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
@@ -88,131 +89,159 @@ class _JourneyScreenState extends State<JourneyScreen>
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             _header(context, progress),
-            const SizedBox(height: 8),
-            Text(
-              'Stage progress · ${session.readinessStage ?? 'Readiness not set'}',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            Text(
-              'Corridor: ${session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (progress.targetRelocationLabel != null &&
-                progress.targetRelocationLabel!.isNotEmpty)
-              Text(
-                'Target: ${progress.targetRelocationLabel}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            if (progress.hasSkippedUnverified) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Veteran fast-track: earlier stages are Skipped (Unverified). '
-                'Contribute your experience to unlock the Trailblazer badge and mentorship-style chat sharing.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: widget.themeController == null
-                      ? null
-                      : () => SettingsScreen.open(
-                            context,
-                            session: session,
-                            themeController: widget.themeController!,
+            AppSectionCard(
+              title: 'Overview',
+              bottomPadding: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Stage progress · ${session.readinessStage ?? 'Readiness not set'}',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  Text(
+                    'Corridor: ${session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (progress.targetRelocationLabel != null &&
+                      progress.targetRelocationLabel!.isNotEmpty)
+                    Text(
+                      'Target: ${progress.targetRelocationLabel}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  if (progress.hasSkippedUnverified) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Veteran fast-track: earlier stages are Skipped (Unverified). '
+                      'Contribute your experience to unlock the Trailblazer badge and mentorship-style chat sharing.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            AppSectionCard(
+              title: 'Actions',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: widget.themeController == null
+                            ? null
+                            : () => SettingsScreen.open(
+                                  context,
+                                  session: session,
+                                  themeController: widget.themeController!,
+                                ),
+                        icon: const Icon(Icons.swap_horiz),
+                        label: const Text('Change guide / pathway'),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: () => ShareDossierSheet.open(
+                          context,
+                          session: session,
+                          progress: progress,
+                        ),
+                        icon: const Icon(Icons.ios_share),
+                        label: const Text('Share dossier'),
+                      ),
+                      if (progress.arrivedAt == null &&
+                          progress.statusFor('stage-3') ==
+                              JourneyStageUiStatus.completed)
+                        FilledButton.tonal(
+                          onPressed: () async {
+                            await _journeyService.markArrived(session);
+                          },
+                          child: const Text('Mark arrived'),
+                        ),
+                    ],
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Share stage wins in community chat'),
+                    subtitle: Text(
+                      progress.journeyCredibilityReady
+                          ? 'Optional. Requires full identity for community posts.'
+                          : 'Backfill skipped stages (or earn Trailblazer) before enabling.',
+                    ),
+                    value: progress.shareStageWinInChat,
+                    onChanged: (v) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      try {
+                        await _journeyService.setShareStageWinInChat(
+                          session,
+                          v,
+                        );
+                        if (!mounted) return;
+                        messenger.showSnackBar(
+                          SnackBar(
+                            duration: const Duration(seconds: 7),
+                            content: Text(
+                              v
+                                  ? 'Share stage wins is on. When you complete a Journey stage, a short milestone post goes to community chat (full identity required). Turn it off anytime to stop.'
+                                  : 'Share stage wins is off. Completing stages stays on your Journey only — nothing is posted to community chat.',
+                            ),
                           ),
-                  icon: const Icon(Icons.swap_horiz),
-                  label: const Text('Change guide / pathway'),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: () => ShareDossierSheet.open(
-                    context,
-                    session: session,
-                    progress: progress,
-                  ),
-                  icon: const Icon(Icons.ios_share),
-                  label: const Text('Share dossier'),
-                ),
-                if (progress.arrivedAt == null &&
-                    progress.statusFor('stage-3') ==
-                        JourneyStageUiStatus.completed)
-                  FilledButton.tonal(
-                    onPressed: () async {
-                      await _journeyService.markArrived(session);
+                        );
+                      } catch (_) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Contribute your skipped Journey experience first to unlock mentorship-style sharing.',
+                            ),
+                          ),
+                        );
+                      }
                     },
-                    child: const Text('Mark arrived'),
                   ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Share stage wins in community chat'),
-              subtitle: Text(
-                progress.journeyCredibilityReady
-                    ? 'Optional. Requires full identity for community posts.'
-                    : 'Backfill skipped stages (or earn Trailblazer) before enabling.',
-              ),
-              value: progress.shareStageWinInChat,
-              onChanged: (v) async {
-                final messenger = ScaffoldMessenger.of(context);
-                try {
-                  await _journeyService.setShareStageWinInChat(session, v);
-                  if (!mounted) return;
-                  messenger.showSnackBar(
-                    SnackBar(
-                      duration: const Duration(seconds: 7),
-                      content: Text(
-                        v
-                            ? 'Share stage wins is on. When you complete a Journey stage, a short milestone post goes to community chat (full identity required). Turn it off anytime to stop.'
-                            : 'Share stage wins is off. Completing stages stays on your Journey only — nothing is posted to community chat.',
-                      ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => PlanScreen.open(context, session),
+                      child: const Text('View Plan & Plus billing'),
                     ),
-                  );
-                } catch (_) {
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Contribute your skipped Journey experience first to unlock mentorship-style sharing.',
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 8),
-            ...JourneyCatalog.stages.map((stage) {
-              return _StageCard(
-                stage: stage,
-                progress: progress,
-                expanded: _expandedStageId == stage.id,
-                onToggle: () {
-                  setState(() {
-                    _expandedStageId =
-                        _expandedStageId == stage.id ? null : stage.id;
-                  });
-                },
-                onTaskTap: (task) => _openTask(stage, task, progress),
-              );
-            }),
-            if (session.badges.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Badges', style: Theme.of(context).textTheme.labelLarge),
-              Wrap(
-                spacing: 8,
-                children: session.badges
-                    .map((b) => Chip(label: Text(b)))
-                    .toList(),
+                  ),
+                ],
               ),
-            ],
-            const SizedBox(height: 16),
-            TextButton(
-              onPressed: () => PlanScreen.open(context, session),
-              child: const Text('View Plan & Plus billing'),
             ),
+            AppSectionCard(
+              title: 'Stages',
+              bottomPadding: 8,
+              child: Column(
+                children: [
+                  for (final stage in JourneyCatalog.stages)
+                    _StageCard(
+                      stage: stage,
+                      progress: progress,
+                      expanded: _expandedStageId == stage.id,
+                      onToggle: () {
+                        setState(() {
+                          _expandedStageId =
+                              _expandedStageId == stage.id ? null : stage.id;
+                        });
+                      },
+                      onTaskTap: (task) => _openTask(stage, task, progress),
+                    ),
+                ],
+              ),
+            ),
+            if (session.badges.isNotEmpty)
+              AppSectionCard(
+                title: 'Badges',
+                bottomPadding: 14,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: session.badges
+                      .map((b) => Chip(label: Text(b)))
+                      .toList(),
+                ),
+              ),
           ],
         ),
         if (_showConfetti && !reduceMotion)
@@ -353,11 +382,18 @@ class _StageCard extends StatelessWidget {
     final tasks = progress.tasksForStage(stage.id);
     final scheme = Theme.of(context).colorScheme;
 
+    // Nested stage rows sit inside AppSectionCard — lighter fill so sections stay primary.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.35),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
             ListTile(

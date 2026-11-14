@@ -1,0 +1,15 @@
+---
+description: Keep Profile / Journey / Discover on shared AppSectionCard shells
+globs: lib/features/profile/**/*.dart,lib/features/journey/journey_screen.dart,lib/features/discover/**/*.dart,lib/widgets/app_section_card.dart
+alwaysApply: false
+---
+
+# Shell section cards (gudgide)
+
+When editing Profile, Journey, or Discover tab bodies:
+
+1. Group related content in `AppSectionCard` from `lib/widgets/app_section_card.dart`.
+2. Do **not** revert Journey or Discover to a flat unsectioned stream (bare texts, wraps, one-off panels without the shared card).
+3. Do **not** invent a second section chrome (different radius/fill/border) for these tabs — change `AppSectionCard` if chrome must evolve.
+4. Nested stage/listing rows may use a lighter inner Material; they stay **inside** an `AppSectionCard`.
+5. Canonical contract: `docs/design/shell-section-cards.md`.

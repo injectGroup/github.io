@@ -24,6 +24,7 @@ import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/phone_edit_screen.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -70,7 +71,7 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            _ProfileSection(
+            AppSectionCard(
               title: 'Progress',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -197,7 +198,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             // Why: country blocks hold phone + address + IDs together — not
             // scattered across Contact / Identity.
-            _ProfileSection(
+            AppSectionCard(
               title: primaryIsUk
                   ? '🇬🇧 UK details · primary (required)'
                   : '🇳🇬 Nigeria details · primary (required)',
@@ -205,7 +206,7 @@ class ProfileScreen extends StatelessWidget {
                   ? _ukDetails(context)
                   : _ngDetails(context),
             ),
-            _ProfileSection(
+            AppSectionCard(
               title: primaryIsUk
                   ? '🇳🇬 Nigeria details · secondary'
                   : '🇬🇧 UK details · secondary',
@@ -235,7 +236,7 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
-            _ProfileSection(
+            AppSectionCard(
               title: 'App',
               child: Column(
                 children: [
@@ -700,44 +701,6 @@ class _IdCardAccount extends StatelessWidget {
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileSection extends StatelessWidget {
-  const _ProfileSection({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    // Why: ListTiles paint ink on the nearest Material — a DecoratedBox color
-    // above them hid splashes and tripped Flutter's ListTile assertion.
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Material(
-        color: scheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 4),
-              child,
             ],
           ),
         ),

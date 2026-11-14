@@ -6,6 +6,10 @@ Firebase project: `gudgide` (771833180978). Hosting: https://gudgide.web.app
 
 Follow Yuzu UI-first gate and SDLC 7-phase order for new work.
 
+## Shell UI contract
+
+Profile, Journey, and Discover use titled **`AppSectionCard`** foreground sections on the page background. Do not flatten those tabs back to an unsectioned stream. Canonical doc: [`docs/design/shell-section-cards.md`](docs/design/shell-section-cards.md). Cursor rule: `.cursor/rules/gudgide-shell-section-cards.mdc`.
+
 ## SDLC documentation
 
 - Index: [`docs/sdlc/README.md`](docs/sdlc/README.md)
