@@ -64,6 +64,9 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 | `config/aiAllowlist` | grounding/citation domain allowlist + partner hosts |
 | `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, badges |
 | `journeys/{uid}/tasks/{taskId}` | stageId, pathwayScope, trackId, title, kind, status, submissionText, attachedFileUrl, aiAuditFeedback, completedAt |
+| `journeys/{uid}/dossierShares/{shareId}` | owner-managed invite rows (email, role, token, status) |
+| `dossierInvites/{shareId}` | link-resolvable invite (ownerUid, inviteeEmail, role) |
+| `dossierInviteIndex/{ownerUid}__{email}` | rules grant for invitee read of live journey |
 | `feedback/{id}` | per-menu feedback / email-operators (`userId`, `menu`, `note`, `kind`, `user` snapshot, `status`) — staff inbox + `team@gudgide.com` via `submitFeedback` |
 | `escalations/{id}` | HITL tickets (incl. corpus conflict quarantine) |
 | `config/adminBootstrap` | first-claimer lock (`superAdminUid`, email, `claimedAt`) |

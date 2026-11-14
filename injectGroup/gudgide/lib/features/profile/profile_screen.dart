@@ -7,6 +7,8 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
@@ -124,6 +126,26 @@ class ProfileScreen extends StatelessWidget {
                         themeController: themeController,
                       ),
                       child: const Text('Edit corridor / guide'),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        final progress = session.journey ??
+                            JourneyProgress(
+                              pathway: session.pathway,
+                              corridor: session.corridor,
+                              readinessStage: session.readinessStage,
+                            );
+                        ShareDossierSheet.open(
+                          context,
+                          session: session,
+                          progress: progress,
+                        );
+                      },
+                      icon: const Icon(Icons.ios_share, size: 18),
+                      label: const Text('Shared dossiers'),
                     ),
                   ),
                 ],

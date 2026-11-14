@@ -16,6 +16,16 @@ service cloud.firestore {
     function isStaff() {
       return hasRole('staff') || hasRole('superAdmin');
     }
+    function authEmailLower() {
+      return signedIn() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
+    }
+    // Why: invitees read live Journey docs via index path ownerUid__email (no client query in rules).
+    function hasDossierInvite(ownerUid) {
+      return authEmailLower() != ''
+        && exists(/databases/$(database)/documents/dossierInviteIndex/$(ownerUid + '__' + authEmailLower()));
+    }
 
     match /users/{userId} {
       allow read: if signedIn() && (uid() == userId || isStaff());
@@ -94,11 +104,47 @@ service cloud.firestore {
     }
 
     match /journeys/{userId} {
-      allow read, write: if signedIn() && (uid() == userId || isStaff());
+      allow read: if signedIn() && (uid() == userId || isStaff() || hasDossierInvite(userId));
+      allow write: if signedIn() && (uid() == userId || isStaff());
 
       match /tasks/{taskId} {
-        allow read, write: if signedIn() && (uid() == userId || isStaff());
+        allow read: if signedIn() && (uid() == userId || isStaff() || hasDossierInvite(userId));
+        allow write: if signedIn() && (uid() == userId || isStaff());
       }
+
+      match /dossierShares/{shareId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+    }
+
+    // Doc id = shareId. Invitee (matching email) or owner may read for link open.
+    match /dossierInvites/{shareId} {
+      allow read: if signedIn() && (
+        resource.data.ownerUid == uid()
+        || (authEmailLower() != ''
+            && resource.data.inviteeEmail == authEmailLower())
+      );
+      allow create, update: if signedIn()
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.inviteeEmail is string
+        && request.resource.data.keys().hasAll([
+          'ownerUid', 'inviteeEmail', 'role', 'token', 'status'
+        ]);
+      allow delete: if signedIn() && resource.data.ownerUid == uid();
+    }
+
+    // Doc id = ownerUid__inviteeEmail — rules use exists() for journey read grants.
+    match /dossierInviteIndex/{indexId} {
+      allow read: if signedIn() && (
+        resource.data.ownerUid == uid()
+        || (authEmailLower() != ''
+            && resource.data.inviteeEmail == authEmailLower())
+      );
+      allow create, update: if signedIn()
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.inviteeEmail is string
+        && indexId == uid() + '__' + request.resource.data.inviteeEmail;
+      allow delete: if signedIn() && resource.data.ownerUid == uid();
     }
 
     // Written by Cloud Functions (Admin SDK); staff may read for ops.

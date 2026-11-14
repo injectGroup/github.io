@@ -32,6 +32,31 @@ class JourneyService {
   CollectionReference<Map<String, dynamic>> _tasksRef(String uid) =>
       _journeyRef(uid).collection('tasks');
 
+  CollectionReference<Map<String, dynamic>> _sharesRef(String uid) =>
+      _journeyRef(uid).collection('dossierShares');
+
+  DocumentReference<Map<String, dynamic>> _inviteRef(String shareId) =>
+      _db.collection('dossierInvites').doc(shareId);
+
+  DocumentReference<Map<String, dynamic>> _inviteIndexRef(
+    String ownerUid,
+    String email,
+  ) =>
+      _db.collection('dossierInviteIndex').doc(_inviteIndexId(ownerUid, email));
+
+  /// Offline / widget-test stand-in for dossier shares when Auth has no uid.
+  static final List<DossierShare> _localShares = <DossierShare>[];
+
+  static String _inviteIndexId(String ownerUid, String email) =>
+      '${ownerUid}__${email.trim().toLowerCase()}';
+
+  static String normalizeInviteEmail(String email) =>
+      email.trim().toLowerCase();
+
+  /// Public web link invitees open after signing in with the invited email.
+  static String dossierShareLink(String shareId) =>
+      'https://gudgide.web.app/?dossier=$shareId';
+
   /// Ensure a journey doc + task docs exist for the signed-in session pathway.
   Future<JourneyProgress> ensureSeeded(SessionState session) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
@@ -363,6 +388,168 @@ class JourneyService {
       }
     }
     return buf.toString();
+  }
+
+  /// Invite someone onto the platform to view this journey's live dossier.
+  Future<DossierShare> inviteDossierViewer({
+    required SessionState session,
+    required String email,
+    required DossierShareRole role,
+  }) async {
+    final normalized = normalizeInviteEmail(email);
+    if (normalized.isEmpty || !normalized.contains('@')) {
+      throw StateError('invalid_email');
+    }
+    final ownerUid = session.profile.uid ?? _auth.currentUser?.uid ?? 'local';
+    final ownerEmail = normalizeInviteEmail(session.profile.email);
+    if (ownerEmail.isNotEmpty && ownerEmail == normalized) {
+      throw StateError('cannot_invite_self');
+    }
+
+    final existing = await listOutgoingShares(session);
+    final prior = existing.where((s) => s.inviteeEmail == normalized).toList();
+    if (prior.isNotEmpty) return prior.first;
+
+    final share = DossierShare(
+      id: _uuid.v4(),
+      ownerUid: ownerUid,
+      inviteeEmail: normalized,
+      role: role,
+      token: _uuid.v4(),
+      status: 'pending',
+      createdAt: DateTime.now().toUtc(),
+      ownerLabel: session.profile.fullLegalName.isNotEmpty
+          ? session.profile.fullLegalName
+          : (ownerEmail.isNotEmpty ? ownerEmail : 'gudgide member'),
+    );
+
+    if (ownerUid == 'local' || _auth.currentUser == null) {
+      _localShares.add(share);
+      return share;
+    }
+
+    final payload = {
+      ...share.toFirestore(),
+      'createdAt': FieldValue.serverTimestamp(),
+    };
+    final batch = _db.batch();
+    batch.set(_sharesRef(ownerUid).doc(share.id), payload);
+    batch.set(_inviteRef(share.id), payload);
+    batch.set(_inviteIndexRef(ownerUid, normalized), {
+      ...payload,
+      'shareId': share.id,
+    });
+    await batch.commit();
+    return share;
+  }
+
+  Future<List<DossierShare>> listOutgoingShares(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) {
+      return _localShares
+          .where((s) => s.ownerUid == 'local' || s.ownerUid.isEmpty)
+          .toList();
+    }
+    try {
+      final snap = await _sharesRef(uid).get();
+      return snap.docs
+          .map((d) => DossierShare.fromFirestore(d.id, d.data()))
+          .toList()
+        ..sort((a, b) {
+          final at = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final bt = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return bt.compareTo(at);
+        });
+    } catch (e) {
+      debugPrint('listOutgoingShares failed: $e');
+      return _localShares.where((s) => s.ownerUid == uid).toList();
+    }
+  }
+
+  Future<List<DossierShare>> listIncomingShares(SessionState session) async {
+    final email = normalizeInviteEmail(
+      session.profile.email.isNotEmpty
+          ? session.profile.email
+          : (_auth.currentUser?.email ?? ''),
+    );
+    if (email.isEmpty) {
+      return _localShares
+          .where((s) => s.inviteeEmail.isNotEmpty)
+          .toList();
+    }
+    try {
+      final snap = await _db
+          .collection('dossierInviteIndex')
+          .where('inviteeEmail', isEqualTo: email)
+          .get();
+      return snap.docs.map((d) {
+        final data = d.data();
+        final shareId = '${data['shareId'] ?? d.id}';
+        return DossierShare.fromFirestore(shareId, data);
+      }).toList();
+    } catch (e) {
+      debugPrint('listIncomingShares failed: $e');
+      return _localShares.where((s) => s.inviteeEmail == email).toList();
+    }
+  }
+
+  Future<void> revokeDossierShare({
+    required SessionState session,
+    required DossierShare share,
+  }) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null || uid == 'local') {
+      _localShares.removeWhere((s) => s.id == share.id);
+      return;
+    }
+    final batch = _db.batch();
+    batch.delete(_sharesRef(uid).doc(share.id));
+    batch.delete(_inviteRef(share.id));
+    batch.delete(_inviteIndexRef(uid, share.inviteeEmail));
+    await batch.commit();
+    _localShares.removeWhere((s) => s.id == share.id);
+  }
+
+  Future<DossierShare?> resolveDossierShare(String shareId) async {
+    final local = _localShares.where((s) => s.id == shareId).toList();
+    if (local.isNotEmpty) return local.first;
+    try {
+      final snap = await _inviteRef(shareId).get();
+      if (!snap.exists) return null;
+      return DossierShare.fromFirestore(snap.id, snap.data()!);
+    } catch (e) {
+      debugPrint('resolveDossierShare failed: $e');
+      return null;
+    }
+  }
+
+  /// Read-only Journey progress for an invited viewer (does not mutate session).
+  Future<JourneyProgress> loadSharedProgress(String ownerUid) async {
+    if (ownerUid == 'local') {
+      throw StateError('shared_dossier_unavailable_offline');
+    }
+    final snap = await _journeyRef(ownerUid).get();
+    if (!snap.exists) {
+      throw StateError('journey_not_found');
+    }
+    final data = snap.data()!;
+    final pathway = _pathwayFrom('${data['pathway']}');
+    final corridor = '${data['corridor']}' == Corridor.uk.name
+        ? Corridor.uk
+        : Corridor.nigeria;
+    final scratch = SessionState()
+      ..pathway = pathway
+      ..corridor = corridor
+      ..readinessStage = data['readinessStage'] as String?
+      ..journeyEntryStageId = data['entryStageId'] as String?;
+    return _loadProgress(ownerUid, scratch, data);
+  }
+
+  MigrationPathway? _pathwayFrom(String raw) {
+    for (final v in MigrationPathway.values) {
+      if (v.name == raw) return v;
+    }
+    return null;
   }
 
   JourneyProgress _buildFromCatalog(SessionState session) {

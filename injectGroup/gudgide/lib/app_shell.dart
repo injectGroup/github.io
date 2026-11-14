@@ -4,6 +4,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
 import 'package:gudgide/features/discover/discover_screen.dart';
+import 'package:gudgide/features/journey/dossier_viewer_screen.dart';
 import 'package:gudgide/features/journey/journey_screen.dart';
 import 'package:gudgide/features/launch/ai_launch_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
@@ -42,6 +43,9 @@ class _AppShellState extends State<AppShell> {
   /// False until Auth restore finishes (or is skipped when Firebase is offline).
   bool _authRestoreDone = false;
 
+  /// Consumed once so `?dossier=` deep links open after onboarding.
+  bool _dossierDeepLinkHandled = false;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +55,21 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     _restoreSignedInSession();
+  }
+
+  void _maybeOpenDossierDeepLink(BuildContext context) {
+    if (_dossierDeepLinkHandled || !widget.session.onboardingComplete) return;
+    final shareId = Uri.base.queryParameters['dossier']?.trim() ?? '';
+    if (shareId.isEmpty) return;
+    _dossierDeepLinkHandled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      DossierViewerScreen.openFromShareId(
+        context,
+        session: widget.session,
+        shareId: shareId,
+      );
+    });
   }
 
   Future<void> _restoreSignedInSession() async {
@@ -135,6 +154,8 @@ class _AppShellState extends State<AppShell> {
         ];
 
         final safeIndex = index.clamp(0, pages.length - 1);
+
+        _maybeOpenDossierDeepLink(context);
 
         return Scaffold(
           body: SafeArea(child: pages[safeIndex]),

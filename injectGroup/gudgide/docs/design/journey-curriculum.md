@@ -17,7 +17,7 @@ Replace the MVP linear checklist with a **deliverable-driven Journey**: users ad
 | **Task** | Micro unit inside a stage (learn → submit → AI verify) |
 | **Track** | Optional branch inside a stage (e.g. funding track) |
 | **Relocation vault** | Stored submissions (files + text) under Cloud Storage |
-| **Relocation dossier** | Exportable Markdown portfolio of verified tasks |
+| **Relocation dossier** | Live portfolio of Journey progress; invite others on-platform (advisor / family / partner). Markdown export is secondary for offline / non-users |
 | **Advisor checkpoint** | Paid HITL gate before irreversible actions |
 
 Do **not** use external program branding or borrowed lifecycle jargon in UI, code, or docs.
@@ -66,7 +66,7 @@ See architecture: `journeys/{uid}` + `journeys/{uid}/tasks/{taskId}`.
 
 ## UI IA
 
-- Header: pathway badge, corridor, target relocation label, **Download Relocation Dossier**
+- Header: pathway badge, corridor, target relocation label, **Share dossier** (invite + link primary; Markdown export secondary)
 - Expandable stage cards with status pills: Completed / Active / Locked / Skipped (Unverified) / Coming soon
 - Only the active stage expanded by default
 - Task workspace: Why it matters → Journey Copilot → input → Submit for AI verification

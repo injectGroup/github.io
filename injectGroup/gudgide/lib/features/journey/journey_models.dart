@@ -27,6 +27,72 @@ enum JourneyStageUiStatus {
   skippedUnverified,
 }
 
+/// Read-only role for someone invited to view a live Relocation dossier.
+enum DossierShareRole { advisor, family, partner }
+
+extension DossierShareRoleLabel on DossierShareRole {
+  String get label => switch (this) {
+        DossierShareRole.advisor => 'Advisor',
+        DossierShareRole.family => 'Family',
+        DossierShareRole.partner => 'Partner',
+      };
+}
+
+/// One on-platform invite to view a user's Relocation dossier (read-only).
+class DossierShare {
+  DossierShare({
+    required this.id,
+    required this.ownerUid,
+    required this.inviteeEmail,
+    required this.role,
+    required this.token,
+    this.status = 'pending',
+    this.createdAt,
+    this.ownerLabel,
+  });
+
+  final String id;
+  final String ownerUid;
+  final String inviteeEmail;
+  final DossierShareRole role;
+  final String token;
+  final String status;
+  final DateTime? createdAt;
+
+  /// Optional display name of the journey owner (incoming shares).
+  final String? ownerLabel;
+
+  Map<String, dynamic> toFirestore() => {
+        'ownerUid': ownerUid,
+        'inviteeEmail': inviteeEmail,
+        'role': role.name,
+        'token': token,
+        'status': status,
+        if (createdAt != null) 'createdAt': createdAt!.toUtc().toIso8601String(),
+        if (ownerLabel != null && ownerLabel!.isNotEmpty) 'ownerLabel': ownerLabel,
+      };
+
+  static DossierShare fromFirestore(String id, Map<String, dynamic> data) {
+    return DossierShare(
+      id: id,
+      ownerUid: '${data['ownerUid'] ?? ''}',
+      inviteeEmail: '${data['inviteeEmail'] ?? ''}'.trim().toLowerCase(),
+      role: dossierShareRoleFrom('${data['role']}'),
+      token: '${data['token'] ?? ''}',
+      status: '${data['status'] ?? 'pending'}',
+      createdAt: _parseTime(data['createdAt']),
+      ownerLabel: data['ownerLabel'] as String?,
+    );
+  }
+}
+
+DossierShareRole dossierShareRoleFrom(String? raw) {
+  for (final v in DossierShareRole.values) {
+    if (v.name == raw) return v;
+  }
+  return DossierShareRole.advisor;
+}
+
 class JourneyStageDef {
   const JourneyStageDef({
     required this.id,

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
@@ -127,10 +127,14 @@ class _JourneyScreenState extends State<JourneyScreen>
                   icon: const Icon(Icons.swap_horiz),
                   label: const Text('Change guide / pathway'),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _downloadDossier(progress),
-                  icon: const Icon(Icons.download_outlined),
-                  label: const Text('Download Relocation Dossier'),
+                FilledButton.tonalIcon(
+                  onPressed: () => ShareDossierSheet.open(
+                    context,
+                    session: session,
+                    progress: progress,
+                  ),
+                  icon: const Icon(Icons.ios_share),
+                  label: const Text('Share dossier'),
                 ),
                 if (progress.arrivedAt == null &&
                     progress.statusFor('stage-3') ==
@@ -326,18 +330,6 @@ class _JourneyScreenState extends State<JourneyScreen>
     );
   }
 
-  Future<void> _downloadDossier(JourneyProgress progress) async {
-    final md = _journeyService.buildDossierMarkdown(progress);
-    await Clipboard.setData(ClipboardData(text: md));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Relocation dossier (Markdown) copied to clipboard.',
-        ),
-      ),
-    );
-  }
 }
 
 class _StageCard extends StatelessWidget {
