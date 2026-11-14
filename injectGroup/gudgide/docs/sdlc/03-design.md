@@ -25,13 +25,16 @@ Produce HLD/LLD, information architecture, Firestore schema, RBAC/security sketc
 | `gudgide-design-rag-hitl` | Citation contract + escalation triggers |
 | `gudgide-design-dual-client` | Same Flutter UI; Hosting for web |
 | Keyword analytics (post-MVP design) | [keyword-analytics.md](../design/keyword-analytics.md) — taxonomy, 20-unique-user Build Solution engine, admin UI |
+| Chat data tiers (cost-aware) | [chat-data-tiers.md](../design/chat-data-tiers.md) — Firestore 30d + BigQuery + communityWisdom |
+| AI verification cache | [ai-verification-cache.md](../design/ai-verification-cache.md) — two-speed gate, volatility TTL, watcher |
 
 ## HLD summary
 
 ```
-Flutter (iOS / Android / Web)
-  → Firebase Auth / Firestore / Storage
-  → Callable Functions (ragChat, escalateHitl, moderateMessage)
+Flutter (iOS / Android / Web) — cache-first chat
+  → Firebase Auth / Firestore (30d messages) / Storage
+  → Callable Functions (ragChat two-speed gate, escalateHitl, moderateMessage)
+  → BigQuery stream + GCS archive (lifetime)
 Firebase Hosting ← Flutter web build (gudgide.web.app)
 Payments: UK (GBP) · Nigeria (NGN)
 ```
@@ -45,17 +48,18 @@ Payments: UK (GBP) · Nigeria (NGN)
 
 ## Data model (collections)
 
-`users`, `identityVerification`, `chatRooms` (+ `messages`), `moderationFlags`, `directoryListings`, `journeys`, `feedback`, `escalations`, `adminInvites` — see architecture.md for fields.
+`users`, `identityVerification`, `chatRooms` (+ `messages` with soft-delete + `expireAt`), `moderationFlags`, `directoryListings`, `ragCorpus`, `verifiedRules`, `communityWisdom`, `config/aiAllowlist`, `journeys`, `feedback`, `escalations`, `adminInvites`, keyword analytics collections — see architecture.md. Off-Firestore: BigQuery message stream, GCS archive.
 
 ## RAG + HITL (contract)
 
 1. Single **Vertex Gemini** agent (`ragChat`); General/Agency are personas, not separate models
 2. Keyword companion router is a **hint** for the LLM (mirrored in Functions)
-3. Retrieve only from indexed `ragCorpus` (GOV.UK / UKVI / NHS / credit) with **90-day freshness SLA**
-4. Every reply includes clickable citations + checklist steps
+3. **Two-speed verification:** internal `ragCorpus` / `verifiedRules` first; volatility TTL 7/30/180; live allowlisted grounding only on miss/expired
+4. Every reply includes clickable citations + checklist steps; high-stakes claims need verified date
 5. Onboarding: stage machine authoritative; LLM reply + field extract only (no password/OTP to model)
-6. **Freeze + escalate** on tailored legal advice, prior refusal, distress, or low confidence → `escalations`
+6. **Freeze + escalate** on tailored legal advice, prior refusal, distress, low confidence, or corpus conflict quarantine → `escalations`
 7. Discover reads seeded `directoryListings` (5 UK hubs + NG)
+
 
 ## Security sketch
 

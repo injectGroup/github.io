@@ -112,7 +112,8 @@ Community message write
 | --- | --- |
 | Kafka / Redis Streams | **Firestore trigger** on `chatRooms/{roomId}/messages/{id}` or enrich inside `moderateMessage` / post-send Cloud Task |
 | Layer A | Shared phrase lists in Functions + Flutter `KeywordTaxonomy` (mirror pattern of `ModerationService`) |
-| Layer B | Later: Vertex embedding + cluster id; same `clusters` docs |
+| Layer B | Same async embedding pipeline as [chat-data-tiers.md](./chat-data-tiers.md) Tier 3 (`communityWisdom`); write cluster id onto `problemClusters` / hits |
+| Heavy aggregations at scale | Same KPIs via **BigQuery** (Tier 2 message stream) when Firestore counters get expensive — dashboard contract unchanged |
 | Slack / Jira | Deferred; email via existing `notifyImportantAlert` for safety first |
 
 ### Deduplication algorithm (pure, testable)
@@ -209,10 +210,12 @@ Matrix: Lifecycle stage (Planning → Arrival → Year 1 → Settled) × Problem
 
 ### Could (post-MVP)
 
-- Layer B embeddings / LLM intent + sentiment
+- Layer B embeddings / LLM intent + sentiment (shared worker with `communityWisdom`)
+- BigQuery-backed unique-user aggregations when chat volume outgrows Firestore counters
 - Slack/Teams + Jira/Linear webhooks with top-5 quotes
 - Real AI Resolution Rate KPI
 - Remote taxonomy docs
+- Close loop: `sentiment.ai_fail` / corpus quarantine → two-speed verification watcher ([ai-verification-cache.md](./ai-verification-cache.md))
 
 ### Won’t (now)
 

@@ -33,7 +33,7 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 
 | Menu | Requirements |
 | --- | --- |
-| **Chat** | Identity-gated community; AI/CS moderation; guidelines; 2-strike ban model |
+| **Chat** | Identity-gated **sharded** community rooms; AI/CS moderation; guidelines; 2-strike ban model; hot history ~30 days (see chat-data-tiers) |
 | **Discover** | Geo directory (UK hubs + NG mirror); Meet & Greet **coming soon** + feedback |
 | **Journey** | Pathway milestones/badges; HITL paid advisor hooks |
 | **Profile** | Identity level, corridor flag, settings |
@@ -60,7 +60,7 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 
 ### Compliance / AI
 
-- AI answers: **general GOV.UK facts only** with citations
+- AI answers: **general GOV.UK / allowlisted facts only** with citations
 - Personalised immigration advice → freeze automation → HITL / IAA partner booking path
 - No contact-detail exfiltration; warn + flag
 
@@ -68,13 +68,21 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 
 - Crashlytics / App Check enablement
 - Richer directory content per hub
-- Stronger RAG corpus refresh cadence
+- **Cost-aware chat data tiers** — see [../design/chat-data-tiers.md](../design/chat-data-tiers.md)
+  - Firestore hot scroll ~30 days + TTL; soft-delete only; corridor/topic sharding
+  - BigQuery lifetime stream + GCS archive (Bucket Lock after DPIA)
+  - Distilled `communityWisdom` vectors (not raw forever-scroll into AI)
+  - Flutter cache-first pagination + media compress / EXIF strip
+- **Two-speed AI verification** — see [../design/ai-verification-cache.md](../design/ai-verification-cache.md)
+  - Internal KB first; volatility TTL 7d / 30d / 180d; live grounding only on miss/expired
+  - Domain allowlist enforced in code; citation + verified-date on high-stakes claims
+  - Proactive corpus watcher (Scheduler); conflict quarantine → HITL
 - **Keyword & semantic analytics (admin)** — see [../design/keyword-analytics.md](../design/keyword-analytics.md)
   - Taxonomy: 6 buckets / 24 sub-categories (Problem Statements, Opportunities, Safety, Community Health, Sentiment, Cultural)
   - **Build Solution alert** when **20 unique users** mention the same problem cluster in a **rolling 30 days**
   - Safety / scam / PII: threshold **1** (immediate flag)
   - Admin: filters + KPIs + problem tracker + safety pulse + lifecycle heatmap
-  - MVP = Layer A keywords; Layer B embeddings/LLM deferred
+  - MVP = Layer A keywords; Layer B embeddings/LLM shares Tier 3 embedding pipeline
 
 ## Won’t (now) — still tracked
 
@@ -84,6 +92,8 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 | Full ISO audits (27001 / 42001) | Revenue-gated programme |
 | Live Meet & Greet venues | Ops + partnership |
 | Live IAA marketplace | Regulatory partnership |
+| AlloyDB / Drift-Isar chat cache | Premature cost; Firestore persistence + vectors first |
+| Vertex Context Caching / partner portal UI | When prompt size / partner contracts justify |
 
 ## Non-functional
 

@@ -1,0 +1,179 @@
+# Community chat — three-tier data architecture
+
+**Product:** gudgide Community  
+**Status:** Design approved (cost-aware platform pack)  
+**HLD parent:** [../architecture.md](../architecture.md)  
+**Companion:** [ai-verification-cache.md](./ai-verification-cache.md) · [keyword-analytics.md](./keyword-analytics.md)
+
+## Goal
+
+Run a **high-volume diaspora group chat** without WhatsApp-style empty history for new members, without forever-scroll Firestore bills, and without dumping years of noise into the AI context window.
+
+Users in busy rooms read the **last few weeks** or **search / ask AI**. Lifetime retention lives in cheap archive tiers for legal, T&S, and keyword analytics.
+
+## Team decisions (adopt / cut)
+
+| Idea | Decision |
+| --- | --- |
+| Live scroll ~30 days in Firestore + TTL | **Adopt** |
+| BigQuery stream for lifetime search / analytics / legal | **Adopt** |
+| GCS retention-locked (WORM) archive | **Adopt; Bucket Lock after DPIA** |
+| AlloyDB vector DB | **Reject for now** — Firestore vector fields |
+| Drift / Isar local SQLite | **Defer** — Firestore offline persistence first |
+| Corridor + topic room sharding | **Adopt** (UK/NG topics first) |
+| Soft-delete only | **Adopt** |
+| On-device media compress + EXIF strip | **Adopt** |
+
+```mermaid
+flowchart TB
+  subgraph tier1 [Tier1_LiveChat]
+    Flutter[Flutter_cache_first]
+    FS[Firestore_30d_messages]
+    Flutter --> FS
+  end
+  subgraph tier2 [Tier2_Archive]
+    BQ[BigQuery_stream]
+    GCS[GCS_retention_archive]
+    FS -->|Extension_or_trigger| BQ
+    BQ -->|nightly_export| GCS
+  end
+  subgraph tier3 [Tier3_Wisdom]
+    Emb[communityWisdom_vectors]
+    FS -->|async_distill| Emb
+  end
+  BQ --> Admin[Admin_keyword_analytics]
+  Emb --> AI[ragChat_retrieval]
+```
+
+---
+
+## Tier 1 — Live room (Firestore + Flutter cache)
+
+### Rooms (sharded)
+
+Collection: `chatRooms/{roomId}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `corridor` | `NG` \| `UK` | Never one global mega-room |
+| `topic` | string | `general` \| `visas` \| `housing` \| `healthcare` \| `employment` \| `family` \| … |
+| `title` | string | Display name |
+| `memberPolicy` | string | `identity100` (MVP) |
+| `createdAt` | timestamp | |
+| `active` | bool | Soft-disable room without deleting history |
+
+**Seed rooms (MVP):** e.g. `uk_general`, `uk_visas`, `uk_housing`, `uk_healthcare`, `ng_general`. Schema stays ready for more destinations later.
+
+### Messages
+
+Path: `chatRooms/{roomId}/messages/{messageId}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `authorId` | string | Must equal Auth uid on create |
+| `text` | string | Plain text; empty only if media-only |
+| `createdAt` | timestamp | Server time preferred |
+| `editedAt` | timestamp? | |
+| `status` | `active` \| `deleted` \| `hidden` | Soft-delete / T&S hide |
+| `moderation` | map? | Flag reason, reviewer, at |
+| `media` | array? | `{ storagePath, contentType, bytes, width?, height? }` |
+| `clientId` | string | Client idempotency key |
+| `expireAt` | timestamp | `createdAt + 30 days` — Firestore TTL field |
+| `corridor` | string | Denormalised for analytics joins |
+| `topic` | string | Denormalised from room |
+
+**Rules**
+
+- Soft-delete only in product path (`status` update). Do **not** hard-delete messages from the app or staff “delete” UX — BigQuery must retain the event + original text.
+- Pagination: `orderBy(createdAt desc).limit(30)` + `startAfterDocument`.
+- Scroll cap: seamless infinite scroll within ~**30 days** or ~**5,000** messages per room, whichever binds first. Older content → search / AI / admin archive.
+- Realtime: after cold load from cache, listen for **new messages since last cursor** only.
+- Indexes: composite on `messages` for `status` + `createdAt` where queries filter active-only.
+
+### Flutter cost guards
+
+1. Enable **Firestore offline persistence** at app init (no Drift/Isar in v1).
+2. Keep a **page cursor cache** in memory (and rely on persistence for reopen); never re-fetch a page the device already holds.
+3. Prefer **one active room listener** at a time.
+4. Chat media: compress with `flutter_image_compress` (target **&lt; 150 KB**), strip EXIF/GPS before Cloud Storage upload.
+5. AI context for `ragChat`: continue short sliding window (recent turns) — do **not** load years of room history into the callable.
+
+### As-built gap
+
+Today’s Chat tab is a **session-local AI transcript** (`SessionState.communityMessages`). `chatRooms`/`messages` exist in rules and HLD only. Tier 1 implementation is the first coding slice after this design.
+
+---
+
+## Tier 2 — Lifetime archive (BigQuery + GCS)
+
+### Stream
+
+- Prefer Firebase Extension **Stream Firestore to BigQuery** on `chatRooms/{roomId}/messages/{messageId}` create/update.
+- Fallback: Eventarc / Firestore trigger → Cloud Function mirror if extension constraints block nested paths.
+- Soft-deletes and moderation updates become **new/updated rows** (original text retained for audit).
+
+### Immutable legal export
+
+- Nightly job exports BigQuery partitions → `gs://gudgide-chat-archive-…` (Parquet or compressed JSON).
+- Document retention period in ops + DPIA.
+- **Bucket Lock (retention policy)** enabled only after legal/DPIA sign-off — design the path now; do not lock empty buckets prematurely.
+
+### Admin analytics
+
+- Keyword Layer A remains on Firestore (`keywordHits` / `problemClusters`) at low volume.
+- When aggregations get expensive, run the **same KPIs** against BigQuery (unique users / 30d / threshold 20). Dashboard contract unchanged — see [keyword-analytics.md](./keyword-analytics.md).
+
+---
+
+## Tier 3 — Distilled community wisdom (not raw scroll)
+
+Collection: `communityWisdom/{id}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `messageId` | string | Source message |
+| `roomId` | string | |
+| `text` | string | Distilled / cleaned advice snippet |
+| `tags` | string[] | Topic / corridor tags |
+| `embedding` | vector | Firestore vector field (`text-embedding-004`) |
+| `createdAt` | timestamp | |
+| `status` | `active` \| `rejected` | |
+
+### Pipeline
+
+1. Async worker on message create (Cloud Function / Cloud Tasks) — **never block chat ACK**.
+2. Gemini Flash classifies: chatter vs resolved/verified advice.
+3. Advice-worthy → embed → write `communityWisdom`.
+4. `ragChat` may retrieve top-k wisdom **plus** official KB; never inject raw multi-year chat into the prompt.
+
+**Shared path with keyword Layer B:** same embedding worker can emit cluster ids for `problemClusters` and wisdom docs — different write targets, one pipeline.
+
+---
+
+## Cost & bill-shock rules (non-negotiable)
+
+1. Shard by corridor/topic — no 50k-user single room.
+2. Cache-first pagination; persistence enabled.
+3. Soft-delete only; archive via BigQuery.
+4. Compress media on device; strip EXIF.
+5. TTL purges hot Firestore after ~30 days; lifetime lives in Tier 2/3.
+
+## Estimated cost posture (design target)
+
+At high volume, hot Firestore stays bounded by TTL + client cache; BigQuery + GCS archive stay in the low tens of dollars; embeddings run async on advice-worthy messages only. Exact numbers depend on DAU — ops will baseline after Tier 1 ships.
+
+## Implementation sequence (coding)
+
+1. Multi-user Tier 1 rooms + soft/listen + soft-delete + moderation/keyword wire
+2. Flutter persistence + pagination cache + media compress
+3. Firestore TTL on `expireAt`
+4. (Parallel AI pack) Two-speed verification — see companion doc
+5. BigQuery stream + nightly GCS export
+6. Tier 3 wisdom + keyword Layer B shared embeddings
+
+## Done when (design)
+
+- [x] Tier 1/2/3 schemas and Flutter rules documented
+- [x] Soft-delete, TTL, sharding, media rules explicit
+- [x] AlloyDB / Drift deferred with rationale
+- [x] Linked from architecture + SDLC design index

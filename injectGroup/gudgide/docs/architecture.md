@@ -8,25 +8,29 @@
 ## High-level architecture
 
 - **Clients:** Single Flutter codebase → iOS, Android, Web
-- **Backend:** Firebase Auth, Cloud Firestore, Cloud Storage, Cloud Functions, Hosting (`https://gudgide.web.app`)
-- **AI:** Single **Vertex AI Gemini** agent via Cloud Function `ragChat` (ADC on Functions — no client API keys). Speaks as **General** or **Agency** personas; keyword `CompanionRouter` is a required hint, not the reply engine. Community/app chat uses **Google Search grounding** (Gemini-class live web) plus corpus / directory / `get_app_guide` tools. Onboarding free-text always gets a reply (12s timeout → offline extract). Answers cite `ragCorpus` + search; personalised immigration advice freezes automation and opens HITL escalation
+- **Backend:** Firebase Auth, Cloud Firestore (hot 30-day chat), Cloud Storage, Cloud Functions, Hosting (`https://gudgide.web.app`); BigQuery + GCS archive for lifetime chat; optional partner webhooks later
+- **AI:** Single **Vertex AI Gemini** agent via Cloud Function `ragChat` (ADC on Functions — no client API keys). Speaks as **General** or **Agency** personas; keyword `CompanionRouter` is a required hint, not the reply engine. **Two-speed verification:** internal `ragCorpus` / `verifiedRules` first; **scoped whitelist grounding** only on miss or expired volatility TTL. Onboarding free-text always gets a reply (12s timeout → offline extract). Answers cite verified sources (+ optional community wisdom); personalised immigration advice freezes automation and opens HITL escalation
 - **Payments:** UK corridor (GBP) · Nigeria corridor (NGN)
 
 ```
-Flutter (mobile/web)
-  → Auth / Firestore / Storage
-  → Callable Functions (ragChat → Vertex Gemini + tools, escalateHitl, moderateMessage)
+Flutter (mobile/web) — cache-first chat + Auth
+  → Firestore (30d rooms/messages) / Storage
+  → Callable Functions (ragChat two-speed gate, escalateHitl, moderateMessage)
+  → BigQuery stream ← messages (lifetime analytics/legal)
+  → GCS archive (DPIA-gated retention lock)
 Firebase Hosting ← Flutter web build
 ```
+
+See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-verification-cache.md](./design/ai-verification-cache.md).
 
 ## Information architecture
 
 1. **Onboarding (AI chat)** — location NG|UK → pathway category → readiness stage → assign travel agent → Journey
-2. **Chat** — community room (100% identity) + AI/CS; moderation + VPN lock
+2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback
 4. **Journey** — pathway milestones, badges, advisor paywall hooks
 5. **Profile** — identity level, corridor flag, settings
-6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users)
+6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users); corpus quarantine / verification alerts
 
 ## Bot characters (LLD)
 
@@ -39,8 +43,8 @@ Firebase Hosting ← Flutter web build
 
 | Surface | Behaviour |
 | --- | --- |
-| **Onboarding** | Free-text is a real Vertex Gemini conversation (search + tools). Hard gates stay as UI buttons (location/age/VPN). Stage advances **only** when the model returns `stageComplete` + valid `extract` — questions are answered without advancing. Password/OTP never sent to the model. |
-| **Community chat** | Signed-in `ragChat`; tools: retrieve sources, directory lookup, create escalation, flag moderation |
+| **Onboarding** | Free-text is a real Vertex Gemini conversation (tools + conditional search). Hard gates stay as UI buttons (location/age/VPN). Stage advances **only** when the model returns `stageComplete` + valid `extract` — questions are answered without advancing. Password/OTP never sent to the model. |
+| **Community chat** | Signed-in `ragChat`; check-before-answer → corpus / verified rules / wisdom; tools: retrieve sources, directory lookup, create escalation, flag moderation; live grounding only when TTL expired or miss |
 | **Discover** | Reads `directoryListings` (seeded hubs); agent may `lookup_directory` in chat |
 
 ## Firestore collections
@@ -49,14 +53,17 @@ Firebase Hosting ← Flutter web build
 | --- | --- |
 | `users/{uid}` | profile, corridor (`NG`\|`UK`), identityLevel 0–100, roles, banStrikes, device fingerprints |
 | `identityVerification/{uid}` | NIN/passport/phone verification status (minimise raw PII) |
-| `chatRooms/{roomId}` | community rooms |
-| `chatRooms/{roomId}/messages/{id}` | messages; moderation meta |
+| `chatRooms/{roomId}` | sharded community rooms (`corridor`, `topic`, `memberPolicy`) |
+| `chatRooms/{roomId}/messages/{id}` | hot messages; soft-delete `status`; `expireAt` TTL (~30d); moderation meta |
 | `moderationFlags/{id}` | keyword/fraud flags for CS |
 | `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG) |
-| `ragCorpus/{id}` | timestamped GOV.UK/NHS/credit snippets (`fetchedAt`, tags, url) |
+| `ragCorpus/{id}` | GOV.UK/NHS/credit snippets + `lastVerifiedAt`, `volatilityTtlDays`, `contentHash`, `status` |
+| `verifiedRules/{id}` | structured high-stakes facts (fees/thresholds) with volatility + source |
+| `communityWisdom/{id}` | distilled advice embeddings (Firestore vector); not raw chat history |
+| `config/aiAllowlist` | grounding/citation domain allowlist + partner hosts |
 | `journeys/{uid}` | pathway, stage, milestones, badges |
 | `feedback/{id}` | per-menu feedback / email-operators (`userId`, `menu`, `note`, `kind`, `user` snapshot, `status`) — staff inbox + `team@gudgide.com` via `submitFeedback` |
-| `escalations/{id}` | HITL tickets |
+| `escalations/{id}` | HITL tickets (incl. corpus conflict quarantine) |
 | `config/adminBootstrap` | first-claimer lock (`superAdminUid`, email, `claimedAt`) |
 | `adminInvites/{email}` | staff/partner invites (doc id = lowercased email) |
 | `emailOtps/{uid}` | hashed registration confirmation codes (15 min TTL) |
@@ -65,25 +72,28 @@ Firebase Hosting ← Flutter web build
 | `problemClusters/{id}` | Unique-user problem aggregates; status `monitoring` → `ready_to_build` at ≥20 / 30d |
 | `buildSolutionAlerts/{id}` | Fired Build Solution alerts for staff banner / ops |
 
-See [design/keyword-analytics.md](./design/keyword-analytics.md) for taxonomy (6×24), dual-layer pipeline, and admin UI.
+**Off-Firestore (platform):** BigQuery message stream (lifetime); GCS chat archive bucket (DPIA-gated retention lock).
+
+See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md).
 
 ## RBAC
 
 | Role | Capabilities |
 | --- | --- |
 | `user` | own profile, join chat if identity 100, discover, journey |
-| `staff` | CS dashboard, flags, feedback |
-| `partner` | limited partner listings / referral views |
+| `staff` | CS dashboard, flags, feedback, corpus quarantine review |
+| `partner` | limited partner listings / referral views; future rule upserts for own `partnerId` |
 | `superAdmin` | invite roles, ban, configure; first Settings admin-switch claimer |
 
 ## RAG + HITL contract
 
-1. Retrieve only from indexed GOV.UK / UKVI / NHS / approved credit primaries in `ragCorpus` (timestamped `fetchedAt`)
-2. **Freshness SLA:** default **90 days** (`RAG_FRESHNESS_DAYS`). Stale chunks omitted when fresh ones exist; otherwise cite with `stale: true` and warn the user to open the live URL
-3. Every AI reply includes clickable citations + checklist steps
-4. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`
+1. Prefer indexed allowlisted primaries in `ragCorpus` / `verifiedRules` (`lastVerifiedAt` + per-category **volatility TTL**: 7d immigration, 30d partners, 180d evergreen)
+2. **Live grounding** only when internal record missing or TTL expired; citations must pass domain allowlist
+3. Every AI reply includes clickable citations + checklist steps; high-stakes claims require `sourceUrl` + verified date (or escalate)
+4. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`; major official-source conflict → quarantine
 5. Escalation writes `escalations` + notifies staff dashboard; AI discloses “connecting you to a human”
 6. Vertex region/model: `VERTEX_LOCATION` (default `global`), `VERTEX_MODEL` (default `gemini-3.8-flash`) — retired 2.0/2.5 regional IDs 404
+7. Community wisdom vectors may supplement answers; they do not override quarantined official rules
 
 ## Security notes
 
@@ -91,8 +101,10 @@ See [design/keyword-analytics.md](./design/keyword-analytics.md) for taxonomy (6
 - Ban: 2 warnings then block uid + linked IP/geo/device fields
 - Community chat requires `identityLevel == 100`
 - No contact-detail exfiltration; AI warns and flags
-- ICO registration + DPIA before production high-risk PII
+- Soft-delete chat messages only (audit trail for BigQuery / legal)
+- Chat media: compress on device; strip EXIF/GPS before upload
+- ICO registration + DPIA before production high-risk PII and GCS Bucket Lock
 
 ## Out of MVP design scope
 
-ISO certification ops; live IAA marketplace; remittance/cargo/investments; physical Meet & Greet venues.
+ISO certification ops; live IAA marketplace; remittance/cargo/investments; physical Meet & Greet venues; AlloyDB; Drift/Isar; Vertex Context Caching; partner portal UI (schema reserved).
