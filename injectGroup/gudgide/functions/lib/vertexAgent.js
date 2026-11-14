@@ -1,12 +1,17 @@
 /**
  * Vertex AI Gemini agent — Gemini-class chat with Google Search + app tools.
  * One model, General|Agency personas.
+ *
+ * Why: @google-cloud/vertexai is deprecated and does not support location=global;
+ * current models (gemini-3.8-flash+) are global-only on Agent Platform.
  */
-const { VertexAI, FunctionDeclarationSchemaType } = require("@google-cloud/vertexai");
+const { GoogleGenAI, Type } = require("@google/genai");
 
 const PROJECT = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "gudgide";
-const LOCATION = process.env.VERTEX_LOCATION || "us-central1";
-const MODEL = process.env.VERTEX_MODEL || "gemini-2.0-flash-001";
+// Why: current Gemini stable models (3.8+) are served from the global Agent Platform endpoint;
+// regional us-central1 404s for retired 2.0/2.5 IDs and often for 3.x as well.
+const LOCATION = process.env.VERTEX_LOCATION || "global";
+const MODEL = process.env.VERTEX_MODEL || "gemini-3.8-flash";
 
 /** Same shape as the Flutter onboarding gate — local@domain.tld, no spaces. */
 function looksLikeEmail(value) {
@@ -81,12 +86,12 @@ const toolDeclarations = [
     description:
       "Retrieve timestamped GOV.UK / NHS / credit guidance chunks from the gudgide corpus.",
     parameters: {
-      type: FunctionDeclarationSchemaType.OBJECT,
+      type: Type.OBJECT,
       properties: {
-        query: { type: FunctionDeclarationSchemaType.STRING },
+        query: { type: Type.STRING },
         tags: {
-          type: FunctionDeclarationSchemaType.ARRAY,
-          items: { type: FunctionDeclarationSchemaType.STRING },
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
         },
       },
     },
@@ -96,10 +101,10 @@ const toolDeclarations = [
     description:
       "Look up geo directory listings for UK hubs (WC1, EC1, B1, M1, EH1, CF10) or Nigeria.",
     parameters: {
-      type: FunctionDeclarationSchemaType.OBJECT,
+      type: Type.OBJECT,
       properties: {
-        hub: { type: FunctionDeclarationSchemaType.STRING },
-        category: { type: FunctionDeclarationSchemaType.STRING },
+        hub: { type: Type.STRING },
+        category: { type: Type.STRING },
       },
     },
   },
@@ -108,10 +113,10 @@ const toolDeclarations = [
     description:
       "Explain how gudgide works in-app (onboarding, chat, discover, journey, profile).",
     parameters: {
-      type: FunctionDeclarationSchemaType.OBJECT,
+      type: Type.OBJECT,
       properties: {
         topic: {
-          type: FunctionDeclarationSchemaType.STRING,
+          type: Type.STRING,
           description: "onboarding | chat | discover | journey | profile | all",
         },
       },
@@ -122,10 +127,10 @@ const toolDeclarations = [
     description:
       "Open a human support ticket when personalised immigration advice, distress, or low confidence requires HITL.",
     parameters: {
-      type: FunctionDeclarationSchemaType.OBJECT,
+      type: Type.OBJECT,
       properties: {
-        reason: { type: FunctionDeclarationSchemaType.STRING },
-        snippet: { type: FunctionDeclarationSchemaType.STRING },
+        reason: { type: Type.STRING },
+        snippet: { type: Type.STRING },
       },
       required: ["reason"],
     },
@@ -134,9 +139,9 @@ const toolDeclarations = [
     name: "flag_moderation",
     description: "Flag contact-detail exfiltration or off-platform solicitation.",
     parameters: {
-      type: FunctionDeclarationSchemaType.OBJECT,
+      type: Type.OBJECT,
       properties: {
-        reason: { type: FunctionDeclarationSchemaType.STRING },
+        reason: { type: Type.STRING },
       },
       required: ["reason"],
     },
@@ -146,10 +151,10 @@ const toolDeclarations = [
     description:
       "Onboarding only: propose a structured field extract for the client stage machine. Never writes Auth. field may be firstName|lastName|email|fullLegalName|intent (intent values: retryPassword|switchEmail|continue|awaitOtp).",
     parameters: {
-      type: FunctionDeclarationSchemaType.OBJECT,
+      type: Type.OBJECT,
       properties: {
-        field: { type: FunctionDeclarationSchemaType.STRING },
-        value: { type: FunctionDeclarationSchemaType.STRING },
+        field: { type: Type.STRING },
+        value: { type: Type.STRING },
       },
       required: ["field", "value"],
     },
@@ -159,9 +164,9 @@ const toolDeclarations = [
     description:
       "Onboarding only: check Auth/Firestore whether an email already has a gudgide account. Returns exists + emailVerified only — never passwords or secrets.",
     parameters: {
-      type: FunctionDeclarationSchemaType.OBJECT,
+      type: Type.OBJECT,
       properties: {
-        email: { type: FunctionDeclarationSchemaType.STRING },
+        email: { type: Type.STRING },
       },
       required: ["email"],
     },
@@ -317,7 +322,11 @@ async function runVertexAgent(ctx, handlers) {
   } = ctx;
 
   const isOnboarding = surface === "onboarding";
-  const vertexAI = new VertexAI({ project: PROJECT, location: LOCATION });
+  const ai = new GoogleGenAI({
+    vertexai: true,
+    project: PROJECT,
+    location: LOCATION,
+  });
 
   // Why: Google Search + function tools on every surface — Gemini-class free chat.
   const tools = [
@@ -325,30 +334,20 @@ async function runVertexAgent(ctx, handlers) {
     { functionDeclarations: toolDeclarations },
   ];
 
-  const model = vertexAI.getGenerativeModel({
-    model: MODEL,
-    systemInstruction: {
-      role: "system",
-      parts: [
-        {
-          text: buildSystemInstruction({
-            surface,
-            stage,
-            companionHint,
-            corridor,
-            pathway,
-            authEvent,
-          }),
-        },
-      ],
-    },
+  const generateConfig = {
+    systemInstruction: buildSystemInstruction({
+      surface,
+      stage,
+      companionHint,
+      corridor,
+      pathway,
+      authEvent,
+    }),
     tools,
-    generationConfig: {
-      temperature: isOnboarding ? 0.5 : 0.6,
-      maxOutputTokens: 2048,
-      responseMimeType: "application/json",
-    },
-  });
+    temperature: isOnboarding ? 0.5 : 0.6,
+    maxOutputTokens: 2048,
+    responseMimeType: "application/json",
+  };
 
   const historyText = (history || [])
     .slice(-8)
@@ -381,11 +380,15 @@ async function runVertexAgent(ctx, handlers) {
   let escalationId = null;
   let hitlForced = false;
 
-  let result = await model.generateContent({ contents });
+  let response = await ai.models.generateContent({
+    model: MODEL,
+    contents,
+    config: generateConfig,
+  });
   let rounds = 0;
 
   while (rounds < 3) {
-    const candidate = result?.response?.candidates?.[0];
+    const candidate = response?.candidates?.[0];
     const parts = candidate?.content?.parts || [];
     const fnCalls = parts.filter((p) => p.functionCall);
     if (!fnCalls.length) break;
@@ -437,11 +440,14 @@ async function runVertexAgent(ctx, handlers) {
 
     contents.push({ role: "model", parts });
     contents.push({ role: "user", parts: functionResponses });
-    result = await model.generateContent({ contents });
+    response = await ai.models.generateContent({
+      model: MODEL,
+      contents,
+      config: generateConfig,
+    });
     rounds += 1;
   }
 
-  const response = result?.response;
   const finalParts = response?.candidates?.[0]?.content?.parts || [];
   const textPart = finalParts.find((p) => p.text)?.text || "";
   const parsed = parseJsonLoose(textPart) || {};

@@ -276,7 +276,9 @@ exports.ragChat = onCall(
         handlers
       );
     } catch (err) {
-      console.error("vertex_agent_failed", err?.message || err);
+      // Why: offline fallback hides Vertex outages — log full detail for ops.
+      const vertexError = String(err?.message || err).slice(0, 500);
+      console.error("vertex_agent_failed", vertexError);
       agent = offlineAgentReply({
         message,
         companionHint,
@@ -285,6 +287,7 @@ exports.ragChat = onCall(
         stage,
         authEvent,
       });
+      agent.vertexError = vertexError;
     }
 
     if (
@@ -320,6 +323,8 @@ exports.ragChat = onCall(
         anyStale: retrieved.anyStale,
       },
       model: agent.model || null,
+      // Why: surfaced only when Vertex fails so ops can see SERVICE_DISABLED / NOT_FOUND without log diving.
+      vertexError: agent.vertexError || null,
     };
   }
 );

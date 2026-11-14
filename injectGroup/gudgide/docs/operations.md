@@ -71,7 +71,7 @@ When From and To are both `team@gudgide.com`, check the **Sent** folder (Gmail o
 - Security rules review before enabling production PII (ICO/DPIA gate)
 - Firebase Functions: redeploy after RAG corpus updates
 - **RAG corpus freshness:** chunks older than 90 days are treated as stale by `ragChat`. Re-seed with `cd functions && npm run seed:corpus` (and `npm run seed:directory` for hubs). Then redeploy Functions if tool code changed
-- **Vertex:** Functions use Application Default Credentials on project `gudgide`. Ensure Vertex AI API is enabled; set `VERTEX_LOCATION` / `VERTEX_MODEL` if overriding defaults
+- **Vertex:** Functions use Application Default Credentials on project `gudgide`. **Vertex AI API** (`aiplatform.googleapis.com` / Agent Platform) must be **ENABLED** or `ragChat` falls back to offline mode (`vertex_agent_failed` in Functions logs; response may include `vertexError`). Enable: https://console.developers.google.com/apis/api/aiplatform.googleapis.com/overview?project=gudgide — or `gcloud services enable aiplatform.googleapis.com --project=gudgide`. Defaults: `VERTEX_LOCATION=global`, `VERTEX_MODEL=gemini-3.8-flash` (retired `gemini-2.0-flash-001` / regional 2.5 IDs return 404 and trigger offline). Firebase console: **AI Services → AI Logic** Get started if publisher models still 404 after API enable.
 
 ## Seed commands
 ```bash

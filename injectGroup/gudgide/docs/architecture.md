@@ -78,7 +78,7 @@ Firebase Hosting ← Flutter web build
 3. Every AI reply includes clickable citations + checklist steps
 4. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`
 5. Escalation writes `escalations` + notifies staff dashboard; AI discloses “connecting you to a human”
-6. Vertex region/model: `VERTEX_LOCATION` (default `us-central1`), `VERTEX_MODEL` (default `gemini-2.0-flash-001`)
+6. Vertex region/model: `VERTEX_LOCATION` (default `global`), `VERTEX_MODEL` (default `gemini-3.8-flash`) — retired 2.0/2.5 regional IDs 404
 
 ## Security notes
 
