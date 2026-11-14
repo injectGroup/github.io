@@ -86,6 +86,10 @@ service cloud.firestore {
 
     match /journeys/{userId} {
       allow read, write: if signedIn() && (uid() == userId || isStaff());
+
+      match /tasks/{taskId} {
+        allow read, write: if signedIn() && (uid() == userId || isStaff());
+      }
     }
 
     match /feedback/{id} {

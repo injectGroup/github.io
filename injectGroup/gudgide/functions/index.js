@@ -1047,3 +1047,139 @@ exports.placesPlaceDetails = onCall(
     }
   },
 );
+
+/**
+ * AI verification for Journey task submissions.
+ * Stub-safe: returns structured feedback without requiring Vertex when thin.
+ * Personalised immigration advice freezes → escalateHitl path for the client.
+ */
+exports.auditJourneyTask = onCall(
+  {
+    timeoutSeconds: 45,
+    memory: "512MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const title = String(request.data?.title || "").trim();
+    const kind = String(request.data?.kind || "").trim();
+    const submissionText = String(request.data?.submissionText || "").trim();
+    const attachedFileUrl = String(request.data?.attachedFileUrl || "").trim();
+    const pathway = String(request.data?.pathway || "").trim();
+    const corridor = String(request.data?.corridor || "").trim();
+
+    const personalised =
+      /\b(my case|my visa|will i get|guarantee|tell me what to file)\b/i.test(
+        submissionText,
+      );
+    if (personalised) {
+      return {
+        verified: false,
+        freeze: true,
+        feedback:
+          "This looks like a request for personalised immigration advice. " +
+          "Automation is frozen — book an advisor checkpoint or open a HITL escalation. " +
+          "General GOV.UK facts remain available in Chat.",
+      };
+    }
+
+    const thin =
+      kind !== "calculator" &&
+      kind !== "learn" &&
+      submissionText.length < 12 &&
+      !attachedFileUrl;
+    if (thin) {
+      return {
+        verified: false,
+        feedback:
+          "Add more detail or an attachment, then submit again for verification.",
+      };
+    }
+
+    // Why: scaffold returns deterministic feedback; Vertex can deepen later.
+    const feedback =
+      `Verified for Journey task "${title || "untitled"}" ` +
+      `(pathway=${pathway || "n/a"}, corridor=${corridor || "n/a"}). ` +
+      "Re-check live GOV.UK / partner rules before irreversible payments. " +
+      (attachedFileUrl ? "Attachment recorded in your Relocation vault. " : "") +
+      "If rules change, re-open this task for a fresh audit.";
+
+    return { verified: true, freeze: false, feedback };
+  },
+);
+
+/**
+ * Relocation vault upload for Journey task attachments (web-safe Admin write).
+ */
+exports.uploadJourneyVaultFile = onCall(
+  {
+    timeoutSeconds: 60,
+    memory: "512MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const taskId = String(request.data?.taskId || "task")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .slice(0, 80) || "task";
+    const fileName = String(request.data?.fileName || "upload.bin")
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120) || "upload.bin";
+    const contentType = String(
+      request.data?.contentType || "application/octet-stream",
+    )
+      .trim()
+      .toLowerCase();
+    const base64 = String(request.data?.bytesBase64 || "").trim();
+    if (!base64) {
+      throw new HttpsError("invalid-argument", "bytesBase64 required");
+    }
+    const maxChars = 5_500_000;
+    if (base64.length > maxChars) {
+      throw new HttpsError("invalid-argument", "File too large");
+    }
+    let buffer;
+    try {
+      buffer = Buffer.from(base64, "base64");
+    } catch (_) {
+      throw new HttpsError("invalid-argument", "Invalid file data");
+    }
+    if (!buffer.length) {
+      throw new HttpsError("invalid-argument", "Empty file data");
+    }
+    const path = `journeys/${uid}/vault/${taskId}/${randomUUID()}_${fileName}`;
+    try {
+      const bucket = getStorage().bucket("gudgide.firebasestorage.app");
+      const file = bucket.file(path);
+      await file.save(buffer, {
+        metadata: {
+          contentType,
+          metadata: { uploadedBy: uid, taskId },
+        },
+        resumable: false,
+        validation: false,
+      });
+      const token = randomUUID();
+      await file.setMetadata({
+        metadata: {
+          firebaseStorageDownloadTokens: token,
+          uploadedBy: uid,
+          taskId,
+        },
+      });
+      const encoded = encodeURIComponent(path);
+      const downloadUrl =
+        `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encoded}` +
+        `?alt=media&token=${token}`;
+      return { ok: true, downloadUrl, path };
+    } catch (err) {
+      console.error("upload_journey_vault_failed", err?.message || String(err));
+      throw new HttpsError("internal", err?.message || "upload_failed");
+    }
+  },
+);

@@ -6,6 +6,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/services/journey_service.dart';
 
 /// Pull a 6-digit confirmation code from free-text (paste / spaces / punctuation).
 ///
@@ -439,6 +440,12 @@ class AuthService implements AccountAuthClient {
         pathway: pathway,
         readinessStage: readiness,
       );
+    }
+    // Why: Journey progress lives under journeys/{uid}; seed after profile restore.
+    try {
+      await JourneyService(auth: _auth, firestore: _db).ensureSeeded(session);
+    } catch (e) {
+      debugPrint('journey_seed_on_restore_failed: $e');
     }
   }
 

@@ -8,6 +8,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/rag_client.dart';
@@ -1406,6 +1407,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           if (auth is! AuthService) return;
           try {
             await auth.persistProfile(widget.session);
+            await JourneyService().ensureSeeded(widget.session);
           } catch (e, st) {
             debugPrint('Persist onboardingComplete failed: $e\n$st');
           }

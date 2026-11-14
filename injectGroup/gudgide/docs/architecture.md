@@ -28,7 +28,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 1. **Onboarding (AI chat)** — location NG|UK → pathway category → readiness stage → assign travel agent → Journey
 2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback
-4. **Journey** — pathway milestones, badges, advisor paywall hooks
+4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints; Stages 6–7 Coming soon (no remittance/invest product). See [design/journey-curriculum.md](./design/journey-curriculum.md)
 5. **Profile** — identity level, corridor flag, settings
 6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users); corpus quarantine / verification alerts
 
@@ -61,7 +61,8 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 | `verifiedRules/{id}` | structured high-stakes facts (fees/thresholds) with volatility + source |
 | `communityWisdom/{id}` | distilled advice embeddings (Firestore vector); not raw chat history |
 | `config/aiAllowlist` | grounding/citation domain allowlist + partner hosts |
-| `journeys/{uid}` | pathway, stage, milestones, badges |
+| `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, badges |
+| `journeys/{uid}/tasks/{taskId}` | stageId, pathwayScope, trackId, title, kind, status, submissionText, attachedFileUrl, aiAuditFeedback, completedAt |
 | `feedback/{id}` | per-menu feedback / email-operators (`userId`, `menu`, `note`, `kind`, `user` snapshot, `status`) — staff inbox + `team@gudgide.com` via `submitFeedback` |
 | `escalations/{id}` | HITL tickets (incl. corpus conflict quarantine) |
 | `config/adminBootstrap` | first-claimer lock (`superAdminUid`, email, `claimedAt`) |

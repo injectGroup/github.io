@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/companion_router.dart';
 
 /// In-memory session for MVP flows (Firestore-backed per uid when signed in).
@@ -20,8 +21,13 @@ class SessionState extends ChangeNotifier {
   int banStrikes = 0;
   bool banned = false;
   final List<ChatLine> communityMessages = [];
-  final List<String> badges = [];
-  int journeyStep = 0;
+
+  /// Durable Journey progress (seeded from catalog / Firestore).
+  JourneyProgress? journey;
+
+  /// Convenience mirrors from [journey] for Profile / chat badges.
+  List<String> get badges => journey?.badges ?? const [];
+
   String paymentRegion = 'NG'; // NG → NGN, UK → GBP
   final List<FeedbackItem> feedback = [];
   final List<ModerationFlag> flags = [];
@@ -147,6 +153,7 @@ class SessionState extends ChangeNotifier {
     vpnLocked = false;
     pathway = null;
     readinessStage = null;
+    journey = null;
     identityLevel = 0;
     registrationStep = RegistrationChatStep.idle;
     registrationFlowStarted = false;
@@ -246,10 +253,13 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void advanceJourney() {
-    journeyStep += 1;
-    if (journeyStep == 2) badges.add('Documents ready');
-    if (journeyStep == 4) badges.add('Pre-departure');
+  void applyJourneyProgress(JourneyProgress progress) {
+    journey = progress;
+    notifyListeners();
+  }
+
+  void clearJourneyProgress() {
+    journey = null;
     notifyListeners();
   }
 

@@ -5,6 +5,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/companion_router.dart';
+import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/edit_text_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
@@ -241,7 +242,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .map((p) => PickerOption(value: p, label: p.label))
           .toList(),
     );
-    if (chosen != null) session.updateGuide(pathway: chosen);
+    if (chosen != null) {
+      session.updateGuide(pathway: chosen);
+      // Why: pathway change swaps Stage 1–3 task sets; preserve verified vault URLs.
+      await JourneyService().reseedForPathwayChange(session);
+    }
   }
 
   Future<void> _editReadiness(BuildContext context) async {
