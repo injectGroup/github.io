@@ -27,6 +27,7 @@ Produce HLD/LLD, information architecture, Firestore schema, RBAC/security sketc
 | Keyword analytics (post-MVP design) | [keyword-analytics.md](../design/keyword-analytics.md) — taxonomy, 20-unique-user Build Solution engine, admin UI |
 | Chat data tiers (cost-aware) | [chat-data-tiers.md](../design/chat-data-tiers.md) — Firestore 30d + BigQuery + communityWisdom |
 | AI verification cache | [ai-verification-cache.md](../design/ai-verification-cache.md) — two-speed gate, volatility TTL, watcher |
+| Community trust gamification | [community-trust-gamification.md](../design/community-trust-gamification.md) — dual-axis badges, peer+AI trust, Player Card, tier unlocks |
 
 ## HLD summary
 
@@ -48,7 +49,7 @@ Payments: UK (GBP) · Nigeria (NGN)
 
 ## Data model (collections)
 
-`users`, `identityVerification`, `chatRooms` (+ `messages` with soft-delete + `expireAt`), `moderationFlags`, `directoryListings`, `ragCorpus`, `verifiedRules`, `communityWisdom`, `config/aiAllowlist`, `journeys`, `feedback`, `escalations`, `adminInvites`, keyword analytics collections — see architecture.md. Off-Firestore: BigQuery message stream, GCS archive.
+`users` (+ `reputation` snapshot / `pinnedBadgeIds`), `reputationEvents`, `identityVerification`, `chatRooms` (+ `messages` with soft-delete + `expireAt` + reactions/aiAudit later), `moderationFlags`, `directoryListings`, `ragCorpus`, `verifiedRules`, `communityWisdom`, `config/aiAllowlist`, `journeys`, `feedback`, `escalations`, `adminInvites`, keyword analytics collections — see architecture.md. Off-Firestore: BigQuery message stream, GCS archive.
 
 ## RAG + HITL (contract)
 

@@ -8,7 +8,9 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
@@ -130,6 +132,11 @@ class ProfileScreen extends StatelessWidget {
             _IdCardAccount(
               profile: p,
               photoBytes: session.profilePhotoBytes,
+              onOpenPlayerCard: () => PlayerCardSheet.open(
+                context,
+                session: session,
+                photoBytes: session.profilePhotoBytes,
+              ),
               onEditName: () => _editField(
                 context,
                 label: 'Full legal name',
@@ -210,6 +217,22 @@ class ProfileScreen extends StatelessWidget {
               title: 'App',
               child: Column(
                 children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.military_tech_outlined),
+                    title: const Text('Community Player Card'),
+                    subtitle: Text(
+                      'Level ${p.reputation.level} · '
+                      '${reputationTierLabel(p.reputation.tier)} · '
+                      'Trust ${p.reputation.trustScore.toStringAsFixed(0)}%',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => PlayerCardSheet.open(
+                      context,
+                      session: session,
+                      photoBytes: session.profilePhotoBytes,
+                    ),
+                  ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.workspace_premium_outlined),
@@ -516,6 +539,7 @@ class _IdCardAccount extends StatelessWidget {
     required this.onEditName,
     required this.onEditEmail,
     required this.onChangePhoto,
+    required this.onOpenPlayerCard,
     this.photoBytes,
   });
 
@@ -523,6 +547,7 @@ class _IdCardAccount extends StatelessWidget {
   final VoidCallback onEditName;
   final VoidCallback? onEditEmail;
   final VoidCallback onChangePhoto;
+  final VoidCallback onOpenPlayerCard;
   final Uint8List? photoBytes;
 
   @override
@@ -559,10 +584,16 @@ class _IdCardAccount extends StatelessWidget {
                 children: [
                   Stack(
                     children: [
-                      ProfilePhotoAvatar(
-                        photoUrl: profile.profilePhotoUrl,
-                        photoBytes: photoBytes,
-                        radius: 40,
+                      // Why: tap avatar opens Player Card; camera button stays
+                      // for photo change so status UI is one gesture away.
+                      InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onOpenPlayerCard,
+                        child: ProfilePhotoAvatar(
+                          photoUrl: profile.profilePhotoUrl,
+                          photoBytes: photoBytes,
+                          radius: 40,
+                        ),
                       ),
                       Positioned(
                         right: 0,

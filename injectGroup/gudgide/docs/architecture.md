@@ -26,10 +26,10 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 ## Information architecture
 
 1. **Onboarding (AI chat)** — location NG|UK → pathway category → readiness stage → assign travel agent → Journey
-2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers
+2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers; nametag + peer Helpful/Verified reactions + async AI answer audit (after Tier 1 + two-speed gate). See [design/community-trust-gamification.md](./design/community-trust-gamification.md)
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback
-4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints; Stages 6–7 Coming soon (no remittance/invest product). See [design/journey-curriculum.md](./design/journey-curriculum.md)
-5. **Profile** — identity level, corridor flag, settings
+4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints; Stages 6–7 Coming soon (no remittance/invest product). Axis A (“I Did It”) badges. See [design/journey-curriculum.md](./design/journey-curriculum.md)
+5. **Profile** — identity level, corridor flag, settings; **Player Card** gamification center (progress ring, impact, pin 3 badges; Axis B reputation)
 6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users); corpus quarantine / verification alerts
 
 ## Bot characters (LLD)
@@ -51,7 +51,8 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 
 | Collection | Purpose |
 | --- | --- |
-| `users/{uid}` | profile, corridor (`NG`\|`UK`), identityLevel 0–100, roles, banStrikes, device fingerprints |
+| `users/{uid}` | profile, corridor (`NG`\|`UK`), identityLevel 0–100, roles, banStrikes, device fingerprints; public-safe `reputation` snapshot + `pinnedBadgeIds` (dual-axis gamification) |
+| `reputationEvents/{id}` | append-only reputation deltas (Functions-only); peer +1 / AI +5 / conflict +0 — never negative |
 | `identityVerification/{uid}` | NIN/passport/phone verification status (minimise raw PII) |
 | `chatRooms/{roomId}` | sharded community rooms (`corridor`, `topic`, `memberPolicy`) |
 | `chatRooms/{roomId}/messages/{id}` | hot messages; soft-delete `status`; `expireAt` TTL (~30d); moderation meta |
@@ -75,7 +76,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 
 **Off-Firestore (platform):** BigQuery message stream (lifetime); GCS chat archive bucket (DPIA-gated retention lock).
 
-See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md).
+See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md).
 
 ## RBAC
 

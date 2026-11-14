@@ -1,6 +1,7 @@
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/services/companion_router.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 
 /// Government ID type collected for UK corridor users.
 enum UkIdType { drivingLicence, passport }
@@ -45,7 +46,12 @@ class UserProfile {
     /// When true, the non-primary corridor’s identity docs are also required
     /// (user relocated / lives in the second country).
     this.secondaryResidenceRequired = false,
-  });
+    ReputationSnapshot? reputation,
+    List<String>? pinnedBadgeIds,
+    List<String>? reputationBadgeIds,
+  })  : reputation = reputation ?? const ReputationSnapshot(),
+        pinnedBadgeIds = pinnedBadgeIds ?? [],
+        reputationBadgeIds = reputationBadgeIds ?? [];
 
   String? uid;
   String fullLegalName;
@@ -89,6 +95,15 @@ class UserProfile {
   PlanTier planTier;
   bool notificationsEnabled;
   bool secondaryResidenceRequired;
+
+  /// Public-safe community trust snapshot (Functions increment points).
+  ReputationSnapshot reputation;
+
+  /// Up to 3 badge ids pinned on the Player Card shelf.
+  List<String> pinnedBadgeIds;
+
+  /// Axis B reputation badge ids earned (separate from Journey string badges).
+  List<String> reputationBadgeIds;
 
   bool get hasAccountBasics =>
       fullLegalName.trim().isNotEmpty &&
@@ -260,6 +275,10 @@ class UserProfile {
         'planTier': planTier.name,
         'notificationsEnabled': notificationsEnabled,
         'secondaryResidenceRequired': secondaryResidenceRequired,
+        // Why: clients persist pins; reputation.points must stay Functions-owned
+        // (rules block client writes to `reputation` — see firestore.rules).
+        'pinnedBadgeIds': pinnedBadgeIds.take(3).toList(),
+        'reputationBadgeIds': reputationBadgeIds,
       };
 
   factory UserProfile.fromFirestore(Map<String, dynamic> data, {String? uid}) {
@@ -331,7 +350,19 @@ class UserProfile {
       planTier: planName == 'plus' ? PlanTier.plus : PlanTier.free,
       notificationsEnabled: data['notificationsEnabled'] != false,
       secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,
+      reputation: ReputationSnapshot.fromFirestore(
+        data['reputation'] is Map
+            ? Map<String, dynamic>.from(data['reputation'] as Map)
+            : null,
+      ),
+      pinnedBadgeIds: _stringList(data['pinnedBadgeIds']),
+      reputationBadgeIds: _stringList(data['reputationBadgeIds']),
     );
+  }
+
+  static List<String> _stringList(dynamic raw) {
+    if (raw is! List) return [];
+    return raw.map((e) => '$e').where((s) => s.isNotEmpty).toList();
   }
 
   UserProfile copyWith({
@@ -364,6 +395,9 @@ class UserProfile {
     PlanTier? planTier,
     bool? notificationsEnabled,
     bool? secondaryResidenceRequired,
+    ReputationSnapshot? reputation,
+    List<String>? pinnedBadgeIds,
+    List<String>? reputationBadgeIds,
   }) {
     return UserProfile(
       uid: uid ?? this.uid,
@@ -396,6 +430,9 @@ class UserProfile {
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       secondaryResidenceRequired:
           secondaryResidenceRequired ?? this.secondaryResidenceRequired,
+      reputation: reputation ?? this.reputation,
+      pinnedBadgeIds: pinnedBadgeIds ?? this.pinnedBadgeIds,
+      reputationBadgeIds: reputationBadgeIds ?? this.reputationBadgeIds,
     );
   }
 }

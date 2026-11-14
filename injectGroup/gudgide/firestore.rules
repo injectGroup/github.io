@@ -21,15 +21,18 @@ service cloud.firestore {
       allow read: if signedIn() && (uid() == userId || isStaff());
       allow create: if signedIn() && uid() == userId
         && (!('roles' in request.resource.data)
-            || request.resource.data.roles.size() == 0);
+            || request.resource.data.roles.size() == 0)
+        // Why: reputation points are Functions-owned — clients must not seed fake scores.
+        && !('reputation' in request.resource.data);
       // Why: customers may update their profile but not self-assign roles,
       // except first-claimer superAdmin after config/adminBootstrap exists for them,
       // or invited staff accepting an adminInvites/{email} doc.
+      // Reputation snapshot is Functions-only; clients may pin badges / store Axis B ids.
       allow update: if signedIn() && (
         hasRole('superAdmin')
         || (uid() == userId
             && !request.resource.data.diff(resource.data).affectedKeys()
-                .hasAny(['roles']))
+                .hasAny(['roles', 'reputation']))
         || (uid() == userId
             && existsAfter(/databases/$(database)/documents/config/adminBootstrap)
             && getAfter(/databases/$(database)/documents/config/adminBootstrap)
@@ -41,6 +44,12 @@ service cloud.firestore {
             && request.resource.data.roles.hasAny(['staff', 'partner']))
       );
       allow delete: if hasRole('superAdmin');
+    }
+
+    // Append-only reputation ledger — Cloud Functions (Admin SDK) only.
+    match /reputationEvents/{id} {
+      allow read: if isStaff();
+      allow write: if false;
     }
 
     // First customer to claim becomes superAdmin; readable by all signed-in users.
