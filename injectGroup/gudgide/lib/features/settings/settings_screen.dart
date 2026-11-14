@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/journey_service.dart';
-import 'package:gudgide/widgets/edit_text_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 
@@ -108,7 +108,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               const ListTile(
                 title: Text('Guide'),
-                subtitle: Text('Change anytime — corridor, pathway, and AI companion'),
+                subtitle: Text(
+                  'Change anytime — corridor, pathway, Journey pin, readiness, and AI companion',
+                ),
               ),
               ListTile(
                 title: const Text('Corridor'),
@@ -134,10 +136,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _pickPathway(context),
               ),
               ListTile(
+                title: const Text('Journey pin'),
+                subtitle: Text(
+                  GuideOptions.labelForJourneyPin(session.journeyEntryStageId),
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _pickJourneyPin(context),
+              ),
+              ListTile(
                 title: const Text('Readiness stage'),
                 subtitle: Text(session.readinessStage ?? 'Not set'),
                 trailing: const Icon(Icons.edit_outlined),
-                onTap: () => _editReadiness(context),
+                onTap: () => _pickReadiness(context),
               ),
               ListTile(
                 title: const Text('Preferred guide'),
@@ -242,22 +252,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .map((p) => PickerOption(value: p, label: p.label))
           .toList(),
     );
-    if (chosen != null) {
-      session.updateGuide(pathway: chosen);
-      // Why: pathway change swaps Stage 1–3 task sets; preserve verified vault URLs.
-      await JourneyService().reseedForPathwayChange(session);
+    if (chosen == null) return;
+    session.updateGuide(pathway: chosen);
+    final options = GuideOptions.readinessFor(chosen);
+    if (session.readinessStage != null &&
+        !options.contains(session.readinessStage)) {
+      session.clearReadinessStage();
     }
+    // Why: pathway change swaps Stage 1–3 task sets; preserve verified vault URLs.
+    await JourneyService().reseedForPathwayChange(session);
+    await _persistGuide();
   }
 
-  Future<void> _editReadiness(BuildContext context) async {
-    final value = await EditTextScreen.open(
+  Future<void> _pickJourneyPin(BuildContext context) async {
+    final chosen = await OptionPickerScreen.open<String>(
+      context,
+      title: 'Where are you in Journey?',
+      selected: session.journeyEntryStageId,
+      options: GuideOptions.journeyPins
+          .map((p) => PickerOption(value: p.id, label: p.label))
+          .toList(),
+    );
+    if (chosen == null) return;
+    session.setJourneyEntryStageId(chosen);
+    // Why: rebuild active / skipped-unverified stages from the new pin.
+    await JourneyService().reseedForPathwayChange(session);
+    await _persistGuide();
+  }
+
+  Future<void> _pickReadiness(BuildContext context) async {
+    final options = GuideOptions.readinessFor(session.pathway);
+    final chosen = await OptionPickerScreen.open<String>(
       context,
       title: 'Readiness stage',
-      initialValue: session.readinessStage ?? '',
-      hint: 'e.g. Researching routes',
+      selected: session.readinessStage,
+      options: options.map((r) => PickerOption(value: r, label: r)).toList(),
     );
-    if (value != null) {
-      session.updateGuide(readinessStage: value);
+    if (chosen == null) return;
+    session.updateGuide(readinessStage: chosen);
+    await _persistGuide();
+  }
+
+  Future<void> _persistGuide() async {
+    try {
+      await AuthService().persistProfile(session);
+    } catch (e) {
+      debugPrint('settings_persist_guide_failed: $e');
     }
   }
 }

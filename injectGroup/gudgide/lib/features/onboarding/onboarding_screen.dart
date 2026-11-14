@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
@@ -153,33 +154,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.existingAccount ||
       _gateStage == _AccessGateStage.awaitOtp;
 
-  List<String> get readinessOptions {
-    switch (pathway) {
-      case MigrationPathway.students:
-        return const [
-          'Exploring universities & courses',
-          'Submitted application / awaiting offer',
-          'Holding offer / awaiting CAS',
-          'CAS received / preparing Student Visa',
-          'Visa approved / preparing arrival',
-        ];
-      case MigrationPathway.workers:
-        return const [
-          'Searching licensed sponsor employers',
-          'Interviewing / awaiting offer',
-          'Offer received / waiting for CoS',
-          'CoS assigned / gathering visa docs',
-          'Visa approved / booking travel',
-        ];
-      default:
-        return const [
-          'Understanding eligibility & finances',
-          'Preparing documents & TB test',
-          'Visa submitted / awaiting decision',
-          'Visa granted / pre-departure guidance',
-        ];
-    }
-  }
+  List<String> get readinessOptions => GuideOptions.readinessFor(pathway);
 
   bool get _inWelcome => step < 0;
 
@@ -1087,14 +1062,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  static const _journeyPinOptions = <(String, String)>[
-    ('stage-1', 'Just starting — Stage 1 Diagnostic'),
-    ('stage-2', 'Funding & credentials — Stage 2'),
-    ('stage-3', 'Visa / application — Stage 3'),
-    ('stage-4', 'Already arrived — First 90 days (Stage 4)'),
-    ('stage-5', 'Career building — Stage 5'),
-  ];
-
   void _chooseJourneyPin(String stageId, String label) {
     _pushUser(label);
     widget.session.setJourneyEntryStageId(stageId);
@@ -1425,10 +1392,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     if (step == 2 && _selectingJourneyPin) {
       return [
-        ..._journeyPinOptions.map(
+        ...GuideOptions.journeyPins.map(
           (o) => _optionButton(
-            label: o.$2,
-            onPressed: () => _chooseJourneyPin(o.$1, o.$2),
+            label: o.label,
+            onPressed: () => _chooseJourneyPin(o.id, o.label),
           ),
         ),
         _optionButton(label: 'Go back', onPressed: _goBackToReadiness),

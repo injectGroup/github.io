@@ -200,6 +200,12 @@ class SessionState extends ChangeNotifier {
     journeyEntryStageId = null;
   }
 
+  /// Clear readiness when pathway changes and the old label no longer applies.
+  void clearReadinessStage() {
+    readinessStage = null;
+    notifyListeners();
+  }
+
   void setJourneyEntryStageId(String stageId) {
     journeyEntryStageId = stageId;
     notifyListeners();
