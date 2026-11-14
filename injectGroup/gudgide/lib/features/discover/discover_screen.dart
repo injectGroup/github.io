@@ -98,6 +98,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               title: 'Listings',
               bottomPadding: 8,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final l in items)
                     Padding(
