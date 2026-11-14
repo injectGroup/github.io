@@ -15,6 +15,7 @@ class RagReply {
     this.stageComplete = false,
     this.offline = false,
     this.mode = 'rag',
+    this.documentControl,
   });
 
   final String text;
@@ -28,6 +29,12 @@ class RagReply {
   final bool stageComplete;
   final bool offline;
   final String mode;
+
+  /// ISO Document Control metadata from the grounding doc (Tier 1 preferred).
+  final Map<String, String>? documentControl;
+
+  /// Journey Copilot autofill payload when present on extract.
+  String? get autofillText => extract?['autofillText'];
 }
 
 class RagAskContext {
@@ -216,6 +223,15 @@ class RagClient {
     final stageComplete = data['stageComplete'] == true ||
         (data['stageComplete'] != false && extract != null);
 
+    Map<String, String>? documentControl;
+    final rawControl = data['documentControl'];
+    if (rawControl is Map) {
+      documentControl = rawControl.map(
+        (k, v) => MapEntry(k.toString(), v?.toString() ?? ''),
+      )..removeWhere((k, v) => v.trim().isEmpty);
+      if (documentControl.isEmpty) documentControl = null;
+    }
+
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       citations: citations.isEmpty ? sources : citations,
@@ -227,6 +243,7 @@ class RagClient {
       stageComplete: stageComplete && extract != null,
       offline: data['mode'] == 'offline',
       mode: data['mode']?.toString() ?? 'rag',
+      documentControl: documentControl,
     );
   }
 

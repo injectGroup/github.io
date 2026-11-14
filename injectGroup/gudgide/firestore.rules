@@ -105,9 +105,20 @@ service cloud.firestore {
       allow write: if isStaff() || hasRole('partner');
     }
 
-    // Corpus is Admin-SDK write only; signed-in clients may read for transparency.
+    // Corpus / rules / versions are Admin-SDK write only (ISO Document Control).
     match /ragCorpus/{id} {
       allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /verifiedRules/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Immutable audit ledger — staff may read; clients never write.
+    match /knowledgeVersions/{id} {
+      allow read: if isStaff();
       allow write: if false;
     }
 

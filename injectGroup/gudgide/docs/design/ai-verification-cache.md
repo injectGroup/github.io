@@ -3,7 +3,7 @@
 **Product:** gudgide Community  
 **Status:** Implemented (MVP gate) — volatility TTL + conditional Search + allowlist citation filter shipped; corpus watcher still separate board item  
 **HLD parent:** [../architecture.md](../architecture.md)  
-**Companion:** [chat-data-tiers.md](./chat-data-tiers.md)
+**Companions:** [chat-data-tiers.md](./chat-data-tiers.md) · [iso-document-control.md](./iso-document-control.md) (ISO Document Control matrix / owners / audit archive)
 
 ## Goal
 
@@ -56,13 +56,15 @@ Structured facts (fees, salary thresholds, dependent rules) when a free-text cor
 | `status` | `active` \| `quarantined` |
 | `partnerId?` | When fed by partner webhook |
 
-### Volatility defaults
+### Volatility defaults (ISO tiers)
 
-| Category | TTL |
-| --- | --- |
-| Immigration & visa rules / fees / thresholds | **7 days** |
-| Partner pricing & agency services | **30 days** |
-| General relocation / cultural tips | **180 days** |
+| ISO tier | Category | TTL |
+| --- | --- | --- |
+| 1 | Immigration & visa rules / fees / thresholds | **7 days** |
+| 2 | Partner pricing & agency services | **30–90 days** |
+| 3 | General relocation / cultural tips | **180 days** |
+
+Owner, version, `nextReviewDate`, and audit archive rules: [iso-document-control.md](./iso-document-control.md).
 
 Legacy env `RAG_FRESHNESS_DAYS` remains a fallback ceiling until all docs carry `volatilityTtlDays`.
 

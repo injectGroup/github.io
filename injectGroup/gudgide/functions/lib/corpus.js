@@ -2,23 +2,22 @@
  * Timestamped RAG corpus retrieval with per-doc volatility TTL (two-speed gate).
  * Why: stale immigration guidance is a compliance risk — omit or mark stale;
  * live Google Search only when internal KB misses or TTL expired.
+ * ISO Document Control: only approved/active docs ground answers.
  */
+const {
+  inferIsoTier,
+  tierDefaults,
+  isGroundable,
+  formatIsoControlBlock,
+} = require("./documentControl");
+
 const FRESHNESS_DAYS = Number(process.env.RAG_FRESHNESS_DAYS || 90);
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** Default volatility by coarse category when doc omits volatilityTtlDays. */
+/** Default volatility by ISO tier when doc omits volatilityTtlDays. */
 function defaultVolatilityDays(doc) {
-  const tags = Array.isArray(doc?.tags)
-    ? doc.tags.map((t) => String(t).toLowerCase())
-    : [];
-  const hay = `${doc?.title || ""} ${doc?.summary || ""} ${tags.join(" ")}`.toLowerCase();
-  if (/\b(visa|fee|threshold|immigration|ukvi|salary)\b/.test(hay) || tags.includes("visa")) {
-    return 7;
-  }
-  if (/\b(partner|agency|pricing|sponsor)\b/.test(hay) || tags.includes("sponsor")) {
-    return 30;
-  }
-  return 180;
+  const tier = inferIsoTier(doc);
+  return tierDefaults(tier).volatilityTtlDays;
 }
 
 const FALLBACK_SOURCES = [
@@ -89,7 +88,7 @@ function isFresh(fetchedAt) {
  * Quarantined docs are never fresh.
  */
 function isDocFresh(doc) {
-  if (!doc || doc.status === "quarantined") return false;
+  if (!isGroundable(doc)) return false;
   const ttl =
     Number(doc.volatilityTtlDays) > 0
       ? Number(doc.volatilityTtlDays)
@@ -97,6 +96,21 @@ function isDocFresh(doc) {
   const ceiling = Math.min(ttl, FRESHNESS_DAYS);
   const anchor = doc.lastVerifiedAt || doc.fetchedAt;
   return ageMs(anchor) <= ceiling * MS_PER_DAY;
+}
+
+function controlFields(doc) {
+  const isoTier = inferIsoTier(doc);
+  return {
+    documentId: doc.documentId || doc.id,
+    isoTier,
+    versionNumber: Number(doc.versionNumber) || 1,
+    ownerId: doc.ownerId || null,
+    approvedBy: doc.approvedBy || null,
+    nextReviewDate: doc.nextReviewDate || null,
+    lastVerifiedAt: doc.lastVerifiedAt || doc.fetchedAt || null,
+    sourceUrl: doc.url || doc.sourceUrl || "",
+    status: doc.status || "active",
+  };
 }
 
 function inferTags(query) {
@@ -136,6 +150,7 @@ async function retrieveSources(db, opts = {}) {
       if (data.status === "quarantined") continue;
       docs.push({
         id: r.id,
+        documentId: data.documentId || r.id,
         title: data.summary || data.ruleKey || "Verified rule",
         url: data.sourceUrl || "",
         tags: [data.topic, data.country, "verified_rule"].filter(Boolean),
@@ -146,6 +161,12 @@ async function retrieveSources(db, opts = {}) {
         volatilityTtlDays: data.volatilityTtlDays,
         status: data.status || "active",
         contentHash: data.contentHash,
+        isoTier: data.isoTier || 1,
+        versionNumber: data.versionNumber,
+        ownerId: data.ownerId,
+        approvedBy: data.approvedBy,
+        nextReviewDate: data.nextReviewDate,
+        partnerId: data.partnerId || null,
       });
     }
   } catch (_) {
@@ -169,18 +190,23 @@ async function retrieveSources(db, opts = {}) {
   const fresh = [];
   const stale = [];
   for (const d of pool) {
-    if (d.status === "quarantined") continue;
+    if (!isGroundable(d)) continue;
     if (isDocFresh(d)) fresh.push(d);
     else stale.push({ ...d, stale: true });
   }
+
+  // Prefer Tier 1 fresh hits first for regulatory grounding.
+  fresh.sort((a, b) => inferIsoTier(a) - inferIsoTier(b));
 
   const chosen = (fresh.length ? fresh : stale).slice(0, 6);
   const anyStale = chosen.some((c) => c.stale) || (!fresh.length && stale.length);
   // Why: two-speed gate — live grounding only when no fresh internal hit.
   const needsLiveVerify = !fresh.length;
+  const hasTier1 = fresh.some((d) => inferIsoTier(d) === 1);
 
-  return {
-    chunks: chosen.map((c) => ({
+  const chunks = chosen.map((c) => {
+    const control = controlFields(c);
+    return {
       id: c.id,
       title: c.title || "Source",
       url: c.url || "",
@@ -189,13 +215,20 @@ async function retrieveSources(db, opts = {}) {
       sourceAuthority: c.sourceAuthority || "gov.uk",
       stale: Boolean(c.stale) || !isDocFresh(c),
       fetchedAt: c.fetchedAt || null,
-      lastVerifiedAt: c.lastVerifiedAt || c.fetchedAt || null,
-      verifiedDate: c.lastVerifiedAt || c.fetchedAt || null,
-    })),
+      lastVerifiedAt: control.lastVerifiedAt,
+      verifiedDate: control.lastVerifiedAt,
+      ...control,
+    };
+  });
+
+  return {
+    chunks,
     freshnessDays: FRESHNESS_DAYS,
     anyStale,
     needsLiveVerify,
     hasFreshHit: fresh.length > 0,
+    hasTier1,
+    isoControlBlock: formatIsoControlBlock(chunks),
   };
 }
 
@@ -340,4 +373,5 @@ module.exports = {
   loadAllowlist,
   filterCitations,
   defaultVolatilityDays,
+  controlFields,
 };

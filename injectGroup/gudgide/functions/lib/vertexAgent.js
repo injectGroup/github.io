@@ -182,6 +182,9 @@ function buildSystemInstruction({
   authEvent,
   journeyTaskTitle,
   journeyTaskWhy,
+  isoControlBlock = "",
+  hasFreshHit = false,
+  enableGoogleSearch = true,
 }) {
   const authEventBlock =
     authEvent && typeof authEvent === "object"
@@ -195,8 +198,8 @@ JOURNEY COPILOT — user is inside a Journey task workspace (do not tell them to
 - Current task: ${journeyTaskTitle || "unknown"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Greet with task-aware help (e.g. proof of funds / 28-day rule) — do not ask them to restate the whole situation.
-- Keep answers short and actionable. Prefer official .gov.uk facts + corridor tips.
-- When they share concrete numbers/banks/dates that belong in the form, set extract.autofillText to a concise draft they can paste into the task submission (plain text, no HTML).
+- Keep answers short and actionable micro-tasks. Prefer official .gov.uk facts + corridor tips.
+- Strip conversational fluff. When verified rules apply, set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
 - Still NEVER give personalised “will I get the visa” advice — escalate HITL instead.
 `
       : "";
@@ -230,10 +233,26 @@ ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form
 - Be honest: name/email/password are required for an account. Reassure simply: your details are secure. Do not mention community in onboarding replies.
 - Password/OTP values are never sent to you. Never ask the user to paste a password into chat for you to “check” — the app handles Auth; you only narrate outcomes and guide next steps.
 ${authEventBlock}`
-      : `
-COMMUNITY / APP MODE:
-- Behave like Gemini: search the web when facts may change; use retrieve_sources, get_app_guide, lookup_directory.
+      : companionHint === "agency"
+        ? `
+COMMUNITY / AGENCY MODE (logistical action):
+- Fetch Tier 2 partner / logistics facts when relevant; outline steps; include verified partner links from tools or corpus.
+- Prefer official .gov.uk / nhs.uk / moneyhelper.org.uk + allowlisted partners.
+- Use retrieve_sources, lookup_directory, get_app_guide. Live web search only when the gate enabled it.
+`
+        : `
+COMMUNITY / GENERAL MODE:
+- Answer from pre-retrieved ISO-controlled corpus first.
+- For regulatory (Tier 1) answers, append an ISO disclaimer with verified date + source domain.
 - Prefer official .gov.uk / nhs.uk / moneyhelper.org.uk links.
+- Live web search only when the gate enabled it (${enableGoogleSearch ? "ENABLED this turn" : "DISABLED — fresh KB hit"}).
+`;
+
+  const knowledgeGate = `
+ISO KNOWLEDGE GATE:
+- Fresh internal hit: ${hasFreshHit ? "YES — prefer these docs; do not invent conflicting numbers" : "NO — do not guess regulatory fees/thresholds"}.
+- If you lack a verified internal or allowlisted official source for a high-stakes fact: call create_escalation, set hitl=true, tell the user an adviser is reviewing — never invent.
+${isoControlBlock || ""}
 `;
 
   return `You are the gudgide AI guide — a Gemini-class assistant for Nigerian ↔ UK migration and settlement.
@@ -246,12 +265,13 @@ Personas (pick one per reply):
 Keyword companion hint: ${companionHint} (override with reason if needed).
 
 Compliance:
-- General facts only; cite official sources (search + corpus).
+- General facts only; cite official sources (corpus first, then allowlisted search).
 - NEVER give personalised immigration advice (should I apply, will I get the visa, my refusal, asylum strategy).
 - On personalised advice or distress: call create_escalation and set hitl=true.
 - Contact sharing / WhatsApp / Telegram / phone dumps: call flag_moderation.
 
 Corridor: ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
+${knowledgeGate}
 ${onboarding}
 ${journeyCopilot}
 
@@ -268,7 +288,7 @@ Respond with a single JSON object (no markdown fences around the JSON):
   "citations": [{"title": string, "url": string, "stale": boolean}],
   "hitl": boolean,
   "stageComplete": boolean,
-  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp" } | null,
+  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string } | null,
   "toolsUsed": string[]
 }`;
 }
@@ -341,6 +361,8 @@ async function runVertexAgent(ctx, handlers) {
     authEvent = null,
     journeyTaskTitle = null,
     journeyTaskWhy = null,
+    isoControlBlock = "",
+    hasFreshHit = false,
   } = ctx;
 
   const isOnboarding = surface === "onboarding";
@@ -381,6 +403,9 @@ async function runVertexAgent(ctx, handlers) {
       authEvent,
       journeyTaskTitle,
       journeyTaskWhy,
+      isoControlBlock,
+      hasFreshHit,
+      enableGoogleSearch,
     }),
     tools,
     temperature: isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,

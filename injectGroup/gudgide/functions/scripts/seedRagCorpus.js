@@ -1,11 +1,16 @@
 /**
- * Seed timestamped ragCorpus docs (GOV.UK / NHS / credit).
+ * Seed timestamped ragCorpus + sample verifiedRules with ISO Document Control fields.
  * Usage: node scripts/seedRagCorpus.js
  * Requires GOOGLE_APPLICATION_CREDENTIALS or `gcloud auth application-default login`
  * and project gudgide.
  */
 const { initializeApp, applicationDefault } = require("firebase-admin/app");
 const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
+const {
+  buildControlMetadata,
+  contentHash,
+  inferIsoTier,
+} = require("../lib/documentControl");
 
 initializeApp({
   credential: applicationDefault(),
@@ -24,6 +29,7 @@ const DOCS = [
     summary:
       "Official GOV.UK browse for UK visas and immigration routes, applications, and guidance.",
     sourceAuthority: "gov.uk",
+    isoTier: 1,
   },
   {
     id: "govuk-sponsors-workers",
@@ -32,6 +38,7 @@ const DOCS = [
     tags: ["sponsor", "visa"],
     summary: "Official register of organisations licensed to sponsor workers.",
     sourceAuthority: "gov.uk",
+    isoTier: 1,
   },
   {
     id: "govuk-sponsors-students",
@@ -40,6 +47,7 @@ const DOCS = [
     tags: ["sponsor", "visa"],
     summary: "Official register of licensed student sponsors.",
     sourceAuthority: "gov.uk",
+    isoTier: 1,
   },
   {
     id: "govuk-skilled-worker",
@@ -48,6 +56,7 @@ const DOCS = [
     tags: ["visa", "sponsor"],
     summary: "GOV.UK guidance for the Skilled Worker visa route.",
     sourceAuthority: "gov.uk",
+    isoTier: 1,
   },
   {
     id: "govuk-student-visa",
@@ -56,6 +65,7 @@ const DOCS = [
     tags: ["visa", "sponsor"],
     summary: "GOV.UK guidance for the Student visa route.",
     sourceAuthority: "gov.uk",
+    isoTier: 1,
   },
   {
     id: "nhs-gp-register",
@@ -64,6 +74,7 @@ const DOCS = [
     tags: ["nhs"],
     summary: "How to register with a GP surgery in England.",
     sourceAuthority: "nhs.uk",
+    isoTier: 3,
   },
   {
     id: "moneyhelper-credit",
@@ -72,6 +83,7 @@ const DOCS = [
     tags: ["credit"],
     summary: "UK guidance on checking credit reports.",
     sourceAuthority: "gov.uk",
+    isoTier: 3,
   },
   {
     id: "govuk-biometrics",
@@ -80,12 +92,45 @@ const DOCS = [
     tags: ["visa"],
     summary: "Official information about biometric residence permits and enrolment.",
     sourceAuthority: "gov.uk",
+    isoTier: 1,
+  },
+  {
+    id: "evergreen-cv-tips",
+    title: "CV basics for UK applications",
+    url: "https://www.gov.uk/national-careers-service",
+    tags: ["evergreen", "career"],
+    summary:
+      "Evergreen tips: keep CVs to two pages, lead with outcomes, match keywords to the role advert.",
+    sourceAuthority: "gov.uk",
+    isoTier: 3,
+  },
+];
+
+const RULES = [
+  {
+    id: "uk-skilled-worker-overview",
+    country: "UK",
+    topic: "visa",
+    ruleKey: "skilled_worker_route",
+    value: "See GOV.UK Skilled Worker visa for current eligibility and fees",
+    summary: "Skilled Worker visa — official route facts on GOV.UK",
+    sourceUrl: "https://www.gov.uk/skilled-worker-visa",
+    sourceDomain: "gov.uk",
+    isoTier: 1,
   },
 ];
 
 async function main() {
   const batch = db.batch();
   for (const doc of DOCS) {
+    const control = buildControlMetadata(doc, {
+      documentId: doc.id,
+      ownerId: "system:corpus-seed",
+      approvedBy: "system",
+      lastVerifiedAt: now.toDate(),
+      contentHash: contentHash(doc.summary),
+      status: "active",
+    });
     const ref = db.collection("ragCorpus").doc(doc.id);
     batch.set(
       ref,
@@ -97,12 +142,44 @@ async function main() {
         sourceAuthority: doc.sourceAuthority,
         fetchedAt: now,
         updatedAt: FieldValue.serverTimestamp(),
+        ...control,
+        isoTier: doc.isoTier || inferIsoTier(doc),
+      },
+      { merge: true }
+    );
+  }
+  for (const rule of RULES) {
+    const control = buildControlMetadata(rule, {
+      documentId: rule.id,
+      ownerId: "system:corpus-seed",
+      approvedBy: "system",
+      lastVerifiedAt: now.toDate(),
+      contentHash: contentHash(`${rule.ruleKey}|${rule.value}`),
+      status: "active",
+    });
+    const ref = db.collection("verifiedRules").doc(rule.id);
+    batch.set(
+      ref,
+      {
+        country: rule.country,
+        topic: rule.topic,
+        ruleKey: rule.ruleKey,
+        value: rule.value,
+        summary: rule.summary,
+        sourceUrl: rule.sourceUrl,
+        sourceDomain: rule.sourceDomain,
+        fetchedAt: now,
+        updatedAt: FieldValue.serverTimestamp(),
+        ...control,
+        isoTier: rule.isoTier || 1,
       },
       { merge: true }
     );
   }
   await batch.commit();
-  console.log(`Seeded ${DOCS.length} ragCorpus docs (fetchedAt=now).`);
+  console.log(
+    `Seeded ${DOCS.length} ragCorpus + ${RULES.length} verifiedRules with ISO control fields.`
+  );
 }
 
 main().catch((e) => {

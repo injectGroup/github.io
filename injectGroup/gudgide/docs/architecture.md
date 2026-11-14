@@ -21,7 +21,7 @@ Flutter (mobile/web) — cache-first chat + Auth
 Firebase Hosting ← Flutter web build
 ```
 
-See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-verification-cache.md](./design/ai-verification-cache.md).
+See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), and [design/iso-document-control.md](./design/iso-document-control.md) (ISO Document Control matrix for the knowledge IMS).
 
 ## Information architecture
 
@@ -58,9 +58,10 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 | `chatRooms/{roomId}/messages/{id}` | hot messages; soft-delete `status`; `expireAt` TTL (~30d); moderation meta |
 | `moderationFlags/{id}` | keyword/fraud flags for CS |
 | `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG) |
-| `ragCorpus/{id}` | GOV.UK/NHS/credit snippets + `lastVerifiedAt`, `volatilityTtlDays`, `contentHash`, `status` |
-| `verifiedRules/{id}` | structured high-stakes facts (fees/thresholds) with volatility + source |
-| `communityWisdom/{id}` | distilled advice embeddings (Firestore vector); not raw chat history |
+| `ragCorpus/{id}` | GOV.UK/NHS/credit snippets + ISO control fields (`isoTier`, `documentId`, `versionNumber`, `ownerId`, `approvedBy`, `lastVerifiedAt`, `nextReviewDate`, `volatilityTtlDays`, `contentHash`, `status`) |
+| `verifiedRules/{id}` | structured high-stakes facts (fees/thresholds) + same ISO control fields; optional `partnerId` for Tier 2 |
+| `communityWisdom/{id}` | Tier 3 distilled advice (Firestore vector later); not raw chat history |
+| `knowledgeVersions/{id}` | immutable prior approved snapshots of corpus/rules (ISO audit ledger; stream to BigQuery) |
 | `config/aiAllowlist` | grounding/citation domain allowlist + partner hosts |
 | `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, badges |
 | `journeys/{uid}/tasks/{taskId}` | stageId, pathwayScope, trackId, title, kind, status, submissionText, attachedFileUrl, aiAuditFeedback, completedAt |
@@ -77,9 +78,9 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md) and [design/ai-veri
 | `problemClusters/{id}` | Unique-user problem aggregates; status `monitoring` → `ready_to_build` at ≥20 / 30d |
 | `buildSolutionAlerts/{id}` | Fired Build Solution alerts for staff banner / ops |
 
-**Off-Firestore (platform):** BigQuery message stream (lifetime); GCS chat archive bucket (DPIA-gated retention lock).
+**Off-Firestore (platform):** BigQuery message stream (lifetime chat); BigQuery/GCS export of `knowledgeVersions` (ISO knowledge audit); GCS chat archive bucket (DPIA-gated retention lock).
 
-See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md).
+See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md).
 
 ## RBAC
 
@@ -92,13 +93,17 @@ See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-d
 
 ## RAG + HITL contract
 
-1. Prefer indexed allowlisted primaries in `ragCorpus` / `verifiedRules` (`lastVerifiedAt` + per-category **volatility TTL**: 7d immigration, 30d partners, 180d evergreen)
-2. **Live grounding** only when internal record missing or TTL expired; citations must pass domain allowlist
-3. Every AI reply includes clickable citations + checklist steps; high-stakes claims require `sourceUrl` + verified date (or escalate)
-4. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`; major official-source conflict → quarantine
-5. Escalation writes `escalations` + notifies staff dashboard; AI discloses “connecting you to a human”
-6. Vertex region/model: `VERTEX_LOCATION` (default `global`), `VERTEX_MODEL` (default `gemini-3.8-flash`) — retired 2.0/2.5 regional IDs 404
-7. Community wisdom vectors may supplement answers; they do not override quarantined official rules
+1. Prefer ISO-controlled allowlisted primaries in `ragCorpus` / `verifiedRules` (`isoTier` + `lastVerifiedAt` + **volatility TTL**: Tier 1 = 7d, Tier 2 = 30–90d, Tier 3 = 180d). Only `status: active` + approved docs ground answers.
+2. **Pre-flight retrieve** before generation; Tier 1 hits inject `lastVerifiedAt` + `sourceUrl` into the system prompt (ISO disclaimer).
+3. **Live grounding** only when internal record missing or TTL expired; citations must pass domain allowlist. Double miss → HITL (do not invent).
+4. Every AI reply includes clickable citations + checklist steps; high-stakes claims require `sourceUrl` + verified date (or escalate). Journey may return `extract.autofillText` from verified facts.
+5. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`; Tier 1 material change / major official-source conflict → quarantine or `pending_review`
+6. Escalation writes `escalations` + notifies staff dashboard; AI discloses “connecting you to a human”
+7. Overwrites archive prior approved state to `knowledgeVersions` (BigQuery export for “what we knew on date X”)
+8. Vertex region/model: `VERTEX_LOCATION` (default `global`), `VERTEX_MODEL` (default `gemini-3.8-flash`) — retired 2.0/2.5 regional IDs 404
+9. Community wisdom may supplement answers; it does not override quarantined / pending Tier 1 rules
+
+Full matrix: [design/iso-document-control.md](./design/iso-document-control.md).
 
 ## Security notes
 
@@ -112,4 +117,4 @@ See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-d
 
 ## Out of MVP design scope
 
-ISO certification ops; live IAA marketplace; remittance/cargo/investments; physical Meet & Greet venues; AlloyDB; Drift/Isar; Vertex Context Caching; partner portal UI (schema reserved).
+Full ISO **certification** programme (the Document Control *system* is in scope); live IAA marketplace; remittance/cargo/investments; physical Meet & Greet venues; AlloyDB; Drift/Isar; dedicated Vertex Vector Search index; Vertex Context Caching; partner portal UI (schema reserved).

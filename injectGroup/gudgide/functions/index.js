@@ -4,6 +4,7 @@
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
@@ -20,6 +21,12 @@ const {
   filterCitations,
 } = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply, extractEmailCandidate } = require("./lib/vertexAgent");
+const { runCorpusWatcher } = require("./lib/corpusWatcher");
+const {
+  applyApproval,
+  archiveKnowledgeVersion,
+  buildControlMetadata,
+} = require("./lib/documentControl");
 const {
   applyDelta,
   emptySnapshot,
@@ -329,6 +336,8 @@ exports.ragChat = onCall(
           journeyTaskTitle,
           journeyTaskWhy,
           enableGoogleSearch,
+          isoControlBlock: retrieved.isoControlBlock || "",
+          hasFreshHit: Boolean(retrieved.hasFreshHit),
         },
         handlers
       );
@@ -375,12 +384,57 @@ exports.ragChat = onCall(
         allowlist
       );
     }
+
+    // Why: ISO hallucination guardrail — KB miss + no allowlisted citations → HITL.
+    const highStakes =
+      retrieved.hasTier1 ||
+      /\b(visa|fee|threshold|immigration|ukvi|salary|skilled worker)\b/i.test(
+        message
+      );
+    const doubleMiss =
+      !isOnboarding &&
+      highStakes &&
+      !retrieved.hasFreshHit &&
+      !citations.length &&
+      !agent.hitl;
+    if (doubleMiss) {
+      const escalationId = await writeEscalation(
+        uid,
+        "knowledge_gap",
+        message,
+        mailPassValue
+      );
+      agent.hitl = true;
+      agent.escalationId = escalationId;
+      agent.text =
+        "I do not have a verified internal document for that regulatory question, " +
+        "and I could not confirm it on an allowlisted official source. " +
+        "An adviser is reviewing your case — please wait for a human follow-up. " +
+        "Meanwhile, check GOV.UK visas guidance directly.";
+      citations = GOVUK_SOURCES.slice(0, 2);
+    }
+
+    const controlDoc = seedChunks.find((c) => Number(c.isoTier) === 1) ||
+      seedChunks[0] ||
+      null;
+    const documentControl = controlDoc
+      ? {
+          documentId: controlDoc.documentId || controlDoc.id || null,
+          isoTier: controlDoc.isoTier || null,
+          versionNumber: controlDoc.versionNumber || null,
+          lastVerifiedAt: controlDoc.lastVerifiedAt || null,
+          sourceUrl: controlDoc.url || controlDoc.sourceUrl || null,
+          approvedBy: controlDoc.approvedBy || null,
+        }
+      : null;
+
     const verifiedBadge = retrieved.hasFreshHit
       ? {
           label: "Verified against internal KB",
           verifiedAt:
             seedChunks.find((c) => c.lastVerifiedAt)?.lastVerifiedAt || null,
           liveSearch: Boolean(enableGoogleSearch),
+          isoTier: documentControl?.isoTier || null,
         }
       : {
           label: enableGoogleSearch
@@ -388,6 +442,7 @@ exports.ragChat = onCall(
             : "Corpus answer",
           verifiedAt: null,
           liveSearch: Boolean(enableGoogleSearch),
+          isoTier: null,
         };
 
     return {
@@ -398,6 +453,7 @@ exports.ragChat = onCall(
       checklist: agent.checklist || [],
       citations,
       verifiedBadge,
+      documentControl,
       hitl: Boolean(agent.hitl),
       stageComplete: Boolean(agent.stageComplete),
       escalationId: agent.escalationId || null,
@@ -406,6 +462,7 @@ exports.ragChat = onCall(
       freshness: {
         days: retrieved.freshnessDays,
         anyStale: retrieved.anyStale,
+        hasTier1: Boolean(retrieved.hasTier1),
       },
       model: agent.model || null,
       // Why: surfaced only when Vertex fails so ops can see SERVICE_DISABLED / NOT_FOUND without log diving.
@@ -1674,5 +1731,100 @@ exports.onChatMessageCreated = onDocumentCreated(
           },
         });
     }
+  }
+);
+
+/**
+ * Daily ISO Document Control watcher — Tier 1 hash diff + HITL on material change.
+ * Schedule: every day 06:00 UTC (Cloud Scheduler via Functions v2).
+ */
+exports.watchCorpus = onSchedule(
+  {
+    schedule: "0 6 * * *",
+    timeZone: "UTC",
+    secrets: [mailPass],
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    let mailPassValue = null;
+    try {
+      mailPassValue = mailPass.value();
+    } catch (_) {
+      mailPassValue = null;
+    }
+    const summary = await runCorpusWatcher(db, {
+      writeEscalation,
+      mailPass: mailPassValue,
+      limit: 40,
+    });
+    console.log("watchCorpus_complete", JSON.stringify(summary));
+    return summary;
+  }
+);
+
+/**
+ * Staff: approve a pending_review knowledge doc (Tier 1 HITL overwrite).
+ */
+exports.approveKnowledgeDoc = onCall(
+  { secrets: [mailPass] },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const userSnap = await db.collection("users").doc(uid).get();
+    const roles = userSnap.data()?.roles || [];
+    const isStaff =
+      roles.includes("staff") ||
+      roles.includes("superAdmin") ||
+      userSnap.data()?.isStaff === true;
+    if (!isStaff) {
+      throw new HttpsError("permission-denied", "Staff only");
+    }
+    const collection = String(request.data?.collection || "ragCorpus");
+    const documentId = String(request.data?.documentId || "").trim();
+    if (!["ragCorpus", "verifiedRules"].includes(collection) || !documentId) {
+      throw new HttpsError("invalid-argument", "collection + documentId required");
+    }
+    const ref = db.collection(collection).doc(documentId);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      throw new HttpsError("not-found", "Document not found");
+    }
+    const prior = { id: snap.id, ...snap.data() };
+    await archiveKnowledgeVersion(db, {
+      collection,
+      documentId,
+      prior,
+      reason: "staff_approve",
+      changedBy: uid,
+    });
+    const approved = applyApproval(
+      {
+        ...prior,
+        contentHash: prior.pendingContentHash || prior.contentHash,
+        summary: prior.summary,
+      },
+      uid
+    );
+    const control = buildControlMetadata(approved, {
+      documentId,
+      versionNumber: approved.versionNumber,
+      approvedBy: uid,
+      ownerId: prior.ownerId || uid,
+      status: "active",
+      contentHash: approved.contentHash,
+    });
+    await ref.set(
+      {
+        ...control,
+        pendingContentHash: FieldValue.delete(),
+        pendingFetchedAt: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return { ok: true, documentId, versionNumber: control.versionNumber };
   }
 );

@@ -70,7 +70,8 @@ When From and To are both `team@gudgide.com`, check the **Sent** folder (Gmail o
 - Weekly dependency review (`flutter pub outdated`)
 - Security rules review before enabling production PII (ICO/DPIA gate)
 - Firebase Functions: redeploy after RAG corpus updates
-- **RAG / verification freshness:** prefer per-doc `volatilityTtlDays` + `lastVerifiedAt` (7d immigration / 30d partners / 180d evergreen). Legacy ceiling: `RAG_FRESHNESS_DAYS` (default 90). Bootstrap with `cd functions && npm run seed:corpus` (and `npm run seed:directory` for hubs). Target ops path: daily **corpus watcher** (Cloud Scheduler → Function) bumps or updates docs — see [design/ai-verification-cache.md](./design/ai-verification-cache.md)
+- **RAG / Document Control:** ISO tiers on live KB — Tier 1 regulatory (7d, HITL on change), Tier 2 partner (30–90d, HITL if price jump >15%), Tier 3 evergreen (180d, quarterly top-50 audit). Fields: `isoTier`, `versionNumber`, `ownerId`, `approvedBy`, `nextReviewDate`, `contentHash`, `status`. Legacy ceiling: `RAG_FRESHNESS_DAYS` (default 90). Bootstrap: `cd functions && npm run seed:corpus` (and `npm run seed:directory`). Daily **corpus watcher** (`watchCorpus`, Cloud Scheduler) bumps `lastVerifiedAt` or opens HITL — see [design/iso-document-control.md](./design/iso-document-control.md) and [design/ai-verification-cache.md](./design/ai-verification-cache.md)
+- **Knowledge audit:** overwrites write prior snapshots to `knowledgeVersions`; export/stream to BigQuery when the chat archive extension path is live (prove “what the AI knew on date X”)
 - **Chat hot path:** Firestore messages carry `expireAt` (~30d TTL). Soft-delete only. Lifetime analytics/legal via BigQuery stream + GCS archive — enable Bucket Lock only after DPIA. Design: [design/chat-data-tiers.md](./design/chat-data-tiers.md)
 - **Vertex:** Functions use Application Default Credentials on project `gudgide`. **Vertex AI API** (`aiplatform.googleapis.com` / Agent Platform) must be **ENABLED** or `ragChat` falls back to offline mode (`vertex_agent_failed` in Functions logs; response may include `vertexError`). Enable: https://console.developers.google.com/apis/api/aiplatform.googleapis.com/overview?project=gudgide — or `gcloud services enable aiplatform.googleapis.com --project=gudgide`. Defaults: `VERTEX_LOCATION=global`, `VERTEX_MODEL=gemini-3.8-flash` (retired `gemini-2.0-flash-001` / regional 2.5 IDs return 404 and trigger offline). Firebase console: **AI Services → AI Logic** Get started if publisher models still 404 after API enable. Live Google Search grounding is **conditional** (miss/expired TTL), not every request.
 
@@ -88,8 +89,10 @@ npm run seed:directory   # directoryListings for WC1/EC1/B1/M1/EH1/CF10 + NG
 | Firestore TTL on `messages.expireAt` | TTL policy enabled; archive stream healthy before purge |
 | Stream Firestore → BigQuery | Extension/job lag; soft-delete rows present |
 | Nightly GCS archive | Export succeeded; retention / Bucket Lock only post-DPIA |
-| Corpus watcher | Scheduler fired; quarantines appear in admin / `escalations` |
+| Corpus watcher (`watchCorpus`) | Scheduler fired; Tier 1 material changes → `pending_review` + `escalations`; unchanged → cheap `lastVerifiedAt` bump |
+| Knowledge versions | `knowledgeVersions` grows on overwrite; BigQuery export lag OK |
 | Allowlist | `config/aiAllowlist` domains match product corridors |
+| Tier 3 quarterly audit | Staff review top 50 evergreen guides every 90 days |
 
 ## Backlog (revenue-gated)
 - ISO 27001 / 42001 certification programme

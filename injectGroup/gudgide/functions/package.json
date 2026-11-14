@@ -10,6 +10,7 @@
     "deploy": "firebase deploy --only functions",
     "seed:corpus": "node scripts/seedRagCorpus.js",
     "seed:directory": "node scripts/seedDirectory.js",
+    "test:document-control": "node scripts/testDocumentControl.js",
     "smoke:email": "node scripts/smokeRegistrationEmail.js"
   },
   "dependencies": {
