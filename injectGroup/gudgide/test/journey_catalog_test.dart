@@ -4,10 +4,26 @@ import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
 void main() {
-  test('catalog has seven stages and coming-soon on 6–7', () {
+  test('catalog has seven stages; 6–7 are education-only', () {
     expect(JourneyCatalog.stages.length, 7);
-    expect(JourneyCatalog.stageById('stage-6').comingSoon, isTrue);
-    expect(JourneyCatalog.stageById('stage-7').comingSoon, isTrue);
+    expect(JourneyCatalog.stageById('stage-6').educationOnly, isTrue);
+    expect(JourneyCatalog.stageById('stage-7').educationOnly, isTrue);
+    expect(JourneyCatalog.stageById('stage-6').comingSoon, isFalse);
+    expect(
+      JourneyCatalog.tasksFor(pathway: MigrationPathway.workers)
+          .any((t) => t.stageId == 'stage-6'),
+      isTrue,
+    );
+  });
+
+  test('every learn task has a learnBody', () {
+    for (final t in JourneyCatalog.allTasks) {
+      if (t.kind == JourneyTaskKind.learn) {
+        expect(t.learnBody, isNotNull, reason: t.id);
+        expect(t.learnBody!.trim(), isNotEmpty, reason: t.id);
+      }
+      expect(t.whyItMatters.trim(), isNotEmpty, reason: t.id);
+    }
   });
 
   test('workers pathway gets worker-specific stage 1 tasks', () {

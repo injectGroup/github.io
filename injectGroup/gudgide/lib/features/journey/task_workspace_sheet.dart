@@ -74,6 +74,28 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         ? null
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
+    // Why: proactive Copilot greeting without a Vertex call on every open (cost).
+    _copilotOpen = true;
+    _copilotReply = _localGreeting();
+  }
+
+  String _localGreeting() {
+    final pathway = widget.session.pathway?.label ?? 'your pathway';
+    return 'I see you’re working on “${def.title}” ($pathway). '
+        '${def.whyItMatters} '
+        'Ask me about rules, timelines, or banks — or tap Ask for a draft you can paste into the form.';
+  }
+
+  void _applyDraftToForm(String raw) {
+    final draftMarker = 'Suggested draft:\n';
+    final idx = raw.indexOf(draftMarker);
+    final draft = idx >= 0
+        ? raw.substring(idx + draftMarker.length).trim()
+        : raw.trim();
+    if (draft.isEmpty) return;
+    _text.text =
+        _text.text.trim().isEmpty ? draft : '${_text.text.trim()}\n\n$draft';
+    setState(() {});
   }
 
   @override
@@ -208,13 +230,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             const SizedBox(width: 8),
             if (_copilotReply != null)
               TextButton(
-                onPressed: () {
-                  final draft = _copilotReply!;
-                  _text.text = _text.text.trim().isEmpty
-                      ? draft
-                      : '${_text.text.trim()}\n\n$draft';
-                  setState(() {});
-                },
+                onPressed: () => _applyDraftToForm(_copilotReply!),
                 child: const Text('Use as form draft'),
               ),
           ],

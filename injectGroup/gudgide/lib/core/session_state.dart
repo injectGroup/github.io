@@ -59,6 +59,11 @@ class SessionState extends ChangeNotifier {
   bool get canJoinCommunityChat =>
       identityLevel >= 100 && !banned && !vpnLocked;
 
+  /// Mentorship / premium-offer posts need Journey credibility (Trailblazer or
+  /// no open Skipped stages) plus full identity.
+  bool get canOfferMentorship =>
+      canJoinCommunityChat && (journey?.journeyCredibilityReady ?? false);
+
   /// Identity incomplete after onboarding — finish phone/address/ID on Profile.
   bool get needsRegistration => onboardingComplete && identityLevel < 100;
 

@@ -579,6 +579,8 @@ class JourneyService {
         progress.stageStatus[stage.id] = JourneyStageUiStatus.locked;
       }
     }
+    // Why: Stages 6–7 are education-only — stay locked until Stage 5 completes
+    // (or user pinned into them later). Not product Coming soon anymore.
 
     if (entryNum >= 4) {
       progress.arrivedAt = DateTime.now();
@@ -841,7 +843,9 @@ class JourneyService {
     if (next != null) {
       if (next.comingSoon) {
         progress.stageStatus[next.id] = JourneyStageUiStatus.comingSoon;
-      } else if (next.number >= 4 && progress.arrivedAt == null) {
+      } else if (next.number >= 4 &&
+          next.number < 6 &&
+          progress.arrivedAt == null) {
         // Stay completed on stage 3 until user marks arrived.
       } else {
         progress.stageStatus[next.id] = JourneyStageUiStatus.active;
@@ -864,6 +868,10 @@ class JourneyService {
 
   Future<void> _postStageWin(SessionState session, JourneyStageDef stage) async {
     if (!session.canJoinCommunityChat) return;
+    if (!session.canOfferMentorship) {
+      // Why: hard gate — stage-win social proof waits on credibility backfill.
+      return;
+    }
     final name = session.profile.fullLegalName.trim().isEmpty
         ? 'A community member'
         : session.profile.fullLegalName.trim().split(RegExp(r'\s+')).first;

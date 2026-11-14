@@ -414,11 +414,20 @@ class _StageCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'Coming soon — education and tools for this stage are inventoried but not interactive yet. Remittance and investment products remain deferred.',
+                    'Coming soon — this stage is not interactive yet.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 )
-              else if (status == JourneyStageUiStatus.skippedUnverified) ...[
+              else if (stage.educationOnly &&
+                  status == JourneyStageUiStatus.active)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Text(
+                    'Education only — no remittance, brokerage, or trade marketplace in gudgide yet. Complete the learn/submit tasks to stay informed.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              if (status == JourneyStageUiStatus.skippedUnverified) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Text(
@@ -439,21 +448,27 @@ class _StageCard extends StatelessWidget {
                     onTap: () => onTaskTap(task),
                   );
                 }),
-              ] else if (tasks.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('No tasks for your pathway and tracks yet.'),
-                )
-              else
-                ...tasks.map((task) {
-                  return ListTile(
-                    dense: true,
-                    leading: Icon(_taskIcon(task.status)),
-                    title: Text(task.def.title),
-                    subtitle: Text(_kindLabel(task.def.kind)),
-                    onTap: () => onTaskTap(task),
-                  );
-                }),
+              ] else if (status != JourneyStageUiStatus.comingSoon) ...[
+                if (tasks.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('No tasks for your pathway and tracks yet.'),
+                  )
+                else
+                  ...tasks.map((task) {
+                    return ListTile(
+                      dense: true,
+                      leading: Icon(_taskIcon(task.status)),
+                      title: Text(task.def.title),
+                      subtitle: Text(
+                        stage.educationOnly
+                            ? '${_kindLabel(task.def.kind)} · education'
+                            : _kindLabel(task.def.kind),
+                      ),
+                      onTap: () => onTaskTap(task),
+                    );
+                  }),
+              ],
               const SizedBox(height: 8),
             ],
           ],

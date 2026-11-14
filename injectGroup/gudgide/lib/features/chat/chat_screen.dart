@@ -122,6 +122,21 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
+    // Why: mentorship / premium offers need Journey credibility (Trailblazer or
+    // no open Skipped stages) so veterans backfill before coaching others.
+    if (ModerationService.looksLikeMentorshipOffer(text) &&
+        !session.canOfferMentorship) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Mentorship and premium offers unlock after you backfill skipped '
+            'Journey stages (or earn Trailblazer) and finish identity.',
+          ),
+        ),
+      );
+      return;
+    }
+
     BotPresence.maybeOf(context)?.setMoodFromText(text);
     session.addCommunityMessage(
       ChatLine(

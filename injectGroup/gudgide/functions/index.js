@@ -10,7 +10,12 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { randomUUID } = require("crypto");
 const { companionHintForMessage } = require("./lib/companionRouter");
-const { retrieveSources, lookupDirectory, FALLBACK_SOURCES } = require("./lib/corpus");
+const {
+  retrieveSources,
+  retrieveCommunityWisdom,
+  lookupDirectory,
+  FALLBACK_SOURCES,
+} = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply, extractEmailCandidate } = require("./lib/vertexAgent");
 const { getAppGuide } = require("./lib/siteGuide");
 const { autocompleteAddress } = require("./lib/places");
@@ -207,10 +212,37 @@ exports.ragChat = onCall(
 
     const companionHint = companionHintForMessage(message);
     const retrieved = await retrieveSources(db, { query: message });
-    const seedChunks = retrieved.chunks;
+    let seedChunks = retrieved.chunks;
+    // Why: merge harvested Journey wisdom for community + journey Copilot (cheap).
+    if (surface === "community" || surface === "journey") {
+      try {
+        const wisdom = await retrieveCommunityWisdom(db, {
+          query: message,
+          limit: 4,
+        });
+        if (wisdom.length) {
+          seedChunks = [...wisdom, ...seedChunks].slice(0, 8);
+        }
+      } catch (_) {
+        /* non-fatal */
+      }
+    }
 
     const handlers = {
-      retrieve_sources: async (args) => retrieveSources(db, args || {}),
+      retrieve_sources: async (args) => {
+        const base = await retrieveSources(db, args || {});
+        if (surface === "community" || surface === "journey") {
+          const wisdom = await retrieveCommunityWisdom(db, {
+            query: args?.query || message,
+            limit: 3,
+          });
+          return {
+            ...base,
+            chunks: [...wisdom, ...(base.chunks || [])].slice(0, 8),
+          };
+        }
+        return base;
+      },
       lookup_directory: async (args) => ({
         listings: await lookupDirectory(db, args || {}),
       }),

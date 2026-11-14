@@ -100,13 +100,19 @@ class JourneyStageDef {
     required this.title,
     required this.summary,
     this.comingSoon = false,
+    this.educationOnly = false,
   });
 
   final String id;
   final int number;
   final String title;
   final String summary;
+
+  /// Fully locked product surface (unused when [educationOnly] covers Stages 6–7).
   final bool comingSoon;
+
+  /// Interactive education only — no remittance / invest / trade product.
+  final bool educationOnly;
 }
 
 class JourneyTaskDef {

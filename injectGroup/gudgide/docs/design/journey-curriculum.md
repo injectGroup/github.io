@@ -31,10 +31,10 @@ Do **not** use external program branding or borrowed lifecycle jargon in UI, cod
 | `stage-3` | Application, visa and pre-departure | Includes **Advisor checkpoint: pre-visa** |
 | `stage-4` | First 90 days | Unlocks after `arrivedAt`; shared settlement |
 | `stage-5` | Career acceleration and income growth | Shared |
-| `stage-6` | Cross-border life and family | **Coming soon** in app (no remittance product) |
-| `stage-7` | Diaspora wealth and trade | **Coming soon** in app (no invest/trade marketplace) |
+| `stage-6` | Cross-border life and family | **Education only** (no remittance product) |
+| `stage-7` | Diaspora wealth and trade | **Education only** (no invest/trade marketplace) |
 
-Stages 6–7 remain fully inventoried on the Yuzu board and in the catalog with `coming_soon` status. Live remittance, cargo, and home-country investment products stay **Won’t** per SRS.
+Stages 6–7 are interactive learn/submit education after Stage 5. Live remittance, cargo, and home-country investment **products** stay **Won’t** per SRS.
 
 ## Task kinds
 
@@ -77,7 +77,9 @@ Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Pr
 
 ## Journey Copilot
 
-Task workspace embeds **Ask AI** scoped to the open task (`ragChat` surface `journey`). Same Vertex brain as Chat; trimmed tools for cost. May return `extract.autofillText` to draft the form.
+Task workspace opens with a **proactive task-scoped greeting** (local, zero Vertex cost), then **Ask AI** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText`; **Use as form draft** pastes into the submission field.
+
+Community Chat merges recent `communityWisdom` / Journey harvest snippets into retrieval for bank/timeline questions.
 
 ## Insight harvest (low cost)
 

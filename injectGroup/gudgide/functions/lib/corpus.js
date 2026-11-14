@@ -174,9 +174,58 @@ async function lookupDirectory(db, opts = {}) {
   }
 }
 
+/**
+ * Cheap Journey harvest retrieval for Chat / Copilot (Firestore only).
+ * Why: avoid AlloyDB — recent communityWisdom + journeyInsights text snippets.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {{ query?: string, limit?: number }} opts
+ */
+async function retrieveCommunityWisdom(db, opts = {}) {
+  const limit = Math.min(Number(opts.limit) || 6, 10);
+  const q = String(opts.query || "").toLowerCase();
+  const out = [];
+  try {
+    const snap = await db
+      .collection("communityWisdom")
+      .where("status", "==", "active")
+      .limit(30)
+      .get();
+    for (const d of snap.docs) {
+      const data = d.data() || {};
+      const text = String(data.text || "").trim();
+      if (!text) continue;
+      const tags = Array.isArray(data.tags)
+        ? data.tags.map((t) => String(t).toLowerCase())
+        : [];
+      const hay = `${text} ${tags.join(" ")}`.toLowerCase();
+      const hit =
+        !q ||
+        q.split(/\s+/).some((w) => w.length > 2 && hay.includes(w)) ||
+        tags.includes("journey");
+      if (hit) {
+        out.push({
+          id: d.id,
+          title: "Community Journey insight",
+          url: "",
+          summary: text.slice(0, 320),
+          tags: tags.length ? tags : ["journey"],
+          sourceAuthority: "community_wisdom",
+          stale: false,
+          fetchedAt: null,
+        });
+      }
+      if (out.length >= limit) break;
+    }
+  } catch (_) {
+    // Why: missing index / empty collection must not break Chat.
+  }
+  return out;
+}
+
 module.exports = {
   FRESHNESS_DAYS,
   FALLBACK_SOURCES,
+  retrieveCommunityWisdom,
   retrieveSources,
   lookupDirectory,
   isFresh,

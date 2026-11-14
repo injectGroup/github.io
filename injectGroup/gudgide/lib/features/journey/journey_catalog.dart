@@ -40,15 +40,17 @@ class JourneyCatalog {
       id: 'stage-6',
       number: 6,
       title: 'Cross-border life and family',
-      summary: 'Family support, sponsorship thresholds, and settlement tracking.',
-      comingSoon: true,
+      summary:
+          'Education on family support, sponsorship thresholds, and settlement tracking (no remittance product).',
+      educationOnly: true,
     ),
     JourneyStageDef(
       id: 'stage-7',
       number: 7,
       title: 'Diaspora wealth and trade',
-      summary: 'Host-country wealth and careful home-country investing education.',
-      comingSoon: true,
+      summary:
+          'Education on host-country wealth and careful home-country investing (no marketplace).',
+      educationOnly: true,
     ),
   ];
 
@@ -62,8 +64,8 @@ class JourneyCatalog {
     ..._stage3,
     ..._stage4,
     ..._stage5,
-    ..._stage6ComingSoon,
-    ..._stage7ComingSoon,
+    ..._stage6Education,
+    ..._stage7Education,
   ];
 
   static List<JourneyTaskDef> tasksFor({
@@ -591,66 +593,95 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's5-advisor-tax',
       stageId: 'stage-5',
-      title: 'Advisor checkpoint: tax structuring (placeholder)',
+      title: 'Advisor checkpoint: tax structuring',
       whyItMatters:
-          'Cross-border tax advice is HITL. Broader Stage 6 product remains Coming soon.',
+          'Cross-border tax advice is HITL. Book an advisor before restructuring income across corridors.',
       kind: JourneyTaskKind.advisorCheckpoint,
     ),
   ];
 
-  // —— Stages 6–7 Coming soon (catalogued; UI locked) ——
-  static final _stage6ComingSoon = <JourneyTaskDef>[
+  // —— Stages 6–7 education-only (no remittance / invest / trade product) ——
+  static final _stage6Education = <JourneyTaskDef>[
     const JourneyTaskDef(
       id: 's6-remittance-edu',
       stageId: 'stage-6',
-      title: 'Smart remittances education (Coming soon)',
+      title: 'Regulated remittance education',
       whyItMatters:
-          'Education on regulated FX corridors only. Live remittance product is deferred.',
+          'Sending money home safely starts with regulated corridors — not informal agents. gudgide does not run a remittance wallet yet.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'This stage is Coming soon. We will cover regulated corridors and scam avoidance — not a remittance wallet in this release.',
+          'Use FCA/CBN-regulated providers, compare total fees (FX + transfer), and keep receipts. Avoid black-market cash swaps that can freeze bank accounts. When a remittance product ships later, it will sit behind this education.',
+      badgeOnVerify: 'Remittance aware',
     ),
     const JourneyTaskDef(
       id: 's6-family-sponsor',
       stageId: 'stage-6',
-      title: 'Family sponsorship threshold calculator (Coming soon)',
-      whyItMatters: 'Inventoried for later; not interactive yet.',
-      kind: JourneyTaskKind.calculator,
+      title: 'Family sponsorship threshold worksheet',
+      whyItMatters:
+          'Sponsor income rules change. Capture your current salary and dependents so you know when reunification is realistic.',
+      kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's6-ilr-tracker',
       stageId: 'stage-6',
-      title: 'ILR / citizenship absence tracker (Coming soon)',
-      whyItMatters: 'Inventoried for later; not interactive yet.',
+      title: 'ILR / citizenship absence log',
+      whyItMatters:
+          'Exceeding absence limits can reset settlement clocks. Log trips outside the country now so you are not guessing later.',
       kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Settlement tracker started',
+    ),
+    const JourneyTaskDef(
+      id: 's6-learn-family',
+      stageId: 'stage-6',
+      title: 'Cross-border family briefing',
+      whyItMatters:
+          'Supporting parents at home and bringing a spouse use different money and visa rules — keep them separate in your plan.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Track: (1) monthly support you can sustain after UK bills, (2) sponsor thresholds for dependents, (3) absence days for ILR. Education only — book an advisor for personalised strategy.',
     ),
   ];
 
-  static final _stage7ComingSoon = <JourneyTaskDef>[
+  static final _stage7Education = <JourneyTaskDef>[
     const JourneyTaskDef(
       id: 's7-host-wealth',
       stageId: 'stage-7',
-      title: 'Host-country wealth building education (Coming soon)',
-      whyItMatters: 'ISAs / pensions education only later — no investment product now.',
+      title: 'Host-country wealth building education',
+      whyItMatters:
+          'ISAs, pensions, and first-home readiness beat high-fee products. No brokerage is sold inside gudgide.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Coming soon. No brokerage, diaspora bond marketplace, or trade ops in this release.',
+          'Learn the difference between cash ISA, stocks & shares ISA, and workplace pension. Emergency fund first, then long-term wrappers. Verify any adviser is FCA-registered.',
+      badgeOnVerify: 'Wealth basics',
     ),
     const JourneyTaskDef(
       id: 's7-home-invest',
       stageId: 'stage-7',
-      title: 'Safe home-country investing education (Coming soon)',
-      whyItMatters: 'Scam-awareness education deferred with the product.',
+      title: 'Safe home-country investing education',
+      whyItMatters:
+          'Informal “build for me” deals with relatives are a top diaspora loss. Learn escrow and verified channels before sending capital.',
       kind: JourneyTaskKind.learn,
-      learnBody: 'Coming soon. Avoid informal construction “investments” with family/friends.',
+      learnBody:
+          'Prefer regulated instruments (treasury bills, licensed funds) over cash to a cousin. If buying land/property, use escrow lawyers and titled documentation — never WhatsApp-only deals.',
     ),
     const JourneyTaskDef(
       id: 's7-trade',
       stageId: 'stage-7',
-      title: 'Import / export awareness (Coming soon)',
-      whyItMatters: 'No live marketplace or freight product in this release.',
+      title: 'Import / export awareness',
+      whyItMatters:
+          'Cross-border trade needs customs compliance. gudgide does not run a freight marketplace in this release.',
       kind: JourneyTaskKind.learn,
-      learnBody: 'Coming soon. Customs and trade finance remain out of scope.',
+      learnBody:
+          'Map HS codes, partner with licensed freight forwarders, and keep invoices. Visa rules may restrict trading activity — check your leave conditions before starting.',
+    ),
+    const JourneyTaskDef(
+      id: 's7-wealth-plan',
+      stageId: 'stage-7',
+      title: 'Personal wealth education plan',
+      whyItMatters:
+          'Write a one-page plan: emergency fund target, ISA/pension next step, and what you will not fund informally at home.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Wealth plan drafted',
     ),
   ];
 }

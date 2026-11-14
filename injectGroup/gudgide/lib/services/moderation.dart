@@ -13,4 +13,13 @@ class ModerationService {
       caseSensitive: false,
     ).hasMatch(text);
   }
+
+  /// Mentorship / paid-guide / premium service offers in community chat.
+  static bool looksLikeMentorshipOffer(String text) {
+    return RegExp(
+      r'\b(mentor(ship)?|i can guide you|paid guidance|premium service|'
+      r'book (a )?session with me|dm for help|i help with visas? for (a )?fee)\b',
+      caseSensitive: false,
+    ).hasMatch(text);
+  }
 }
