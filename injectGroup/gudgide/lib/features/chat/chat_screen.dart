@@ -6,6 +6,7 @@ import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
+import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
@@ -289,12 +290,17 @@ class _ChatScreenState extends State<ChatScreen> {
                       ? chat.onBubbleFor(agency: agency)
                       : chat.onUserBubble;
                   final isAi = m.fromAi;
-                  final body = Text(
-                    m.text,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: onBubble,
-                        ),
-                  );
+                  // Why: AI replies may include light markdown; themed renderer
+                  // keeps Gemini-clean typography. User messages stay plain.
+                  final body = isAi
+                      ? AiMessageText(m.text, color: onBubble)
+                      : Text(
+                          m.text,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(color: onBubble),
+                        );
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Row(

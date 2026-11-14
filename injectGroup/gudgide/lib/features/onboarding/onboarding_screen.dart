@@ -11,6 +11,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
@@ -1495,12 +1496,9 @@ class _ChatBubble extends StatelessWidget {
                       chat: chat,
                       scheme: scheme,
                       isAi: true,
-                      child: Text(
+                      child: AiMessageText(
                         turn.text,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(color: chat.onAiBubble),
+                        color: chat.onAiBubble,
                       ),
                     ),
                   ],
@@ -1510,12 +1508,9 @@ class _ChatBubble extends StatelessWidget {
                     chat: chat,
                     scheme: scheme,
                     isAi: true,
-                    child: Text(
+                    child: AiMessageText(
                       turn.text,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: chat.onAiBubble),
+                      color: chat.onAiBubble,
                     ),
                   ),
               ],

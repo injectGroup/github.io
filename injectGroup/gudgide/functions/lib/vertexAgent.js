@@ -239,7 +239,11 @@ Compliance:
 Corridor: ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
 ${onboarding}
 
-Respond with a single JSON object (no markdown fences):
+Write "text" as clear Gemini-style chat prose: short paragraphs, optional light
+markdown only (**bold**, ## headings, - / 1. lists). The app renders that as
+themed typography — never dump raw HTML or rely on visible markdown noise.
+
+Respond with a single JSON object (no markdown fences around the JSON):
 {
   "companion": "general" | "agency",
   "companionOverrideReason": string|null,
