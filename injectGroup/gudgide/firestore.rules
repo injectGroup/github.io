@@ -83,8 +83,16 @@ service cloud.firestore {
         allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
         allow create: if signedIn()
           && userDoc().get('identityLevel', 0) == 100
-          && request.resource.data.authorId == uid();
+          && request.resource.data.authorId == uid()
+          && request.resource.data.keys().hasAll(['authorId', 'text', 'clientId', 'status']);
+        // Why: soft-delete / T&S only via staff; reaction counts via Admin SDK Functions.
         allow update, delete: if isStaff();
+
+        match /reactions/{reactorUid} {
+          // Why: prefer reactToMessage callable; keep direct writes locked.
+          allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
+          allow write: if false;
+        }
       }
     }
 

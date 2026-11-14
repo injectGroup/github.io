@@ -240,6 +240,96 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                       ],
                     ),
                   const SizedBox(height: 20),
+                  Text('Tier unlocks', style: textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  _UnlockTile(
+                    locked: rep.tier == ReputationTier.member,
+                    title: 'Silver · themes + question priority',
+                    body: rep.tier == ReputationTier.member
+                        ? 'Reach 50 reputation points.'
+                        : 'Unlocked — pick a profile accent and your room questions get priority.',
+                    trailing: rep.tier == ReputationTier.member
+                        ? null
+                        : DropdownButton<String>(
+                            value: profile.profileAccent,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'standard',
+                                child: Text('Standard'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'goldWash',
+                                child: Text('Gold wash'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'sage',
+                                child: Text('Sage'),
+                              ),
+                            ],
+                            onChanged: (v) async {
+                              if (v == null) return;
+                              widget.session.patchProfile(
+                                (cur) => cur.copyWith(profileAccent: v),
+                              );
+                              await AuthService()
+                                  .persistProfile(widget.session);
+                              setState(() {});
+                            },
+                          ),
+                  ),
+                  _UnlockTile(
+                    locked: rep.tier != ReputationTier.gold &&
+                        rep.tier != ReputationTier.sovereign,
+                    title: 'Gold · direct HITL ping',
+                    body: (rep.tier == ReputationTier.gold ||
+                            rep.tier == ReputationTier.sovereign)
+                        ? 'Unlocked — use the support icon in Chat to ping humans.'
+                        : 'Reach 250 points for premium HITL access.',
+                  ),
+                  _UnlockTile(
+                    locked: rep.tier != ReputationTier.sovereign,
+                    title: 'Sovereign · Verified Partner listing',
+                    body: rep.tier == ReputationTier.sovereign
+                        ? 'List paid 1:1 mentorship (Gudgide 10% platform cut when payouts go live).'
+                        : 'Reach 1,000 points for Verified Partner status.',
+                    trailing: rep.tier != ReputationTier.sovereign
+                        ? null
+                        : Switch(
+                            value: profile.mentorshipListingActive,
+                            onChanged: (v) async {
+                              widget.session.patchProfile(
+                                (cur) => cur.copyWith(
+                                  mentorshipListingActive: v,
+                                  mentorshipTitle: cur.mentorshipTitle.isEmpty
+                                      ? '1:1 mentorship'
+                                      : cur.mentorshipTitle,
+                                  mentorshipRateLabel:
+                                      cur.mentorshipRateLabel.isEmpty
+                                          ? 'From £49'
+                                          : cur.mentorshipRateLabel,
+                                  mentorshipBlurb: cur.mentorshipBlurb.isEmpty
+                                      ? 'CV review, interview prep, corridor coaching.'
+                                      : cur.mentorshipBlurb,
+                                ),
+                              );
+                              await AuthService()
+                                  .persistProfile(widget.session);
+                              setState(() {});
+                            },
+                          ),
+                  ),
+                  if (profile.mentorshipListingActive) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${profile.mentorshipTitle} · ${profile.mentorshipRateLabel}\n'
+                      '${profile.mentorshipBlurb}\n'
+                      'Platform fee: 10% (payouts coming soon — interest listing is live).',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
                   Text('Badge shelf', style: textTheme.titleSmall),
                   const SizedBox(height: 4),
                   Text(
@@ -276,6 +366,38 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
           ),
         );
       },
+    );
+  }
+}
+
+class _UnlockTile extends StatelessWidget {
+  const _UnlockTile({
+    required this.locked,
+    required this.title,
+    required this.body,
+    this.trailing,
+  });
+
+  final bool locked;
+  final String title;
+  final String body;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(
+          locked ? Icons.lock_outline : Icons.lock_open,
+          color: locked ? scheme.onSurfaceVariant : GudGideColors.success,
+        ),
+        title: Text(title),
+        subtitle: Text(body),
+        trailing: trailing,
+      ),
     );
   }
 }

@@ -1,9 +1,25 @@
 /**
- * Timestamped RAG corpus retrieval with freshness SLA.
- * Why: stale immigration guidance is a compliance risk — omit or mark stale.
+ * Timestamped RAG corpus retrieval with per-doc volatility TTL (two-speed gate).
+ * Why: stale immigration guidance is a compliance risk — omit or mark stale;
+ * live Google Search only when internal KB misses or TTL expired.
  */
 const FRESHNESS_DAYS = Number(process.env.RAG_FRESHNESS_DAYS || 90);
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Default volatility by coarse category when doc omits volatilityTtlDays. */
+function defaultVolatilityDays(doc) {
+  const tags = Array.isArray(doc?.tags)
+    ? doc.tags.map((t) => String(t).toLowerCase())
+    : [];
+  const hay = `${doc?.title || ""} ${doc?.summary || ""} ${tags.join(" ")}`.toLowerCase();
+  if (/\b(visa|fee|threshold|immigration|ukvi|salary)\b/.test(hay) || tags.includes("visa")) {
+    return 7;
+  }
+  if (/\b(partner|agency|pricing|sponsor)\b/.test(hay) || tags.includes("sponsor")) {
+    return 30;
+  }
+  return 180;
+}
 
 const FALLBACK_SOURCES = [
   {
@@ -68,6 +84,21 @@ function isFresh(fetchedAt) {
   return ageMs(fetchedAt) <= FRESHNESS_DAYS * MS_PER_DAY;
 }
 
+/**
+ * Prefer lastVerifiedAt; fall back to fetchedAt; TTL from doc or category default.
+ * Quarantined docs are never fresh.
+ */
+function isDocFresh(doc) {
+  if (!doc || doc.status === "quarantined") return false;
+  const ttl =
+    Number(doc.volatilityTtlDays) > 0
+      ? Number(doc.volatilityTtlDays)
+      : defaultVolatilityDays(doc);
+  const ceiling = Math.min(ttl, FRESHNESS_DAYS);
+  const anchor = doc.lastVerifiedAt || doc.fetchedAt;
+  return ageMs(anchor) <= ceiling * MS_PER_DAY;
+}
+
 function inferTags(query) {
   const q = String(query || "").toLowerCase();
   const tags = [];
@@ -97,10 +128,35 @@ async function retrieveSources(db, opts = {}) {
     docs = [];
   }
 
+  // Merge verifiedRules structured facts when present (before tag match).
+  try {
+    const rulesSnap = await db.collection("verifiedRules").limit(40).get();
+    for (const r of rulesSnap.docs) {
+      const data = r.data() || {};
+      if (data.status === "quarantined") continue;
+      docs.push({
+        id: r.id,
+        title: data.summary || data.ruleKey || "Verified rule",
+        url: data.sourceUrl || "",
+        tags: [data.topic, data.country, "verified_rule"].filter(Boolean),
+        summary: `${data.ruleKey || ""}: ${data.value || data.summary || ""}`.trim(),
+        sourceAuthority: data.sourceDomain || "gov.uk",
+        fetchedAt: data.lastVerifiedAt || data.fetchedAt || null,
+        lastVerifiedAt: data.lastVerifiedAt || null,
+        volatilityTtlDays: data.volatilityTtlDays,
+        status: data.status || "active",
+        contentHash: data.contentHash,
+      });
+    }
+  } catch (_) {
+    /* optional collection */
+  }
+
   if (!docs.length) {
     docs = FALLBACK_SOURCES.map((s) => ({
       ...s,
       fetchedAt: new Date().toISOString(),
+      lastVerifiedAt: new Date().toISOString(),
     }));
   }
 
@@ -113,12 +169,15 @@ async function retrieveSources(db, opts = {}) {
   const fresh = [];
   const stale = [];
   for (const d of pool) {
-    if (isFresh(d.fetchedAt)) fresh.push(d);
+    if (d.status === "quarantined") continue;
+    if (isDocFresh(d)) fresh.push(d);
     else stale.push({ ...d, stale: true });
   }
 
   const chosen = (fresh.length ? fresh : stale).slice(0, 6);
   const anyStale = chosen.some((c) => c.stale) || (!fresh.length && stale.length);
+  // Why: two-speed gate — live grounding only when no fresh internal hit.
+  const needsLiveVerify = !fresh.length;
 
   return {
     chunks: chosen.map((c) => ({
@@ -128,12 +187,59 @@ async function retrieveSources(db, opts = {}) {
       summary: c.summary || c.snippet || "",
       tags: c.tags || [],
       sourceAuthority: c.sourceAuthority || "gov.uk",
-      stale: Boolean(c.stale) || !isFresh(c.fetchedAt),
+      stale: Boolean(c.stale) || !isDocFresh(c),
       fetchedAt: c.fetchedAt || null,
+      lastVerifiedAt: c.lastVerifiedAt || c.fetchedAt || null,
+      verifiedDate: c.lastVerifiedAt || c.fetchedAt || null,
     })),
     freshnessDays: FRESHNESS_DAYS,
     anyStale,
+    needsLiveVerify,
+    hasFreshHit: fresh.length > 0,
   };
+}
+
+/**
+ * Load domain allowlist from config/aiAllowlist (fallback to MVP domains).
+ * @param {FirebaseFirestore.Firestore} db
+ */
+async function loadAllowlist(db) {
+  const defaults = [
+    "gov.uk",
+    "nhs.uk",
+    "moneyhelper.org.uk",
+    "canada.ca",
+    "uscis.gov",
+  ];
+  try {
+    const snap = await db.collection("config").doc("aiAllowlist").get();
+    const domains = snap.data()?.domains;
+    if (Array.isArray(domains) && domains.length) {
+      return domains.map((d) => String(d).toLowerCase());
+    }
+  } catch (_) {
+    /* use defaults */
+  }
+  return defaults;
+}
+
+function citationAllowed(url, allowlist) {
+  try {
+    const host = new URL(String(url || "")).hostname.toLowerCase();
+    return allowlist.some(
+      (d) => host === d || host.endsWith(`.${d}`)
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Drop citations whose host is not on the allowlist.
+ */
+function filterCitations(citations, allowlist) {
+  if (!Array.isArray(citations)) return [];
+  return citations.filter((c) => citationAllowed(c.url || c.uri, allowlist));
 }
 
 /**
@@ -229,5 +335,9 @@ module.exports = {
   retrieveSources,
   lookupDirectory,
   isFresh,
+  isDocFresh,
   inferTags,
+  loadAllowlist,
+  filterCitations,
+  defaultVolatilityDays,
 };

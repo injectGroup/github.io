@@ -3,10 +3,11 @@
  * Why: Vertex Gemini agent grounded on GOV.UK/NHS corpus; HITL for personalised advice.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
-const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { randomUUID } = require("crypto");
 const { companionHintForMessage } = require("./lib/companionRouter");
@@ -15,8 +16,18 @@ const {
   retrieveCommunityWisdom,
   lookupDirectory,
   FALLBACK_SOURCES,
+  loadAllowlist,
+  filterCitations,
 } = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply, extractEmailCandidate } = require("./lib/vertexAgent");
+const {
+  applyDelta,
+  emptySnapshot,
+  PEER_POINTS,
+  AI_ACCURATE_POINTS,
+  AI_CONFLICT_POINTS,
+  GOLD,
+} = require("./lib/reputation");
 const { getAppGuide } = require("./lib/siteGuide");
 const { autocompleteAddress } = require("./lib/places");
 const {
@@ -213,6 +224,11 @@ exports.ragChat = onCall(
     const companionHint = companionHintForMessage(message);
     const retrieved = await retrieveSources(db, { query: message });
     let seedChunks = retrieved.chunks;
+    // Why: two-speed — live Search only on miss / expired volatility TTL.
+    const enableGoogleSearch =
+      surface === "onboarding" ||
+      surface === "journey" ||
+      Boolean(retrieved.needsLiveVerify);
     // Why: merge harvested Journey wisdom for community + journey Copilot (cheap).
     if (surface === "community" || surface === "journey") {
       try {
@@ -312,6 +328,7 @@ exports.ragChat = onCall(
           authEvent,
           journeyTaskTitle,
           journeyTaskWhy,
+          enableGoogleSearch,
         },
         handlers
       );
@@ -346,13 +363,41 @@ exports.ragChat = onCall(
         " Some indexed sources may be outdated — open the live GOV.UK / NHS links to confirm.";
     }
 
+    const allowlist = await loadAllowlist(db);
+    let citations = filterCitations(agent.citations || [], allowlist);
+    if (!citations.length && seedChunks.length) {
+      citations = filterCitations(
+        seedChunks.map((c) => ({
+          title: c.title,
+          url: c.url,
+          stale: Boolean(c.stale),
+        })),
+        allowlist
+      );
+    }
+    const verifiedBadge = retrieved.hasFreshHit
+      ? {
+          label: "Verified against internal KB",
+          verifiedAt:
+            seedChunks.find((c) => c.lastVerifiedAt)?.lastVerifiedAt || null,
+          liveSearch: Boolean(enableGoogleSearch),
+        }
+      : {
+          label: enableGoogleSearch
+            ? "Live-verified (scoped search)"
+            : "Corpus answer",
+          verifiedAt: null,
+          liveSearch: Boolean(enableGoogleSearch),
+        };
+
     return {
       mode: agent.hitl ? "hitl" : agent.offline ? "offline" : "rag",
       companion: agent.companion || companionHint,
       companionOverrideReason: agent.companionOverrideReason || null,
       text: agent.text,
       checklist: agent.checklist || [],
-      citations: agent.citations || [],
+      citations,
+      verifiedBadge,
       hitl: Boolean(agent.hitl),
       stageComplete: Boolean(agent.stageComplete),
       escalationId: agent.escalationId || null,
@@ -1351,4 +1396,283 @@ exports.extractJourneyInsight = onCall(
 
     return { ok: true, insightId: ref.id, source: insight.source };
   },
+);
+
+const SEED_ROOMS = [
+  { id: "uk_general", corridor: "UK", topic: "general", title: "UK · General" },
+  { id: "uk_visas", corridor: "UK", topic: "visas", title: "UK · Visas" },
+  { id: "uk_housing", corridor: "UK", topic: "housing", title: "UK · Housing" },
+  { id: "uk_healthcare", corridor: "UK", topic: "healthcare", title: "UK · Healthcare" },
+  { id: "ng_general", corridor: "NG", topic: "general", title: "Nigeria · General" },
+];
+
+/** Seed corridor/topic chat rooms (idempotent). */
+exports.ensureChatRooms = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const batch = db.batch();
+  for (const room of SEED_ROOMS) {
+    const ref = db.collection("chatRooms").doc(room.id);
+    batch.set(
+      ref,
+      {
+        corridor: room.corridor,
+        topic: room.topic,
+        title: room.title,
+        memberPolicy: "identity100",
+        active: true,
+        createdAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+  await batch.commit();
+  return { ok: true, rooms: SEED_ROOMS.map((r) => r.id) };
+});
+
+/**
+ * Peer Helpful/Verified reaction — +1 reputation, no self-vote, no negatives.
+ */
+exports.reactToMessage = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  const roomId = String(request.data?.roomId || "").trim();
+  const messageId = String(request.data?.messageId || "").trim();
+  const type = String(request.data?.type || "").trim().toLowerCase();
+  if (!roomId || !messageId) {
+    throw new HttpsError("invalid-argument", "roomId and messageId required");
+  }
+  if (type !== "helpful" && type !== "verified") {
+    throw new HttpsError("invalid-argument", "type must be helpful or verified");
+  }
+
+  const msgRef = db
+    .collection("chatRooms")
+    .doc(roomId)
+    .collection("messages")
+    .doc(messageId);
+  const reactionRef = msgRef.collection("reactions").doc(uid);
+
+  const result = await db.runTransaction(async (tx) => {
+    // Why: Firestore requires all reads before any writes in a transaction.
+    const msgSnap = await tx.get(msgRef);
+    if (!msgSnap.exists) {
+      throw new HttpsError("not-found", "Message not found");
+    }
+    const msg = msgSnap.data() || {};
+    const authorId = String(msg.authorId || "");
+    if (!authorId || authorId === uid) {
+      throw new HttpsError("failed-precondition", "Cannot react to own message");
+    }
+    if (msg.fromAi || msg.isSystem) {
+      throw new HttpsError("failed-precondition", "Cannot react to system messages");
+    }
+    const existing = await tx.get(reactionRef);
+    if (existing.exists) {
+      return { ok: true, already: true };
+    }
+    const userRef = db.collection("users").doc(authorId);
+    const userSnap = await tx.get(userRef);
+    const current = userSnap.exists
+      ? userSnap.data()?.reputation || emptySnapshot()
+      : emptySnapshot();
+    const next = applyDelta(current, {
+      delta: PEER_POINTS,
+      peerHelpful: true,
+    });
+
+    tx.set(reactionRef, {
+      type,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    const countField = type === "verified" ? "verifiedCount" : "helpfulCount";
+    tx.update(msgRef, {
+      [countField]: FieldValue.increment(1),
+    });
+    tx.set(userRef, { reputation: next }, { merge: true });
+    const eventRef = db.collection("reputationEvents").doc();
+    tx.set(eventRef, {
+      uid: authorId,
+      delta: PEER_POINTS,
+      reason: `peer_${type}`,
+      roomId,
+      messageId,
+      actorUid: uid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return { ok: true, already: false, points: next.points, tier: next.tier };
+  });
+
+  return result;
+});
+
+/**
+ * Gold Guide+ can ping HITL directly (premium support for community work).
+ */
+exports.requestContributorHitl = onCall(
+  { secrets: [mailPass] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const userSnap = await db.collection("users").doc(uid).get();
+    const rep = userSnap.data()?.reputation || emptySnapshot();
+    const points = Number(rep.points) || 0;
+    if (points < GOLD && rep.tier !== "gold" && rep.tier !== "sovereign") {
+      throw new HttpsError(
+        "permission-denied",
+        "Gold Guide tier required for direct HITL ping"
+      );
+    }
+    let mailPassValue = null;
+    try {
+      mailPassValue = mailPass.value();
+    } catch (_) {
+      mailPassValue = null;
+    }
+    const reason = String(request.data?.reason || "contributor_hitl").slice(0, 120);
+    const snippet = String(request.data?.snippet || "").slice(0, 500);
+    const escalationId = await writeEscalation(uid, reason, snippet, mailPassValue);
+    return { ok: true, escalationId };
+  }
+);
+
+/**
+ * Async AI audit of human community answers — reward accuracy, never punish.
+ */
+exports.onChatMessageCreated = onDocumentCreated(
+  "chatRooms/{roomId}/messages/{messageId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    if (data.fromAi || data.isSystem || data.skipAiAudit) return;
+    const text = String(data.text || "").trim();
+    if (text.length < 40) return;
+    // Why: skip pure chatter / greetings.
+    if (!/\b(visa|fee|nhs|gp|nmc|sponsor|cas|cos|housing|rent|bank|credit|home office|ukvi)\b/i.test(text)) {
+      return;
+    }
+
+    const roomId = event.params.roomId;
+    const messageId = event.params.messageId;
+    const authorId = String(data.authorId || "");
+    if (!authorId) return;
+
+    const retrieved = await retrieveSources(db, { query: text });
+    const fresh = (retrieved.chunks || []).filter((c) => !c.stale);
+    let accuracyScore = "skip";
+    let note = null;
+    let delta = AI_CONFLICT_POINTS;
+    let aiAccurate = false;
+
+    // Heuristic conflict: message claims a £ fee that differs from a verified rule summary.
+    const feeInMsg = text.match(/£\s?(\d{2,5})/);
+    const feeInKb = fresh
+      .map((c) => String(c.summary || "").match(/£\s?(\d{2,5})/))
+      .find(Boolean);
+
+    if (feeInMsg && feeInKb && feeInMsg[1] !== feeInKb[1]) {
+      accuracyScore = "conflict";
+      delta = AI_CONFLICT_POINTS;
+      const source = fresh[0];
+      note =
+        `AI Correction: Thanks for jumping in! Just a quick update for everyone: ` +
+        `a verified source currently lists £${feeInKb[1]}` +
+        (source?.url ? ` (${source.url})` : "") +
+        `. No points deducted — appreciate you helping.`;
+    } else if (fresh.length >= 1) {
+      accuracyScore = "high";
+      delta = AI_ACCURATE_POINTS;
+      aiAccurate = true;
+      const source = fresh[0];
+      // Rate-limit visible endorsements: ~30% of accurate audits.
+      if (Math.random() < 0.35) {
+        note =
+          `AI Note: Spot on. This aligns with our verified knowledge` +
+          (source?.title ? ` (${source.title})` : "") +
+          ".";
+      }
+    } else {
+      return;
+    }
+
+    const msgRef = db
+      .collection("chatRooms")
+      .doc(roomId)
+      .collection("messages")
+      .doc(messageId);
+
+    await msgRef.set(
+      {
+        aiAudit: {
+          accuracyScore,
+          checkedAt: FieldValue.serverTimestamp(),
+          ruleIds: fresh.slice(0, 3).map((c) => c.id),
+        },
+        aiNote: note || data.aiNote || null,
+      },
+      { merge: true }
+    );
+
+    if (delta > 0 || accuracyScore === "conflict") {
+      const userRef = db.collection("users").doc(authorId);
+      await db.runTransaction(async (tx) => {
+        const userSnap = await tx.get(userRef);
+        const current = userSnap.exists
+          ? userSnap.data()?.reputation || emptySnapshot()
+          : emptySnapshot();
+        const next = applyDelta(current, {
+          delta,
+          aiAccurate,
+          aiAudited: true,
+        });
+        tx.set(userRef, { reputation: next }, { merge: true });
+        tx.set(db.collection("reputationEvents").doc(), {
+          uid: authorId,
+          delta,
+          reason: `ai_audit_${accuracyScore}`,
+          roomId,
+          messageId,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      });
+    }
+
+    if (note) {
+      const expireAt = Timestamp.fromDate(
+        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      );
+      await db
+        .collection("chatRooms")
+        .doc(roomId)
+        .collection("messages")
+        .add({
+          authorId: "gudgide_ai",
+          text: note,
+          createdAt: FieldValue.serverTimestamp(),
+          expireAt,
+          status: "active",
+          clientId: `ai-audit-${messageId}`,
+          corridor: data.corridor || null,
+          topic: data.topic || null,
+          fromAi: true,
+          isSystem: true,
+          skipAiAudit: true,
+          helpfulCount: 0,
+          verifiedCount: 0,
+          authorNametag: {
+            displayName: "gudgide AI",
+            level: 0,
+            tier: "member",
+            trustScore: 99,
+            topBadge: "Verifier",
+          },
+        });
+    }
+  }
 );

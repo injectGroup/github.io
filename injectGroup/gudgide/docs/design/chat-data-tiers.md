@@ -98,9 +98,9 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 4. Chat media: compress with **Flutter SDK / official `image_picker`** (`maxWidth` / `maxHeight` / `imageQuality`, plus optional `dart:ui` decode-resize-reencode). Target **&lt; 150 KB**. Re-encoding drops EXIF/GPS before Cloud Storage upload. Do **not** add `flutter_image_compress` or other third-party compressors (Google-stack rule).
 5. AI context for `ragChat`: continue short sliding window (recent turns) — do **not** load years of room history into the callable.
 
-### As-built gap
+### As-built
 
-Today’s Chat tab is a **session-local AI transcript** (`SessionState.communityMessages`). `chatRooms`/`messages` exist in rules and HLD only. Tier 1 implementation is the first coding slice after this design.
+Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 users (room chips + live tail + page cache). Ask AI remains a toggle for `ragChat`. Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d). BigQuery/GCS archive still a separate board slice.
 
 ---
 

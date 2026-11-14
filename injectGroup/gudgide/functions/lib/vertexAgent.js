@@ -345,31 +345,31 @@ async function runVertexAgent(ctx, handlers) {
 
   const isOnboarding = surface === "onboarding";
   const isJourney = surface === "journey";
+  // Why: two-speed gate — Google Search only when internal KB miss/TTL expired.
+  const enableGoogleSearch = ctx.enableGoogleSearch !== false;
   const ai = new GoogleGenAI({
     vertexai: true,
     project: PROJECT,
     location: LOCATION,
   });
 
-  // Why: Journey Copilot trims tools (cost) — search + retrieve + escalate only.
-  const tools = isJourney
-    ? [
-        { googleSearch: {} },
-        {
-          functionDeclarations: toolDeclarations.filter((t) =>
-            [
-              "retrieve_sources",
-              "get_app_guide",
-              "create_escalation",
-              "flag_moderation",
-            ].includes(t.name)
-          ),
-        },
-      ]
-    : [
-        { googleSearch: {} },
-        { functionDeclarations: toolDeclarations },
-      ];
+  // Why: Journey Copilot trims tools (cost); community skips Search on fresh hit.
+  const functionTool = isJourney
+    ? {
+        functionDeclarations: toolDeclarations.filter((t) =>
+          [
+            "retrieve_sources",
+            "get_app_guide",
+            "create_escalation",
+            "flag_moderation",
+          ].includes(t.name)
+        ),
+      }
+    : { functionDeclarations: toolDeclarations };
+
+  const tools = enableGoogleSearch
+    ? [{ googleSearch: {} }, functionTool]
+    : [functionTool];
 
   const generateConfig = {
     systemInstruction: buildSystemInstruction({
@@ -408,7 +408,11 @@ async function runVertexAgent(ctx, handlers) {
       role: "user",
       parts: [
         {
-          text: `User message: ${message}\n${historyText ? `Recent history:\n${historyText}` : ""}${seed}${authEventText}Use tools / Google Search when helpful, then return the JSON reply.`,
+          text: `User message: ${message}\n${historyText ? `Recent history:\n${historyText}` : ""}${seed}${authEventText}${
+            enableGoogleSearch
+              ? "Use tools / Google Search when helpful, then return the JSON reply."
+              : "Use only pre-retrieved corpus sources and tools — do NOT assume live web search is available. Cite verifiedDate when present."
+          }`,
         },
       ],
     },

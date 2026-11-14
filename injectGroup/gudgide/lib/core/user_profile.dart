@@ -49,6 +49,11 @@ class UserProfile {
     ReputationSnapshot? reputation,
     List<String>? pinnedBadgeIds,
     List<String>? reputationBadgeIds,
+    this.profileAccent = 'standard',
+    this.mentorshipListingActive = false,
+    this.mentorshipTitle = '',
+    this.mentorshipRateLabel = '',
+    this.mentorshipBlurb = '',
   })  : reputation = reputation ?? const ReputationSnapshot(),
         pinnedBadgeIds = pinnedBadgeIds ?? [],
         reputationBadgeIds = reputationBadgeIds ?? [];
@@ -104,6 +109,15 @@ class UserProfile {
 
   /// Axis B reputation badge ids earned (separate from Journey string badges).
   List<String> reputationBadgeIds;
+
+  /// Silver unlock: `standard` | `goldWash` | `sage`.
+  String profileAccent;
+
+  /// Sovereign unlock: paid mentorship interest listing (10% platform cut later).
+  bool mentorshipListingActive;
+  String mentorshipTitle;
+  String mentorshipRateLabel;
+  String mentorshipBlurb;
 
   bool get hasAccountBasics =>
       fullLegalName.trim().isNotEmpty &&
@@ -279,6 +293,11 @@ class UserProfile {
         // (rules block client writes to `reputation` — see firestore.rules).
         'pinnedBadgeIds': pinnedBadgeIds.take(3).toList(),
         'reputationBadgeIds': reputationBadgeIds,
+        'profileAccent': profileAccent,
+        'mentorshipListingActive': mentorshipListingActive,
+        'mentorshipTitle': mentorshipTitle,
+        'mentorshipRateLabel': mentorshipRateLabel,
+        'mentorshipBlurb': mentorshipBlurb,
       };
 
   factory UserProfile.fromFirestore(Map<String, dynamic> data, {String? uid}) {
@@ -357,6 +376,11 @@ class UserProfile {
       ),
       pinnedBadgeIds: _stringList(data['pinnedBadgeIds']),
       reputationBadgeIds: _stringList(data['reputationBadgeIds']),
+      profileAccent: (data['profileAccent'] as String?) ?? 'standard',
+      mentorshipListingActive: data['mentorshipListingActive'] == true,
+      mentorshipTitle: (data['mentorshipTitle'] as String?) ?? '',
+      mentorshipRateLabel: (data['mentorshipRateLabel'] as String?) ?? '',
+      mentorshipBlurb: (data['mentorshipBlurb'] as String?) ?? '',
     );
   }
 
@@ -398,6 +422,11 @@ class UserProfile {
     ReputationSnapshot? reputation,
     List<String>? pinnedBadgeIds,
     List<String>? reputationBadgeIds,
+    String? profileAccent,
+    bool? mentorshipListingActive,
+    String? mentorshipTitle,
+    String? mentorshipRateLabel,
+    String? mentorshipBlurb,
   }) {
     return UserProfile(
       uid: uid ?? this.uid,
@@ -433,6 +462,12 @@ class UserProfile {
       reputation: reputation ?? this.reputation,
       pinnedBadgeIds: pinnedBadgeIds ?? this.pinnedBadgeIds,
       reputationBadgeIds: reputationBadgeIds ?? this.reputationBadgeIds,
+      profileAccent: profileAccent ?? this.profileAccent,
+      mentorshipListingActive:
+          mentorshipListingActive ?? this.mentorshipListingActive,
+      mentorshipTitle: mentorshipTitle ?? this.mentorshipTitle,
+      mentorshipRateLabel: mentorshipRateLabel ?? this.mentorshipRateLabel,
+      mentorshipBlurb: mentorshipBlurb ?? this.mentorshipBlurb,
     );
   }
 }

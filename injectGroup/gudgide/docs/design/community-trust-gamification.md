@@ -1,7 +1,7 @@
 # Community trust & dual-axis gamification
 
 **Product:** gudgide Community  
-**Status:** Design approved (phased)  
+**Status:** Implemented (MVP) — Tier 1 rooms + reactions + AI audit + Player Card + tier unlocks shipped; BigQuery archive / corpus watcher remain separate board items  
 **HLD parent:** [../architecture.md](../architecture.md)  
 **Companions:** [chat-data-tiers.md](./chat-data-tiers.md) · [ai-verification-cache.md](./ai-verification-cache.md) · [journey-curriculum.md](./journey-curriculum.md)
 

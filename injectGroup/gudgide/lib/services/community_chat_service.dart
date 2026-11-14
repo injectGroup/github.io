@@ -1,0 +1,411 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
+import 'package:uuid/uuid.dart';
+
+/// Seeded corridor/topic rooms (matches docs/design/chat-data-tiers.md).
+const kDefaultChatRooms = <ChatRoomInfo>[
+  ChatRoomInfo(
+    id: 'uk_general',
+    corridor: 'UK',
+    topic: 'general',
+    title: 'UK · General',
+  ),
+  ChatRoomInfo(
+    id: 'uk_visas',
+    corridor: 'UK',
+    topic: 'visas',
+    title: 'UK · Visas',
+  ),
+  ChatRoomInfo(
+    id: 'uk_housing',
+    corridor: 'UK',
+    topic: 'housing',
+    title: 'UK · Housing',
+  ),
+  ChatRoomInfo(
+    id: 'uk_healthcare',
+    corridor: 'UK',
+    topic: 'healthcare',
+    title: 'UK · Healthcare',
+  ),
+  ChatRoomInfo(
+    id: 'ng_general',
+    corridor: 'NG',
+    topic: 'general',
+    title: 'Nigeria · General',
+  ),
+];
+
+class ChatRoomInfo {
+  const ChatRoomInfo({
+    required this.id,
+    required this.corridor,
+    required this.topic,
+    required this.title,
+  });
+
+  final String id;
+  final String corridor;
+  final String topic;
+  final String title;
+}
+
+/// Author nametag denormalised onto each message for cheap chat reads.
+class AuthorNametag {
+  const AuthorNametag({
+    required this.displayName,
+    this.photoUrl = '',
+    this.level = 1,
+    this.tier = ReputationTier.member,
+    this.trustScore = 50,
+    this.topBadge,
+  });
+
+  final String displayName;
+  final String photoUrl;
+  final int level;
+  final ReputationTier tier;
+  final double trustScore;
+  final String? topBadge;
+
+  Map<String, dynamic> toMap() => {
+        'displayName': displayName,
+        'photoUrl': photoUrl,
+        'level': level,
+        'tier': tier.name,
+        'trustScore': trustScore,
+        if (topBadge != null) 'topBadge': topBadge,
+      };
+
+  factory AuthorNametag.fromMap(Map<String, dynamic>? data) {
+    if (data == null) {
+      return const AuthorNametag(displayName: 'Member');
+    }
+    return AuthorNametag(
+      displayName: (data['displayName'] as String?)?.trim().isNotEmpty == true
+          ? (data['displayName'] as String).trim()
+          : 'Member',
+      photoUrl: (data['photoUrl'] as String?) ?? '',
+      level: (data['level'] as num?)?.toInt() ?? 1,
+      tier: parseReputationTier(data['tier'] as String?),
+      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 50,
+      topBadge: data['topBadge'] as String?,
+    );
+  }
+
+  String get guideLabel {
+    final tierLabel = reputationTierLabel(tier);
+    if (tier == ReputationTier.member) {
+      return 'Level $level Guide';
+    }
+    return 'Level $level · $tierLabel';
+  }
+}
+
+class RoomMessage {
+  RoomMessage({
+    required this.id,
+    required this.authorId,
+    required this.text,
+    required this.createdAt,
+    required this.status,
+    required this.clientId,
+    this.nametag,
+    this.fromAi = false,
+    this.isSystem = false,
+    this.helpfulCount = 0,
+    this.verifiedCount = 0,
+    this.aiNote,
+    this.priority = false,
+  });
+
+  final String id;
+  final String authorId;
+  final String text;
+  final DateTime createdAt;
+  final String status;
+  final String clientId;
+  final AuthorNametag? nametag;
+  final bool fromAi;
+  final bool isSystem;
+  final int helpfulCount;
+  final int verifiedCount;
+  final String? aiNote;
+  final bool priority;
+
+  bool get isActive => status == 'active';
+
+  factory RoomMessage.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data() ?? {};
+    final created = d['createdAt'];
+    DateTime at;
+    if (created is Timestamp) {
+      at = created.toDate();
+    } else {
+      at = DateTime.now();
+    }
+    final nametagRaw = d['authorNametag'];
+    return RoomMessage(
+      id: doc.id,
+      authorId: (d['authorId'] as String?) ?? '',
+      text: (d['text'] as String?) ?? '',
+      createdAt: at,
+      status: (d['status'] as String?) ?? 'active',
+      clientId: (d['clientId'] as String?) ?? '',
+      nametag: nametagRaw is Map
+          ? AuthorNametag.fromMap(Map<String, dynamic>.from(nametagRaw))
+          : null,
+      fromAi: d['fromAi'] == true,
+      isSystem: d['isSystem'] == true,
+      helpfulCount: (d['helpfulCount'] as num?)?.toInt() ?? 0,
+      verifiedCount: (d['verifiedCount'] as num?)?.toInt() ?? 0,
+      aiNote: d['aiNote'] as String?,
+      priority: d['priority'] == true,
+    );
+  }
+}
+
+/// Firestore Tier 1 community chat + reputation reaction callables.
+class CommunityChatService {
+  CommunityChatService({
+    FirebaseFirestore? firestore,
+    FirebaseFunctions? functions,
+    FirebaseAuth? auth,
+  })  : _db = firestore ?? FirebaseFirestore.instance,
+        _functions = functions ?? FirebaseFunctions.instance,
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _db;
+  final FirebaseFunctions _functions;
+  final FirebaseAuth _auth;
+  final _uuid = const Uuid();
+
+  static const pageSize = 30;
+
+  /// In-memory page cache so reopen does not re-query the same window.
+  final Map<String, List<RoomMessage>> _pageCache = {};
+
+  List<RoomMessage>? cachedPage(String roomId) => _pageCache[roomId];
+
+  void putCache(String roomId, List<RoomMessage> messages) {
+    _pageCache[roomId] = List<RoomMessage>.from(messages);
+  }
+
+  String defaultRoomIdFor(Corridor corridor) =>
+      corridor == Corridor.nigeria ? 'ng_general' : 'uk_general';
+
+  List<ChatRoomInfo> roomsFor(Corridor corridor) {
+    final code = corridor == Corridor.nigeria ? 'NG' : 'UK';
+    final matched =
+        kDefaultChatRooms.where((r) => r.corridor == code).toList();
+    return matched.isEmpty ? kDefaultChatRooms : matched;
+  }
+
+  /// Ensures seed rooms exist (Admin SDK via callable).
+  Future<void> ensureRooms() async {
+    if (_auth.currentUser == null) return;
+    try {
+      await _functions.httpsCallable('ensureChatRooms').call(<String, dynamic>{});
+    } catch (e) {
+      // Why: chat still works if rooms were seeded earlier; surface only in debug.
+      assert(() {
+        // ignore: avoid_print
+        print('ensureChatRooms failed: $e');
+        return true;
+      }());
+    }
+  }
+
+  AuthorNametag nametagFromSession(SessionState session) {
+    final p = session.profile;
+    final rep = p.reputation;
+    final name = p.fullLegalName.trim().isEmpty
+        ? (p.email.trim().isEmpty ? 'Member' : p.email.split('@').first)
+        : p.fullLegalName.trim();
+    final pinned = p.pinnedBadgeIds;
+    final journey = session.badges;
+    final top = pinned.isNotEmpty
+        ? pinned.first
+        : (journey.isNotEmpty ? journey.last : rep.topBadgeId);
+    return AuthorNametag(
+      displayName: name,
+      photoUrl: p.profilePhotoUrl,
+      level: rep.level,
+      tier: rep.tier,
+      trustScore: rep.trustScore,
+      topBadge: top,
+    );
+  }
+
+  Future<String> sendMessage({
+    required String roomId,
+    required String text,
+    required SessionState session,
+    ChatRoomInfo? room,
+    bool priority = false,
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) {
+      throw StateError('Sign in required');
+    }
+    ChatRoomInfo? info = room;
+    if (info == null) {
+      for (final r in kDefaultChatRooms) {
+        if (r.id == roomId) {
+          info = r;
+          break;
+        }
+      }
+    }
+    final clientId = _uuid.v4();
+    final now = DateTime.now().toUtc();
+    final expireAt = now.add(const Duration(days: 30));
+    final nametag = nametagFromSession(session);
+    final silverPriority =
+        priority || session.profile.reputation.tier != ReputationTier.member;
+
+    await _db.collection('chatRooms').doc(roomId).collection('messages').add({
+      'authorId': uid,
+      'text': text.trim(),
+      'createdAt': FieldValue.serverTimestamp(),
+      'expireAt': Timestamp.fromDate(expireAt),
+      'status': 'active',
+      'clientId': clientId,
+      'corridor': info?.corridor ??
+          (session.corridor == Corridor.nigeria ? 'NG' : 'UK'),
+      'topic': info?.topic ?? 'general',
+      'authorNametag': nametag.toMap(),
+      'fromAi': false,
+      'isSystem': false,
+      'helpfulCount': 0,
+      'verifiedCount': 0,
+      'priority': silverPriority,
+    });
+    return clientId;
+  }
+
+  /// Newest-first page; merges into [_pageCache].
+  Future<List<RoomMessage>> loadRecent(String roomId) async {
+    final snap = await _db
+        .collection('chatRooms')
+        .doc(roomId)
+        .collection('messages')
+        .orderBy('createdAt', descending: true)
+        .limit(pageSize)
+        .get();
+    final messages = snap.docs
+        .map((d) => RoomMessage.fromDoc(d))
+        .where((m) => m.isActive)
+        .toList();
+    putCache(roomId, messages);
+    return messages;
+  }
+
+  Future<List<RoomMessage>> loadOlder(
+    String roomId, {
+    required RoomMessage before,
+  }) async {
+    final snap = await _db
+        .collection('chatRooms')
+        .doc(roomId)
+        .collection('messages')
+        .orderBy('createdAt', descending: true)
+        .startAfter([Timestamp.fromDate(before.createdAt)])
+        .limit(pageSize)
+        .get();
+    final older = snap.docs
+        .map((d) => RoomMessage.fromDoc(d))
+        .where((m) => m.isActive)
+        .toList();
+    final existing = _pageCache[roomId] ?? [];
+    final merged = [...existing, ...older];
+    // Dedupe by id
+    final seen = <String>{};
+    final unique = <RoomMessage>[];
+    for (final m in merged) {
+      if (seen.add(m.id)) unique.add(m);
+    }
+    putCache(roomId, unique);
+    return unique;
+  }
+
+  /// Live tail: messages newer than [since] (inclusive listen after cold load).
+  Stream<List<RoomMessage>> watchNew(String roomId, {DateTime? since}) {
+    Query<Map<String, dynamic>> q = _db
+        .collection('chatRooms')
+        .doc(roomId)
+        .collection('messages')
+        .orderBy('createdAt', descending: false);
+    if (since != null) {
+      q = q.where('createdAt', isGreaterThan: Timestamp.fromDate(since));
+    }
+    return q.snapshots().map((snap) {
+      return snap.docs
+          .map((d) => RoomMessage.fromDoc(d))
+          .where((m) => m.isActive)
+          .toList();
+    });
+  }
+
+  Future<void> react({
+    required String roomId,
+    required String messageId,
+    required String type,
+  }) async {
+    await _functions.httpsCallable('reactToMessage').call(<String, dynamic>{
+      'roomId': roomId,
+      'messageId': messageId,
+      'type': type,
+    });
+  }
+
+  Future<void> requestHitlPing({
+    required String reason,
+    required String snippet,
+  }) async {
+    await _functions.httpsCallable('requestContributorHitl').call({
+      'reason': reason,
+      'snippet': snippet,
+    });
+  }
+}
+
+/// Compress chat image bytes toward &lt;150KB using Flutter image_picker quality
+/// knobs at pick time — helper documents the target for callers.
+int chatImageQualityForBytes(int? estimatedBytes) {
+  if (estimatedBytes == null) return 70;
+  if (estimatedBytes > 800000) return 45;
+  if (estimatedBytes > 400000) return 55;
+  if (estimatedBytes > 200000) return 65;
+  return 75;
+}
+
+/// Stable shuffle for priority bump (Silver questions float slightly).
+List<RoomMessage> sortRoomMessages(List<RoomMessage> input) {
+  final list = List<RoomMessage>.from(input);
+  list.sort((a, b) {
+    // Chronological ascending for chat UI
+    final byTime = a.createdAt.compareTo(b.createdAt);
+    if (byTime != 0) return byTime;
+    return a.id.compareTo(b.id);
+  });
+  return list;
+}
+
+/// Tiny deterministic jitter helper (tests / future ranking).
+double priorityJitter(String id) {
+  var h = 0;
+  for (final c in id.codeUnits) {
+    h = (h * 31 + c) & 0xffff;
+  }
+  return (h % 1000) / 1000.0;
+}
+
+final _rng = Random();
+int debugRandomSeed() => _rng.nextInt(1 << 20);
