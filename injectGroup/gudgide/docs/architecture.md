@@ -26,7 +26,7 @@ Firebase Hosting ← Flutter web build
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback
 4. **Journey** — pathway milestones, badges, advisor paywall hooks
 5. **Profile** — identity level, corridor flag, settings
-6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox
+6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users)
 
 ## Bot characters (LLD)
 
@@ -61,6 +61,11 @@ Firebase Hosting ← Flutter web build
 | `adminInvites/{email}` | staff/partner invites (doc id = lowercased email) |
 | `emailOtps/{uid}` | hashed registration confirmation codes (15 min TTL) |
 | `mailSmokeTests/{id}` | ops SMTP smoke results (messageId, probe code) |
+| `keywordHits/{id}` | Per-message taxonomy enrichment (bucket, subCategory, clusterId, userId, layer) |
+| `problemClusters/{id}` | Unique-user problem aggregates; status `monitoring` → `ready_to_build` at ≥20 / 30d |
+| `buildSolutionAlerts/{id}` | Fired Build Solution alerts for staff banner / ops |
+
+See [design/keyword-analytics.md](./design/keyword-analytics.md) for taxonomy (6×24), dual-layer pipeline, and admin UI.
 
 ## RBAC
 

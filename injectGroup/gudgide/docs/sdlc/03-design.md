@@ -24,6 +24,7 @@ Produce HLD/LLD, information architecture, Firestore schema, RBAC/security sketc
 | `gudgide-design-security-rbac` | user / staff / partner / superAdmin rules sketch |
 | `gudgide-design-rag-hitl` | Citation contract + escalation triggers |
 | `gudgide-design-dual-client` | Same Flutter UI; Hosting for web |
+| Keyword analytics (post-MVP design) | [keyword-analytics.md](../design/keyword-analytics.md) — taxonomy, 20-unique-user Build Solution engine, admin UI |
 
 ## HLD summary
 

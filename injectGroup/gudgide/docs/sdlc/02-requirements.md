@@ -69,6 +69,12 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 - Crashlytics / App Check enablement
 - Richer directory content per hub
 - Stronger RAG corpus refresh cadence
+- **Keyword & semantic analytics (admin)** — see [../design/keyword-analytics.md](../design/keyword-analytics.md)
+  - Taxonomy: 6 buckets / 24 sub-categories (Problem Statements, Opportunities, Safety, Community Health, Sentiment, Cultural)
+  - **Build Solution alert** when **20 unique users** mention the same problem cluster in a **rolling 30 days**
+  - Safety / scam / PII: threshold **1** (immediate flag)
+  - Admin: filters + KPIs + problem tracker + safety pulse + lifecycle heatmap
+  - MVP = Layer A keywords; Layer B embeddings/LLM deferred
 
 ## Won’t (now) — still tracked
 
