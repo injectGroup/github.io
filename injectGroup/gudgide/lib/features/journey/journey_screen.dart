@@ -157,6 +157,17 @@ class _JourneyScreenState extends State<JourneyScreen>
                 final messenger = ScaffoldMessenger.of(context);
                 try {
                   await _journeyService.setShareStageWinInChat(session, v);
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(
+                      duration: const Duration(seconds: 7),
+                      content: Text(
+                        v
+                            ? 'Share stage wins is on. When you complete a Journey stage, a short milestone post goes to community chat (full identity required). Turn it off anytime to stop.'
+                            : 'Share stage wins is off. Completing stages stays on your Journey only — nothing is posted to community chat.',
+                      ),
+                    ),
+                  );
                 } catch (_) {
                   messenger.showSnackBar(
                     const SnackBar(
