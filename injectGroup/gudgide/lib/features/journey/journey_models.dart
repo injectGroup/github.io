@@ -22,6 +22,9 @@ enum JourneyStageUiStatus {
   active,
   completed,
   comingSoon,
+
+  /// User jumped ahead; prior stages need optional backfill for credibility.
+  skippedUnverified,
 }
 
 class JourneyStageDef {
@@ -150,6 +153,7 @@ class JourneyProgress {
     List<String>? badges,
     List<JourneyTaskState>? tasks,
     this.shareStageWinInChat = false,
+    this.entryStageId,
   })  : stageStatus = stageStatus ?? {},
         selectedTracks = selectedTracks ?? {},
         badges = badges ?? [],
@@ -167,11 +171,21 @@ class JourneyProgress {
   List<JourneyTaskState> tasks;
   bool shareStageWinInChat;
 
+  /// Onboarding pin: `stage-1` … `stage-5` (where the user starts).
+  String? entryStageId;
+
   JourneyStageUiStatus statusFor(String stageId) =>
       stageStatus[stageId] ?? JourneyStageUiStatus.locked;
 
   List<JourneyTaskState> tasksForStage(String stageId) =>
       tasks.where((t) => t.def.stageId == stageId).toList();
+
+  bool get hasSkippedUnverified =>
+      stageStatus.values.contains(JourneyStageUiStatus.skippedUnverified);
+
+  /// Credibility for mentorship-style community posts after backfill / Trailblazer.
+  bool get journeyCredibilityReady =>
+      badges.contains('Trailblazer') || !hasSkippedUnverified;
 }
 
 JourneyTaskStatus _parseTaskStatus(String? raw) {
@@ -205,6 +219,7 @@ String journeyTaskStatusFirestore(JourneyTaskStatus s) => switch (s) {
 
 String journeyStageStatusFirestore(JourneyStageUiStatus s) => switch (s) {
       JourneyStageUiStatus.comingSoon => 'coming_soon',
+      JourneyStageUiStatus.skippedUnverified => 'skipped_unverified',
       _ => s.name,
     };
 
@@ -216,6 +231,8 @@ JourneyStageUiStatus parseStageStatus(String? raw) {
       return JourneyStageUiStatus.completed;
     case 'coming_soon':
       return JourneyStageUiStatus.comingSoon;
+    case 'skipped_unverified':
+      return JourneyStageUiStatus.skippedUnverified;
     default:
       return JourneyStageUiStatus.locked;
   }

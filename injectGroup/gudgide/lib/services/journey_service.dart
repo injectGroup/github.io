@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -110,6 +111,9 @@ class JourneyService {
 
   Future<void> setShareStageWinInChat(SessionState session, bool value) async {
     final progress = session.journey ?? await ensureSeeded(session);
+    if (value && !progress.journeyCredibilityReady) {
+      throw StateError('backfill_required');
+    }
     progress.shareStageWinInChat = value;
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid != null) {
@@ -177,9 +181,93 @@ class JourneyService {
 
     if (audit.verified) {
       await _maybeCompleteStage(session, progress, task.def.stageId);
+      // Why: fire-and-forget cheap extract — never block the user on harvest.
+      unawaited(_harvestInsight(session, task, backfill: false));
     }
     session.applyJourneyProgress(progress);
   }
+
+  /// Backfill a skipped stage task (Contribute your experience / Veteran path).
+  Future<void> submitBackfill({
+    required SessionState session,
+    required JourneyTaskState task,
+    required String submissionText,
+  }) async {
+    final progress = session.journey ?? await ensureSeeded(session);
+    if (progress.statusFor(task.def.stageId) !=
+        JourneyStageUiStatus.skippedUnverified) {
+      await submitTask(
+        session: session,
+        task: task,
+        submissionText: submissionText,
+      );
+      return;
+    }
+    task.submissionText = submissionText;
+    task.status = JourneyTaskStatus.submitted;
+    final audit = await _auditTask(session, task);
+    task.aiAuditFeedback = audit.feedback;
+    task.status = audit.verified
+        ? JourneyTaskStatus.verified
+        : JourneyTaskStatus.needsRevision;
+    if (audit.verified) {
+      task.completedAt = DateTime.now();
+      _awardBadge(progress, task.def.badgeOnVerify);
+      await _saveTask(session, progress, task);
+      await _maybeResolveSkippedStage(session, progress, task.def.stageId);
+      unawaited(_harvestInsight(session, task, backfill: true));
+    } else {
+      await _saveTask(session, progress, task);
+    }
+  }
+
+  Future<void> _maybeResolveSkippedStage(
+    SessionState session,
+    JourneyProgress progress,
+    String stageId,
+  ) async {
+    final tasks = progress.tasksForStage(stageId);
+    if (tasks.isEmpty) return;
+    final done = tasks.every((t) => t.status == JourneyTaskStatus.verified);
+    if (!done) return;
+    progress.stageStatus[stageId] = JourneyStageUiStatus.completed;
+    if (!progress.hasSkippedUnverified) {
+      _awardBadge(progress, 'Trailblazer');
+      _awardBadge(progress, 'Visa Veteran');
+    }
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+  }
+
+  Future<void> _harvestInsight(
+    SessionState session,
+    JourneyTaskState task, {
+    required bool backfill,
+  }) async {
+    final text = task.submissionText.trim();
+    if (text.length < 24) return;
+    try {
+      final callable = _functions.httpsCallable(
+        'extractJourneyInsight',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 25)),
+      );
+      await callable.call(<String, dynamic>{
+        'taskId': task.id,
+        'title': task.def.title,
+        'stageId': task.def.stageId,
+        'pathway': session.pathway?.name,
+        'corridor': session.corridor.name,
+        'submissionText': text,
+        'backfill': backfill,
+      });
+    } catch (e) {
+      debugPrint('extractJourneyInsight_skip: $e');
+    }
+  }
+
+  /// True when a live stage just flipped to completed (for confetti / Trailblazer prompt).
+  bool didJustCompleteStage(JourneyProgress progress, String stageId) =>
+      progress.statusFor(stageId) == JourneyStageUiStatus.completed;
 
   Future<void> completeAdvisorCheckpoint({
     required SessionState session,
@@ -279,11 +367,15 @@ class JourneyService {
 
   JourneyProgress _buildFromCatalog(SessionState session) {
     final defs = JourneyCatalog.tasksFor(pathway: session.pathway);
+    final entryId = session.journeyEntryStageId ?? 'stage-1';
+    final entryNum = JourneyCatalog.stageById(entryId).number.clamp(1, 5);
+
     final progress = JourneyProgress(
       pathway: session.pathway,
       corridor: session.corridor,
       readinessStage: session.readinessStage,
-      activeStageId: 'stage-1',
+      activeStageId: 'stage-$entryNum',
+      entryStageId: 'stage-$entryNum',
       targetRelocationLabel: session.journey?.targetRelocationLabel,
       shareStageWinInChat: session.journey?.shareStageWinInChat ?? false,
     );
@@ -291,18 +383,24 @@ class JourneyService {
     for (final stage in JourneyCatalog.stages) {
       if (stage.comingSoon) {
         progress.stageStatus[stage.id] = JourneyStageUiStatus.comingSoon;
-      } else if (stage.id == 'stage-1') {
+      } else if (stage.number < entryNum) {
+        // Why: flexible entry — prior stages are skipped until the user backfills.
+        progress.stageStatus[stage.id] = JourneyStageUiStatus.skippedUnverified;
+      } else if (stage.number == entryNum) {
         progress.stageStatus[stage.id] = JourneyStageUiStatus.active;
-      } else if (stage.number >= 4) {
-        progress.stageStatus[stage.id] = JourneyStageUiStatus.locked;
       } else {
         progress.stageStatus[stage.id] = JourneyStageUiStatus.locked;
       }
     }
 
+    if (entryNum >= 4) {
+      progress.arrivedAt = DateTime.now();
+    }
+
     for (final def in defs) {
       final stageStatus = progress.statusFor(def.stageId);
-      final initial = stageStatus == JourneyStageUiStatus.active
+      final initial = stageStatus == JourneyStageUiStatus.active ||
+              stageStatus == JourneyStageUiStatus.skippedUnverified
           ? JourneyTaskStatus.available
           : JourneyTaskStatus.locked;
       progress.tasks.add(JourneyTaskState(id: def.id, def: def, status: initial));
@@ -343,6 +441,7 @@ class JourneyService {
       'targetRelocationLabel': progress.targetRelocationLabel,
       'badges': progress.badges,
       'shareStageWinInChat': progress.shareStageWinInChat,
+      'entryStageId': progress.entryStageId ?? session.journeyEntryStageId,
       if (progress.arrivedAt != null)
         'arrivedAt': Timestamp.fromDate(progress.arrivedAt!),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -355,7 +454,12 @@ class JourneyService {
     Map<String, dynamic> data,
   ) async {
     final progress = _buildFromCatalog(session);
-    progress.activeStageId = '${data['activeStageId'] ?? 'stage-1'}';
+    final entryFromDoc = data['entryStageId'] as String?;
+    if (entryFromDoc != null && entryFromDoc.isNotEmpty) {
+      progress.entryStageId = entryFromDoc;
+      session.journeyEntryStageId ??= entryFromDoc;
+    }
+    progress.activeStageId = '${data['activeStageId'] ?? progress.activeStageId}';
     progress.targetRelocationLabel = data['targetRelocationLabel'] as String?;
     progress.shareStageWinInChat = data['shareStageWinInChat'] == true;
     progress.arrivedAt = _parseTime(data['arrivedAt']);
@@ -388,13 +492,18 @@ class JourneyService {
       ..clear()
       ..addAll(
         defs.map(
-          (d) => JourneyTaskState(
-            id: d.id,
-            def: d,
-            status: progress.statusFor(d.stageId) == JourneyStageUiStatus.active
-                ? JourneyTaskStatus.available
-                : JourneyTaskStatus.locked,
-          ),
+          (d) {
+            final stageStatus = progress.statusFor(d.stageId);
+            final open = stageStatus == JourneyStageUiStatus.active ||
+                stageStatus == JourneyStageUiStatus.skippedUnverified;
+            return JourneyTaskState(
+              id: d.id,
+              def: d,
+              status: open
+                  ? JourneyTaskStatus.available
+                  : JourneyTaskStatus.locked,
+            );
+          },
         ),
       );
 
@@ -408,6 +517,13 @@ class JourneyService {
       task.attachedFileUrl = '${raw['attachedFileUrl'] ?? ''}';
       task.aiAuditFeedback = '${raw['aiAuditFeedback'] ?? ''}';
       task.completedAt = _parseTime(raw['completedAt']);
+      // Why: older seeds locked skipped stages; reopen for veteran backfill.
+      final stageStatus = progress.statusFor(task.def.stageId);
+      final shouldBeOpen = stageStatus == JourneyStageUiStatus.active ||
+          stageStatus == JourneyStageUiStatus.skippedUnverified;
+      if (shouldBeOpen && task.status == JourneyTaskStatus.locked) {
+        task.status = JourneyTaskStatus.available;
+      }
     }
 
     if (progress.arrivedAt != null) {
@@ -427,10 +543,18 @@ class JourneyService {
     final existing = {for (final t in progress.tasks) t.id};
     for (final def in defs) {
       if (existing.contains(def.id)) continue;
-      final status = progress.statusFor(def.stageId) == JourneyStageUiStatus.active
-          ? JourneyTaskStatus.available
-          : JourneyTaskStatus.locked;
-      progress.tasks.add(JourneyTaskState(id: def.id, def: def, status: status));
+      final stageStatus = progress.statusFor(def.stageId);
+      final open = stageStatus == JourneyStageUiStatus.active ||
+          stageStatus == JourneyStageUiStatus.skippedUnverified;
+      progress.tasks.add(
+        JourneyTaskState(
+          id: def.id,
+          def: def,
+          status: open
+              ? JourneyTaskStatus.available
+              : JourneyTaskStatus.locked,
+        ),
+      );
     }
     await _persistJourneyMeta(session, progress);
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
@@ -483,7 +607,10 @@ class JourneyService {
         continue;
       }
       if (stage.number < 4) {
-        if (progress.stageStatus[stage.id] != JourneyStageUiStatus.completed) {
+        final current = progress.stageStatus[stage.id];
+        // Why: veterans keep Skipped (Unverified) for backfill — do not auto-complete.
+        if (current == JourneyStageUiStatus.skippedUnverified) continue;
+        if (current != JourneyStageUiStatus.completed) {
           progress.stageStatus[stage.id] = JourneyStageUiStatus.completed;
         }
       }

@@ -17,6 +17,9 @@ class SessionState extends ChangeNotifier {
   Corridor corridor = Corridor.nigeria;
   MigrationPathway? pathway;
   String? readinessStage;
+
+  /// Where the user pinned their Journey at onboarding (`stage-1` … `stage-5`).
+  String? journeyEntryStageId;
   int identityLevel = 0;
   int banStrikes = 0;
   bool banned = false;
@@ -153,6 +156,7 @@ class SessionState extends ChangeNotifier {
     vpnLocked = false;
     pathway = null;
     readinessStage = null;
+    journeyEntryStageId = null;
     journey = null;
     identityLevel = 0;
     registrationStep = RegistrationChatStep.idle;
@@ -193,6 +197,12 @@ class SessionState extends ChangeNotifier {
   void clearPathwaySelection() {
     pathway = null;
     readinessStage = null;
+    journeyEntryStageId = null;
+  }
+
+  void setJourneyEntryStageId(String stageId) {
+    journeyEntryStageId = stageId;
+    notifyListeners();
   }
 
   void setIdentityLevel(int level) {

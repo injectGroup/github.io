@@ -198,6 +198,7 @@ class AuthService implements AccountAuthClient {
       'corridor': session.corridor.name,
       'pathway': session.pathway?.name,
       'readinessStage': session.readinessStage,
+      'journeyEntryStageId': session.journeyEntryStageId,
       'identityLevel': session.identityLevel,
       'roles': <String>[],
       'createdAt': FieldValue.serverTimestamp(),
@@ -357,6 +358,7 @@ class AuthService implements AccountAuthClient {
       'corridor': session.corridor.name,
       'pathway': session.pathway?.name,
       'readinessStage': session.readinessStage,
+      'journeyEntryStageId': session.journeyEntryStageId,
       'identityLevel': session.identityLevel,
       'onboardingComplete': session.onboardingComplete,
       'updatedAt': FieldValue.serverTimestamp(),
@@ -409,6 +411,10 @@ class AuthService implements AccountAuthClient {
     }
     final pathway = _pathwayFromName(data['pathway'] as String?);
     final readiness = data['readinessStage'] as String?;
+    final entryStage = data['journeyEntryStageId'] as String?;
+    if (entryStage != null && entryStage.isNotEmpty) {
+      session.journeyEntryStageId = entryStage;
+    }
     if (corridor != null || pathway != null || readiness != null) {
       session.updateGuide(
         corridor: corridor,

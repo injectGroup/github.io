@@ -145,6 +145,12 @@ exports.ragChat = onCall(
     const pathway = request.data?.pathway
       ? String(request.data.pathway)
       : undefined;
+    const journeyTaskTitle = request.data?.journeyTaskTitle
+      ? String(request.data.journeyTaskTitle)
+      : undefined;
+    const journeyTaskWhy = request.data?.journeyTaskWhy
+      ? String(request.data.journeyTaskWhy)
+      : undefined;
     const history = Array.isArray(request.data?.history)
       ? request.data.history
       : [];
@@ -272,6 +278,8 @@ exports.ragChat = onCall(
           history,
           seedChunks,
           authEvent,
+          journeyTaskTitle,
+          journeyTaskWhy,
         },
         handlers
       );
@@ -1181,5 +1189,134 @@ exports.uploadJourneyVaultFile = onCall(
       console.error("upload_journey_vault_failed", err?.message || String(err));
       throw new HttpsError("internal", err?.message || "upload_failed");
     }
+  },
+);
+
+/**
+ * Low-cost Journey insight harvest → Firestore (no AlloyDB).
+ * Why: backfilled timelines feed community Chat via communityWisdom text docs.
+ * Skips Vertex when submission is thin to control spend.
+ */
+exports.extractJourneyInsight = onCall(
+  {
+    timeoutSeconds: 30,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const submissionText = String(request.data?.submissionText || "").trim();
+    if (submissionText.length < 24) {
+      return { ok: true, skipped: true, reason: "too_thin" };
+    }
+    const taskId = String(request.data?.taskId || "").trim();
+    const title = String(request.data?.title || "").trim();
+    const stageId = String(request.data?.stageId || "").trim();
+    const pathway = String(request.data?.pathway || "").trim();
+    const corridor = String(request.data?.corridor || "").trim();
+    const backfill = Boolean(request.data?.backfill);
+
+    // Cheap heuristic first — avoid Vertex when numbers/banks are obvious.
+    const daysMatch = submissionText.match(
+      /(\d{1,3})\s*(days?|weeks?|months?)/i
+    );
+    const bankMatch = submissionText.match(
+      /\b(Zenith|GTBank|Guaranty Trust|Access|UBA|First Bank|Stanbic|FCMB|Ecobank|Barclays|HSBC|Monzo|Starling)\b/i
+    );
+    let insight = {
+      bank: bankMatch ? bankMatch[1] : null,
+      processingDays: daysMatch ? Number(daysMatch[1]) : null,
+      processingUnit: daysMatch ? daysMatch[2].toLowerCase() : null,
+      pathway: pathway || null,
+      corridor: corridor || null,
+      stageId: stageId || null,
+      taskTitle: title || null,
+      backfill,
+      summary: submissionText.slice(0, 280),
+      source: "heuristic",
+    };
+
+    // Optional Flash pass only when heuristic is weak (cost control).
+    const needsModel = !insight.bank && !insight.processingDays;
+    if (needsModel) {
+      try {
+        const { GoogleGenAI } = require("@google/genai");
+        const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+        const location = process.env.VERTEX_LOCATION || "global";
+        const model = process.env.VERTEX_MODEL || "gemini-3.8-flash";
+        const ai = new GoogleGenAI({
+          vertexai: true,
+          project,
+          location,
+        });
+        const prompt =
+          "Extract migration timeline facts as JSON only: " +
+          '{"bank":string|null,"processingDays":number|null,"processingUnit":string|null,' +
+          '"partnerOrAgent":string|null,"outcome":string|null,"summary":string}. ' +
+          "Strip PII (names, passport numbers, emails, phones). Text:\n" +
+          submissionText.slice(0, 1200);
+        const resp = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            temperature: 0.1,
+            maxOutputTokens: 256,
+            responseMimeType: "application/json",
+          },
+        });
+        const raw = String(resp?.text || "").trim();
+        const parsed = JSON.parse(raw.replace(/^```json\s*|\s*```$/g, ""));
+        insight = {
+          ...insight,
+          bank: parsed.bank || insight.bank,
+          processingDays: parsed.processingDays ?? insight.processingDays,
+          processingUnit: parsed.processingUnit || insight.processingUnit,
+          partnerOrAgent: parsed.partnerOrAgent || null,
+          outcome: parsed.outcome || null,
+          summary: String(parsed.summary || insight.summary).slice(0, 280),
+          source: "vertex",
+        };
+      } catch (err) {
+        console.warn(
+          "extract_journey_insight_vertex_skip",
+          err?.message || String(err)
+        );
+      }
+    }
+
+    const db = getFirestore();
+    const doc = {
+      userId: uid,
+      taskId,
+      ...insight,
+      createdAt: FieldValue.serverTimestamp(),
+    };
+    const ref = await db.collection("journeyInsights").add(doc);
+
+    // Why: community Chat retrieval already reads communityWisdom — keep text short.
+    const wisdomText = [
+      insight.bank ? `Bank/provider: ${insight.bank}` : null,
+      insight.processingDays != null
+        ? `Timeline: ${insight.processingDays} ${insight.processingUnit || "days"}`
+        : null,
+      insight.summary,
+      pathway ? `Pathway: ${pathway}` : null,
+      corridor ? `Corridor: ${corridor}` : null,
+      backfill ? "Source: user backfill" : "Source: live Journey task",
+    ]
+      .filter(Boolean)
+      .join(". ");
+
+    await db.collection("communityWisdom").add({
+      text: wisdomText.slice(0, 500),
+      tags: ["journey", stageId, pathway, corridor].filter(Boolean),
+      journeyInsightId: ref.id,
+      status: "active",
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return { ok: true, insightId: ref.id, source: insight.source };
   },
 );

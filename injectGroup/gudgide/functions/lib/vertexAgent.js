@@ -180,10 +180,25 @@ function buildSystemInstruction({
   corridor,
   pathway,
   authEvent,
+  journeyTaskTitle,
+  journeyTaskWhy,
 }) {
   const authEventBlock =
     authEvent && typeof authEvent === "object"
       ? `\nAUTH EVENT (client already ran Auth — narrate this honestly; never invent Auth outcomes):\n${JSON.stringify(authEvent)}\n`
+      : "";
+
+  const journeyCopilot =
+    surface === "journey"
+      ? `
+JOURNEY COPILOT — user is inside a Journey task workspace (do not tell them to open Chat):
+- Current task: ${journeyTaskTitle || "unknown"}.
+- Why it matters: ${journeyTaskWhy || "n/a"}.
+- Greet with task-aware help (e.g. proof of funds / 28-day rule) — do not ask them to restate the whole situation.
+- Keep answers short and actionable. Prefer official .gov.uk facts + corridor tips.
+- When they share concrete numbers/banks/dates that belong in the form, set extract.autofillText to a concise draft they can paste into the task submission (plain text, no HTML).
+- Still NEVER give personalised “will I get the visa” advice — escalate HITL instead.
+`
       : "";
 
   const onboarding =
@@ -238,6 +253,7 @@ Compliance:
 
 Corridor: ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
 ${onboarding}
+${journeyCopilot}
 
 Write "text" as clear Gemini-style chat prose: short paragraphs, optional light
 markdown only (**bold**, ## headings, - / 1. lists). The app renders that as
@@ -323,20 +339,37 @@ async function runVertexAgent(ctx, handlers) {
     history = [],
     seedChunks = [],
     authEvent = null,
+    journeyTaskTitle = null,
+    journeyTaskWhy = null,
   } = ctx;
 
   const isOnboarding = surface === "onboarding";
+  const isJourney = surface === "journey";
   const ai = new GoogleGenAI({
     vertexai: true,
     project: PROJECT,
     location: LOCATION,
   });
 
-  // Why: Google Search + function tools on every surface — Gemini-class free chat.
-  const tools = [
-    { googleSearch: {} },
-    { functionDeclarations: toolDeclarations },
-  ];
+  // Why: Journey Copilot trims tools (cost) — search + retrieve + escalate only.
+  const tools = isJourney
+    ? [
+        { googleSearch: {} },
+        {
+          functionDeclarations: toolDeclarations.filter((t) =>
+            [
+              "retrieve_sources",
+              "get_app_guide",
+              "create_escalation",
+              "flag_moderation",
+            ].includes(t.name)
+          ),
+        },
+      ]
+    : [
+        { googleSearch: {} },
+        { functionDeclarations: toolDeclarations },
+      ];
 
   const generateConfig = {
     systemInstruction: buildSystemInstruction({
@@ -346,10 +379,12 @@ async function runVertexAgent(ctx, handlers) {
       corridor,
       pathway,
       authEvent,
+      journeyTaskTitle,
+      journeyTaskWhy,
     }),
     tools,
-    temperature: isOnboarding ? 0.5 : 0.6,
-    maxOutputTokens: 2048,
+    temperature: isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
+    maxOutputTokens: isJourney ? 1024 : 2048,
     responseMimeType: "application/json",
   };
 

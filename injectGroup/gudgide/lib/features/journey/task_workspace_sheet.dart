@@ -1,30 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/rag_client.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Focused workspace for one Journey task (learn / submit / advisor).
+/// Focused workspace for one Journey task (learn / submit / advisor + Copilot).
 class TaskWorkspaceSheet extends StatefulWidget {
   const TaskWorkspaceSheet({
     super.key,
     required this.session,
     required this.task,
     required this.journeyService,
+    this.isBackfill = false,
   });
 
   final SessionState session;
   final JourneyTaskState task;
   final JourneyService journeyService;
+  final bool isBackfill;
 
-  static Future<void> open(
+  /// Returns `true` when submit succeeded (Journey confetti / Trailblazer prompt).
+  static Future<bool?> open(
     BuildContext context, {
     required SessionState session,
     required JourneyTaskState task,
     required JourneyService journeyService,
+    bool isBackfill = false,
   }) {
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -34,6 +40,7 @@ class TaskWorkspaceSheet extends StatefulWidget {
           session: session,
           task: task,
           journeyService: journeyService,
+          isBackfill: isBackfill,
         ),
       ),
     );
@@ -45,10 +52,16 @@ class TaskWorkspaceSheet extends StatefulWidget {
 
 class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   late final TextEditingController _text;
+  late final TextEditingController _copilotInput;
   String? _fileUrl;
   String? _trackChoice;
   bool _busy = false;
+  bool _copilotBusy = false;
+  bool _copilotOpen = false;
   String? _error;
+  String? _copilotReply;
+  final _rag = RagClient();
+  final _history = <Map<String, String>>[];
 
   JourneyTaskDef get def => widget.task.def;
 
@@ -56,6 +69,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   void initState() {
     super.initState();
     _text = TextEditingController(text: widget.task.submissionText);
+    _copilotInput = TextEditingController();
     _fileUrl = widget.task.attachedFileUrl.isEmpty
         ? null
         : widget.task.attachedFileUrl;
@@ -65,6 +79,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   @override
   void dispose() {
     _text.dispose();
+    _copilotInput.dispose();
     super.dispose();
   }
 
@@ -78,6 +93,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(def.title, style: theme.textTheme.titleLarge),
+            if (widget.isBackfill) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Contribute your experience — help juniors behind you. '
+                'Your timeline upgrades community AI memory (PII stripped).',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 8),
             Text('Why it matters', style: theme.textTheme.labelLarge),
             const SizedBox(height: 4),
@@ -93,6 +116,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                 widget.task.aiAuditFeedback,
                 style: theme.textTheme.bodySmall,
               ),
+            ],
+            const SizedBox(height: 12),
+            _copilotBanner(theme),
+            if (_copilotOpen) ...[
+              const SizedBox(height: 8),
+              _copilotPanel(theme),
             ],
             const SizedBox(height: 16),
             ..._inputSection(theme),
@@ -116,7 +145,130 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     );
   }
 
+  Widget _copilotBanner(ThemeData theme) {
+    return Material(
+      color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(() => _copilotOpen = !_copilotOpen),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _copilotOpen
+                      ? 'Journey Copilot (same AI brain as Chat)'
+                      : 'Ask AI about this task — stay here, no tab switch',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+              Icon(_copilotOpen ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _copilotPanel(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'I see you’re working on “${def.title}”. Ask about rules, timelines, '
+          'or banks — I can draft text for the form below.',
+          style: theme.textTheme.bodySmall,
+        ),
+        if (_copilotReply != null) ...[
+          const SizedBox(height: 8),
+          Text(_copilotReply!, style: theme.textTheme.bodyMedium),
+        ],
+        const SizedBox(height: 8),
+        TextField(
+          controller: _copilotInput,
+          minLines: 1,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Ask Journey Copilot',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => _askCopilot(),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            FilledButton.tonal(
+              onPressed: _copilotBusy ? null : _askCopilot,
+              child: Text(_copilotBusy ? 'Thinking…' : 'Ask'),
+            ),
+            const SizedBox(width: 8),
+            if (_copilotReply != null)
+              TextButton(
+                onPressed: () {
+                  final draft = _copilotReply!;
+                  _text.text = _text.text.trim().isEmpty
+                      ? draft
+                      : '${_text.text.trim()}\n\n$draft';
+                  setState(() {});
+                },
+                child: const Text('Use as form draft'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _askCopilot() async {
+    final msg = _copilotInput.text.trim();
+    if (msg.isEmpty || _copilotBusy) return;
+    setState(() {
+      _copilotBusy = true;
+      _error = null;
+    });
+    try {
+      _history.add({'role': 'user', 'text': msg});
+      final reply = await _rag.ask(
+        msg,
+        context: RagAskContext(
+          surface: 'journey',
+          stage: def.stageId,
+          corridor: widget.session.corridor == Corridor.nigeria ? 'NG' : 'UK',
+          pathway: widget.session.pathway?.name,
+          history: List.from(_history),
+          journeyTaskId: widget.task.id,
+          journeyTaskTitle: def.title,
+          journeyTaskWhy: def.whyItMatters,
+        ),
+      );
+      final autofill = reply.extract?['autofillText']?.trim();
+      final text = autofill != null && autofill.isNotEmpty
+          ? '${reply.text}\n\n—\nSuggested draft:\n$autofill'
+          : reply.text;
+      _history.add({'role': 'model', 'text': reply.text});
+      if (autofill != null && autofill.isNotEmpty && _text.text.trim().isEmpty) {
+        _text.text = autofill;
+      }
+      setState(() {
+        _copilotReply = text;
+        _copilotBusy = false;
+        _copilotInput.clear();
+      });
+    } catch (e) {
+      setState(() {
+        _copilotBusy = false;
+        _error = 'Copilot unavailable right now. Try again in a moment.';
+      });
+      debugPrint('journey_copilot_failed: $e');
+    }
+  }
+
   String get _primaryLabel {
+    if (widget.isBackfill) return 'Share experience for AI verification';
     switch (def.kind) {
       case JourneyTaskKind.learn:
         return 'Mark briefing complete';
@@ -171,9 +323,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             controller: _text,
             minLines: 4,
             maxLines: 8,
-            decoration: const InputDecoration(
-              labelText: 'Your submission',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: widget.isBackfill
+                  ? 'Your real timeline (e.g. bank + days to decision)'
+                  : 'Your submission',
+              border: const OutlineInputBorder(),
             ),
           ),
         ];
@@ -199,10 +353,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           if (_fileUrl != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Attached',
-                style: theme.textTheme.bodySmall,
-              ),
+              child: Text('Attached', style: theme.textTheme.bodySmall),
             ),
         ];
     }
@@ -288,15 +439,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         return;
       }
 
-      await widget.journeyService.submitTask(
-        session: widget.session,
-        task: widget.task,
-        submissionText: _text.text.trim(),
-        attachedFileUrl: _fileUrl,
-        calculatorChoiceTrackValue: _trackChoice,
-      );
+      if (widget.isBackfill) {
+        await widget.journeyService.submitBackfill(
+          session: widget.session,
+          task: widget.task,
+          submissionText: _text.text.trim(),
+        );
+      } else {
+        await widget.journeyService.submitTask(
+          session: widget.session,
+          task: widget.task,
+          submissionText: _text.text.trim(),
+          attachedFileUrl: _fileUrl,
+          calculatorChoiceTrackValue: _trackChoice,
+        );
+      }
       if (!mounted) return;
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } catch (e) {
       setState(() {
         _error = e.toString().contains('coming_soon')

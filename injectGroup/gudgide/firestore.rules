@@ -92,6 +92,17 @@ service cloud.firestore {
       }
     }
 
+    // Written by Cloud Functions (Admin SDK); staff may read for ops.
+    match /journeyInsights/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /communityWisdom/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     match /feedback/{id} {
       allow create: if signedIn() && request.resource.data.userId == uid();
       allow read, update: if isStaff();

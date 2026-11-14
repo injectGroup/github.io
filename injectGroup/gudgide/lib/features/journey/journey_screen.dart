@@ -26,16 +26,23 @@ class JourneyScreen extends StatefulWidget {
   State<JourneyScreen> createState() => _JourneyScreenState();
 }
 
-class _JourneyScreenState extends State<JourneyScreen> {
+class _JourneyScreenState extends State<JourneyScreen>
+    with SingleTickerProviderStateMixin {
   final _journeyService = JourneyService();
   bool _loading = true;
   String? _expandedStageId;
+  bool _showConfetti = false;
+  late final AnimationController _confettiCtrl;
 
   SessionState get session => widget.session;
 
   @override
   void initState() {
     super.initState();
+    _confettiCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
     session.addListener(_onSession);
     _bootstrap();
   }
@@ -43,6 +50,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
   @override
   void dispose() {
     session.removeListener(_onSession);
+    _confettiCtrl.dispose();
     super.dispose();
   }
 
@@ -72,123 +80,210 @@ class _JourneyScreenState extends State<JourneyScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return Stack(
       children: [
-        _header(context, progress),
-        const SizedBox(height: 8),
-        Text(
-          'Stage progress · ${session.readinessStage ?? 'Readiness not set'}',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        Text(
-          'Corridor: ${session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'}',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        if (progress.targetRelocationLabel != null &&
-            progress.targetRelocationLabel!.isNotEmpty)
-          Text(
-            'Target: ${progress.targetRelocationLabel}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            OutlinedButton.icon(
-              onPressed: widget.themeController == null
-                  ? null
-                  : () => SettingsScreen.open(
-                        context,
-                        session: session,
-                        themeController: widget.themeController!,
-                      ),
-              icon: const Icon(Icons.swap_horiz),
-              label: const Text('Change guide / pathway'),
+            _header(context, progress),
+            const SizedBox(height: 8),
+            Text(
+              'Stage progress · ${session.readinessStage ?? 'Readiness not set'}',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-            OutlinedButton.icon(
-              onPressed: () => _downloadDossier(progress),
-              icon: const Icon(Icons.download_outlined),
-              label: const Text('Download Relocation Dossier'),
+            Text(
+              'Corridor: ${session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'}',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-            if (progress.arrivedAt == null &&
-                progress.statusFor('stage-3') == JourneyStageUiStatus.completed)
-              FilledButton.tonal(
-                onPressed: () async {
-                  await _journeyService.markArrived(session);
-                },
-                child: const Text('Mark arrived'),
+            if (progress.targetRelocationLabel != null &&
+                progress.targetRelocationLabel!.isNotEmpty)
+              Text(
+                'Target: ${progress.targetRelocationLabel}',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
+            if (progress.hasSkippedUnverified) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Veteran fast-track: earlier stages are Skipped (Unverified). '
+                'Contribute your experience to unlock the Trailblazer badge and mentorship-style chat sharing.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: widget.themeController == null
+                      ? null
+                      : () => SettingsScreen.open(
+                            context,
+                            session: session,
+                            themeController: widget.themeController!,
+                          ),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('Change guide / pathway'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _downloadDossier(progress),
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Download Relocation Dossier'),
+                ),
+                if (progress.arrivedAt == null &&
+                    progress.statusFor('stage-3') ==
+                        JourneyStageUiStatus.completed)
+                  FilledButton.tonal(
+                    onPressed: () async {
+                      await _journeyService.markArrived(session);
+                    },
+                    child: const Text('Mark arrived'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Share stage wins in community chat'),
+              subtitle: Text(
+                progress.journeyCredibilityReady
+                    ? 'Optional. Requires full identity for community posts.'
+                    : 'Backfill skipped stages (or earn Trailblazer) before enabling.',
+              ),
+              value: progress.shareStageWinInChat,
+              onChanged: (v) async {
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await _journeyService.setShareStageWinInChat(session, v);
+                } catch (_) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Contribute your skipped Journey experience first to unlock mentorship-style sharing.',
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 8),
+            ...JourneyCatalog.stages.map((stage) {
+              return _StageCard(
+                stage: stage,
+                progress: progress,
+                expanded: _expandedStageId == stage.id,
+                onToggle: () {
+                  setState(() {
+                    _expandedStageId =
+                        _expandedStageId == stage.id ? null : stage.id;
+                  });
+                },
+                onTaskTap: (task) => _openTask(stage, task, progress),
+              );
+            }),
+            if (session.badges.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text('Badges', style: Theme.of(context).textTheme.labelLarge),
+              Wrap(
+                spacing: 8,
+                children: session.badges
+                    .map((b) => Chip(label: Text(b)))
+                    .toList(),
+              ),
+            ],
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () => PlanScreen.open(context, session),
+              child: const Text('View Plan & Plus billing'),
+            ),
           ],
         ),
-        const SizedBox(height: 8),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Share stage wins in community chat'),
-          subtitle: const Text(
-            'Optional. Requires full identity for community posts.',
+        if (_showConfetti && !reduceMotion)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _confettiCtrl,
+                builder: (context, _) => CustomPaint(
+                  painter: _ConfettiPainter(_confettiCtrl.value),
+                ),
+              ),
+            ),
           ),
-          value: progress.shareStageWinInChat,
-          onChanged: (v) => _journeyService.setShareStageWinInChat(session, v),
-        ),
-        const SizedBox(height: 8),
-        ...JourneyCatalog.stages.map((stage) {
-          return _StageCard(
-            stage: stage,
-            progress: progress,
-            expanded: _expandedStageId == stage.id,
-            onToggle: () {
-              setState(() {
-                _expandedStageId =
-                    _expandedStageId == stage.id ? null : stage.id;
-              });
-            },
-            onTaskTap: (task) {
-              final status = progress.statusFor(stage.id);
-              if (status == JourneyStageUiStatus.comingSoon) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'This Journey stage is Coming soon.',
-                    ),
-                  ),
-                );
-                return;
-              }
-              if (status == JourneyStageUiStatus.locked) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Complete the active stage to unlock this one.'),
-                  ),
-                );
-                return;
-              }
-              TaskWorkspaceSheet.open(
-                context,
-                session: session,
-                task: task,
-                journeyService: _journeyService,
-              );
-            },
-          );
-        }),
-        if (session.badges.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Badges', style: Theme.of(context).textTheme.labelLarge),
-          Wrap(
-            spacing: 8,
-            children: session.badges
-                .map((b) => Chip(label: Text(b)))
-                .toList(),
-          ),
-        ],
-        const SizedBox(height: 16),
-        TextButton(
-          onPressed: () => PlanScreen.open(context, session),
-          child: const Text('View Plan & Plus billing'),
-        ),
       ],
+    );
+  }
+
+  Future<void> _openTask(
+    JourneyStageDef stage,
+    JourneyTaskState task,
+    JourneyProgress progress,
+  ) async {
+    final status = progress.statusFor(stage.id);
+    if (status == JourneyStageUiStatus.comingSoon) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This Journey stage is Coming soon.')),
+      );
+      return;
+    }
+    if (status == JourneyStageUiStatus.locked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Complete the active stage to unlock this one.'),
+        ),
+      );
+      return;
+    }
+    final beforeCompleted = progress.statusFor(stage.id) ==
+        JourneyStageUiStatus.completed;
+    final isBackfill = status == JourneyStageUiStatus.skippedUnverified;
+    final result = await TaskWorkspaceSheet.open(
+      context,
+      session: session,
+      task: task,
+      journeyService: _journeyService,
+      isBackfill: isBackfill,
+    );
+    if (!mounted || result != true) return;
+    final after = session.journey;
+    if (after == null) return;
+    final nowCompleted =
+        after.statusFor(stage.id) == JourneyStageUiStatus.completed;
+    if (!beforeCompleted && nowCompleted && !isBackfill) {
+      await _celebrateAndPromptBackfill(after);
+    }
+  }
+
+  Future<void> _celebrateAndPromptBackfill(JourneyProgress progress) async {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (!reduceMotion) {
+      setState(() => _showConfetti = true);
+      await _confettiCtrl.forward(from: 0);
+      if (mounted) setState(() => _showConfetti = false);
+    }
+    if (!mounted) return;
+    final msg = progress.hasSkippedUnverified
+        ? 'Congrats on the stage win! Take 60 seconds to log a skipped stage timeline and unlock the Trailblazer community badge.'
+        : 'Congrats — Journey stage complete.';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        action: progress.hasSkippedUnverified
+            ? SnackBarAction(
+                label: 'Contribute',
+                onPressed: () {
+                  final skipped = JourneyCatalog.stages.firstWhere(
+                    (s) =>
+                        progress.statusFor(s.id) ==
+                        JourneyStageUiStatus.skippedUnverified,
+                    orElse: () => JourneyCatalog.stages.first,
+                  );
+                  setState(() => _expandedStageId = skipped.id);
+                },
+              )
+            : null,
+      ),
     );
   }
 
@@ -284,7 +379,28 @@ class _StageCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 )
-              else if (tasks.isEmpty)
+              else if (status == JourneyStageUiStatus.skippedUnverified) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Text(
+                    'Claim your Visa Veteran badge — how long did this stage really take? '
+                    'Share your timeline to help thousands of juniors behind you.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                ...tasks.map((task) {
+                  return ListTile(
+                    dense: true,
+                    leading: Icon(
+                      Icons.circle_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text(task.def.title),
+                    subtitle: const Text('Contribute your experience'),
+                    onTap: () => onTaskTap(task),
+                  );
+                }),
+              ] else if (tasks.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(16),
                   child: Text('No tasks for your pathway and tracks yet.'),
@@ -346,8 +462,15 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
       JourneyStageUiStatus.completed => ('Completed', Colors.green),
-      JourneyStageUiStatus.active => ('Active', Theme.of(context).colorScheme.primary),
+      JourneyStageUiStatus.active => (
+          'Active',
+          Theme.of(context).colorScheme.primary
+        ),
       JourneyStageUiStatus.comingSoon => ('Coming soon', Colors.orange),
+      JourneyStageUiStatus.skippedUnverified => (
+          'Skipped (Unverified)',
+          Theme.of(context).colorScheme.tertiary
+        ),
       JourneyStageUiStatus.locked => (
           'Locked',
           Theme.of(context).colorScheme.onSurfaceVariant
@@ -361,4 +484,31 @@ class _StatusPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lightweight confetti (no package) — honour reduced motion at call site.
+class _ConfettiPainter extends CustomPainter {
+  _ConfettiPainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..style = PaintingStyle.fill;
+    const colors = <Color>[
+      Color(0xFFE8B86D),
+      Color(0xFF2F6F4E),
+      Color(0xFF1F3A5F),
+      Color(0xFFC45C26),
+    ];
+    for (var i = 0; i < 28; i++) {
+      final x = (i * 47 % 100) / 100 * size.width;
+      final y = ((i * 31 % 100) / 100 + t) * size.height * 0.55;
+      paint.color = colors[i % colors.length].withValues(alpha: 1 - t);
+      canvas.drawCircle(Offset(x, y), 3 + (i % 3).toDouble(), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
+      oldDelegate.t != t;
 }

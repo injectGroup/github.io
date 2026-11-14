@@ -42,4 +42,11 @@ void main() {
       isTrue,
     );
   });
+
+  test('parseStageStatus understands skipped_unverified', () {
+    expect(
+      parseStageStatus('skipped_unverified'),
+      JourneyStageUiStatus.skippedUnverified,
+    );
+  });
 }

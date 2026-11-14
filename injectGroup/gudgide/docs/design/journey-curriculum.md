@@ -67,10 +67,22 @@ See architecture: `journeys/{uid}` + `journeys/{uid}/tasks/{taskId}`.
 ## UI IA
 
 - Header: pathway badge, corridor, target relocation label, **Download Relocation Dossier**
-- Expandable stage cards with status pills: Completed / Active / Locked / Coming soon
+- Expandable stage cards with status pills: Completed / Active / Locked / Skipped (Unverified) / Coming soon
 - Only the active stage expanded by default
-- Task workspace: Why it matters → input → Submit for AI verification
+- Task workspace: Why it matters → Journey Copilot → input → Submit for AI verification
+
+## Flexible entry (Veteran fast-track)
+
+Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Prior stages are **Skipped (Unverified)** — not locked forever. Users backfill via “Contribute your experience” to earn **Visa Veteran** / **Trailblazer** and unlock mentorship-style community stage-win sharing.
+
+## Journey Copilot
+
+Task workspace embeds **Ask AI** scoped to the open task (`ragChat` surface `journey`). Same Vertex brain as Chat; trimmed tools for cost. May return `extract.autofillText` to draft the form.
+
+## Insight harvest (low cost)
+
+Verified submissions call `extractJourneyInsight`: heuristic first, Vertex Flash only when needed. Writes `journeyInsights` + short `communityWisdom` text (Firestore only — no AlloyDB/pgvector).
 
 ## Chat
 
-On stage complete: award a badge on the journey doc; optionally post a milestone win to the country community room when identity is 100 and the user opts in.
+On stage complete: award a badge on the journey doc; optionally post a milestone win when identity is 100, the user opts in, and Journey credibility is ready (no open skipped stages or Trailblazer earned).

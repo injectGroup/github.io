@@ -38,6 +38,9 @@ class RagAskContext {
     this.pathway,
     this.history = const [],
     this.authEvent,
+    this.journeyTaskId,
+    this.journeyTaskTitle,
+    this.journeyTaskWhy,
   });
 
   final String surface;
@@ -49,6 +52,11 @@ class RagAskContext {
   /// Client-side Auth outcome for the LLM (never includes passwords).
   /// e.g. `{outcome: signed_in|wrong_password|registered|…, email: …}`.
   final Map<String, String>? authEvent;
+
+  /// Journey Copilot: scoped to the open task workspace.
+  final String? journeyTaskId;
+  final String? journeyTaskTitle;
+  final String? journeyTaskWhy;
 }
 
 /// Calls Cloud Function `ragChat` (Vertex Gemini). Conversational — not a form parser.
@@ -117,6 +125,11 @@ class RagClient {
         if (context.corridor != null) 'corridor': context.corridor,
         if (context.pathway != null) 'pathway': context.pathway,
         if (context.history.isNotEmpty) 'history': context.history,
+        if (context.journeyTaskId != null) 'journeyTaskId': context.journeyTaskId,
+        if (context.journeyTaskTitle != null)
+          'journeyTaskTitle': context.journeyTaskTitle,
+        if (context.journeyTaskWhy != null)
+          'journeyTaskWhy': context.journeyTaskWhy,
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
           'authEvent': context.authEvent,
       };

@@ -120,6 +120,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Corridor corridor = Corridor.nigeria;
   MigrationPathway? pathway;
   String? readiness;
+  String? journeyEntryStageId;
+  bool _selectingJourneyPin = false;
   final scrollController = ScrollController();
   final messages = <_ChatTurn>[];
   bool welcomeBusy = true;
@@ -1074,13 +1076,52 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       pathway: pathway,
       readinessStage: value,
     );
-    const nextPrompt =
-        'Great. Let’s create your account. What’s your first name?';
     setState(() {
       readiness = value;
+      _selectingJourneyPin = true;
+    });
+    _pushAi(
+      corridor == Corridor.uk
+          ? 'Where are you in your Journey right now? If you’re already in the UK, jump ahead — we’ll mark earlier stages as Skipped (Unverified) so you can contribute your experience later.'
+          : 'Where are you in your Journey right now? You can start at Stage 1 or jump to the stage that matches your progress.',
+    );
+  }
+
+  static const _journeyPinOptions = <(String, String)>[
+    ('stage-1', 'Just starting — Stage 1 Diagnostic'),
+    ('stage-2', 'Funding & credentials — Stage 2'),
+    ('stage-3', 'Visa / application — Stage 3'),
+    ('stage-4', 'Already arrived — First 90 days (Stage 4)'),
+    ('stage-5', 'Career building — Stage 5'),
+  ];
+
+  void _chooseJourneyPin(String stageId, String label) {
+    _pushUser(label);
+    widget.session.setJourneyEntryStageId(stageId);
+    setState(() {
+      journeyEntryStageId = stageId;
+      _selectingJourneyPin = false;
       _gateStage = _AccessGateStage.firstName;
     });
-    _pushAi(nextPrompt);
+    _pushAi(
+      'Pinned. Let’s create your account. What’s your first name?',
+    );
+  }
+
+  void _goBackToReadiness() {
+    _pushUser('Go back');
+    setState(() {
+      _selectingJourneyPin = false;
+      readiness = null;
+      journeyEntryStageId = null;
+      step = 2;
+    });
+    widget.session.clearPathwaySelection();
+    // Why: clearPathway clears pathway too — restore pathway chosen earlier.
+    if (pathway != null) {
+      widget.session.updateGuide(pathway: pathway);
+    }
+    _pushAi(_aiPromptForStep);
   }
 
   Widget _optionButton({
@@ -1380,6 +1421,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
         _optionButton(label: 'Go back', onPressed: _goBackToCorridor),
+      ];
+    }
+    if (step == 2 && _selectingJourneyPin) {
+      return [
+        ..._journeyPinOptions.map(
+          (o) => _optionButton(
+            label: o.$2,
+            onPressed: () => _chooseJourneyPin(o.$1, o.$2),
+          ),
+        ),
+        _optionButton(label: 'Go back', onPressed: _goBackToReadiness),
       ];
     }
     if (step == 2) {
