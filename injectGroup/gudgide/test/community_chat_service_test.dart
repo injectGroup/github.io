@@ -45,4 +45,34 @@ void main() {
     expect(sorted.first.id, 'a');
     expect(sorted.last.id, 'b');
   });
+
+  test('mergeMessagesById upserts without dropping siblings', () {
+    final a = RoomMessage(
+      id: 'm1',
+      authorId: 'u',
+      text: 'first',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c1',
+    );
+    final b = RoomMessage(
+      id: 'm2',
+      authorId: 'u',
+      text: 'second',
+      createdAt: DateTime(2026, 1, 2),
+      status: 'active',
+      clientId: 'c2',
+    );
+    final merged = mergeMessagesById([a], b);
+    expect(merged.map((m) => m.id), containsAll(['m1', 'm2']));
+    final replaced = mergeMessagesById(merged, RoomMessage(
+      id: 'm1',
+      authorId: 'u',
+      text: 'edited',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c1',
+    ));
+    expect(replaced.where((m) => m.id == 'm1').single.text, 'edited');
+  });
 }

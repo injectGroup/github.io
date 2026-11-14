@@ -157,8 +157,17 @@ class _AppShellState extends State<AppShell> {
 
         _maybeOpenDossierDeepLink(context);
 
+        // Why: IndexedStack keeps Chat (and other tabs) mounted so room
+        // scroll state and Ask AI transcript survive leave/return. Room
+        // messages still reload from Firestore on cold start via
+        // CommunityChatService.loadRecent.
         return Scaffold(
-          body: SafeArea(child: pages[safeIndex]),
+          body: SafeArea(
+            child: IndexedStack(
+              index: safeIndex,
+              children: pages,
+            ),
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: safeIndex,
             onDestinationSelected: (i) => setState(() => index = i),

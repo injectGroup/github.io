@@ -188,13 +188,18 @@ class CommunityChatService {
 
   static const pageSize = 30;
 
-  /// In-memory page cache so reopen does not re-query the same window.
-  final Map<String, List<RoomMessage>> _pageCache = {};
+  /// Shared across ChatScreen remounts so leave/return does not flash empty
+  /// while Firestore reload runs (design: cache-first pagination).
+  static final Map<String, List<RoomMessage>> _pageCache = {};
 
   List<RoomMessage>? cachedPage(String roomId) => _pageCache[roomId];
 
   void putCache(String roomId, List<RoomMessage> messages) {
     _pageCache[roomId] = List<RoomMessage>.from(messages);
+  }
+
+  void upsertCached(String roomId, RoomMessage message) {
+    putCache(roomId, mergeMessagesById(_pageCache[roomId] ?? [], message));
   }
 
   String defaultRoomIdFor(Corridor corridor) =>
@@ -243,7 +248,8 @@ class CommunityChatService {
     );
   }
 
-  Future<String> sendMessage({
+  /// Writes to Firestore Tier 1 and updates [_pageCache]. Returns the new doc id.
+  Future<RoomMessage> sendMessage({
     required String roomId,
     required String text,
     required SessionState session,
@@ -269,10 +275,12 @@ class CommunityChatService {
     final nametag = nametagFromSession(session);
     final silverPriority =
         priority || session.profile.reputation.tier != ReputationTier.member;
+    final trimmed = text.trim();
 
-    await _db.collection('chatRooms').doc(roomId).collection('messages').add({
+    final ref =
+        await _db.collection('chatRooms').doc(roomId).collection('messages').add({
       'authorId': uid,
-      'text': text.trim(),
+      'text': trimmed,
       'createdAt': FieldValue.serverTimestamp(),
       'expireAt': Timestamp.fromDate(expireAt),
       'status': 'active',
@@ -287,7 +295,21 @@ class CommunityChatService {
       'verifiedCount': 0,
       'priority': silverPriority,
     });
-    return clientId;
+
+    // Why: local cache + UI must not wait solely on the live tail query, which
+    // can miss a beat when serverTimestamp is still resolving.
+    final local = RoomMessage(
+      id: ref.id,
+      authorId: uid,
+      text: trimmed,
+      createdAt: now,
+      status: 'active',
+      clientId: clientId,
+      nametag: nametag,
+      priority: silverPriority,
+    );
+    upsertCached(roomId, local);
+    return local;
   }
 
   /// Newest-first page; merges into [_pageCache].
@@ -335,7 +357,10 @@ class CommunityChatService {
     return unique;
   }
 
-  /// Live tail: messages newer than [since] (inclusive listen after cold load).
+  /// Live tail: messages at/after [since] (dedupe by id in the UI).
+  ///
+  /// Uses a 2s skew so serverTimestamp resolution and clock drift do not drop
+  /// the message the user just sent.
   Stream<List<RoomMessage>> watchNew(String roomId, {DateTime? since}) {
     Query<Map<String, dynamic>> q = _db
         .collection('chatRooms')
@@ -343,7 +368,11 @@ class CommunityChatService {
         .collection('messages')
         .orderBy('createdAt', descending: false);
     if (since != null) {
-      q = q.where('createdAt', isGreaterThan: Timestamp.fromDate(since));
+      final skew = since.subtract(const Duration(seconds: 2));
+      q = q.where(
+        'createdAt',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(skew),
+      );
     }
     return q.snapshots().map((snap) {
       return snap.docs
@@ -384,6 +413,16 @@ int chatImageQualityForBytes(int? estimatedBytes) {
   if (estimatedBytes > 400000) return 55;
   if (estimatedBytes > 200000) return 65;
   return 75;
+}
+
+/// Merge/replace one message into a room page by id (cache + live tail).
+List<RoomMessage> mergeMessagesById(
+  List<RoomMessage> existing,
+  RoomMessage message,
+) {
+  final byId = {for (final m in existing) m.id: m};
+  byId[message.id] = message;
+  return byId.values.toList();
 }
 
 /// Stable shuffle for priority bump (Silver questions float slightly).

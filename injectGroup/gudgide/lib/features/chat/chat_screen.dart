@@ -242,13 +242,23 @@ class _ChatScreenState extends State<ChatScreen> {
             break;
           }
         }
-        await chat.sendMessage(
+        final sent = await chat.sendMessage(
           roomId: roomId!,
           text: text,
           session: session,
           room: room,
           priority: session.profile.reputation.tier != ReputationTier.member,
         );
+        if (!mounted) return;
+        setState(() {
+          final byId = {for (final m in roomMessages) m.id: m};
+          byId[sent.id] = sent;
+          roomMessages = sortRoomMessages(byId.values.toList());
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !scrollController.hasClients) return;
+          scrollController.jumpTo(scrollController.position.maxScrollExtent);
+        });
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
