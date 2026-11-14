@@ -1,7 +1,7 @@
 # Two-speed AI verification & caching
 
 **Product:** gudgide Community  
-**Status:** Design approved (cost-aware platform pack)  
+**Status:** Implemented (MVP gate) — volatility TTL + conditional Search + allowlist citation filter shipped; corpus watcher still separate board item  
 **HLD parent:** [../architecture.md](../architecture.md)  
 **Companion:** [chat-data-tiers.md](./chat-data-tiers.md)
 
