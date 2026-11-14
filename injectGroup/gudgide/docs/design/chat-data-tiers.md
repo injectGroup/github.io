@@ -22,7 +22,7 @@ Users in busy rooms read the **last few weeks** or **search / ask AI**. Lifetime
 | Drift / Isar local SQLite | **Defer** — Firestore offline persistence first |
 | Corridor + topic room sharding | **Adopt** (UK/NG topics first) |
 | Soft-delete only | **Adopt** |
-| On-device media compress + EXIF strip | **Adopt** |
+| On-device media compress + EXIF strip | **Adopt** — Flutter SDK / official `image_picker` only (no third-party compress packages) |
 
 ```mermaid
 flowchart TB
@@ -95,7 +95,7 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 1. Enable **Firestore offline persistence** at app init (no Drift/Isar in v1).
 2. Keep a **page cursor cache** in memory (and rely on persistence for reopen); never re-fetch a page the device already holds.
 3. Prefer **one active room listener** at a time.
-4. Chat media: compress with `flutter_image_compress` (target **&lt; 150 KB**), strip EXIF/GPS before Cloud Storage upload.
+4. Chat media: compress with **Flutter SDK / official `image_picker`** (`maxWidth` / `maxHeight` / `imageQuality`, plus optional `dart:ui` decode-resize-reencode). Target **&lt; 150 KB**. Re-encoding drops EXIF/GPS before Cloud Storage upload. Do **not** add `flutter_image_compress` or other third-party compressors (Google-stack rule).
 5. AI context for `ragChat`: continue short sliding window (recent turns) — do **not** load years of room history into the callable.
 
 ### As-built gap
@@ -155,7 +155,7 @@ Collection: `communityWisdom/{id}`
 1. Shard by corridor/topic — no 50k-user single room.
 2. Cache-first pagination; persistence enabled.
 3. Soft-delete only; archive via BigQuery.
-4. Compress media on device; strip EXIF.
+4. Compress media on device via Flutter SDK / `image_picker` (not third-party compressors); strip EXIF via re-encode.
 5. TTL purges hot Firestore after ~30 days; lifetime lives in Tier 2/3.
 
 ## Estimated cost posture (design target)

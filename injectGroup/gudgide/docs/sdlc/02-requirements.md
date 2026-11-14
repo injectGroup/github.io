@@ -72,7 +72,7 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
   - Firestore hot scroll ~30 days + TTL; soft-delete only; corridor/topic sharding
   - BigQuery lifetime stream + GCS archive (Bucket Lock after DPIA)
   - Distilled `communityWisdom` vectors (not raw forever-scroll into AI)
-  - Flutter cache-first pagination + media compress / EXIF strip
+  - Flutter cache-first pagination + media compress via Flutter SDK / `image_picker` (no third-party compressors) / EXIF strip
 - **Two-speed AI verification** — see [../design/ai-verification-cache.md](../design/ai-verification-cache.md)
   - Internal KB first; volatility TTL 7d / 30d / 180d; live grounding only on miss/expired
   - Domain allowlist enforced in code; citation + verified-date on high-stakes claims

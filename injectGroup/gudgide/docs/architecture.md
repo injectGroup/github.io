@@ -102,7 +102,7 @@ See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-d
 - Community chat requires `identityLevel == 100`
 - No contact-detail exfiltration; AI warns and flags
 - Soft-delete chat messages only (audit trail for BigQuery / legal)
-- Chat media: compress on device; strip EXIF/GPS before upload
+- Chat media: compress on device with Flutter SDK / official `image_picker` (no third-party compressors); strip EXIF/GPS via re-encode before upload
 - ICO registration + DPIA before production high-risk PII and GCS Bucket Lock
 
 ## Out of MVP design scope
