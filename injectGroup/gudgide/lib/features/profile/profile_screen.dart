@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/phone_dial.dart';
@@ -18,6 +20,7 @@ import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/phone_edit_screen.dart';
+import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -126,6 +129,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             _IdCardAccount(
               profile: p,
+              photoBytes: session.profilePhotoBytes,
               onEditName: () => _editField(
                 context,
                 label: 'Full legal name',
@@ -458,9 +462,17 @@ class ProfileScreen extends StatelessWidget {
       if (picked == null) return;
       notices.loading(slotId, 'Uploading image…');
       final bytes = await picked.readAsBytes();
+      // Why: show the photo immediately — NetworkImage can fail on web CORS.
+      if (label == 'profile_photo') {
+        session.setProfilePhotoBytes(bytes);
+      }
+      final mime = (picked.mimeType ?? '').trim().toLowerCase();
+      final contentType =
+          mime.startsWith('image/') ? mime : 'image/jpeg';
       final url = await IdentityUploadService().uploadIdentityImage(
         bytes: bytes,
         label: label,
+        contentType: contentType,
       );
       if (url.isEmpty) {
         throw StateError('upload_missing_url');
@@ -498,25 +510,20 @@ class ProfileScreen extends StatelessWidget {
 }
 
 /// Account block styled like an ID card: photo, legal name, email.
-String? _httpPhotoUrl(String raw) {
-  final url = raw.trim();
-  if (url.isEmpty) return null;
-  if (url.startsWith('https://') || url.startsWith('http://')) return url;
-  return null;
-}
-
 class _IdCardAccount extends StatelessWidget {
   const _IdCardAccount({
     required this.profile,
     required this.onEditName,
     required this.onEditEmail,
     required this.onChangePhoto,
+    this.photoBytes,
   });
 
   final UserProfile profile;
   final VoidCallback onEditName;
   final VoidCallback? onEditEmail;
   final VoidCallback onChangePhoto;
+  final Uint8List? photoBytes;
 
   @override
   Widget build(BuildContext context) {
@@ -552,23 +559,10 @@ class _IdCardAccount extends StatelessWidget {
                 children: [
                   Stack(
                     children: [
-                      CircleAvatar(
+                      ProfilePhotoAvatar(
+                        photoUrl: profile.profilePhotoUrl,
+                        photoBytes: photoBytes,
                         radius: 40,
-                        backgroundColor: scheme.primaryContainer,
-                        // Why: only http(s) URLs — local:// preview tokens crash NetworkImage.
-                        backgroundImage: _httpPhotoUrl(profile.profilePhotoUrl) ==
-                                null
-                            ? null
-                            : NetworkImage(
-                                _httpPhotoUrl(profile.profilePhotoUrl)!,
-                              ),
-                        child: _httpPhotoUrl(profile.profilePhotoUrl) == null
-                            ? Icon(
-                                Icons.person,
-                                size: 40,
-                                color: scheme.onPrimaryContainer,
-                              )
-                            : null,
                       ),
                       Positioned(
                         right: 0,

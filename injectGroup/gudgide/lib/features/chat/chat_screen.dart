@@ -9,6 +9,7 @@ import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -311,7 +312,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         ],
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: isAi
+                                ? CrossAxisAlignment.start
+                                : CrossAxisAlignment.end,
                             children: [
                               Text(
                                 '${m.author} · $flag',
@@ -360,6 +363,14 @@ class _ChatScreenState extends State<ChatScreen> {
                             ],
                           ),
                         ),
+                        if (!m.fromAi) ...[
+                          const SizedBox(width: 8),
+                          ProfilePhotoAvatar(
+                            photoUrl: session.profile.profilePhotoUrl,
+                            photoBytes: session.profilePhotoBytes,
+                            radius: 14,
+                          ),
+                        ],
                       ],
                     ),
                   );

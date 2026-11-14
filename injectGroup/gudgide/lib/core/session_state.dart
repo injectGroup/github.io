@@ -41,6 +41,9 @@ class SessionState extends ChangeNotifier {
   RegistrationChatStep registrationStep = RegistrationChatStep.idle;
   bool registrationFlowStarted = false;
 
+  /// Local preview bytes for the profile photo (web CORS-safe until reload).
+  Uint8List? profilePhotoBytes;
+
   /// Pending OTP shown only when Cloud Function returns a debug code.
   String? pendingDebugOtp;
 
@@ -199,6 +202,11 @@ class SessionState extends ChangeNotifier {
   void patchProfile(UserProfile Function(UserProfile current) update) {
     profile = update(profile);
     _syncIdentityLevel();
+    notifyListeners();
+  }
+
+  void setProfilePhotoBytes(Uint8List? bytes) {
+    profilePhotoBytes = bytes;
     notifyListeners();
   }
 
