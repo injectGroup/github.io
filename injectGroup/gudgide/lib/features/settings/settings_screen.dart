@@ -7,7 +7,6 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
-import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
@@ -210,29 +209,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(session.readinessStage ?? 'Not set'),
                 trailing: const Icon(Icons.edit_outlined),
                 onTap: () => _pickReadiness(context),
-              ),
-              ListTile(
-                title: const Text('Preferred guide'),
-                subtitle: Text(
-                  session.profile.preferredCompanion == GuideCompanion.agency
-                      ? 'Agency desk'
-                      : 'General guide',
-                ),
-                trailing: SegmentedButton<GuideCompanion>(
-                  segments: const [
-                    ButtonSegment(
-                      value: GuideCompanion.general,
-                      label: Text('General'),
-                    ),
-                    ButtonSegment(
-                      value: GuideCompanion.agency,
-                      label: Text('Agency'),
-                    ),
-                  ],
-                  selected: {session.profile.preferredCompanion},
-                  onSelectionChanged: (s) =>
-                      session.updateGuide(preferredCompanion: s.first),
-                ),
               ),
               const Divider(),
               ListenableBuilder(

@@ -64,10 +64,11 @@ class HelpSupportScreen extends StatelessWidget {
                       'Nigeria: NIN, passport, phone, and full address (with photos).',
                 ),
                 _FaqTile(
-                  question: 'Can I change my guide?',
+                  question: 'Can I change my guide settings?',
                   answer:
-                      'Yes. Open Settings → Guide to change corridor, pathway, readiness, '
-                      'or preferred General / Agency companion anytime.',
+                      'Yes. Open Settings to change corridor, pathway, journey pin, '
+                      'and readiness anytime. Chat uses the AI team plus community — '
+                      'no need to pick a preferred companion.',
                 ),
                 _FaqTile(
                   question: 'How do payments work?',
@@ -86,9 +87,9 @@ class HelpSupportScreen extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.chat_outlined),
-                  title: const Text('Message General guide'),
+                  title: const Text('Open Chat'),
                   subtitle: const Text(
-                    'Use the Chat tab for everyday questions after Profile registration',
+                    'Ask the AI team and community after Profile registration',
                   ),
                   onTap: () => Navigator.pop(context),
                 ),

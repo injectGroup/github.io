@@ -53,7 +53,8 @@ class _ChatScreenState extends State<ChatScreen> {
     for (final m in widget.session.communityMessages.reversed) {
       if (m.fromAi && m.companion != null) return m.companion!;
     }
-    return widget.session.profile.preferredCompanion;
+    // Why: persona follows message topic (CompanionRouter), not a Settings pin.
+    return GuideCompanion.general;
   }
 
   bool get _useRooms =>

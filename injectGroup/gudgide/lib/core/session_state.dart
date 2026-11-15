@@ -218,7 +218,7 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Change corridor / pathway / readiness / preferred guide anytime.
+  /// Change corridor / pathway / readiness anytime.
   void updateGuide({
     Corridor? corridor,
     MigrationPathway? pathway,
