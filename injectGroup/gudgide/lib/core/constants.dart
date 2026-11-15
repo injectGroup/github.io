@@ -57,6 +57,8 @@ enum MigrationPathway {
   temporaryReligious,
   innovator,
   ancestryYms,
+  /// British citizen relocating / returning — not a visa route.
+  britishCitizen,
   other,
 }
 
@@ -71,6 +73,25 @@ extension MigrationPathwayLabel on MigrationPathway {
         MigrationPathway.temporaryReligious => 'Temporary / Religious worker',
         MigrationPathway.innovator => 'Innovator Founder / Scale-up',
         MigrationPathway.ancestryYms => 'UK Ancestry / Youth Mobility',
+        MigrationPathway.britishCitizen =>
+          'British citizen — relocating / returning',
         MigrationPathway.other => 'Other / Unsure',
       };
+}
+
+/// Pathway chips ordered for the user's declared nationalities.
+List<MigrationPathway> pathwaysForNationalities(Iterable<String> nationalities) {
+  final codes = nationalities.map((c) => c.trim().toUpperCase()).toSet();
+  final hasGb = codes.contains('GB');
+  if (!hasGb) {
+    return MigrationPathway.values
+        .where((p) => p != MigrationPathway.britishCitizen)
+        .toList(growable: false);
+  }
+  // Why: British dual nationals usually need citizen relocation, not visa routes —
+  // but keep visa pathways available for edge cases (helping someone else, etc.).
+  return [
+    MigrationPathway.britishCitizen,
+    ...MigrationPathway.values.where((p) => p != MigrationPathway.britishCitizen),
+  ];
 }

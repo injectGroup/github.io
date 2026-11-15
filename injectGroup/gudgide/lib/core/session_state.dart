@@ -19,11 +19,20 @@ class SessionState extends ChangeNotifier {
   MigrationPathway? pathway;
   String? readinessStage;
 
-  /// ISO alpha-2 of the passport used for this journey (explicit declaration).
-  String? passportNationality;
+  /// All nationalities held (ISO alpha-2), e.g. `['NG', 'GB']` for dual citizens.
+  List<String> nationalities = [];
+
+  /// ISO alpha-2 of the passport they will travel with for this journey.
+  String? travelPassportNationality;
+
+  /// Legacy alias — same as [travelPassportNationality] (older docs / prompts).
+  String? get passportNationality => travelPassportNationality;
 
   /// ISO alpha-2 of where the user currently lives (not inferred from GPS).
   String? currentResidenceCountry;
+
+  bool get holdsBritishCitizenship =>
+      nationalities.map((c) => c.toUpperCase()).contains('GB');
 
   /// ISO alpha-2 destination — Gudgide MVP confirms United Kingdom (`GB`).
   String? destinationCountry;
@@ -40,10 +49,12 @@ class SessionState extends ChangeNotifier {
   /// Where the user pinned their Journey at onboarding (`stage-1` … `stage-5`).
   String? journeyEntryStageId;
 
-  /// True when returning users still need to declare passport nationality.
+  /// True when returning users still need to declare nationality / travel passport.
   bool get needsPassportNationality =>
       onboardingComplete &&
-      (passportNationality == null || passportNationality!.trim().isEmpty);
+      (nationalities.isEmpty ||
+          travelPassportNationality == null ||
+          travelPassportNationality!.trim().isEmpty);
   int identityLevel = 0;
   int banStrikes = 0;
   bool banned = false;
@@ -195,7 +206,8 @@ class SessionState extends ChangeNotifier {
     vpnLocked = false;
     pathway = null;
     readinessStage = null;
-    passportNationality = null;
+    nationalities = [];
+    travelPassportNationality = null;
     currentResidenceCountry = null;
     destinationCountry = null;
     householdStatus = null;
@@ -240,6 +252,9 @@ class SessionState extends ChangeNotifier {
 
   /// Explicit onboarding profile claims (nationality, residence, household).
   void updateStructuredProfile({
+    List<String>? nationalities,
+    String? travelPassportNationality,
+    /// Legacy single-nationality setter — sets travel passport and ensures list.
     String? passportNationality,
     String? currentResidenceCountry,
     String? destinationCountry,
@@ -248,8 +263,24 @@ class SessionState extends ChangeNotifier {
     String? locationContextNote,
     bool clearFutureFamilySponsorship = false,
   }) {
+    if (nationalities != null) {
+      this.nationalities = nationalities
+          .map((c) => c.trim().toUpperCase())
+          .where((c) => c.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort();
+    }
+    if (travelPassportNationality != null) {
+      this.travelPassportNationality =
+          travelPassportNationality.trim().toUpperCase();
+    }
     if (passportNationality != null) {
-      this.passportNationality = passportNationality.trim().toUpperCase();
+      final code = passportNationality.trim().toUpperCase();
+      this.travelPassportNationality = code;
+      if (!this.nationalities.contains(code)) {
+        this.nationalities = [...this.nationalities, code]..sort();
+      }
     }
     if (currentResidenceCountry != null) {
       this.currentResidenceCountry =

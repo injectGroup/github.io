@@ -33,7 +33,8 @@ enum _AccessGateStage {
   location,
   age,
   vpn,
-  passportNationality,
+  nationalities,
+  travelPassport,
   currentResidence,
   destinationConfirm,
   corridor,
@@ -151,6 +152,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   OnboardingConflict? _activeConflict;
   _AccessGateStage? _clarifyReturnStage;
   String? _pendingClarifyValue;
+  final Set<String> _selectedNationalities = {};
   final _composer = TextEditingController();
   LocationFix? _locationFix;
   late final LocationGateClient _locationGate =
@@ -363,13 +365,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   String get _aiPromptForStep => switch (step) {
-        1 =>
-          'Nice. I’m your gudgide AI companion. Which UK path are you aiming for?',
+        1 => widget.session.holdsBritishCitizenship
+            ? 'Nice. Because you hold British citizenship, start with citizen relocation — or pick a visa route only if that still applies to you.'
+            : 'Nice. I’m your gudgide AI companion. Which UK path are you aiming for?',
         2 => pathway == MigrationPathway.students
             ? 'Where are you in your student journey right now?'
             : pathway == MigrationPathway.workers
                 ? 'Where are you in your work journey right now?'
-                : 'What’s your main next step?',
+                : pathway == MigrationPathway.britishCitizen
+                    ? 'Since you hold British citizenship, where are you in this move right now?'
+                    : 'What’s your main next step?',
         3 =>
           'You’re ready. Finish phone, address, and ID on Profile to unlock community chat — then explore Journey and Discover.',
         _ => _accessGatePrompt,
@@ -506,7 +511,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         readinessStage: readiness ?? widget.session.readinessStage,
         journeyEntryStageId:
             journeyEntryStageId ?? widget.session.journeyEntryStageId,
-        passportNationality: widget.session.passportNationality,
+        passportNationality: widget.session.travelPassportNationality,
+        nationalities: widget.session.nationalities,
+        travelPassportNationality: widget.session.travelPassportNationality,
         currentResidenceCountry: widget.session.currentResidenceCountry,
         destinationCountry: widget.session.destinationCountry,
         householdStatus: widget.session.householdStatus?.name,
@@ -592,6 +599,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ? note.trim()
         : 'Confirmed ${conflict.field}=$value despite GPS ${_gpsIso ?? "n/a"}';
 
+    if (conflict.field == 'travelPassportNationality') {
+      widget.session.updateStructuredProfile(
+        travelPassportNationality: value,
+        passportNationality: value,
+        locationContextNote: resolvedNote,
+      );
+      setState(() {
+        _activeConflict = null;
+        _pendingClarifyValue = null;
+        _clarifyReturnStage = null;
+      });
+      _goToResidenceAfterNationality();
+      return;
+    }
+
     if (conflict.field == 'currentResidenceCountry') {
       widget.session.updateStructuredProfile(
         currentResidenceCountry: value,
@@ -650,6 +672,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         // Why: clear mistapped residence so they re-declare cleanly.
         widget.session.currentResidenceCountry = null;
       }
+      if (returnStage == _AccessGateStage.travelPassport) {
+        widget.session.travelPassportNationality = null;
+      }
     });
     if (returnStage == _AccessGateStage.currentResidence) {
       _pushAi(
@@ -660,6 +685,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _pushAi(
         'No problem — which guide market should we use for content and '
         'payments, Nigeria or the United Kingdom?',
+      );
+    } else if (returnStage == _AccessGateStage.travelPassport) {
+      _pushAi(
+        'No problem — which passport will you travel with? If you hold '
+        'British citizenship, pick United Kingdom (GB) when you can.',
+      );
+    } else if (returnStage == _AccessGateStage.nationalities) {
+      _pushAi(
+        'No problem — select all nationalities you hold, then continue.',
       );
     } else {
       _pushAi('No problem — please choose again.');
@@ -1175,19 +1209,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     _pushUser('Yes — I’m not using a VPN');
     widget.session.markVpnAttestedClear();
-    setState(() => _gateStage = _AccessGateStage.passportNationality);
+    setState(() {
+      _selectedNationalities.clear();
+      _gateStage = _AccessGateStage.nationalities;
+    });
     _pushAi(
-      'Got it. To build your precise timeline, what is the nationality of the passport you’ll use for this journey?',
+      'Got it. What nationalities do you currently hold? '
+      'Select all that apply — dual citizens included.',
     );
   }
 
-  Future<void> _pickPassportNationality() async {
-    if (_gateStage != _AccessGateStage.passportNationality) return;
+  void _toggleNationality(String code) {
+    if (_gateStage != _AccessGateStage.nationalities) return;
+    final upper = code.trim().toUpperCase();
+    setState(() {
+      if (_selectedNationalities.contains(upper)) {
+        _selectedNationalities.remove(upper);
+      } else {
+        _selectedNationalities.add(upper);
+      }
+    });
+  }
+
+  Future<void> _addNationalityFromSearch() async {
+    if (_gateStage != _AccessGateStage.nationalities) return;
     final code = await SearchableOptionPickerScreen.open<String>(
       context,
-      title: 'Passport nationality',
+      title: 'Add a nationality',
       searchHint: 'Search country or code…',
-      selected: widget.session.passportNationality,
+      selected: null,
       options: IsoCountries.all
           .map((c) => PickerOption(value: c.code, label: c.label))
           .toList(growable: false),
@@ -1196,14 +1246,70 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           .toList(growable: false),
     );
     if (!mounted || code == null) return;
-    _applyPassportNationality(code);
+    setState(() => _selectedNationalities.add(code.trim().toUpperCase()));
   }
 
-  void _applyPassportNationality(String code) {
-    if (_gateStage != _AccessGateStage.passportNationality) return;
-    final label = IsoCountries.labelFor(code);
-    _pushUser(label);
-    widget.session.updateStructuredProfile(passportNationality: code);
+  Future<void> _confirmNationalitiesSelection() async {
+    if (_gateStage != _AccessGateStage.nationalities) return;
+    if (_selectedNationalities.isEmpty) return;
+    final codes = _selectedNationalities.toList()..sort();
+    final labels = codes.map(IsoCountries.labelFor).join(', ');
+    _pushUser(labels);
+    widget.session.updateStructuredProfile(nationalities: codes);
+    if (codes.length == 1) {
+      await _applyTravelPassport(codes.first, announce: false);
+      return;
+    }
+    setState(() => _gateStage = _AccessGateStage.travelPassport);
+    _pushAi(
+      'Thanks. Which passport will you use to travel for this journey? '
+      'If you hold British citizenship, UK border rules generally require a '
+      'British passport (or Certificate of Entitlement).',
+    );
+  }
+
+  Future<void> _applyTravelPassport(
+    String code, {
+    bool announce = true,
+  }) async {
+    final upper = code.trim().toUpperCase();
+    if (announce) {
+      if (_gateStage != _AccessGateStage.travelPassport &&
+          _gateStage != _AccessGateStage.nationalities) {
+        return;
+      }
+      _pushUser(IsoCountries.labelFor(upper));
+    }
+    final conflict = OnboardingConflicts.travelPassportVsBritishCitizenship(
+      nationalities: widget.session.nationalities.isNotEmpty
+          ? widget.session.nationalities
+          : _selectedNationalities,
+      travelPassportIso: upper,
+    );
+    widget.session.updateStructuredProfile(
+      nationalities: widget.session.nationalities.isNotEmpty
+          ? null
+          : (_selectedNationalities.toList()..sort()),
+      travelPassportNationality: upper,
+      passportNationality: upper,
+    );
+    if (conflict != null) {
+      _pendingClarifyValue = upper;
+      _clarifyReturnStage = _AccessGateStage.travelPassport;
+      await _beginClarify(
+        OnboardingConflict(
+          field: conflict.field,
+          chosenValue: conflict.chosenValue,
+          chosenLabel: IsoCountries.labelFor(upper),
+          summary: conflict.summary,
+        ),
+      );
+      return;
+    }
+    _goToResidenceAfterNationality();
+  }
+
+  void _goToResidenceAfterNationality() {
     setState(() => _gateStage = _AccessGateStage.currentResidence);
     final suggestCode = switch (_locationFix?.inferredCorridor) {
       Corridor.nigeria => 'NG',
@@ -1297,7 +1403,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         !widget.session.accessGateComplete) {
       return;
     }
-    if (widget.session.passportNationality == null ||
+    if (widget.session.travelPassportNationality == null ||
+        widget.session.nationalities.isEmpty ||
         widget.session.currentResidenceCountry == null ||
         widget.session.destinationCountry == null) {
       return;
@@ -1807,19 +1914,65 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: const Text('Yes — I’m not using a VPN'),
             ),
           ];
-        case _AccessGateStage.passportNationality:
+        case _AccessGateStage.nationalities:
           return [
-            FilledButton(
-              onPressed: _pickPassportNationality,
-              child: const Text('Search all countries'),
+            Text(
+              _selectedNationalities.isEmpty
+                  ? 'Tap every nationality you hold'
+                  : 'Selected: ${_selectedNationalities.map(IsoCountries.labelFor).join(', ')}',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
-            ...IsoCountries.suggested.take(4).map(
-                  (c) => _optionButton(
-                    label: c.label,
-                    onPressed: () => _applyPassportNationality(c.code),
-                  ),
+            // Why: keep Continue above the long chip list so it stays tappable
+            // on short viewports (and in widget tests).
+            FilledButton(
+              onPressed: _selectedNationalities.isEmpty
+                  ? null
+                  : _confirmNationalitiesSelection,
+              child: const Text('Continue'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _addNationalityFromSearch,
+              child: const Text('Search more countries'),
+            ),
+            const SizedBox(height: 8),
+            ...IsoCountries.suggested.take(6).map(
+                  (c) {
+                    final selected =
+                        _selectedNationalities.contains(c.code);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: selected
+                          ? FilledButton(
+                              onPressed: () => _toggleNationality(c.code),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text('${c.label} ✓'),
+                              ),
+                            )
+                          : OutlinedButton(
+                              onPressed: () => _toggleNationality(c.code),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(c.label),
+                              ),
+                            ),
+                    );
+                  },
                 ),
+          ];
+        case _AccessGateStage.travelPassport:
+          final codes = widget.session.nationalities.isNotEmpty
+              ? widget.session.nationalities
+              : _selectedNationalities.toList();
+          return [
+            ...codes.map(
+              (code) => _optionButton(
+                label: IsoCountries.labelFor(code),
+                onPressed: () => _applyTravelPassport(code),
+              ),
+            ),
           ];
         case _AccessGateStage.currentResidence:
           return [
@@ -1890,8 +2043,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
     }
     if (step == 1) {
+      final pathways = pathwaysForNationalities(widget.session.nationalities);
       return [
-        ...MigrationPathway.values.map(
+        ...pathways.map(
           (p) => _optionButton(
             label: p.label,
             onPressed: () => _choosePathway(p),

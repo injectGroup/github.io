@@ -208,6 +208,37 @@ class JourneyCatalog {
       setsTrackKey: 'mobility_track',
       setsTrackValue: 'ancestry_settlement',
     ),
+    // British citizen / repatriation
+    const JourneyTaskDef(
+      id: 's1-citizen-british-passport',
+      stageId: 'stage-1',
+      pathwayScope: 'britishCitizen',
+      title: 'Check British passport validity (or Certificate of Entitlement)',
+      whyItMatters:
+          'From February 2026, British dual nationals must travel on a valid '
+          'British passport (or Certificate of Entitlement) — a Nigerian '
+          'passport alone is not enough to board for the UK.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'If you hold British citizenship and another nationality, plan travel '
+          'on your British passport. Check expiry covers your whole trip plus '
+          'buffer. If the passport is expired or you have never held one, start '
+          'renewal or a Certificate of Entitlement before booking flights. '
+          'Do not rely on visa-route checklists — you already have Right of Abode.',
+      badgeOnVerify: 'British travel docs checked',
+    ),
+    const JourneyTaskDef(
+      id: 's1-citizen-relocation-priorities',
+      stageId: 'stage-1',
+      pathwayScope: 'britishCitizen',
+      title: 'Choose citizen relocation focus',
+      whyItMatters:
+          'Citizens skip immigration filings — priorities are housing, tax '
+          'residency, shipping, and credit/finance setup.',
+      kind: JourneyTaskKind.calculator,
+      setsTrackKey: 'citizen_track',
+      setsTrackValue: 'first_move',
+    ),
     // Temporary religious
     const JourneyTaskDef(
       id: 's1-religious-role',
@@ -330,6 +361,16 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitFile,
     ),
     const JourneyTaskDef(
+      id: 's2-citizen-tax-housing',
+      stageId: 'stage-2',
+      pathwayScope: 'britishCitizen',
+      title: 'UK tax residency and housing runway plan',
+      whyItMatters:
+          'Citizens still need a clear plan for tax residency days, NI, and '
+          'first months of rent — immigration fees do not apply.',
+      kind: JourneyTaskKind.submitText,
+    ),
+    const JourneyTaskDef(
       id: 's2-ancestry-funds',
       stageId: 'stage-2',
       pathwayScope: 'ancestryYms',
@@ -421,6 +462,16 @@ class JourneyCatalog {
       title: 'Entry clearance and switching strategy',
       whyItMatters: 'Plan the next visa before the current leave expires.',
       kind: JourneyTaskKind.submitText,
+    ),
+    const JourneyTaskDef(
+      id: 's3-citizen-travel-pack',
+      stageId: 'stage-3',
+      pathwayScope: 'britishCitizen',
+      title: 'Travel pack: British passport, shipping, and arrival cash',
+      whyItMatters:
+          'Board with the correct British travel document, ship belongings, '
+          'and land with enough cash before banking is fully set up.',
+      kind: JourneyTaskKind.submitFile,
     ),
     const JourneyTaskDef(
       id: 's3-religious-entry',

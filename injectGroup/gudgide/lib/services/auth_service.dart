@@ -407,7 +407,10 @@ class AuthService implements AccountAuthClient {
       'pathway': session.pathway?.name,
       'readinessStage': session.readinessStage,
       'journeyEntryStageId': session.journeyEntryStageId,
-      'passportNationality': session.passportNationality,
+      'nationalities': session.nationalities,
+      'travelPassportNationality': session.travelPassportNationality,
+      // Why: mirror travel passport for older readers / prompts.
+      'passportNationality': session.travelPassportNationality,
       'currentResidenceCountry': session.currentResidenceCountry,
       'destinationCountry': session.destinationCountry,
       'householdStatus': session.householdStatus?.name,
@@ -494,8 +497,22 @@ class AuthService implements AccountAuthClient {
         readinessStage: readiness,
       );
     }
+    final rawNationalities = data['nationalities'];
+    List<String>? loadedNationalities;
+    if (rawNationalities is List) {
+      loadedNationalities = rawNationalities
+          .map((e) => '$e'.trim().toUpperCase())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    final travelPassport = (data['travelPassportNationality'] as String?) ??
+        (data['passportNationality'] as String?);
     session.updateStructuredProfile(
-      passportNationality: data['passportNationality'] as String?,
+      nationalities: loadedNationalities ??
+          (travelPassport != null && travelPassport.trim().isNotEmpty
+              ? [travelPassport.trim().toUpperCase()]
+              : null),
+      travelPassportNationality: travelPassport,
       currentResidenceCountry: data['currentResidenceCountry'] as String?,
       destinationCountry: data['destinationCountry'] as String?,
       householdStatus: _householdFromName(data['householdStatus'] as String?),

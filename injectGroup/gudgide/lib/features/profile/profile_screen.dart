@@ -274,9 +274,10 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              'Add your passport nationality in Settings so '
-                              'Journey and AI guidance stay accurate. We never '
-                              'infer citizenship from ID uploads.',
+                              'Add the nationalities you hold (and the passport '
+                              'you will travel with) in Settings so Journey and '
+                              'AI guidance stay accurate — especially for dual '
+                              'citizens. We never infer citizenship from ID uploads.',
                               style: TextStyle(
                                 color: scheme.onSecondaryContainer,
                               ),

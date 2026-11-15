@@ -85,6 +85,8 @@ class RagAskContext {
     this.readinessStage,
     this.journeyEntryStageId,
     this.passportNationality,
+    this.nationalities,
+    this.travelPassportNationality,
     this.currentResidenceCountry,
     this.destinationCountry,
     this.householdStatus,
@@ -106,6 +108,8 @@ class RagAskContext {
   final String? readinessStage;
   final String? journeyEntryStageId;
   final String? passportNationality;
+  final List<String>? nationalities;
+  final String? travelPassportNationality;
   final String? currentResidenceCountry;
   final String? destinationCountry;
   final String? householdStatus;
@@ -214,6 +218,10 @@ class RagClient {
           'journeyEntryStageId': context.journeyEntryStageId,
         if (context.passportNationality != null)
           'passportNationality': context.passportNationality,
+        if (context.nationalities != null && context.nationalities!.isNotEmpty)
+          'nationalities': context.nationalities,
+        if (context.travelPassportNationality != null)
+          'travelPassportNationality': context.travelPassportNationality,
         if (context.currentResidenceCountry != null)
           'currentResidenceCountry': context.currentResidenceCountry,
         if (context.destinationCountry != null)

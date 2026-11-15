@@ -121,21 +121,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Icons.info_outline,
                     color: Theme.of(context).colorScheme.error,
                   ),
-                  title: const Text('Add passport nationality'),
+                  title: const Text('Add nationalities'),
                   subtitle: const Text(
-                    'Required for accurate IELTS, TB, and visa guidance — we never guess from ID uploads',
+                    'Select every nationality you hold, then the passport you will travel with',
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _pickPassportNationality(context),
+                  onTap: () => _addNationality(context),
                 ),
               ListTile(
-                title: const Text('Passport nationality'),
+                title: const Text('Nationalities held'),
                 subtitle: Text(
-                  IsoCountries.labelFor(session.passportNationality),
+                  session.nationalities.isEmpty
+                      ? 'Not set'
+                      : session.nationalities
+                          .map(IsoCountries.labelFor)
+                          .join(', '),
                 ),
-                trailing: const Icon(Icons.edit_outlined),
-                onTap: () => _pickPassportNationality(context),
+                trailing: const Icon(Icons.add_outlined),
+                onTap: () => _addNationality(context),
               ),
+              if (session.nationalities.isNotEmpty)
+                ListTile(
+                  title: const Text('Travel passport'),
+                  subtitle: Text(
+                    IsoCountries.labelFor(session.travelPassportNationality),
+                  ),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _pickTravelPassport(context),
+                ),
               ListTile(
                 title: const Text('Current residence'),
                 subtitle: Text(
@@ -362,12 +375,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _pickPassportNationality(BuildContext context) async {
+  Future<void> _addNationality(BuildContext context) async {
     final chosen = await SearchableOptionPickerScreen.open<String>(
       context,
-      title: 'Passport nationality',
+      title: 'Add a nationality',
       searchHint: 'Search country or code…',
-      selected: session.passportNationality,
+      selected: null,
       options: IsoCountries.all
           .map((c) => PickerOption(value: c.code, label: c.label))
           .toList(growable: false),
@@ -376,7 +389,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .toList(growable: false),
     );
     if (chosen == null) return;
-    session.updateStructuredProfile(passportNationality: chosen);
+    final next = {...session.nationalities, chosen.trim().toUpperCase()}.toList()
+      ..sort();
+    final travel = session.travelPassportNationality ??
+        (next.length == 1 ? next.first : null);
+    session.updateStructuredProfile(
+      nationalities: next,
+      travelPassportNationality: travel,
+      passportNationality: travel,
+    );
+    await _persistGuide();
+    if (!context.mounted) return;
+    if (next.length > 1 &&
+        (session.travelPassportNationality == null ||
+            !next.contains(session.travelPassportNationality))) {
+      await _pickTravelPassport(context);
+    }
+  }
+
+  Future<void> _pickTravelPassport(BuildContext context) async {
+    final codes = session.nationalities;
+    if (codes.isEmpty) {
+      await _addNationality(context);
+      return;
+    }
+    final chosen = await OptionPickerScreen.open<String>(
+      context,
+      title: 'Travel passport for this journey',
+      selected: session.travelPassportNationality,
+      options: codes
+          .map((c) => PickerOption(value: c, label: IsoCountries.labelFor(c)))
+          .toList(),
+    );
+    if (chosen == null) return;
+    session.updateStructuredProfile(
+      travelPassportNationality: chosen,
+      passportNationality: chosen,
+    );
     await _persistGuide();
   }
 
@@ -443,11 +492,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickPathway(BuildContext context) async {
+    final pathways = pathwaysForNationalities(session.nationalities);
     final chosen = await OptionPickerScreen.open<MigrationPathway>(
       context,
       title: 'Choose your pathway',
       selected: session.pathway,
-      options: MigrationPathway.values
+      options: pathways
           .map((p) => PickerOption(value: p, label: p.label))
           .toList(),
     );

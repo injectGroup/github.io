@@ -22,13 +22,17 @@ void main() {
     expect(s.needsPassportNationality, isTrue);
 
     s.updateStructuredProfile(
-      passportNationality: 'ng',
+      nationalities: ['ng', 'gb'],
+      travelPassportNationality: 'gb',
       currentResidenceCountry: 'ng',
       destinationCountry: kUkDestinationCountryCode,
       householdStatus: HouseholdStatus.solo,
       futureFamilySponsorship: FutureFamilySponsorship.yes,
     );
-    expect(s.passportNationality, 'NG');
+    expect(s.nationalities, ['GB', 'NG']);
+    expect(s.travelPassportNationality, 'GB');
+    expect(s.passportNationality, 'GB');
+    expect(s.holdsBritishCitizenship, isTrue);
     expect(s.currentResidenceCountry, 'NG');
     expect(s.destinationCountry, 'GB');
     expect(s.householdStatus, HouseholdStatus.solo);
@@ -46,12 +50,15 @@ void main() {
   test('resetForSignedOut clears structured profile fields', () {
     final s = SessionState();
     s.updateStructuredProfile(
-      passportNationality: 'NG',
+      nationalities: ['NG'],
+      travelPassportNationality: 'NG',
       currentResidenceCountry: 'GB',
       destinationCountry: 'GB',
       householdStatus: HouseholdStatus.children,
     );
     s.resetForSignedOut();
+    expect(s.nationalities, isEmpty);
+    expect(s.travelPassportNationality, isNull);
     expect(s.passportNationality, isNull);
     expect(s.currentResidenceCountry, isNull);
     expect(s.destinationCountry, isNull);

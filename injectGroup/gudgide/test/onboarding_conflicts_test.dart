@@ -45,4 +45,14 @@ void main() {
     expect(conflict, isNotNull);
     expect(conflict!.summary, contains('United Kingdom'));
   });
+
+  test('travelPassportVsBritishCitizenship flags non-GB travel passport', () {
+    final conflict = OnboardingConflicts.travelPassportVsBritishCitizenship(
+      nationalities: const ['NG', 'GB'],
+      travelPassportIso: 'NG',
+    );
+    expect(conflict, isNotNull);
+    expect(conflict!.field, 'travelPassportNationality');
+    expect(conflict.summary, contains('2026'));
+  });
 }

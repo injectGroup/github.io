@@ -23,6 +23,13 @@ class GuideOptions {
           'CoS assigned / gathering visa docs',
           'Visa approved / booking travel',
         ];
+      case MigrationPathway.britishCitizen:
+        return const [
+          'Moving to the UK for the first time',
+          'Returning after living abroad',
+          'Already in the UK — settling in',
+          'Sorting tax residency, housing & logistics only',
+        ];
       default:
         return const [
           'Understanding eligibility & finances',

@@ -44,7 +44,7 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 - Identity levels (NG: NIN / passport / phone progression)
 - VPN detection lock until disabled
 - NG / UK corridor flags (guide market / payments — not citizenship)
-- Explicit onboarding declarations: passport nationality, current residence country, UK destination (`GB`), household / future family intent — never inferred from ID uploads or GPS
+- Explicit onboarding declarations: nationalities held (multi-select ISO), travel passport, current residence country, UK destination (`GB`), household / future family intent — never inferred from ID uploads or GPS; British dual nationals get citizen relocation pathway + British passport travel guidance
 - Community chat requires full identity (level 100)
 
 ### Payments

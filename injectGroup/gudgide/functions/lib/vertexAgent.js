@@ -230,6 +230,8 @@ function buildSystemInstruction({
   readinessStage,
   journeyEntryStageId,
   passportNationality,
+  nationalities,
+  travelPassportNationality,
   currentResidenceCountry,
   destinationCountry,
   householdStatus,
@@ -340,7 +342,8 @@ Compliance:
 
 Corridor (guide market): ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
 MEMBER PROFILE (explicit user declarations — trust these; do not ask again unless correcting):
-- Passport nationality (ISO): ${passportNationality || "unknown"}
+- Nationalities held (ISO): ${(Array.isArray(nationalities) && nationalities.length ? nationalities.join(", ") : "unknown")}
+- Travel passport (ISO): ${travelPassportNationality || passportNationality || "unknown"}
 - Current residence (ISO): ${currentResidenceCountry || "unknown"}
 - Destination (ISO): ${destinationCountry || "unknown"}
 - Readiness: ${readinessStage || "unknown"}
@@ -349,6 +352,7 @@ MEMBER PROFILE (explicit user declarations — trust these; do not ask again unl
 - Future family sponsorship: ${futureFamilySponsorship || "n/a"}
 - Location context note: ${ctxLocationNote || "n/a"}
 Use this profile for IELTS/English exemptions, TB testing, visa costs, and IHS family multipliers. Never invent nationality from ID document guesses.
+If nationalities include GB (British citizen / dual national): do NOT push skilled-worker/student visa checklists unless pathway is explicitly a visa route. Warn that from Feb 2026 British dual nationals must travel on a valid British passport or Certificate of Entitlement — not another passport alone.
 ${knowledgeGate}
 ${onboarding}
 ${journeyCopilot}
@@ -446,6 +450,8 @@ async function runVertexAgent(ctx, handlers) {
     readinessStage = null,
     journeyEntryStageId = null,
     passportNationality = null,
+    nationalities = null,
+    travelPassportNationality = null,
     currentResidenceCountry = null,
     destinationCountry = null,
     householdStatus = null,
@@ -511,6 +517,8 @@ async function runVertexAgent(ctx, handlers) {
       readinessStage,
       journeyEntryStageId,
       passportNationality,
+      nationalities,
+      travelPassportNationality,
       currentResidenceCountry,
       destinationCountry,
       householdStatus,

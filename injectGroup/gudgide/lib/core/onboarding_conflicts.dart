@@ -91,6 +91,28 @@ class OnboardingConflicts {
     );
   }
 
+  /// Holds British citizenship but chose a non-British travel passport.
+  static OnboardingConflict? travelPassportVsBritishCitizenship({
+    required Iterable<String> nationalities,
+    required String travelPassportIso,
+  }) {
+    final codes =
+        nationalities.map((c) => c.trim().toUpperCase()).toSet();
+    final travel = travelPassportIso.trim().toUpperCase();
+    if (!codes.contains('GB') || travel == 'GB') return null;
+    return OnboardingConflict(
+      field: 'travelPassportNationality',
+      chosenValue: travel,
+      chosenLabel: travel,
+      summary:
+          'They hold British citizenship (GB) but chose travel passport $travel. '
+          'From February 2026 UK border rules, British dual nationals must '
+          'travel on a valid British passport or Certificate of Entitlement — '
+          'not another passport alone. Ask them to confirm they will travel on '
+          'a British passport, renew one, or change the travel-passport choice.',
+    );
+  }
+
   /// Guide market disagrees with declared residence when both map to NG/UK.
   static OnboardingConflict? corridorVsResidence({
     required Corridor chosen,

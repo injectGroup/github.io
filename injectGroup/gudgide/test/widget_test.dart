@@ -63,14 +63,19 @@ Future<void> _completeAccessGate(WidgetTester tester) async {
   expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m not using a VPN'));
   await tester.pump();
-  final nigeria = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
-  expect(nigeria, findsOneWidget);
-  await tester.ensureVisible(nigeria);
-  await tester.tap(nigeria);
+  final nigeriaChip = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
+  expect(nigeriaChip, findsOneWidget);
+  await tester.ensureVisible(nigeriaChip);
+  await tester.tap(nigeriaChip);
   await tester.pump();
-  expect(find.text('Search all countries'), findsOneWidget);
-  await tester.ensureVisible(nigeria);
-  await tester.tap(nigeria);
+  final continueBtn = find.widgetWithText(FilledButton, 'Continue');
+  await tester.ensureVisible(continueBtn);
+  await tester.tap(continueBtn);
+  await tester.pump();
+  expect(find.textContaining('currently living in'), findsOneWidget);
+  final residenceNg = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
+  await tester.ensureVisible(residenceNg);
+  await tester.tap(residenceNg);
   await tester.pump();
   expect(find.widgetWithText(FilledButton, 'United Kingdom'), findsOneWidget);
   await tester.tap(find.widgetWithText(FilledButton, 'United Kingdom'));
@@ -136,14 +141,20 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Yes — I’m not using a VPN'));
     await tester.pump();
-    final nigeria = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
-    await tester.ensureVisible(nigeria);
-    await tester.tap(nigeria); // passport nationality
+    final nigeriaChip = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
+    await tester.ensureVisible(nigeriaChip);
+    await tester.tap(nigeriaChip); // nationality NG
     await tester.pump();
-    await tester.ensureVisible(nigeria);
-    await tester.tap(nigeria); // residence NG while GPS UK
+    final continueBtn = find.widgetWithText(FilledButton, 'Continue');
+    await tester.ensureVisible(continueBtn);
+    await tester.tap(continueBtn);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('currently living in'), findsOneWidget);
+    final residenceNg = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
+    await tester.ensureVisible(residenceNg);
+    await tester.tap(residenceNg); // residence NG while GPS UK
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(
       find.textContaining('don’t quite match'),
       findsOneWidget,

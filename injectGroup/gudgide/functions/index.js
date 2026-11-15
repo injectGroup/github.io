@@ -321,6 +321,12 @@ exports.ragChat = onCall(
     const passportNationality = request.data?.passportNationality
       ? String(request.data.passportNationality)
       : undefined;
+    const nationalities = Array.isArray(request.data?.nationalities)
+      ? request.data.nationalities.map((c) => String(c)).filter(Boolean)
+      : undefined;
+    const travelPassportNationality = request.data?.travelPassportNationality
+      ? String(request.data.travelPassportNationality)
+      : passportNationality;
     const currentResidenceCountry = request.data?.currentResidenceCountry
       ? String(request.data.currentResidenceCountry)
       : undefined;
@@ -520,7 +526,9 @@ exports.ragChat = onCall(
           pathway,
           readinessStage,
           journeyEntryStageId,
-          passportNationality,
+          passportNationality: travelPassportNationality || passportNationality,
+          nationalities,
+          travelPassportNationality,
           currentResidenceCountry,
           destinationCountry,
           householdStatus,
