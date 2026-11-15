@@ -237,6 +237,7 @@ function buildSystemInstruction({
   householdStatus,
   futureFamilySponsorship,
   locationContextNote,
+  roomContext = null,
   authEvent,
   journeyTaskTitle,
   journeyTaskWhy,
@@ -341,6 +342,7 @@ Compliance:
 - Contact sharing / WhatsApp / Telegram / phone dumps: call flag_moderation.
 
 Corridor (guide market): ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
+${roomContext ? `Community room context: ${roomContext}` : ""}
 MEMBER PROFILE (explicit user declarations — trust these; do not ask again unless correcting):
 - Nationalities held (ISO): ${(Array.isArray(nationalities) && nationalities.length ? nationalities.join(", ") : "unknown")}
 - Travel passport (ISO): ${travelPassportNationality || passportNationality || "unknown"}
@@ -457,6 +459,7 @@ async function runVertexAgent(ctx, handlers) {
     householdStatus = null,
     futureFamilySponsorship = null,
     locationContextNote = null,
+    roomContext = null,
     history = [],
     seedChunks = [],
     authEvent = null,
@@ -524,6 +527,7 @@ async function runVertexAgent(ctx, handlers) {
       householdStatus,
       futureFamilySponsorship,
       locationContextNote,
+      roomContext,
       authEvent,
       journeyTaskTitle,
       journeyTaskWhy,

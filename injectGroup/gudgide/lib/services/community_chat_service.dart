@@ -8,37 +8,87 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:uuid/uuid.dart';
 
-/// Seeded corridor/topic rooms (matches docs/design/chat-data-tiers.md).
+/// Journey-aligned macro-phase for community rooms.
+enum MacroPhase { launchpad, arrival, wealth }
+
+/// Access relative to the member's Journey stage.
+enum RoomAccess {
+  /// Current Journey phase — default open room, full write.
+  home,
+
+  /// Earlier phase — write allowed for mentorship / reputation.
+  mentor,
+
+  /// Later phase — timeline visible, composer disabled.
+  readOnly,
+}
+
+/// Soft-disabled legacy topic rooms (no message migration).
+const kLegacyChatRoomIds = <String>{
+  'uk_general',
+  'uk_visas',
+  'uk_housing',
+  'uk_healthcare',
+  'ng_general',
+};
+
+/// Seeded corridor/macro-phase rooms (docs/design/chat-macro-phases.md).
 const kDefaultChatRooms = <ChatRoomInfo>[
   ChatRoomInfo(
-    id: 'uk_general',
+    id: 'uk_launchpad',
     corridor: 'UK',
-    topic: 'general',
-    title: 'UK · General',
+    topic: 'launchpad',
+    title: 'UK · The Launchpad',
+    macroPhase: MacroPhase.launchpad,
+    stageMin: 1,
+    stageMax: 3,
   ),
   ChatRoomInfo(
-    id: 'uk_visas',
+    id: 'uk_arrival',
     corridor: 'UK',
-    topic: 'visas',
-    title: 'UK · Visas',
+    topic: 'arrival',
+    title: 'UK · Arrival & Settlement',
+    macroPhase: MacroPhase.arrival,
+    stageMin: 4,
+    stageMax: 5,
   ),
   ChatRoomInfo(
-    id: 'uk_housing',
+    id: 'uk_wealth',
     corridor: 'UK',
-    topic: 'housing',
-    title: 'UK · Housing',
+    topic: 'wealth',
+    title: 'UK · Diaspora Wealth',
+    macroPhase: MacroPhase.wealth,
+    stageMin: 6,
+    stageMax: 7,
+    educationOnly: true,
   ),
   ChatRoomInfo(
-    id: 'uk_healthcare',
-    corridor: 'UK',
-    topic: 'healthcare',
-    title: 'UK · Healthcare',
-  ),
-  ChatRoomInfo(
-    id: 'ng_general',
+    id: 'ng_launchpad',
     corridor: 'NG',
-    topic: 'general',
-    title: 'Nigeria · General',
+    topic: 'launchpad',
+    title: 'Nigeria · The Launchpad',
+    macroPhase: MacroPhase.launchpad,
+    stageMin: 1,
+    stageMax: 3,
+  ),
+  ChatRoomInfo(
+    id: 'ng_arrival',
+    corridor: 'NG',
+    topic: 'arrival',
+    title: 'Nigeria · Arrival & Settlement',
+    macroPhase: MacroPhase.arrival,
+    stageMin: 4,
+    stageMax: 5,
+  ),
+  ChatRoomInfo(
+    id: 'ng_wealth',
+    corridor: 'NG',
+    topic: 'wealth',
+    title: 'Nigeria · Diaspora Wealth',
+    macroPhase: MacroPhase.wealth,
+    stageMin: 6,
+    stageMax: 7,
+    educationOnly: true,
   ),
 ];
 
@@ -48,13 +98,88 @@ class ChatRoomInfo {
     required this.corridor,
     required this.topic,
     required this.title,
+    required this.macroPhase,
+    required this.stageMin,
+    required this.stageMax,
+    this.educationOnly = false,
+    this.active = true,
   });
 
   final String id;
   final String corridor;
   final String topic;
   final String title;
+  final MacroPhase macroPhase;
+  final int stageMin;
+  final int stageMax;
+  final bool educationOnly;
+  final bool active;
 }
+
+/// Parse `stage-N` (or bare digit) → 1..7; unknown → 1.
+int stageNumberFromId(String? stageId) {
+  if (stageId == null || stageId.trim().isEmpty) return 1;
+  final raw = stageId.trim().toLowerCase();
+  final match = RegExp(r'(\d+)').firstMatch(raw);
+  if (match == null) return 1;
+  final n = int.tryParse(match.group(1)!) ?? 1;
+  if (n < 1) return 1;
+  if (n > 7) return 7;
+  return n;
+}
+
+MacroPhase macroPhaseForStage(int stageNumber) {
+  final n = stageNumber.clamp(1, 7);
+  if (n <= 3) return MacroPhase.launchpad;
+  if (n <= 5) return MacroPhase.arrival;
+  return MacroPhase.wealth;
+}
+
+String corridorCode(Corridor corridor) =>
+    corridor == Corridor.nigeria ? 'NG' : 'UK';
+
+String roomIdForCorridorPhase(Corridor corridor, MacroPhase phase) {
+  final prefix = corridor == Corridor.nigeria ? 'ng' : 'uk';
+  return '${prefix}_${phase.name}';
+}
+
+ChatRoomInfo? chatRoomById(String roomId) {
+  for (final r in kDefaultChatRooms) {
+    if (r.id == roomId) return r;
+  }
+  return null;
+}
+
+/// Write if the member has reached at least [ChatRoomInfo.stageMin].
+RoomAccess roomAccessForStage({
+  required int userStage,
+  required ChatRoomInfo room,
+}) {
+  final stage = userStage.clamp(1, 7);
+  if (stage < room.stageMin) return RoomAccess.readOnly;
+  if (stage > room.stageMax) return RoomAccess.mentor;
+  return RoomAccess.home;
+}
+
+bool canWriteToRoom({
+  required int userStage,
+  required ChatRoomInfo room,
+}) =>
+    roomAccessForStage(userStage: userStage, room: room) != RoomAccess.readOnly;
+
+String roomAccessBadge(RoomAccess access) {
+  switch (access) {
+    case RoomAccess.home:
+      return 'Home';
+    case RoomAccess.mentor:
+      return 'Mentor';
+    case RoomAccess.readOnly:
+      return 'Read-only';
+  }
+}
+
+String readOnlyReason(ChatRoomInfo room) =>
+    'Available when you reach Stage ${room.stageMin}';
 
 /// Author nametag denormalised onto each message for cheap chat reads.
 class AuthorNametag {
@@ -220,14 +345,33 @@ class CommunityChatService {
     putCache(roomId, mergeMessagesById(_pageCache[roomId] ?? [], message));
   }
 
-  String defaultRoomIdFor(Corridor corridor) =>
-      corridor == Corridor.nigeria ? 'ng_general' : 'uk_general';
+  /// Home macro room for [corridor] + Journey stage (1–7).
+  String defaultRoomIdFor(Corridor corridor, {int stageNumber = 1}) {
+    final phase = macroPhaseForStage(stageNumber);
+    return roomIdForCorridorPhase(corridor, phase);
+  }
 
+  /// Active macro rooms for the corridor (legacy topic rooms excluded).
   List<ChatRoomInfo> roomsFor(Corridor corridor) {
-    final code = corridor == Corridor.nigeria ? 'NG' : 'UK';
-    final matched =
-        kDefaultChatRooms.where((r) => r.corridor == code).toList();
-    return matched.isEmpty ? kDefaultChatRooms : matched;
+    final code = corridorCode(corridor);
+    return kDefaultChatRooms
+        .where((r) => r.corridor == code && r.active)
+        .toList();
+  }
+
+  /// Redirect soft-disabled / unknown ids to the user's home room.
+  String resolveRoomId(
+    String? roomId, {
+    required Corridor corridor,
+    int stageNumber = 1,
+  }) {
+    final home = defaultRoomIdFor(corridor, stageNumber: stageNumber);
+    if (roomId == null || roomId.isEmpty) return home;
+    if (kLegacyChatRoomIds.contains(roomId)) return home;
+    final info = chatRoomById(roomId);
+    if (info == null || !info.active) return home;
+    if (info.corridor != corridorCode(corridor)) return home;
+    return info.id;
   }
 
   /// Ensures seed rooms exist (Admin SDK via callable).
@@ -286,14 +430,15 @@ class CommunityChatService {
     if (session.isScheduledForDeletion) {
       throw StateError('Account is scheduled for deletion');
     }
-    ChatRoomInfo? info = room;
-    if (info == null) {
-      for (final r in kDefaultChatRooms) {
-        if (r.id == roomId) {
-          info = r;
-          break;
-        }
-      }
+    ChatRoomInfo? info = room ?? chatRoomById(roomId);
+    if (info == null || !info.active) {
+      throw StateError('This chat room is no longer available');
+    }
+    final userStage = stageNumberFromId(
+      session.journey?.activeStageId ?? session.journeyEntryStageId,
+    );
+    if (!canWriteToRoom(userStage: userStage, room: info)) {
+      throw StateError(readOnlyReason(info));
     }
     final clientId = _uuid.v4();
     final now = DateTime.now().toUtc();
@@ -311,9 +456,8 @@ class CommunityChatService {
       'expireAt': Timestamp.fromDate(expireAt),
       'status': 'active',
       'clientId': clientId,
-      'corridor': info?.corridor ??
-          (session.corridor == Corridor.nigeria ? 'NG' : 'UK'),
-      'topic': info?.topic ?? 'general',
+      'corridor': info.corridor,
+      'topic': info.topic,
       'authorNametag': nametag.toMap(),
       'fromAi': false,
       'isSystem': false,

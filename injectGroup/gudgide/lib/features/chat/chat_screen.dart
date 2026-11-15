@@ -40,6 +40,8 @@ class _ChatScreenState extends State<ChatScreen> {
   bool guideThinking = false;
   bool loadingRoom = false;
   String? roomId;
+  /// Why: soft-default home room only until the member picks another this session.
+  bool _userPickedRoom = false;
   List<RoomMessage> roomMessages = [];
   StreamSubscription<List<RoomMessage>>? _liveSub;
   List<WorkspaceAiAction> _workspaceActions = const [];
@@ -80,13 +82,37 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  int get _userStageNumber => stageNumberFromId(
+        widget.session.journey?.activeStageId ??
+            widget.session.journeyEntryStageId,
+      );
+
+  ChatRoomInfo? get _currentRoom =>
+      roomId == null ? null : chatRoomById(roomId!);
+
+  bool get _canWriteCurrentRoom {
+    final room = _currentRoom;
+    if (room == null) return false;
+    return canWriteToRoom(userStage: _userStageNumber, room: room);
+  }
+
   Future<void> _bootstrapRoom() async {
     if (!_useRooms) return;
     setState(() => loadingRoom = true);
     try {
       await chat.ensureRooms();
-      final id = chat.defaultRoomIdFor(widget.session.corridor);
-      await _switchRoom(id);
+      final home = chat.defaultRoomIdFor(
+        widget.session.corridor,
+        stageNumber: _userStageNumber,
+      );
+      final id = _userPickedRoom
+          ? chat.resolveRoomId(
+              roomId,
+              corridor: widget.session.corridor,
+              stageNumber: _userStageNumber,
+            )
+          : home;
+      await _switchRoom(id, userInitiated: false);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -98,16 +124,22 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<void> _switchRoom(String id) async {
+  Future<void> _switchRoom(String id, {bool userInitiated = true}) async {
+    final resolved = chat.resolveRoomId(
+      id,
+      corridor: widget.session.corridor,
+      stageNumber: _userStageNumber,
+    );
     await _liveSub?.cancel();
     setState(() {
-      roomId = id;
-      roomMessages = chat.cachedPage(id) ?? [];
+      if (userInitiated) _userPickedRoom = true;
+      roomId = resolved;
+      roomMessages = chat.cachedPage(resolved) ?? [];
       loadingRoom = true;
     });
     final pendingLocal =
         roomMessages.where((m) => m.isLocalOptimistic).toList();
-    final page = await chat.loadRecent(id);
+    final page = await chat.loadRecent(resolved);
     if (!mounted) return;
     // Newest-first from query → chronological for UI
     var chrono = sortRoomMessages(page);
@@ -120,7 +152,7 @@ class _ChatScreenState extends State<ChatScreen> {
       roomMessages = chrono;
       loadingRoom = false;
     });
-    _liveSub = chat.watchNew(id, since: newest).listen((fresh) {
+    _liveSub = chat.watchNew(resolved, since: newest).listen((fresh) {
       if (!mounted) return;
       setState(() {
         var next = List<RoomMessage>.from(roomMessages);
@@ -183,6 +215,20 @@ class _ChatScreenState extends State<ChatScreen> {
     if (session.vpnLocked) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Disable VPN to continue')),
+      );
+      return;
+    }
+
+    if (_useRooms && !_canWriteCurrentRoom) {
+      final room = _currentRoom;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            room == null
+                ? 'This room is read-only for your Journey stage'
+                : readOnlyReason(room),
+          ),
+        ),
       );
       return;
     }
@@ -299,7 +345,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _askGuideInRoom(String text) async {
     final session = widget.session;
     final id = roomId;
-    if (id == null) return;
+    if (id == null || !_canWriteCurrentRoom) return;
     final replyClientId =
         'ai-guide-${DateTime.now().millisecondsSinceEpoch}';
     setState(() => guideThinking = true);
@@ -539,22 +585,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
             if (_useRooms)
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    for (final r in rooms)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(r.title),
-                          selected: roomId == r.id,
-                          onSelected: (_) => _switchRoom(r.id),
-                        ),
-                      ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                child: _RoomPickerBar(
+                  rooms: rooms,
+                  selectedId: roomId,
+                  userStage: _userStageNumber,
+                  onSelect: (id) => _switchRoom(id),
                 ),
               ),
             Padding(
@@ -562,7 +599,11 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Text(
                 verifying
                     ? 'Personal registration stays on Profile — never collected in this community space.'
-                    : 'AI-first community: ask a question or @gudgide and the guide answers here. It also reviews advice and corrects gently. Share carefully — no contact exchange.',
+                    : _useRooms && !_canWriteCurrentRoom
+                        ? (_currentRoom == null
+                            ? 'This room is read-only for your Journey stage.'
+                            : '${readOnlyReason(_currentRoom!)}. You can read for inspiration — post when you reach this phase.')
+                        : 'AI-first community: ask a question or @gudgide and the guide answers here. It also reviews advice and corrects gently. Share carefully — no contact exchange.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -583,14 +624,21 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: controller,
+                      enabled: !verifying &&
+                          (!_useRooms || _canWriteCurrentRoom) &&
+                          !guideThinking,
                       onChanged: (v) =>
                           setState(() => lookingDown = v.isNotEmpty),
                       decoration: InputDecoration(
                         hintText: verifying
                             ? 'Complete Profile to unlock community…'
-                            : guideThinking
-                                ? 'Guide is answering…'
-                                : 'Message the community or @gudgide…',
+                            : _useRooms && !_canWriteCurrentRoom
+                                ? (_currentRoom == null
+                                    ? 'Read-only for your Journey stage'
+                                    : readOnlyReason(_currentRoom!))
+                                : guideThinking
+                                    ? 'Guide is answering…'
+                                    : 'Message the community or @gudgide…',
                       ),
                       onSubmitted: (_) => _send(),
                     ),
@@ -601,7 +649,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       foregroundColor:
                           Theme.of(context).colorScheme.onPrimary,
                     ),
-                    onPressed: _send,
+                    onPressed: verifying ||
+                            (_useRooms && !_canWriteCurrentRoom) ||
+                            guideThinking
+                        ? null
+                        : _send,
                     icon: const Icon(Icons.send),
                   ),
                 ],
@@ -1121,6 +1173,118 @@ class _AiResourceStepsState extends State<_AiResourceSteps> {
                     ),
                   ],
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable room title → sheet listing macro-phase rooms with access badges.
+class _RoomPickerBar extends StatelessWidget {
+  const _RoomPickerBar({
+    required this.rooms,
+    required this.selectedId,
+    required this.userStage,
+    required this.onSelect,
+  });
+
+  final List<ChatRoomInfo> rooms;
+  final String? selectedId;
+  final int userStage;
+  final ValueChanged<String> onSelect;
+
+  ChatRoomInfo? get _selected {
+    for (final r in rooms) {
+      if (r.id == selectedId) return r;
+    }
+    return rooms.isEmpty ? null : rooms.first;
+  }
+
+  Future<void> _openPicker(BuildContext context) async {
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(
+                  'Journey chat rooms',
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+              ),
+              for (final r in rooms)
+                ListTile(
+                  title: Text(r.title),
+                  subtitle: Text(
+                    r.educationOnly
+                        ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
+                        : 'Stages ${r.stageMin}–${r.stageMax}',
+                  ),
+                  trailing: Text(
+                    roomAccessBadge(
+                      roomAccessForStage(userStage: userStage, room: r),
+                    ),
+                    style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                          color: Theme.of(ctx).colorScheme.primary,
+                        ),
+                  ),
+                  selected: r.id == selectedId,
+                  onTap: () => Navigator.pop(ctx, r.id),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (chosen != null) onSelect(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _selected;
+    final access = selected == null
+        ? null
+        : roomAccessForStage(userStage: userStage, room: selected);
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.55,
+          ),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: rooms.isEmpty ? null : () => _openPicker(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      selected?.title ?? 'Select a room',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    if (access != null)
+                      Text(
+                        roomAccessBadge(access),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.expand_more,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ],
           ),

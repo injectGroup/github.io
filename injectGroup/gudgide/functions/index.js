@@ -152,22 +152,105 @@ async function writeModerationFlag(uid, reason, text) {
   return ref.id;
 }
 
-/** Seed rooms — keep in sync with Flutter `kDefaultChatRooms`. */
+/** Live macro-phase rooms — keep in sync with Flutter `kDefaultChatRooms`. */
 const ALLOWED_CHAT_ROOMS = new Set([
+  "uk_launchpad",
+  "uk_arrival",
+  "uk_wealth",
+  "ng_launchpad",
+  "ng_arrival",
+  "ng_wealth",
+]);
+
+const LEGACY_CHAT_ROOMS = [
   "uk_general",
   "uk_visas",
   "uk_housing",
   "uk_healthcare",
   "ng_general",
-]);
+];
 
 const ROOM_META = {
-  uk_general: { corridor: "UK", topic: "general" },
-  uk_visas: { corridor: "UK", topic: "visas" },
-  uk_housing: { corridor: "UK", topic: "housing" },
-  uk_healthcare: { corridor: "UK", topic: "healthcare" },
-  ng_general: { corridor: "NG", topic: "general" },
+  uk_launchpad: {
+    corridor: "UK",
+    topic: "launchpad",
+    macroPhase: "launchpad",
+    stageMin: 1,
+    stageMax: 3,
+  },
+  uk_arrival: {
+    corridor: "UK",
+    topic: "arrival",
+    macroPhase: "arrival",
+    stageMin: 4,
+    stageMax: 5,
+  },
+  uk_wealth: {
+    corridor: "UK",
+    topic: "wealth",
+    macroPhase: "wealth",
+    stageMin: 6,
+    stageMax: 7,
+    educationOnly: true,
+  },
+  ng_launchpad: {
+    corridor: "NG",
+    topic: "launchpad",
+    macroPhase: "launchpad",
+    stageMin: 1,
+    stageMax: 3,
+  },
+  ng_arrival: {
+    corridor: "NG",
+    topic: "arrival",
+    macroPhase: "arrival",
+    stageMin: 4,
+    stageMax: 5,
+  },
+  ng_wealth: {
+    corridor: "NG",
+    topic: "wealth",
+    macroPhase: "wealth",
+    stageMin: 6,
+    stageMax: 7,
+    educationOnly: true,
+  },
 };
+
+function stageNumberFromId(stageId) {
+  const raw = String(stageId || "stage-1");
+  const match = raw.match(/(\d+)/);
+  if (!match) return 1;
+  const n = Number(match[1]);
+  if (!Number.isFinite(n) || n < 1) return 1;
+  if (n > 7) return 7;
+  return n;
+}
+
+/** Write if member stage ≥ room stageMin (home + mentor; not aspirational). */
+async function assertCanWriteChatRoom(uid, roomId) {
+  if (!ALLOWED_CHAT_ROOMS.has(roomId)) {
+    throw new HttpsError("failed-precondition", "Chat room unavailable");
+  }
+  const meta = ROOM_META[roomId] || {};
+  const stageMin = Number(meta.stageMin || 1);
+  let userStage = 1;
+  try {
+    const snap = await db.collection("journeys").doc(uid).get();
+    if (snap.exists) {
+      userStage = stageNumberFromId(snap.data()?.activeStageId);
+    }
+  } catch (_) {
+    userStage = 1;
+  }
+  if (userStage < stageMin) {
+    throw new HttpsError(
+      "permission-denied",
+      `Available when you reach Stage ${stageMin}`
+    );
+  }
+  return { userStage, meta };
+}
 
 /**
  * Why: clients cannot create `authorId: gudgide_ai` (rules require authorId == uid).
@@ -299,6 +382,7 @@ exports.ragChat = onCall(
     const roomMeta = roomId ? ROOM_META[roomId] || {} : {};
     const replyClientId = String(request.data?.replyClientId || "").trim();
     const roomPublishOpts = { ...roomMeta, replyClientId };
+    // Why: aspirational (future) macro rooms are read-only — no AI publish either.
     // Why: HITL/distress alerts must copy team@gudgide.com without failing chat.
     let mailPassValue = null;
     try {
@@ -365,6 +449,10 @@ exports.ragChat = onCall(
           )
         : null;
     const uid = request.auth?.uid;
+
+    if (roomId && !isOnboarding && uid) {
+      await assertCanWriteChatRoom(uid, roomId);
+    }
 
     if (CONTACT_LEAK.test(message) && !isOnboarding) {
       await writeModerationFlag(uid, "contact_exfiltration", message);
@@ -538,6 +626,18 @@ exports.ragChat = onCall(
           householdStatus,
           futureFamilySponsorship,
           locationContextNote,
+          roomContext: roomId
+            ? [
+                `room=${roomId}`,
+                `phase=${roomMeta.macroPhase || roomMeta.topic || "unknown"}`,
+                `stages=${roomMeta.stageMin || "?"}-${roomMeta.stageMax || "?"}`,
+                roomMeta.educationOnly
+                  ? "EDUCATION ONLY — no remittance products, marketplace pitches, or investment solicitation; general education on cross-border life and wealth only."
+                  : null,
+              ]
+                .filter(Boolean)
+                .join("; ")
+            : null,
           history,
           seedChunks,
           authEvent,
@@ -1712,14 +1812,65 @@ exports.extractJourneyInsight = onCall(
 );
 
 const SEED_ROOMS = [
-  { id: "uk_general", corridor: "UK", topic: "general", title: "UK · General" },
-  { id: "uk_visas", corridor: "UK", topic: "visas", title: "UK · Visas" },
-  { id: "uk_housing", corridor: "UK", topic: "housing", title: "UK · Housing" },
-  { id: "uk_healthcare", corridor: "UK", topic: "healthcare", title: "UK · Healthcare" },
-  { id: "ng_general", corridor: "NG", topic: "general", title: "Nigeria · General" },
+  {
+    id: "uk_launchpad",
+    corridor: "UK",
+    topic: "launchpad",
+    macroPhase: "launchpad",
+    stageMin: 1,
+    stageMax: 3,
+    title: "UK · The Launchpad",
+  },
+  {
+    id: "uk_arrival",
+    corridor: "UK",
+    topic: "arrival",
+    macroPhase: "arrival",
+    stageMin: 4,
+    stageMax: 5,
+    title: "UK · Arrival & Settlement",
+  },
+  {
+    id: "uk_wealth",
+    corridor: "UK",
+    topic: "wealth",
+    macroPhase: "wealth",
+    stageMin: 6,
+    stageMax: 7,
+    title: "UK · Diaspora Wealth",
+    educationOnly: true,
+  },
+  {
+    id: "ng_launchpad",
+    corridor: "NG",
+    topic: "launchpad",
+    macroPhase: "launchpad",
+    stageMin: 1,
+    stageMax: 3,
+    title: "Nigeria · The Launchpad",
+  },
+  {
+    id: "ng_arrival",
+    corridor: "NG",
+    topic: "arrival",
+    macroPhase: "arrival",
+    stageMin: 4,
+    stageMax: 5,
+    title: "Nigeria · Arrival & Settlement",
+  },
+  {
+    id: "ng_wealth",
+    corridor: "NG",
+    topic: "wealth",
+    macroPhase: "wealth",
+    stageMin: 6,
+    stageMax: 7,
+    title: "Nigeria · Diaspora Wealth",
+    educationOnly: true,
+  },
 ];
 
-/** Seed corridor/topic chat rooms (idempotent). */
+/** Seed corridor/macro-phase chat rooms; soft-disable legacy topic rooms. */
 exports.ensureChatRooms = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in required");
@@ -1732,16 +1883,35 @@ exports.ensureChatRooms = onCall(async (request) => {
       {
         corridor: room.corridor,
         topic: room.topic,
+        macroPhase: room.macroPhase,
+        stageMin: room.stageMin,
+        stageMax: room.stageMax,
         title: room.title,
         memberPolicy: "identity100",
+        educationOnly: Boolean(room.educationOnly),
         active: true,
         createdAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
   }
+  for (const legacyId of LEGACY_CHAT_ROOMS) {
+    const ref = db.collection("chatRooms").doc(legacyId);
+    batch.set(
+      ref,
+      {
+        active: false,
+        supersededBy: "macro-phase",
+      },
+      { merge: true }
+    );
+  }
   await batch.commit();
-  return { ok: true, rooms: SEED_ROOMS.map((r) => r.id) };
+  return {
+    ok: true,
+    rooms: SEED_ROOMS.map((r) => r.id),
+    legacyDisabled: LEGACY_CHAT_ROOMS,
+  };
 });
 
 /**
