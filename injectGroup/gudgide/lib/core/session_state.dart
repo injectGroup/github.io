@@ -68,6 +68,16 @@ class SessionState extends ChangeNotifier {
   bool canSeeAdminSwitch = true;
 
   UserProfile profile = UserProfile();
+
+  /// Firestore `users.accountStatus` — e.g. `scheduled_for_deletion`.
+  String? accountStatus;
+
+  bool get isScheduledForDeletion =>
+      accountStatus == 'scheduled_for_deletion';
+
+  /// Set when grace-period deletion was cancelled on this login/restore.
+  bool deletionCancelledThisSession = false;
+
   RegistrationChatStep registrationStep = RegistrationChatStep.idle;
   bool registrationFlowStarted = false;
 
@@ -194,6 +204,8 @@ class SessionState extends ChangeNotifier {
     registrationFlowStarted = false;
     profileRegistrationNudgeShown = false;
     pendingDebugOtp = null;
+    accountStatus = null;
+    deletionCancelledThisSession = false;
     notifyListeners();
   }
 

@@ -5,6 +5,7 @@ import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/journey_service.dart';
@@ -48,6 +49,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late final AdminAccessClient _adminAccess =
       widget.adminAccess ?? AdminAccessService();
+  bool _deletingAccount = false;
   bool _adminBusy = false;
   bool _signingOut = false;
 
@@ -287,35 +289,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const Divider(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeIn,
-                  child: _signingOut
-                      ? const SizedBox(
-                          key: ValueKey('sign-out-busy'),
-                          height: 48,
-                          child: Center(
-                            child: SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: _signingOut
+                          ? const SizedBox(
+                              key: ValueKey('sign-out-busy'),
+                              height: 48,
+                              child: Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : FilledButton.icon(
+                              key: const ValueKey('sign-out-ready'),
+                              onPressed: _accountBusy ? null : _signOut,
+                              icon: const Icon(Icons.logout),
+                              label: const Text('Sign out'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.error,
+                                foregroundColor:
+                                    Theme.of(context).colorScheme.onError,
+                                minimumSize: const Size.fromHeight(48),
+                              ),
                             ),
-                          ),
-                        )
-                      : FilledButton.icon(
-                          key: const ValueKey('sign-out-ready'),
-                          onPressed: _signOut,
-                          icon: const Icon(Icons.logout),
-                          label: const Text('Sign out'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor:
-                                Theme.of(context).colorScheme.error,
-                            foregroundColor:
-                                Theme.of(context).colorScheme.onError,
-                            minimumSize: const Size.fromHeight(48),
-                          ),
-                        ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _accountBusy ? null : _deleteAccount,
+                      icon: const Icon(Icons.delete_forever_outlined),
+                      label: const Text('Delete account'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor:
+                            Theme.of(context).colorScheme.error,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -325,10 +345,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  bool get _accountBusy => _signingOut || _deletingAccount;
+
   /// Why: Auth + session clear alone leave Settings on the navigator; pop to
   /// root so AppShell can paint onboarding after `onboardingComplete` flips.
   Future<void> _signOut() async {
-    if (_signingOut) return;
+    if (_accountBusy) return;
     setState(() => _signingOut = true);
     try {
       await AuthService().signOut(session);
@@ -339,6 +361,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => _signingOut = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not sign out: $e')),
+      );
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_accountBusy) return;
+    final scheduled = await DeleteAccountScreen.open(
+      context,
+      session: session,
+    );
+    if (!scheduled || !mounted) return;
+    setState(() => _deletingAccount = true);
+    try {
+      await AuthService().signOut(session);
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deletingAccount = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Account scheduled, but sign-out failed: $e')),
       );
     }
   }

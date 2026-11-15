@@ -38,11 +38,21 @@ service cloud.firestore {
       // except first-claimer superAdmin after config/adminBootstrap exists for them,
       // or invited staff accepting an adminInvites/{email} doc.
       // Reputation snapshot is Functions-only; clients may pin badges / store Axis B ids.
+      // Why: accountStatus / deletion* are Functions-owned (soft-delete pipeline).
       allow update: if signedIn() && (
         hasRole('superAdmin')
         || (uid() == userId
             && !request.resource.data.diff(resource.data).affectedKeys()
-                .hasAny(['roles', 'reputation']))
+                .hasAny([
+                  'roles',
+                  'reputation',
+                  'accountStatus',
+                  'deletionRequestedAt',
+                  'deletionDueAt',
+                  'deletionRequestId',
+                  'deletionFulfilledAt',
+                  'anonymizedAuthorId',
+                ]))
         || (uid() == userId
             && existsAfter(/databases/$(database)/documents/config/adminBootstrap)
             && getAfter(/databases/$(database)/documents/config/adminBootstrap)
@@ -237,6 +247,17 @@ service cloud.firestore {
     // OTP hashes are written only by Cloud Functions (Admin SDK).
     match /emailOtps/{userId} {
       allow read, write: if false;
+    }
+
+    // Soft-delete request tracking + ISO audit — Functions (Admin SDK) only.
+    match /accountDeletionRequests/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /accountDeletionEvents/{id} {
+      allow read: if isStaff();
+      allow write: if false;
     }
 
     match /mail/{id} {

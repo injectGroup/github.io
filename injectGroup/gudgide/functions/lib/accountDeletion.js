@@ -1,0 +1,635 @@
+/**
+ * Account deletion — soft-delete (30-day grace) + hard anonymization.
+ * Why: UK GDPR Right to Erasure without annihilating community/AI statistical data.
+ */
+const { createHash, randomUUID } = require("crypto");
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
+const { getStorage } = require("firebase-admin/storage");
+const { BigQuery } = require("@google-cloud/bigquery");
+const { maskPii } = require("./workspace");
+
+const PROJECT = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "gudgide";
+const DATASET = process.env.KNOWLEDGE_BQ_DATASET || "gudgide_iso";
+const AUDIT_TABLE =
+  process.env.ACCOUNT_DELETION_BQ_TABLE || "account_deletion_events";
+const STORAGE_BUCKET =
+  process.env.FIREBASE_STORAGE_BUCKET || "gudgide.firebasestorage.app";
+const GRACE_DAYS = 30;
+const HARD_DELETE_BATCH = 5;
+const MESSAGE_SCRUB_LIMIT = 80;
+
+const FORMER_MEMBER_NAMETAG = {
+  displayName: "Former Member",
+  photoUrl: "",
+  level: 0,
+  tier: "member",
+  trustScore: 0,
+  topBadge: null,
+};
+
+/** PII keys wiped from users/{uid} on hard anonymization. */
+const USER_PII_KEYS = [
+  "fullLegalName",
+  "email",
+  "profilePhotoUrl",
+  "phone",
+  "phoneUk",
+  "phoneNg",
+  "fullAddress",
+  "ukFullAddress",
+  "ngFullAddress",
+  "addressHouseNumber",
+  "addressStreet",
+  "addressLine2",
+  "addressCity",
+  "addressRegion",
+  "addressPostalCode",
+  "ukIdNumber",
+  "ukIdImageUrl",
+  "nin",
+  "ninImageUrl",
+  "passportNumber",
+  "passportImageUrl",
+  "mentorshipTitle",
+  "mentorshipRateLabel",
+  "mentorshipBlurb",
+];
+
+function anonymizedAuthorId(uid) {
+  const hash = createHash("sha256").update(`gudgide-anon:${uid}`).digest("hex");
+  return `anon_${hash.slice(0, 24)}`;
+}
+
+function dueDateFrom(now = new Date()) {
+  const due = new Date(now.getTime());
+  due.setUTCDate(due.getUTCDate() + GRACE_DAYS);
+  return due;
+}
+
+function bigquery() {
+  return new BigQuery({ projectId: PROJECT });
+}
+
+async function ensureAccountDeletionAuditTable() {
+  const bq = bigquery();
+  const [datasets] = await bq.getDatasets();
+  const exists = datasets.some((d) => d.id === DATASET);
+  if (!exists) {
+    await bq.createDataset(DATASET, { location: "EU" });
+  }
+  const dataset = bq.dataset(DATASET);
+  const table = dataset.table(AUDIT_TABLE);
+  const [tableExists] = await table.exists();
+  if (!tableExists) {
+    await dataset.createTable(AUDIT_TABLE, {
+      schema: {
+        fields: [
+          { name: "requestId", type: "STRING" },
+          { name: "status", type: "STRING" },
+          { name: "fulfilledAt", type: "TIMESTAMP" },
+          { name: "ingestedAt", type: "TIMESTAMP" },
+        ],
+      },
+      timePartitioning: { type: "DAY", field: "fulfilledAt" },
+    });
+  }
+  return table;
+}
+
+/**
+ * PII-free ISO audit row (no email / name / uid in the audit payload).
+ */
+async function writeDeletionAudit(db, { requestId, status }) {
+  const fulfilledAt = new Date();
+  const eventId = randomUUID();
+  await db.collection("accountDeletionEvents").doc(eventId).set({
+    requestId: String(requestId),
+    status: String(status),
+    fulfilledAt: Timestamp.fromDate(fulfilledAt),
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  try {
+    const table = await ensureAccountDeletionAuditTable();
+    await table.insert(
+      [
+        {
+          requestId: String(requestId),
+          status: String(status),
+          fulfilledAt: BigQuery.timestamp(fulfilledAt),
+          ingestedAt: BigQuery.timestamp(new Date()),
+        },
+      ],
+      { skipInvalidRows: false, ignoreUnknownValues: true }
+    );
+  } catch (err) {
+    console.error(
+      "account_deletion_bq_insert_failed",
+      err?.message || String(err)
+    );
+  }
+  return { eventId, requestId, status };
+}
+
+/**
+ * Soft-delete: flag account, hide public signals, create request doc.
+ * Auth stays so the user can cancel by logging in.
+ */
+async function scheduleAccountDeletion(db, { uid, email }) {
+  const requestId = randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+  const now = new Date();
+  const due = dueDateFrom(now);
+
+  await db.collection("users").doc(uid).set(
+    {
+      accountStatus: "scheduled_for_deletion",
+      deletionRequestedAt: Timestamp.fromDate(now),
+      deletionDueAt: Timestamp.fromDate(due),
+      deletionRequestId: requestId,
+      mentorshipListingActive: false,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  await db.collection("accountDeletionRequests").doc(requestId).set({
+    // Why: ops need uid while request is open; hard anonymization redacts this doc.
+    uid,
+    email: String(email || "").trim().toLowerCase() || null,
+    status: "scheduled",
+    requestedAt: Timestamp.fromDate(now),
+    dueAt: Timestamp.fromDate(due),
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  return { requestId, dueAt: due.toISOString(), graceDays: GRACE_DAYS };
+}
+
+/**
+ * Cancel soft-delete when the user logs back in during the grace period.
+ */
+async function cancelAccountDeletion(db, { uid }) {
+  const userRef = db.collection("users").doc(uid);
+  const snap = await userRef.get();
+  if (!snap.exists) {
+    return { cancelled: false, reason: "no_user" };
+  }
+  const data = snap.data() || {};
+  if (data.accountStatus !== "scheduled_for_deletion") {
+    return { cancelled: false, reason: "not_scheduled" };
+  }
+  const requestId = data.deletionRequestId || null;
+  await userRef.set(
+    {
+      accountStatus: FieldValue.delete(),
+      deletionRequestedAt: FieldValue.delete(),
+      deletionDueAt: FieldValue.delete(),
+      deletionRequestId: FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  if (requestId) {
+    await db.collection("accountDeletionRequests").doc(requestId).set(
+      {
+        status: "cancelled",
+        cancelledAt: FieldValue.serverTimestamp(),
+        // Why: drop email once cancelled — request is no longer actionable.
+        email: FieldValue.delete(),
+      },
+      { merge: true }
+    );
+  }
+  return { cancelled: true, requestId };
+}
+
+async function deleteStoragePrefix(prefix) {
+  const bucket = getStorage().bucket(STORAGE_BUCKET);
+  try {
+    await bucket.deleteFiles({ prefix, force: true });
+  } catch (err) {
+    console.warn(
+      "account_deletion_storage_prefix_failed",
+      prefix,
+      err?.message || String(err)
+    );
+  }
+}
+
+/**
+ * Optional Gemini Flash scrub for residual PII in chat text.
+ * Always applies deterministic maskPii first.
+ */
+async function scrubMessageText(text) {
+  let out = maskPii(text);
+  if (!out || out.length < 8) return out;
+  // Why: only spend model tokens when text still looks like it may hold PII.
+  const maybePii =
+    /@|\b\d{6,}\b|\bpassport\b|\bnin\b|\bphone\b|\+\d/i.test(out);
+  if (!maybePii) return out;
+  try {
+    const { GoogleGenAI } = require("@google/genai");
+    const location = process.env.VERTEX_LOCATION || "global";
+    const model = process.env.VERTEX_MODEL || "gemini-3.8-flash";
+    const ai = new GoogleGenAI({
+      vertexai: true,
+      project: PROJECT,
+      location,
+    });
+    const prompt =
+      "Redact any personal identifiers (names, emails, phones, passport/NIN/" +
+      "ID numbers, exact addresses) from this community chat message. " +
+      "Replace them with [redacted]. Keep the rest of the wording so the " +
+      "conversation still makes sense. Return only the redacted message text.\n\n" +
+      out.slice(0, 2000);
+    const resp = await ai.models.generateContent({
+      model,
+      contents: prompt,
+      config: { temperature: 0.1, maxOutputTokens: 512 },
+    });
+    const redacted = String(resp?.text || "").trim();
+    if (redacted) out = maskPii(redacted);
+  } catch (err) {
+    console.warn(
+      "account_deletion_gemini_scrub_skip",
+      err?.message || String(err)
+    );
+  }
+  return out;
+}
+
+async function anonymizeChatMessages(db, uid, anonId) {
+  const roomsSnap = await db.collection("chatRooms").limit(50).get();
+  let total = 0;
+  for (const room of roomsSnap.docs) {
+    const messagesRef = room.ref.collection("messages");
+    let lastDoc = null;
+    let scrubbed = 0;
+    // Page until no more authored messages or scrub budget exhausted for this run.
+    for (;;) {
+      let q = messagesRef.where("authorId", "==", uid).limit(50);
+      if (lastDoc) q = q.startAfter(lastDoc);
+      const snap = await q.get();
+      if (snap.empty) break;
+      lastDoc = snap.docs[snap.docs.length - 1];
+      let batch = db.batch();
+      let ops = 0;
+      for (const doc of snap.docs) {
+        const data = doc.data() || {};
+        let text = String(data.text || "");
+        if (scrubbed < MESSAGE_SCRUB_LIMIT) {
+          text = await scrubMessageText(text);
+          scrubbed += 1;
+        } else {
+          text = maskPii(text);
+        }
+        batch.update(doc.ref, {
+          authorId: anonId,
+          text,
+          authorNametag: FORMER_MEMBER_NAMETAG,
+          anonymizedAt: FieldValue.serverTimestamp(),
+        });
+        ops += 1;
+        total += 1;
+        if (ops >= 400) {
+          await batch.commit();
+          batch = db.batch();
+          ops = 0;
+        }
+      }
+      if (ops > 0) await batch.commit();
+      if (snap.size < 50) break;
+    }
+  }
+  return total;
+}
+
+async function anonymizeJourneyAndInsights(db, uid, anonId) {
+  const journeyRef = db.collection("journeys").doc(uid);
+  const journeySnap = await journeyRef.get();
+  if (journeySnap.exists) {
+    const tasksSnap = await journeyRef.collection("tasks").get();
+    let batch = db.batch();
+    let ops = 0;
+    for (const doc of tasksSnap.docs) {
+      const data = doc.data() || {};
+      batch.update(doc.ref, {
+        submissionText: maskPii(String(data.submissionText || "")),
+        attachedFileUrl: FieldValue.delete(),
+        anonymizedAt: FieldValue.serverTimestamp(),
+      });
+      ops += 1;
+      if (ops >= 400) {
+        await batch.commit();
+        batch = db.batch();
+        ops = 0;
+      }
+    }
+    if (ops > 0) await batch.commit();
+
+    const shares = await journeyRef.collection("dossierShares").get();
+    batch = db.batch();
+    ops = 0;
+    for (const doc of shares.docs) {
+      batch.delete(doc.ref);
+      ops += 1;
+      if (ops >= 400) {
+        await batch.commit();
+        batch = db.batch();
+        ops = 0;
+      }
+    }
+    if (ops > 0) await batch.commit();
+
+    // Keep journey metrics (stageStatus, badges, pathway) without identity fields.
+    await journeyRef.set(
+      {
+        anonymized: true,
+        anonymizedAuthorId: anonId,
+        targetRelocationLabel: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+
+  const insights = await db
+    .collection("journeyInsights")
+    .where("userId", "==", uid)
+    .limit(200)
+    .get();
+  let batch = db.batch();
+  let ops = 0;
+  for (const doc of insights.docs) {
+    const data = doc.data() || {};
+    batch.update(doc.ref, {
+      userId: anonId,
+      summary: maskPii(String(data.summary || "")).slice(0, 280),
+      anonymizedAt: FieldValue.serverTimestamp(),
+    });
+    ops += 1;
+    if (ops >= 400) {
+      await batch.commit();
+      batch = db.batch();
+      ops = 0;
+    }
+  }
+  if (ops > 0) await batch.commit();
+
+  const wisdom = await db
+    .collection("communityWisdom")
+    .where("userId", "==", uid)
+    .limit(200)
+    .get();
+  batch = db.batch();
+  ops = 0;
+  for (const doc of wisdom.docs) {
+    batch.update(doc.ref, {
+      userId: anonId,
+      anonymizedAt: FieldValue.serverTimestamp(),
+    });
+    ops += 1;
+    if (ops >= 400) {
+      await batch.commit();
+      batch = db.batch();
+      ops = 0;
+    }
+  }
+  if (ops > 0) await batch.commit();
+}
+
+async function deleteSubcollections(db, uid) {
+  const userRef = db.collection("users").doc(uid);
+  for (const sub of [
+    "workspaceCalendar",
+    "workspaceNotes",
+    "workspacePending",
+    "workspaceMeta",
+  ]) {
+    const snap = await userRef.collection(sub).limit(400).get();
+    if (snap.empty) continue;
+    let batch = db.batch();
+    let ops = 0;
+    for (const doc of snap.docs) {
+      batch.delete(doc.ref);
+      ops += 1;
+      if (ops >= 400) {
+        await batch.commit();
+        batch = db.batch();
+        ops = 0;
+      }
+    }
+    if (ops > 0) await batch.commit();
+  }
+}
+
+async function redactSecondaryCollections(db, uid, anonId, email) {
+  await db.collection("identityVerification").doc(uid).delete().catch(() => {});
+  await db.collection("emailOtps").doc(uid).delete().catch(() => {});
+
+  if (email) {
+    const indexId = `${uid}__${email}`;
+    await db.collection("dossierInviteIndex").doc(indexId).delete().catch(() => {});
+  }
+
+  const invites = await db
+    .collection("dossierInvites")
+    .where("ownerUid", "==", uid)
+    .limit(100)
+    .get();
+  let batch = db.batch();
+  let ops = 0;
+  for (const doc of invites.docs) {
+    batch.delete(doc.ref);
+    ops += 1;
+    if (ops >= 400) {
+      await batch.commit();
+      batch = db.batch();
+      ops = 0;
+    }
+  }
+  if (ops > 0) await batch.commit();
+
+  // Feedback / escalations / moderation: strip nested PII snapshots; keep ids as anon.
+  for (const [collection, field] of [
+    ["feedback", "userId"],
+    ["escalations", "userId"],
+    ["moderationFlags", "userId"],
+    ["reputationEvents", "uid"],
+  ]) {
+    const snap = await db
+      .collection(collection)
+      .where(field, "==", uid)
+      .limit(100)
+      .get();
+    batch = db.batch();
+    ops = 0;
+    for (const doc of snap.docs) {
+      const patch = {
+        [field]: anonId,
+        anonymizedAt: FieldValue.serverTimestamp(),
+      };
+      if (collection === "feedback") {
+        patch.user = FieldValue.delete();
+        patch.email = FieldValue.delete();
+      }
+      if (collection === "escalations") {
+        patch.transcriptSnippet = maskPii(
+          String(doc.data()?.transcriptSnippet || "")
+        );
+      }
+      if (collection === "moderationFlags") {
+        patch.text = maskPii(String(doc.data()?.text || ""));
+      }
+      batch.update(doc.ref, patch);
+      ops += 1;
+      if (ops >= 400) {
+        await batch.commit();
+        batch = db.batch();
+        ops = 0;
+      }
+    }
+    if (ops > 0) await batch.commit();
+  }
+
+  // paymentEvents retained for HMRC — only detach live identity email if present.
+  const payments = await db
+    .collection("paymentEvents")
+    .where("userId", "==", uid)
+    .limit(100)
+    .get();
+  batch = db.batch();
+  ops = 0;
+  for (const doc of payments.docs) {
+    batch.update(doc.ref, {
+      email: FieldValue.delete(),
+      accountAnonymized: true,
+      anonymizedAt: FieldValue.serverTimestamp(),
+    });
+    ops += 1;
+    if (ops >= 400) {
+      await batch.commit();
+      batch = db.batch();
+      ops = 0;
+    }
+  }
+  if (ops > 0) await batch.commit();
+}
+
+/**
+ * Hard anonymization for one due account.
+ */
+async function hardAnonymizeAccount(db, userDoc) {
+  const uid = userDoc.id;
+  const data = userDoc.data() || {};
+  const requestId =
+    data.deletionRequestId || randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+  const email = String(data.email || "").trim().toLowerCase();
+  const anonId = anonymizedAuthorId(uid);
+
+  await anonymizeChatMessages(db, uid, anonId);
+  await anonymizeJourneyAndInsights(db, uid, anonId);
+  await deleteSubcollections(db, uid);
+  await redactSecondaryCollections(db, uid, anonId, email);
+  await deleteStoragePrefix(`users/${uid}/`);
+  await deleteStoragePrefix(`journeys/${uid}/`);
+
+  const tombstone = {
+    accountStatus: "anonymized",
+    anonymizedAuthorId: anonId,
+    deletionRequestId: requestId,
+    deletionFulfilledAt: FieldValue.serverTimestamp(),
+    mentorshipListingActive: false,
+    emailVerified: false,
+    identityLevel: 0,
+    onboardingComplete: false,
+    roles: [],
+    pinnedBadgeIds: [],
+    reputationBadgeIds: [],
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  for (const key of USER_PII_KEYS) {
+    tombstone[key] = FieldValue.delete();
+  }
+  // Why: keep a non-identifying stub doc so foreign keys / rules do not 404 mid-read.
+  tombstone.fullLegalName = "Former Member";
+  tombstone.email = "";
+  await db.collection("users").doc(uid).set(tombstone, { merge: true });
+
+  // Redact open request doc (drop email/uid after fulfillment).
+  await db.collection("accountDeletionRequests").doc(requestId).set(
+    {
+      status: "fulfilled",
+      fulfilledAt: FieldValue.serverTimestamp(),
+      uid: FieldValue.delete(),
+      email: FieldValue.delete(),
+    },
+    { merge: true }
+  );
+
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (err) {
+    // Why: Auth may already be gone if a prior run partially succeeded.
+    console.warn(
+      "account_deletion_auth_delete_skip",
+      uid,
+      err?.code || err?.message || String(err)
+    );
+  }
+
+  await writeDeletionAudit(db, { requestId, status: "Success" });
+  return { uid, requestId, anonId };
+}
+
+/**
+ * Daily worker: process due soft-deletes (capped batch).
+ */
+async function processScheduledAccountDeletions(db, opts = {}) {
+  const limit = Math.min(Number(opts.limit) || HARD_DELETE_BATCH, 20);
+  const now = Timestamp.now();
+  const snap = await db
+    .collection("users")
+    .where("accountStatus", "==", "scheduled_for_deletion")
+    .where("deletionDueAt", "<=", now)
+    .limit(limit)
+    .get();
+
+  const results = [];
+  for (const doc of snap.docs) {
+    try {
+      const result = await hardAnonymizeAccount(db, doc);
+      results.push({ ...result, ok: true });
+    } catch (err) {
+      console.error(
+        "account_deletion_hard_failed",
+        doc.id,
+        err?.message || String(err)
+      );
+      results.push({
+        uid: doc.id,
+        ok: false,
+        error: String(err?.message || err).slice(0, 300),
+      });
+      const requestId = doc.data()?.deletionRequestId;
+      if (requestId) {
+        await writeDeletionAudit(db, {
+          requestId,
+          status: "Failed",
+        }).catch(() => {});
+      }
+    }
+  }
+  return { processed: results.length, results };
+}
+
+module.exports = {
+  GRACE_DAYS,
+  FORMER_MEMBER_NAMETAG,
+  anonymizedAuthorId,
+  scheduleAccountDeletion,
+  cancelAccountDeletion,
+  hardAnonymizeAccount,
+  processScheduledAccountDeletions,
+  writeDeletionAudit,
+};

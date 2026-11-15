@@ -849,6 +849,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _afterSignedInExistingAccount() async {
     final email = widget.session.profile.email;
     final verified = widget.session.profile.emailVerified;
+    if (widget.session.deletionCancelledThisSession && mounted) {
+      widget.session.deletionCancelledThisSession = false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Account deletion cancelled. Your account stays active.',
+          ),
+        ),
+      );
+    }
     final text = await _narrateAuth(
       stage: 'accountAuth',
       guidanceMessage: verified

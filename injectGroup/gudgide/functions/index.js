@@ -59,6 +59,7 @@ const {
   buildPaymentEmail,
   buildAlertEmail,
   buildFeedbackOpsReportEmail,
+  buildAccountDeletionCoolingOffEmail,
 } = require("./lib/brandedEmail");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 const {
@@ -69,6 +70,12 @@ const {
   applyPendingWorkspaceAction,
   discardPendingWorkspaceAction,
 } = require("./lib/workspace");
+const {
+  scheduleAccountDeletion,
+  cancelAccountDeletion,
+  processScheduledAccountDeletions,
+  GRACE_DAYS,
+} = require("./lib/accountDeletion");
 
 initializeApp();
 const db = getFirestore();
@@ -2238,6 +2245,116 @@ exports.organizeWorkspaceNote = onCall(
       );
       throw new HttpsError("internal", err?.message || "organize_failed");
     }
+  }
+);
+
+/**
+ * Soft-delete: schedule account anonymization after a 30-day grace period.
+ * Client must re-authenticate before calling. Auth is not deleted until the
+ * scheduled hard-anonymization job runs (so login can cancel).
+ */
+exports.requestAccountDeletion = onCall(
+  { secrets: [mailPass], timeoutSeconds: 60 },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const userSnap = await db.collection("users").doc(uid).get();
+    const userData = userSnap.data() || {};
+    if (userData.accountStatus === "scheduled_for_deletion") {
+      return {
+        ok: true,
+        alreadyScheduled: true,
+        requestId: userData.deletionRequestId || null,
+        dueAt: userData.deletionDueAt?.toDate?.()?.toISOString?.() || null,
+        graceDays: GRACE_DAYS,
+      };
+    }
+    if (userData.accountStatus === "anonymized") {
+      throw new HttpsError("failed-precondition", "Account already anonymized");
+    }
+
+    const email =
+      String(userData.email || request.auth.token.email || "")
+        .trim()
+        .toLowerCase() || "";
+    const scheduled = await scheduleAccountDeletion(db, { uid, email });
+
+    const due = new Date(scheduled.dueAt);
+    const dueLabel = due.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    if (email) {
+      try {
+        const mail = buildAccountDeletionCoolingOffEmail({
+          email,
+          dueLabel: `on ${dueLabel} (UTC)`,
+          requestId: scheduled.requestId,
+        });
+        await safeSendMail(mailPass.value(), {
+          to: email,
+          subject: mail.subject,
+          text: mail.text,
+          html: mail.html,
+          attachments: mail.attachments,
+        });
+      } catch (err) {
+        console.warn(
+          "account_deletion_email_failed",
+          err?.message || String(err)
+        );
+      }
+    }
+
+    return {
+      ok: true,
+      alreadyScheduled: false,
+      requestId: scheduled.requestId,
+      dueAt: scheduled.dueAt,
+      graceDays: scheduled.graceDays,
+    };
+  }
+);
+
+/**
+ * Cancel a pending soft-delete (called after login during the grace period).
+ */
+exports.cancelAccountDeletion = onCall(
+  { timeoutSeconds: 30 },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const result = await cancelAccountDeletion(db, { uid: request.auth.uid });
+    return { ok: true, ...result };
+  }
+);
+
+/**
+ * Daily hard anonymization for accounts past their 30-day due date.
+ */
+exports.processScheduledAccountDeletions = onSchedule(
+  {
+    schedule: "15 4 * * *",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "1GiB",
+  },
+  async () => {
+    const result = await processScheduledAccountDeletions(db, { limit: 5 });
+    console.log(
+      "processScheduledAccountDeletions_complete",
+      JSON.stringify({
+        processed: result.processed,
+        ok: result.results.filter((r) => r.ok).length,
+        failed: result.results.filter((r) => !r.ok).length,
+      })
+    );
+    return result;
   }
 );
 

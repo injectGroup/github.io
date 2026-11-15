@@ -531,6 +531,56 @@ function buildFeedbackOpsReportEmail(opts) {
   });
 }
 
+/**
+ * Cooling-off notice after the user schedules account deletion (30-day grace).
+ */
+function buildAccountDeletionCoolingOffEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const dueLabel = String(opts.dueLabel || "in 30 days").trim();
+  const requestId = String(opts.requestId || "").trim();
+  const subject = "Your gudgide account will be deleted in 30 days";
+  const text = [
+    "Account deletion scheduled",
+    "",
+    `Your account will be permanently deleted ${dueLabel}.`,
+    "Log back in at any time before then to cancel this request.",
+    "",
+    "When deletion completes: personal information, uploaded documents, and login details are erased. Past group chat messages and timeline milestones stay visible but are permanently anonymized and detached from your identity.",
+    requestId ? `Request ID: ${requestId}` : "",
+    email ? `Account: ${email}` : "",
+    "",
+    `Open the app: ${APP_URL}`,
+    `Need help? ${SUPPORT_EMAIL}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return buildBrandedShell({
+    subject,
+    headline: "Deletion scheduled",
+    lead: `Your account will be permanently deleted ${dueLabel}. Log back in before then to cancel.`,
+    metaLine: email
+      ? `Account ${email}${requestId ? ` · Request ${requestId}` : ""}`
+      : requestId
+        ? `Request ${requestId}`
+        : "Account deletion",
+    highlightTitle: "Grace period",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#ffffff;">30 days to cancel</p>`,
+    highlightHint: "Signing in again cancels the deletion request automatically.",
+    sectionsHtml: `<tr>
+            <td style="padding:8px 28px 8px 28px;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
+                When the grace period ends, your personal information, uploaded documents, and login details are permanently erased. Community chat messages and journey timeline milestones remain as anonymized statistical data so conversations and AI guidance stay coherent.
+              </p>
+            </td>
+          </tr>`,
+    ctaLabel: "Open gudgide to cancel",
+    ctaUrl: APP_URL,
+    ctaHint: "Log in before the due date to keep your account.",
+    text,
+  });
+}
+
 module.exports = {
   GOLD,
   CID,
@@ -549,4 +599,5 @@ module.exports = {
   buildPaymentEmail,
   buildAlertEmail,
   buildFeedbackOpsReportEmail,
+  buildAccountDeletionCoolingOffEmail,
 };

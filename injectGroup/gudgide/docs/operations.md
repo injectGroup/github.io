@@ -31,8 +31,18 @@ All important outbound mail shares the **gold** branded HTML shell (`functions/l
 | HITL escalation / distress | — | Branded `[alert:escalation]` |
 | Moderation contact leak | — | Branded `[alert:moderation]` |
 | Feedback / Email operators | — | Branded `[feedback]` / `[email_operators]` via `submitFeedback` |
+| Account deletion scheduled | Cooling-off (`requestAccountDeletion`) | — (audit is Firestore/BQ, not ops mail) |
 
 Customer marketing HTML is **never BCC’d** to team@. Ops mails are dedicated reports with user details. Confirmation codes are omitted from ops mail.
+
+## Account deletion (GDPR)
+
+- Design: [docs/design/account-deletion.md](./design/account-deletion.md)
+- Callables: `requestAccountDeletion`, `cancelAccountDeletion` (Auth required; soft-delete fields are Functions-owned)
+- Scheduler: `processScheduledAccountDeletions` — `15 4 * * *` UTC, batch of 5 due accounts
+- Cooling-off email uses branded shell (`buildAccountDeletionCoolingOffEmail`)
+- Audit: `accountDeletionEvents` + BigQuery `gudgide_iso.account_deletion_events` (no email/name)
+- Residual copies: previously sent branded emails cannot be recalled; document in DPIA if needed
 
 | Item | Value |
 | --- | --- |

@@ -282,6 +282,10 @@ class CommunityChatService {
     if (uid == null) {
       throw StateError('Sign in required');
     }
+    // Why: soft-deleted accounts stay authenticated until logout; block posts.
+    if (session.isScheduledForDeletion) {
+      throw StateError('Account is scheduled for deletion');
+    }
     ChatRoomInfo? info = room;
     if (info == null) {
       for (final r in kDefaultChatRooms) {

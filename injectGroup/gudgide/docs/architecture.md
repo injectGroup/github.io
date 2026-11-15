@@ -52,7 +52,9 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 | Collection | Purpose |
 | --- | --- |
-| `users/{uid}` | profile, corridor (`nigeria`\|`uk` guide market), `passportNationality` / `currentResidenceCountry` / `destinationCountry` (ISO alpha-2), `householdStatus`, `futureFamilySponsorship`, pathway, readinessStage, journeyEntryStageId, identityLevel 0–100, roles, banStrikes; public-safe `reputation` snapshot + `pinnedBadgeIds` (dual-axis gamification) |
+| `users/{uid}` | profile, corridor (`nigeria`\|`uk` guide market), `passportNationality` / `currentResidenceCountry` / `destinationCountry` (ISO alpha-2), `householdStatus`, `futureFamilySponsorship`, pathway, readinessStage, journeyEntryStageId, identityLevel 0–100, roles, banStrikes; public-safe `reputation` snapshot + `pinnedBadgeIds` (dual-axis gamification); optional `accountStatus` (`scheduled_for_deletion` \| `anonymized`) + deletion due/request fields (Functions-owned — see [account-deletion.md](./design/account-deletion.md)) |
+| `accountDeletionRequests/{requestId}` | Soft-delete ops tracking (Admin SDK); email/uid redacted after fulfill/cancel |
+| `accountDeletionEvents/{id}` | PII-free ISO audit rows (`requestId`, `status`, `fulfilledAt`); mirrored to BigQuery `gudgide_iso.account_deletion_events` |
 | `reputationEvents/{id}` | append-only reputation deltas (Functions-only); peer +1 / AI +5 / conflict +0 — never negative |
 | `identityVerification/{uid}` | NIN/passport/phone verification status (minimise raw PII) |
 | `chatRooms/{roomId}` | sharded community rooms (`corridor`, `topic`, `memberPolicy`) |

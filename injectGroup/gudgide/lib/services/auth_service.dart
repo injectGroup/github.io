@@ -245,6 +245,57 @@ class AuthService implements AccountAuthClient {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     }
+
+    // Why: logging in during the 30-day grace period cancels deletion.
+    if (session.isScheduledForDeletion) {
+      await cancelAccountDeletion(session);
+    }
+  }
+
+  /// Re-authenticate, then schedule soft-delete via Cloud Function.
+  Future<Map<String, dynamic>> requestAccountDeletion({
+    required SessionState session,
+    required String password,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('not_signed_in');
+    }
+    final email = (user.email ?? session.profile.email).trim();
+    if (email.isEmpty) {
+      throw StateError('missing_email');
+    }
+    final credential = EmailAuthProvider.credential(
+      email: email,
+      password: password,
+    );
+    await user.reauthenticateWithCredential(credential);
+
+    final callable = _functions.httpsCallable('requestAccountDeletion');
+    final result = await callable.call(<String, dynamic>{});
+    final data = Map<String, dynamic>.from(result.data as Map);
+    session.accountStatus = 'scheduled_for_deletion';
+    return data;
+  }
+
+  /// Clears a pending soft-delete (grace-period cancel).
+  Future<bool> cancelAccountDeletion(SessionState session) async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    try {
+      final callable = _functions.httpsCallable('cancelAccountDeletion');
+      final result = await callable.call(<String, dynamic>{});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final cancelled = data['cancelled'] == true;
+      if (cancelled) {
+        session.accountStatus = null;
+        session.deletionCancelledThisSession = true;
+      }
+      return cancelled;
+    } on FirebaseFunctionsException catch (e) {
+      debugPrint('cancel_account_deletion_failed: ${e.code} ${e.message}');
+      return false;
+    }
   }
 
   /// Requests a confirmation number emailed to the user.
@@ -406,6 +457,7 @@ class AuthService implements AccountAuthClient {
       return;
     }
     final data = snap.data()!;
+    session.accountStatus = data['accountStatus'] as String?;
     var loaded = UserProfile.fromFirestore(data, uid: user.uid);
     // Why: strip legacy local:// preview tokens so chat/Profile never keep
     // a URL that NetworkImage cannot render after restart.
@@ -542,12 +594,18 @@ class AuthService implements AccountAuthClient {
       // Why: account detected even without a Firestore profile row yet.
       session.restoreCompletedOnboarding();
     }
+    // Why: a persisted Auth session after soft-delete means the user returned —
+    // treat as cancel (same as signing back in during the grace period).
+    if (session.isScheduledForDeletion) {
+      await cancelAccountDeletion(session);
+    }
   }
 
   Future<void> signOut(SessionState session) async {
     await _auth.signOut();
     session.setProfilePhotoBytes(null);
     session.applyProfile(UserProfile());
+    session.accountStatus = null;
     session.clearAdminAccess();
     session.resetForSignedOut();
   }
