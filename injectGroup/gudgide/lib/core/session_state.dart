@@ -19,6 +19,12 @@ class SessionState extends ChangeNotifier {
   MigrationPathway? pathway;
   String? readinessStage;
 
+  /// Primary life-help focus for British / dual nationals (job, housing, …).
+  String? citizenHelpFocus;
+
+  /// Optional second priority; null when they only named a primary focus.
+  String? citizenHelpSecondary;
+
   /// All nationalities held (ISO alpha-2), e.g. `['NG', 'GB']` for dual citizens.
   List<String> nationalities = [];
 
@@ -209,6 +215,8 @@ class SessionState extends ChangeNotifier {
     vpnLocked = false;
     pathway = null;
     readinessStage = null;
+    citizenHelpFocus = null;
+    citizenHelpSecondary = null;
     nationalities = [];
     travelPassportNationality = null;
     currentResidenceCountry = null;
@@ -310,12 +318,34 @@ class SessionState extends ChangeNotifier {
   void clearPathwaySelection() {
     pathway = null;
     readinessStage = null;
+    citizenHelpFocus = null;
+    citizenHelpSecondary = null;
     journeyEntryStageId = null;
   }
 
   /// Clear readiness when pathway changes and the old label no longer applies.
   void clearReadinessStage() {
     readinessStage = null;
+    notifyListeners();
+  }
+
+  /// British / dual-citizen life-help priorities from onboarding.
+  void updateCitizenHelpFocus({
+    String? primary,
+    String? secondary,
+    bool clearPrimary = false,
+    bool clearSecondary = false,
+  }) {
+    if (clearPrimary) {
+      citizenHelpFocus = null;
+    } else if (primary != null) {
+      citizenHelpFocus = primary;
+    }
+    if (clearSecondary) {
+      citizenHelpSecondary = null;
+    } else if (secondary != null) {
+      citizenHelpSecondary = secondary;
+    }
     notifyListeners();
   }
 

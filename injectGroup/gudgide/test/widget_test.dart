@@ -10,7 +10,8 @@ import 'package:gudgide/services/location_gate.dart'
 import 'package:gudgide/services/vpn_risk_client.dart';
 
 Future<void> _passAiLaunch(WidgetTester tester) async {
-  expect(find.text('Your AI companion for the diaspora'), findsOneWidget);
+  expect(find.text('Your AI companion for the diaspora'), findsNothing);
+  expect(find.text(GudGideLegal.brandCaption), findsNothing);
   expect(find.text('gudgide · General AI'), findsNothing);
   expect(
     find.textContaining('entire diaspora journey'),
@@ -107,7 +108,8 @@ void main() {
     await tester.pump();
     await _passAiLaunch(tester);
     expect(find.text('gudgide'), findsWidgets);
-    expect(find.text(GudGideLegal.brandCaption), findsOneWidget);
+    expect(find.text(GudGideLegal.brandCaption), findsNothing);
+    expect(find.text('Your AI companion for the diaspora'), findsNothing);
     expect(find.text('Skip intro'), findsNothing);
     await _passWelcomeIntro(tester);
     expect(find.textContaining('Share my location'), findsOneWidget);

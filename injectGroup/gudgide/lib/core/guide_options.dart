@@ -40,6 +40,25 @@ class GuideOptions {
     }
   }
 
+  /// Why: British / dual nationals still need jobs, housing, etc. — citizenship
+  /// alone is not a finished Journey. Asked after pathway for GB holders.
+  static const citizenHelpPrimary = <String>[
+    'Finding a job or advancing my career',
+    'Buying or renting a home',
+    'Banking, credit, and everyday admin',
+    'Settling family — schools, healthcare, community',
+    'Several of these / I’m not sure yet',
+  ];
+
+  /// Second priority after a primary help focus (includes “no second focus”).
+  static const citizenHelpSecondary = <String>[
+    'That’s my main focus for now',
+    'Finding a job or advancing my career',
+    'Buying or renting a home',
+    'Banking, credit, and everyday admin',
+    'Settling family — schools, healthcare, community',
+  ];
+
   /// Journey pin: where the user lands on stages 1–5 (earlier = Skipped Unverified).
   static const journeyPins = <({String id, String label})>[
     (id: 'stage-1', label: 'Just starting — Stage 1 Diagnostic'),

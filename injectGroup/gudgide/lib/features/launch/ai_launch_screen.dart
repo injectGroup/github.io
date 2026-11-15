@@ -86,7 +86,6 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
               padding: EdgeInsets.fromLTRB(24, 28, 24, 0),
               child: GudGideBrandMark(
                 logoSize: 40,
-                subtitle: GudGideLegal.brandCaption,
               ),
             ),
             Expanded(
@@ -103,12 +102,6 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                           child: _GeneralAiHero(reduceMotion: reduceMotion),
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          'Your AI companion for the diaspora',
-                          textAlign: TextAlign.center,
-                          style: textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 12),
                         // Why: left-aligned copy inside a centered column keeps
                         // side margins even without a ragged centered rag.
                         Align(

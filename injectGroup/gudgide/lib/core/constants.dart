@@ -13,9 +13,10 @@ class GudGideLegal {
   static const logoAsset = 'assets/brand/gudgide_logo.png';
 
   /// Header caption under the wordmark — AI-first without renaming the brand.
+  /// Kept for Settings / docs; launch + onboarding chat no longer show it.
   static const brandCaption = 'Your AI companion in the diaspora';
 
-  /// Launch-screen body under “Your AI companion for the diaspora”.
+  /// Launch-screen body under the General AI hero (no separate companion headline).
   static const aiLaunchBody =
       'Hello! I am your AI companion for the entire diaspora journey. '
       'From your first visa application to buying your first home in the UK, '

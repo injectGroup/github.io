@@ -140,6 +140,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String? readiness;
   String? journeyEntryStageId;
   bool _selectingJourneyPin = false;
+  /// British / dual nationals: primary then secondary life-help focus.
+  bool _selectingCitizenHelpPrimary = false;
+  bool _selectingCitizenHelpSecondary = false;
   final scrollController = ScrollController();
   final messages = <_ChatTurn>[];
   bool welcomeBusy = true;
@@ -370,17 +373,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _scrollToEnd();
   }
 
+  static const _citizenHelpPrimaryPrompt =
+      'Holding British citizenship (or dual nationality) doesn’t mean you’re sorted — '
+      'you might still need a job, a home, or help settling. What do you most need help with first?';
+
+  static const _citizenHelpSecondaryPrompt =
+      'Got it. Is there a second priority we should keep in mind, or is that your main focus for now?';
+
   String get _aiPromptForStep => switch (step) {
         1 => widget.session.holdsBritishCitizenship
-            ? 'Nice. Because you hold British citizenship, start with citizen relocation — or pick a visa route only if that still applies to you.'
+            ? 'Nice. You hold British citizenship — citizen relocation is often the fit, but pick a visa route if that still applies. Either way, we’ll ask what you need help with next.'
             : 'Nice. I’m your gudgide AI companion. Which UK path are you aiming for?',
-        2 => pathway == MigrationPathway.students
-            ? 'Where are you in your student journey right now?'
-            : pathway == MigrationPathway.workers
-                ? 'Where are you in your work journey right now?'
-                : pathway == MigrationPathway.britishCitizen
-                    ? 'Since you hold British citizenship, where are you in this move right now?'
-                    : 'What’s your main next step?',
+        2 => _selectingCitizenHelpPrimary
+            ? _citizenHelpPrimaryPrompt
+            : _selectingCitizenHelpSecondary
+                ? _citizenHelpSecondaryPrompt
+                : pathway == MigrationPathway.students
+                    ? 'Where are you in your student journey right now?'
+                    : pathway == MigrationPathway.workers
+                        ? 'Where are you in your work journey right now?'
+                        : pathway == MigrationPathway.britishCitizen
+                            ? 'Where are you in this move right now?'
+                            : 'What’s your main next step?',
         3 =>
           'You’re ready. Finish phone, address, and ID on Profile to unlock community chat — then explore Journey and Discover.',
         _ => _accessGatePrompt,
@@ -1468,9 +1482,43 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _choosePathway(MigrationPathway value) {
     _pushUser(value.label);
     widget.session.updateGuide(corridor: corridor, pathway: value);
+    // Why: GB / dual holders still need job/housing help — branch before readiness.
+    final needsCitizenHelp = widget.session.holdsBritishCitizenship;
     setState(() {
       pathway = value;
       step = 2;
+      _selectingCitizenHelpPrimary = needsCitizenHelp;
+      _selectingCitizenHelpSecondary = false;
+      _selectingJourneyPin = false;
+      readiness = null;
+    });
+    _pushAi(_aiPromptForStep);
+  }
+
+  void _chooseCitizenHelpPrimary(String value) {
+    if (!_selectingCitizenHelpPrimary) return;
+    _pushUser(value);
+    widget.session.updateCitizenHelpFocus(
+      primary: value,
+      clearSecondary: true,
+    );
+    setState(() {
+      _selectingCitizenHelpPrimary = false;
+      _selectingCitizenHelpSecondary = true;
+    });
+    _pushAi(_citizenHelpSecondaryPrompt);
+  }
+
+  void _chooseCitizenHelpSecondary(String value) {
+    if (!_selectingCitizenHelpSecondary) return;
+    _pushUser(value);
+    final isMainOnly = value == 'That’s my main focus for now';
+    widget.session.updateCitizenHelpFocus(
+      secondary: isMainOnly ? null : value,
+      clearSecondary: isMainOnly,
+    );
+    setState(() {
+      _selectingCitizenHelpSecondary = false;
     });
     _pushAi(_aiPromptForStep);
   }
@@ -1484,13 +1532,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage = _AccessGateStage.corridor;
       pathway = null;
       readiness = null;
+      _selectingCitizenHelpPrimary = false;
+      _selectingCitizenHelpSecondary = false;
+      _selectingJourneyPin = false;
     });
     _pushAi(
       'No problem. Which place should we guide you for — Nigeria or the United Kingdom?',
     );
   }
 
-  /// Return to pathway choice from readiness.
+  /// Return to pathway choice from readiness / citizen-help.
   void _goBackToPathway() {
     _pushUser('Go back');
     widget.session.clearPathwaySelection();
@@ -1498,6 +1549,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       pathway = null;
       readiness = null;
       step = 1;
+      _selectingCitizenHelpPrimary = false;
+      _selectingCitizenHelpSecondary = false;
+      _selectingJourneyPin = false;
     });
     _pushAi(_aiPromptForStep);
   }
@@ -1512,6 +1566,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() {
       readiness = value;
       _selectingJourneyPin = true;
+      _selectingCitizenHelpPrimary = false;
+      _selectingCitizenHelpSecondary = false;
     });
     _pushAi(
       corridor == Corridor.uk
@@ -1569,16 +1625,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _goBackToReadiness() {
     _pushUser('Go back');
+    final savedPrimary = widget.session.citizenHelpFocus;
+    final savedSecondary = widget.session.citizenHelpSecondary;
     setState(() {
       _selectingJourneyPin = false;
       readiness = null;
       journeyEntryStageId = null;
       step = 2;
+      _selectingCitizenHelpPrimary = false;
+      _selectingCitizenHelpSecondary = false;
     });
     widget.session.clearPathwaySelection();
-    // Why: clearPathway clears pathway too — restore pathway chosen earlier.
+    // Why: clearPathway clears pathway + help focus — restore picks so far.
     if (pathway != null) {
       widget.session.updateGuide(pathway: pathway);
+    }
+    if (savedPrimary != null) {
+      widget.session.updateCitizenHelpFocus(
+        primary: savedPrimary,
+        secondary: savedSecondary,
+      );
     }
     _pushAi(_aiPromptForStep);
   }
@@ -1682,7 +1748,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const Expanded(
                     child: GudGideBrandMark(
                       logoSize: 40,
-                      subtitle: GudGideLegal.brandCaption,
                     ),
                   ),
                   ListenableBuilder(
@@ -1958,11 +2023,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
               ),
             ),
-            OutlinedButton(
-              onPressed: _addNationalityFromSearch,
-              child: const Text('Search more countries'),
-            ),
-            const SizedBox(height: 8),
             ...IsoCountries.suggested.take(6).map(
                   (c) {
                     final selected =
@@ -1987,8 +2047,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     );
                   },
                 ),
-            // Why: Continue after the list so users finish selecting first;
-            // options pane already scrolls when the viewport is short.
+            // Why: Search sits above Continue so the CTA stays last after picks.
+            OutlinedButton(
+              onPressed: _addNationalityFromSearch,
+              child: const Text('Search more countries'),
+            ),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: _selectedNationalities.isEmpty
                   ? null
@@ -2088,6 +2152,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _optionButton(label: 'Go back', onPressed: _goBackToCorridor),
       ];
     }
+    if (step == 2 && _selectingCitizenHelpPrimary) {
+      return [
+        ...GuideOptions.citizenHelpPrimary.map(
+          (label) => _optionButton(
+            label: label,
+            onPressed: () => _chooseCitizenHelpPrimary(label),
+          ),
+        ),
+        _optionButton(label: 'Go back', onPressed: _goBackToPathway),
+      ];
+    }
+    if (step == 2 && _selectingCitizenHelpSecondary) {
+      final primary = widget.session.citizenHelpFocus;
+      return [
+        ...GuideOptions.citizenHelpSecondary
+            .where(
+              (label) =>
+                  label == 'That’s my main focus for now' || label != primary,
+            )
+            .map(
+              (label) => _optionButton(
+                label: label,
+                onPressed: () => _chooseCitizenHelpSecondary(label),
+              ),
+            ),
+        _optionButton(
+          label: 'Go back',
+          onPressed: () {
+            _pushUser('Go back');
+            widget.session.updateCitizenHelpFocus(
+              clearPrimary: true,
+              clearSecondary: true,
+            );
+            setState(() {
+              _selectingCitizenHelpSecondary = false;
+              _selectingCitizenHelpPrimary = true;
+            });
+            _pushAi(_citizenHelpPrimaryPrompt);
+          },
+        ),
+      ];
+    }
     if (step == 2 && _selectingJourneyPin) {
       return [
         ...GuideOptions.journeyPins.map(
@@ -2134,7 +2240,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onPressed: () => _chooseReadiness(r),
           ),
         ),
-        _optionButton(label: 'Go back', onPressed: _goBackToPathway),
+        _optionButton(
+          label: 'Go back',
+          onPressed: widget.session.holdsBritishCitizenship
+              ? () {
+                  _pushUser('Go back');
+                  setState(() {
+                    readiness = null;
+                    _selectingCitizenHelpSecondary = true;
+                    _selectingCitizenHelpPrimary = false;
+                    _selectingJourneyPin = false;
+                  });
+                  widget.session.clearReadinessStage();
+                  _pushAi(_citizenHelpSecondaryPrompt);
+                }
+              : _goBackToPathway,
+        ),
       ];
     }
     return [

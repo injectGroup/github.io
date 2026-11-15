@@ -406,6 +406,8 @@ class AuthService implements AccountAuthClient {
       'corridor': session.corridor.name,
       'pathway': session.pathway?.name,
       'readinessStage': session.readinessStage,
+      'citizenHelpFocus': session.citizenHelpFocus,
+      'citizenHelpSecondary': session.citizenHelpSecondary,
       'journeyEntryStageId': session.journeyEntryStageId,
       'nationalities': session.nationalities,
       'travelPassportNationality': session.travelPassportNationality,
@@ -495,6 +497,14 @@ class AuthService implements AccountAuthClient {
         corridor: corridor,
         pathway: pathway,
         readinessStage: readiness,
+      );
+    }
+    final helpPrimary = data['citizenHelpFocus'] as String?;
+    final helpSecondary = data['citizenHelpSecondary'] as String?;
+    if (helpPrimary != null && helpPrimary.isNotEmpty) {
+      session.updateCitizenHelpFocus(
+        primary: helpPrimary,
+        secondary: helpSecondary,
       );
     }
     final rawNationalities = data['nationalities'];
