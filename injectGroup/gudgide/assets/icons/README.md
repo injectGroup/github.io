@@ -1,0 +1,35 @@
+# Gudgide icon system (dual pack)
+
+## Packs
+
+| Pack | Use | Format | Tint |
+| --- | --- | --- | --- |
+| **Brand** | Journey phases, Discover categories, AI, badge, streak, marketing | PNG (`png/1x|2x|3x|master`) + flat SVG helpers in `brand/svg/` | Do not tint (pre-colored) |
+| **UI** | Nav, CRUD, status, chrome | SVG `ui/outline/` + `ui/filled/`; PNG exports `ui/png/{24,48,72}` | Tint via `ColorFilter` / `AppIcon.color` |
+
+## Grid (UI)
+
+- ViewBox: `0 0 24 24`
+- Live padding: 2px inset (content roughly 2…22)
+- Stroke: ~2px, round caps/joins
+- Colour: `#000000` only (developers tint in code)
+
+## Naming
+
+- UI: `gg_<name>.svg` in `outline/` or `filled/`
+- Brand: `gg_<domain>_<name>.png` / `.svg`
+
+## Flutter
+
+Use `AppIcon(GudgideIcon.xxx)` from `lib/widgets/app_icon.dart`.
+
+```dart
+AppIcon(GudgideIcon.navChat, filled: selected, color: scheme.onSurface);
+AppIcon.brand(GudgideBrandIcon.phasePrepare, size: 48);
+```
+
+## Graphic design
+
+- Brand masters: `brand/png/master/` (512) and `*@1024.png`
+- UI raster: `ui/png/24|48|72`
+- Flat brand vectors: `brand/svg/`

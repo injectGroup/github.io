@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/payments.dart';
@@ -35,7 +37,7 @@ class PlanScreen extends StatelessWidget {
             actions: [
               IconButton(
                 onPressed: () => showMenuFeedback(context, session, 'Plan'),
-                icon: const Icon(Icons.rate_review_outlined),
+                icon: const AppIcon(GudgideIcon.feedback),
               ),
             ],
           ),

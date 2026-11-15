@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -532,12 +534,12 @@ class _ChatScreenState extends State<ChatScreen> {
                           );
                         }
                       },
-                      icon: const Icon(Icons.support_agent),
+                      icon: const AppIcon(GudgideIcon.supportAgent),
                     ),
                   IconButton(
                     tooltip: 'Feedback',
                     onPressed: () => showMenuFeedback(context, session, 'Chat'),
-                    icon: const Icon(Icons.rate_review_outlined),
+                    icon: const AppIcon(GudgideIcon.feedback),
                   ),
                 ],
               ),
@@ -658,7 +660,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             guideThinking
                         ? null
                         : _send,
-                    icon: const Icon(Icons.send),
+                    icon: const AppIcon(GudgideIcon.send),
                   ),
                 ],
               ),
@@ -991,12 +993,12 @@ class _RoomBubble extends StatelessWidget {
                     children: [
                       TextButton.icon(
                         onPressed: onReactHelpful,
-                        icon: const Icon(Icons.thumb_up_alt_outlined, size: 16),
+                        icon: const AppIcon(GudgideIcon.thumbUp, size: 16),
                         label: Text('Helpful ${message.helpfulCount}'),
                       ),
                       TextButton.icon(
                         onPressed: onReactVerified,
-                        icon: const Icon(Icons.verified_outlined, size: 16),
+                        icon: const AppIcon(GudgideIcon.verified, size: 16),
                         label: Text('Verified ${message.verifiedCount}'),
                       ),
                     ],
@@ -1129,10 +1131,11 @@ class _AiResourceStepsState extends State<_AiResourceSteps> {
                 customBorder: const CircleBorder(),
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8, top: 1),
-                  child: Icon(
+                  child: AppIcon(
                     checked
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
+                        ? GudgideIcon.checkCircle
+                        : GudgideIcon.radioOff,
+                    filled: checked,
                     size: 22,
                     color: color,
                   ),
@@ -1293,9 +1296,7 @@ class _RoomPickerBar extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.expand_more,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              AppIcon(GudgideIcon.expand, color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ],
           ),

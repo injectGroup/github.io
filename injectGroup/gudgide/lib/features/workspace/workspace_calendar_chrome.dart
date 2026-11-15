@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 
@@ -63,10 +65,10 @@ class WorkspaceCalendarChrome extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      AppIcon(
                         streakPaused
-                            ? Icons.pause_circle_outline
-                            : Icons.local_fire_department_rounded,
+                            ? GudgideIcon.pause
+                            : GudgideIcon.fire,
                         size: 14,
                         color: streakPaused
                             ? scheme.error
@@ -90,7 +92,7 @@ class WorkspaceCalendarChrome extends StatelessWidget {
               IconButton(
                 tooltip: 'Notes',
                 onPressed: onOpenNotes,
-                icon: const Icon(Icons.note_alt_outlined),
+                icon: const AppIcon(GudgideIcon.note),
               ),
             ],
           ),
@@ -100,17 +102,17 @@ class WorkspaceCalendarChrome extends StatelessWidget {
               ButtonSegment(
                 value: WorkspaceCalendarView.day,
                 label: Text('Day'),
-                icon: Icon(Icons.view_day_outlined, size: 16),
+                icon: AppIcon(GudgideIcon.calendarDay, size: 16),
               ),
               ButtonSegment(
                 value: WorkspaceCalendarView.week,
                 label: Text('Week'),
-                icon: Icon(Icons.view_week_outlined, size: 16),
+                icon: AppIcon(GudgideIcon.calendarWeek, size: 16),
               ),
               ButtonSegment(
                 value: WorkspaceCalendarView.month,
                 label: Text('Month'),
-                icon: Icon(Icons.calendar_view_month_outlined, size: 16),
+                icon: AppIcon(GudgideIcon.calendarMonth, size: 16),
               ),
             ],
             selected: {view},
@@ -371,7 +373,7 @@ class WorkspaceSelectedDaySchedule extends StatelessWidget {
                     ? scheme.tertiary
                     : scheme.primary;
             return ActionChip(
-              avatar: Icon(Icons.schedule_rounded, size: 16, color: accent),
+              avatar: AppIcon(GudgideIcon.schedule, size: 16, color: accent),
               label: Text(e.title, overflow: TextOverflow.ellipsis),
               onPressed: onEventTap == null ? null : () => onEventTap!(e),
             );

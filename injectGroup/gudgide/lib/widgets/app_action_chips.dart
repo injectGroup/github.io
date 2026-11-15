@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/app_nav_catalog.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 
@@ -57,7 +59,7 @@ class AppActionChips extends StatelessWidget {
     if (target.isEmpty) return const SizedBox.shrink();
 
     return ActionChip(
-      avatar: Icon(Icons.open_in_new, size: 16, color: scheme.primary),
+      avatar: AppIcon(GudgideIcon.openInNew, size: 16, color: scheme.primary),
       label: Text(label),
       onPressed: () => openAppNavTarget(context, target),
       side: BorderSide(color: fg.withValues(alpha: 0.35)),

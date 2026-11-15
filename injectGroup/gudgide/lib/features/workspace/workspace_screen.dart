@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_chrome.dart';
@@ -272,7 +274,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                   context,
                                   session,
                                 ),
-                                icon: const Icon(Icons.support_agent),
+                                icon: const AppIcon(GudgideIcon.supportAgent),
                                 label: const Text(
                                   'Book 15-minute rescue call',
                                 ),
@@ -320,12 +322,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                         children: [
                           FilledButton.tonalIcon(
                             onPressed: _setTarget,
-                            icon: const Icon(Icons.flag_rounded, size: 18),
+                            icon: const AppIcon(GudgideIcon.flag, filled: true, size: 18),
                             label: const Text('Arrival target'),
                           ),
                           OutlinedButton.icon(
                             onPressed: _refreshTimeline,
-                            icon: const Icon(Icons.sync_rounded, size: 18),
+                            icon: const AppIcon(GudgideIcon.refresh, size: 18),
                             label: const Text('Refresh timeline'),
                           ),
                         ],

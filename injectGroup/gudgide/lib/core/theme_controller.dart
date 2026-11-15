@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 
 /// Holds user appearance preference (system / light / dark).
 ///
@@ -42,9 +43,9 @@ class ThemeController extends ChangeNotifier {
         ThemeMode.dark => 'Dark',
       };
 
-  IconData get icon => switch (_mode) {
-        ThemeMode.system => Icons.brightness_auto_outlined,
-        ThemeMode.light => Icons.light_mode_outlined,
-        ThemeMode.dark => Icons.dark_mode_outlined,
+  GudgideIcon get icon => switch (_mode) {
+        ThemeMode.system => GudgideIcon.themeAuto,
+        ThemeMode.light => GudgideIcon.themeLight,
+        ThemeMode.dark => GudgideIcon.themeDark,
       };
 }

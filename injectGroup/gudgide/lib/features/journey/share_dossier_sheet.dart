@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/dossier_viewer_screen.dart';
@@ -197,7 +199,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.person_add_alt_1),
+                  : const AppIcon(GudgideIcon.personAdd),
               label: Text(_inviting ? 'Inviting…' : 'Send invite & copy link'),
             ),
             if (_error != null) ...[
@@ -234,7 +236,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                       IconButton(
                         tooltip: 'Copy link',
                         onPressed: () => _copyLink(share),
-                        icon: const Icon(Icons.link),
+                        icon: const AppIcon(GudgideIcon.link),
                       ),
                       IconButton(
                         tooltip: 'Revoke',
@@ -245,7 +247,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                           );
                           await _refresh();
                         },
-                        icon: const Icon(Icons.remove_circle_outline),
+                        icon: const AppIcon(GudgideIcon.remove),
                       ),
                     ],
                   ),
@@ -260,7 +262,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(share.ownerLabel ?? 'Relocation dossier'),
                   subtitle: Text('Your role: ${share.role.label}'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
                   onTap: () {
                     Navigator.of(context).pop();
                     DossierViewerScreen.open(
@@ -284,7 +286,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _exportMarkdown,
-              icon: const Icon(Icons.content_copy),
+              icon: const AppIcon(GudgideIcon.copy),
               label: const Text('Export Markdown'),
             ),
           ],

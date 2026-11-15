@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
@@ -15,6 +16,7 @@ import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -155,34 +157,34 @@ class _AppShellState extends State<AppShell> {
 
         final destinations = <NavigationDestination>[
           const NavigationDestination(
-            icon: Icon(Icons.forum_outlined),
-            selectedIcon: Icon(Icons.forum),
+            icon: AppIcon(GudgideIcon.navChat),
+            selectedIcon: AppIcon(GudgideIcon.navChat, filled: true),
             label: 'Chat',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
+            icon: AppIcon(GudgideIcon.navDiscover),
+            selectedIcon: AppIcon(GudgideIcon.navDiscover, filled: true),
             label: 'Discover',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.flag_outlined),
-            selectedIcon: Icon(Icons.flag),
+            icon: AppIcon(GudgideIcon.navJourney),
+            selectedIcon: AppIcon(GudgideIcon.navJourney, filled: true),
             label: 'Journey',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.calendar_view_month_outlined),
-            selectedIcon: Icon(Icons.calendar_view_month),
+            icon: AppIcon(GudgideIcon.navWorkspace),
+            selectedIcon: AppIcon(GudgideIcon.navWorkspace, filled: true),
             label: 'Workspace',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: AppIcon(GudgideIcon.navProfile),
+            selectedIcon: AppIcon(GudgideIcon.navProfile, filled: true),
             label: 'Profile',
           ),
           if (session.isAdmin)
             const NavigationDestination(
-              icon: Icon(Icons.admin_panel_settings_outlined),
-              selectedIcon: Icon(Icons.admin_panel_settings),
+              icon: AppIcon(GudgideIcon.navAdmin),
+              selectedIcon: AppIcon(GudgideIcon.navAdmin, filled: true),
               label: 'Admin',
             ),
         ];

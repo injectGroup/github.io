@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/services/keyword_analytics.dart';
 import 'package:gudgide/services/keyword_taxonomy.dart';
 
@@ -535,7 +537,7 @@ class _InspectDrawer extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: onClose,
-                  icon: const Icon(Icons.close),
+                  icon: const AppIcon(GudgideIcon.close),
                   tooltip: 'Close',
                 ),
               ],

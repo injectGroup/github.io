@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 
 /// One row in a full-screen option list.
 class PickerOption<T> {
@@ -52,9 +54,7 @@ class OptionPickerScreen<T> extends StatelessWidget {
           return ListTile(
             title: Text(option.label),
             trailing: isSelected
-                ? Icon(
-                    Icons.check,
-                    color: Theme.of(context).colorScheme.primary,
+                ? AppIcon(GudgideIcon.check, color: Theme.of(context).colorScheme.primary,
                   )
                 : null,
             onTap: () => Navigator.of(context).pop(option.value),
@@ -147,7 +147,7 @@ class _SearchableOptionPickerScreenState<T>
               autofocus: true,
               decoration: InputDecoration(
                 hintText: widget.searchHint,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const AppIcon(GudgideIcon.search),
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
@@ -200,9 +200,7 @@ class _SearchableOptionPickerScreenState<T>
     return ListTile(
       title: Text(option.label),
       trailing: isSelected
-          ? Icon(
-              Icons.check,
-              color: Theme.of(context).colorScheme.primary,
+          ? AppIcon(GudgideIcon.check, color: Theme.of(context).colorScheme.primary,
             )
           : null,
       onTap: () => Navigator.of(context).pop(option.value),

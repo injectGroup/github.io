@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 
 /// Full-screen confirm + password re-auth before scheduling account deletion.
 ///
@@ -155,8 +157,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 suffixIcon: IconButton(
                   tooltip: _obscure ? 'Show password' : 'Hide password',
                   onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(
-                    _obscure ? Icons.visibility_outlined : Icons.visibility_off,
+                  icon: AppIcon(
+                    _obscure ? GudgideIcon.visibilityOn : GudgideIcon.visibilityOff,
                   ),
                 ),
               ),

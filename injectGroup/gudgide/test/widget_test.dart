@@ -41,7 +41,7 @@ Future<void> _passWelcomeIntro(WidgetTester tester) async {
 Future<void> _typeComposer(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump();
-  await tester.tap(find.byIcon(Icons.send));
+  await tester.tap(find.byTooltip('Send').first);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
 }

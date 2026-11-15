@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
@@ -1757,7 +1759,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         tooltip:
                             'Appearance: ${widget.themeController.label}',
                         onPressed: widget.themeController.cycle,
-                        icon: Icon(widget.themeController.icon),
+                        icon: AppIcon(widget.themeController.icon),
                       );
                     },
                   ),
@@ -1846,6 +1848,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                           const SizedBox(width: 8),
                           IconButton.filled(
+                            tooltip: 'Send',
                             style: IconButton.styleFrom(
                               foregroundColor:
                                   Theme.of(context).colorScheme.onPrimary,
@@ -1863,7 +1866,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           .onPrimary,
                                     ),
                                   )
-                                : const Icon(Icons.send),
+                                : const AppIcon(GudgideIcon.send),
                           ),
                         ],
                       ),
@@ -1900,6 +1903,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                           const SizedBox(width: 8),
                           IconButton.filled(
+                            tooltip: 'Send',
                             // Why: filled uses primary gold — onPrimary (cream/
                             // white) keeps the send glyph readable in light mode.
                             style: IconButton.styleFrom(
@@ -1919,7 +1923,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           .onPrimary,
                                     ),
                                   )
-                                : const Icon(Icons.send),
+                                : const AppIcon(GudgideIcon.send),
                           ),
                         ],
                       ),
@@ -2455,7 +2459,7 @@ class _PhoneShareImage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
               child: Row(
                 children: [
-                  Icon(Icons.photo_outlined, size: 16, color: scheme.primary),
+                  AppIcon(GudgideIcon.image, size: 16, color: scheme.primary),
                   const SizedBox(width: 6),
                   Text(
                     'Photo',
@@ -2475,11 +2479,7 @@ class _PhoneShareImage extends StatelessWidget {
                   errorBuilder: (context, error, stack) {
                     return ColoredBox(
                       color: scheme.surfaceContainerHighest,
-                      child: Icon(
-                        Icons.image_outlined,
-                        color: scheme.outline,
-                        size: 40,
-                      ),
+                      child: AppIcon(GudgideIcon.image, size: 40, color: scheme.outline),
                     );
                   },
                 ),

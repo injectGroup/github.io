@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/profile_merge.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -340,7 +342,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                       hintText: isUk
                           ? 'Start typing a UK street, postcode, or place'
                           : 'Start typing a Nigeria street, area, or city',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const AppIcon(GudgideIcon.search),
                       suffixIcon: _searching
                           ? const Padding(
                               padding: EdgeInsets.all(12),
@@ -361,7 +363,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                                       _source = 'none';
                                     });
                                   },
-                                  icon: const Icon(Icons.close),
+                                  icon: const AppIcon(GudgideIcon.close),
                                 )),
                       border: const OutlineInputBorder(),
                     ),
@@ -407,10 +409,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                                 ),
                               ),
                             ListTile(
-                              leading: Icon(
-                                Icons.place_outlined,
-                                color: scheme.primary,
-                              ),
+                              leading: AppIcon(GudgideIcon.place, color: scheme.primary),
                               title: Text(_predictions[i].primaryText),
                               subtitle: _predictions[i].secondaryText.isEmpty
                                   ? null
@@ -428,7 +427,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Chip(
-                        avatar: const Icon(Icons.check_circle, size: 18),
+                        avatar: const AppIcon(GudgideIcon.checkCircle, filled: true, size: 18),
                         label: Text(_selectedPrimary!),
                         visualDensity: VisualDensity.compact,
                       ),

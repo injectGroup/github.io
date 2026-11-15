@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
@@ -166,7 +168,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                         children: [
                           Expanded(
                             child: _MetricTile(
-                              icon: Icons.handshake_outlined,
+                              icon: GudgideIcon.handshake,
                               label: 'Helped',
                               value: '${rep.helpedMembersEstimate}',
                               hint: 'members',
@@ -175,7 +177,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _MetricTile(
-                              icon: Icons.schedule_outlined,
+                              icon: GudgideIcon.schedule,
                               label: 'Hours saved',
                               value: '~${rep.hoursSavedEstimate}',
                               hint: 'estimated',
@@ -184,7 +186,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _MetricTile(
-                              icon: Icons.verified_outlined,
+                              icon: GudgideIcon.verified,
                               label: 'AI accuracy',
                               value: rep.aiAuditedCount == 0
                                   ? '—'
@@ -366,7 +368,7 @@ class _SheetHeader extends StatelessWidget {
             IconButton(
               tooltip: 'Back',
               onPressed: onBack,
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const AppIcon(GudgideIcon.back),
             ),
             Expanded(
               child: Column(
@@ -390,7 +392,7 @@ class _SheetHeader extends StatelessWidget {
             IconButton(
               tooltip: 'Close',
               onPressed: onBack,
-              icon: const Icon(Icons.close_rounded),
+              icon: const AppIcon(GudgideIcon.close),
             ),
           ],
         ),
@@ -515,16 +517,16 @@ class _HeroPanel extends StatelessWidget {
             runSpacing: 8,
             children: [
               _IdentityChip(
-                icon: Icons.shield_outlined,
+                icon: GudgideIcon.shield,
                 label: 'Level $level',
               ),
               _IdentityChip(
-                icon: Icons.workspace_premium_outlined,
+                icon: GudgideIcon.premium,
                 label: tierLabel,
                 emphasize: true,
               ),
               _IdentityChip(
-                icon: Icons.verified_user_outlined,
+                icon: GudgideIcon.verifiedUser,
                 label: 'Trust $trustDisplay%',
               ),
             ],
@@ -562,7 +564,7 @@ class _IdentityChip extends StatelessWidget {
     this.emphasize = false,
   });
 
-  final IconData icon;
+  final GudgideIcon icon;
   final String label;
   final bool emphasize;
 
@@ -588,7 +590,7 @@ class _IdentityChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: fg),
+          AppIcon(icon, size: 15, color: fg),
           const SizedBox(width: 5),
           Text(
             label,
@@ -627,8 +629,8 @@ class _StreakBanner extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            paused ? Icons.pause_circle_outline : Icons.local_fire_department_outlined,
+          AppIcon(
+            paused ? GudgideIcon.pause : GudgideIcon.fire,
             size: 16,
             color: color,
           ),
@@ -684,7 +686,7 @@ class _MetricTile extends StatelessWidget {
     required this.hint,
   });
 
-  final IconData icon;
+  final GudgideIcon icon;
   final String label;
   final String value;
   final String hint;
@@ -705,7 +707,7 @@ class _MetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: GudGideColors.primary),
+          AppIcon(icon, size: 18, color: GudGideColors.primary),
           const SizedBox(height: 8),
           Text(
             label,
@@ -786,11 +788,7 @@ class _PinnedShelf extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.push_pin_outlined,
-              color: scheme.onSurfaceVariant,
-              size: 20,
-            ),
+            AppIcon(GudgideIcon.pin, size: 20, color: scheme.onSurfaceVariant),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -826,10 +824,7 @@ class _PinnedShelf extends StatelessWidget {
                 color: scheme.outlineVariant.withValues(alpha: 0.55),
               ),
             ),
-            child: Icon(
-              Icons.add,
-              size: 16,
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+            child: AppIcon(GudgideIcon.add, size: 16, color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
             ),
           ),
       ],
@@ -882,8 +877,8 @@ class _UnlockCard extends StatelessWidget {
                   color: accent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  locked ? Icons.lock_outline : Icons.lock_open_rounded,
+                child: AppIcon(
+                  locked ? GudgideIcon.lock : GudgideIcon.lockOpen,
                   size: 18,
                   color: accent,
                 ),
@@ -940,8 +935,8 @@ class _BadgeChip extends StatelessWidget {
     return FilterChip(
       selected: pinned,
       onSelected: (_) => onTap(),
-      avatar: Icon(
-        isJourney ? Icons.flag_outlined : Icons.volunteer_activism_outlined,
+      avatar: AppIcon(
+        isJourney ? GudgideIcon.flag : GudgideIcon.volunteer,
         size: 16,
         color: pinned ? scheme.onSecondaryContainer : scheme.primary,
       ),

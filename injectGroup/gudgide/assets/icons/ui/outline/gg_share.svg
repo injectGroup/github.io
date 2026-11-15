@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+  <!-- Gudgide UI icon: 24×24 grid, 2px padding, ~2px stroke, #000 for tinting -->
+<circle stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" cx="7" cy="12" r="2.2"/><circle stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" cx="16.5" cy="7" r="2.2"/><circle stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" cx="16.5" cy="17" r="2.2"/><path stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m8.8 11 5-3M8.8 13l5 3"/>
+</svg>

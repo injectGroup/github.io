@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
@@ -182,7 +184,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
+              AppIcon(GudgideIcon.aiSparkle, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -192,7 +194,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
-              Icon(_copilotOpen ? Icons.expand_less : Icons.expand_more),
+              AppIcon(_copilotOpen ? GudgideIcon.collapse : GudgideIcon.expand),
             ],
           ),
         ),
@@ -390,7 +392,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _busy ? null : _pickFile,
-            icon: const Icon(Icons.upload_file),
+            icon: const AppIcon(GudgideIcon.uploadFile),
             label: Text(
               _fileUrl == null ? 'Upload to Relocation vault' : 'Replace file',
             ),

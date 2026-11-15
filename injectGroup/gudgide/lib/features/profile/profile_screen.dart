@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -144,7 +146,7 @@ class ProfileScreen extends StatelessWidget {
                         subtitle: complete
                             ? 'Identity complete'
                             : 'Identity ${session.identityLevel}%',
-                        icon: Icons.badge_outlined,
+                        icon: GudgideIcon.badge,
                         onTap: () => SettingsScreen.open(
                           context,
                           session: session,
@@ -156,7 +158,7 @@ class ProfileScreen extends StatelessWidget {
                         subtitle: completedStages == 0
                             ? (session.readinessStage ?? 'Not started')
                             : '$completedStages stages done',
-                        icon: Icons.route_outlined,
+                        icon: GudgideIcon.route,
                         onTap: () => ShareDossierSheet.open(
                           context,
                           session: session,
@@ -173,7 +175,7 @@ class ProfileScreen extends StatelessWidget {
                         subtitle: badgeCount == 0
                             ? 'None pinned yet'
                             : '$badgeCount earned / pinned',
-                        icon: Icons.military_tech_outlined,
+                        icon: GudgideIcon.badge,
                         onTap: () => PlayerCardSheet.open(
                           context,
                           session: session,
@@ -184,7 +186,7 @@ class ProfileScreen extends StatelessWidget {
                         title: 'Plan',
                         subtitle:
                             '$planLabel · ${PaymentsService.label(gateway)}',
-                        icon: Icons.workspace_premium_outlined,
+                        icon: GudgideIcon.premium,
                         onTap: () => PlanScreen.open(context, session),
                       ),
                     ],
@@ -192,7 +194,7 @@ class ProfileScreen extends StatelessWidget {
                   _ProfileQuickLinks(
                     links: [
                       _QuickLinkData(
-                        icon: Icons.settings_outlined,
+                        icon: GudgideIcon.settings,
                         label: 'Settings',
                         onTap: () => SettingsScreen.open(
                           context,
@@ -201,19 +203,19 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ),
                       _QuickLinkData(
-                        icon: Icons.workspace_premium_outlined,
+                        icon: GudgideIcon.premium,
                         label: 'Plan · $planLabel',
                         onTap: () => PlanScreen.open(context, session),
                       ),
                       _QuickLinkData(
                         key: CoachTourTargets.profileHelp,
-                        icon: Icons.support_agent_outlined,
+                        icon: GudgideIcon.supportAgent,
                         label: 'Help',
                         onTap: () =>
                             HelpSupportScreen.open(context, session),
                       ),
                       _QuickLinkData(
-                        icon: Icons.ios_share,
+                        icon: GudgideIcon.share,
                         label: 'Dossiers',
                         onTap: () {
                           final progress = session.journey ??
@@ -256,7 +258,7 @@ class ProfileScreen extends StatelessWidget {
                         else
                           Row(
                             children: [
-                              Icon(Icons.verified, color: scheme.primary),
+                              AppIcon(GudgideIcon.verified, color: scheme.primary),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -690,9 +692,7 @@ class _ProfileHero extends StatelessWidget {
                         child: IconButton(
                           tooltip: 'Feedback',
                           onPressed: onFeedback,
-                          icon: Icon(
-                            Icons.rate_review_outlined,
-                            color: GudGideChromeText.color(context),
+                          icon: AppIcon(GudgideIcon.feedback, color: GudGideChromeText.color(context),
                           ),
                         ),
                       ),
@@ -740,11 +740,7 @@ class _ProfileHero extends StatelessWidget {
                             onTap: onChangePhoto,
                             child: Padding(
                               padding: const EdgeInsets.all(7),
-                              child: Icon(
-                                Icons.photo_camera_outlined,
-                                size: 16,
-                                color: scheme.onPrimary,
-                              ),
+                              child: AppIcon(GudgideIcon.camera, size: 16, color: scheme.onPrimary),
                             ),
                           ),
                         ),
@@ -899,7 +895,7 @@ class _WorkCardData {
 
   final String title;
   final String subtitle;
-  final IconData icon;
+  final GudgideIcon icon;
   final VoidCallback onTap;
 }
 
@@ -946,11 +942,7 @@ class _ProfileWorksSection extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          card.icon,
-                          color: scheme.onSecondaryContainer,
-                          size: 22,
-                        ),
+                        AppIcon(card.icon, size: 22, color: scheme.onSecondaryContainer),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -999,7 +991,7 @@ class _QuickLinkData {
     this.key,
   });
 
-  final IconData icon;
+  final GudgideIcon icon;
   final String label;
   final VoidCallback onTap;
   final Key? key;
@@ -1040,7 +1032,7 @@ class _ProfileQuickLinks extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Row(
                   children: [
-                    Icon(link.icon, size: 20, color: scheme.primary),
+                    AppIcon(link.icon, size: 20, color: scheme.primary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -1103,7 +1095,7 @@ class _TrustStrip extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.shield_outlined, color: scheme.primary, size: 28),
+            AppIcon(GudgideIcon.shield, size: 28, color: scheme.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -1140,7 +1132,7 @@ class _EditableTile extends StatelessWidget {
       trailing: onEdit == null
           ? null
           : IconButton(
-              icon: const Icon(Icons.edit_outlined),
+              icon: const AppIcon(GudgideIcon.edit),
               onPressed: onEdit,
             ),
     );

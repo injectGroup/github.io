@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -209,7 +211,7 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
                   padding: const EdgeInsets.all(14),
                   child: Row(
                     children: [
-                      Icon(Icons.phone_iphone, color: scheme.primary),
+                      AppIcon(GudgideIcon.phone, color: scheme.primary),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(

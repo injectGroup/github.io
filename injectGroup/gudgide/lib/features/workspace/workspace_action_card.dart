@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/rag_client.dart';
 
@@ -118,10 +120,7 @@ class _WorkspaceActionCardState extends State<WorkspaceActionCard> {
                   borderRadius: BorderRadius.circular(14),
                   child: ListTile(
                     dense: true,
-                    leading: Icon(
-                      Icons.check_circle_rounded,
-                      color: scheme.tertiary,
-                    ),
+                    leading: AppIcon(GudgideIcon.checkCircle, filled: true, color: scheme.tertiary),
                     title: Text(e.value.summary ?? 'Workspace updated'),
                     subtitle: Text(e.value.op ?? 'applied'),
                   ),
@@ -147,11 +146,7 @@ class _WorkspaceActionCardState extends State<WorkspaceActionCard> {
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              Icons.edit_calendar_outlined,
-                              color: scheme.primary,
-                              size: 20,
-                            ),
+                            AppIcon(GudgideIcon.editCalendar, size: 20, color: scheme.primary),
                             const SizedBox(width: 8),
                             Text(
                               'Workspace permission',

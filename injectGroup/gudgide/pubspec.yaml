@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  flutter_svg: ^2.2.0
   firebase_core: ^3.15.2
   firebase_auth: ^5.7.0
   cloud_firestore: ^5.6.12
@@ -36,3 +37,10 @@ flutter:
     - assets/onboarding/welcome_community_chat.jpg
     - assets/onboarding/welcome_discover_services.jpg
     - assets/onboarding/welcome_journey_steps.jpg
+    - assets/icons/ui/outline/
+    - assets/icons/ui/filled/
+    - assets/icons/brand/png/1x/
+    - assets/icons/brand/png/2x/
+    - assets/icons/brand/png/3x/
+    - assets/icons/brand/png/master/
+    - assets/icons/brand/svg/

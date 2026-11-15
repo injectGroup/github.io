@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -61,7 +63,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   tooltip: 'Feedback',
                   onPressed: () =>
                       showMenuFeedback(context, session, 'Discover'),
-                  icon: const Icon(Icons.rate_review_outlined),
+                  icon: const AppIcon(GudgideIcon.feedback),
                 ),
               ],
             ),
@@ -198,18 +200,48 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 ],
               ),
             ),
-            const AppSectionCard(
+            AppSectionCard(
               title: 'Categories',
               bottomPadding: 14,
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  Chip(label: Text('Religious')),
-                  Chip(label: Text('Shops')),
-                  Chip(label: Text('Services')),
-                  Chip(label: Text('Support')),
-                  Chip(label: Text('Travel')),
+                  Chip(
+                    avatar: const AppBrandIcon(
+                      GudgideBrandIcon.discoverFaith,
+                      size: 20,
+                    ),
+                    label: const Text('Religious'),
+                  ),
+                  Chip(
+                    avatar: const AppBrandIcon(
+                      GudgideBrandIcon.discoverStores,
+                      size: 20,
+                    ),
+                    label: const Text('Shops'),
+                  ),
+                  Chip(
+                    avatar: const AppBrandIcon(
+                      GudgideBrandIcon.discoverServices,
+                      size: 20,
+                    ),
+                    label: const Text('Services'),
+                  ),
+                  Chip(
+                    avatar: const AppBrandIcon(
+                      GudgideBrandIcon.discoverSupport,
+                      size: 20,
+                    ),
+                    label: const Text('Support'),
+                  ),
+                  Chip(
+                    avatar: const AppBrandIcon(
+                      GudgideBrandIcon.discoverTravel,
+                      size: 20,
+                    ),
+                    label: const Text('Travel'),
+                  ),
                 ],
               ),
             ),

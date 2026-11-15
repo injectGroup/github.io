@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -68,23 +70,23 @@ void main() {
                 onDestinationSelected: (_) {},
                 destinations: const [
                   NavigationDestination(
-                    icon: Icon(Icons.forum_outlined),
+                    icon: AppIcon(GudgideIcon.navChat),
                     label: 'Chat',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.explore_outlined),
+                    icon: AppIcon(GudgideIcon.navDiscover),
                     label: 'Discover',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.flag_outlined),
+                    icon: AppIcon(GudgideIcon.navJourney),
                     label: 'Journey',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.calendar_view_month_outlined),
+                    icon: AppIcon(GudgideIcon.navWorkspace),
                     label: 'Workspace',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.person_outline),
+                    icon: AppIcon(GudgideIcon.navProfile),
                     label: 'Profile',
                   ),
                 ],
@@ -149,23 +151,23 @@ void main() {
                 selectedIndex: 0,
                 destinations: const [
                   NavigationDestination(
-                    icon: Icon(Icons.forum_outlined),
+                    icon: AppIcon(GudgideIcon.navChat),
                     label: 'Chat',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.explore_outlined),
+                    icon: AppIcon(GudgideIcon.navDiscover),
                     label: 'Discover',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.flag_outlined),
+                    icon: AppIcon(GudgideIcon.navJourney),
                     label: 'Journey',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.calendar_view_month_outlined),
+                    icon: AppIcon(GudgideIcon.navWorkspace),
                     label: 'Workspace',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.person_outline),
+                    icon: AppIcon(GudgideIcon.navProfile),
                     label: 'Profile',
                   ),
                 ],

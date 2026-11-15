@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/app_nav_catalog.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -30,7 +32,7 @@ class HelpSupportScreen extends StatelessWidget {
           IconButton(
             onPressed: () =>
                 showMenuFeedback(context, session, 'Help & Support'),
-            icon: const Icon(Icons.rate_review_outlined),
+            icon: const AppIcon(GudgideIcon.feedback),
           ),
         ],
       ),
@@ -58,7 +60,7 @@ class HelpSupportScreen extends StatelessWidget {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.tour_outlined),
+                  leading: const AppIcon(GudgideIcon.explore),
                   title: const Text('Take a tour'),
                   subtitle: const Text(
                     'Quick spotlight walkthrough of each home tab',
@@ -137,7 +139,7 @@ class HelpSupportScreen extends StatelessWidget {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.chat_outlined),
+                  leading: const AppIcon(GudgideIcon.chat),
                   title: const Text('Open Chat'),
                   subtitle: const Text(
                     'Ask the AI team and community after Profile registration',
@@ -146,14 +148,14 @@ class HelpSupportScreen extends StatelessWidget {
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.rate_review_outlined),
+                  leading: const AppIcon(GudgideIcon.feedback),
                   title: const Text('Send feedback to support'),
                   onTap: () =>
                       showMenuFeedback(context, session, 'Help & Support'),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.mail_outline),
+                  leading: const AppIcon(GudgideIcon.mail),
                   title: const Text('Email operators'),
                   subtitle: const Text(
                     'Sends to team@gudgide.com and the staff dashboard',
@@ -175,21 +177,21 @@ class HelpSupportScreen extends StatelessWidget {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.description_outlined),
+                  leading: const AppIcon(GudgideIcon.description),
                   title: const Text('Terms and Conditions'),
                   subtitle: const Text('How we operate the gudgide service'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
                   onTap: () =>
                       LegalDocumentScreen.open(context, LegalDocKind.terms),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.verified_user_outlined),
+                  leading: const AppIcon(GudgideIcon.verifiedUser),
                   title: const Text('Customer Protection'),
                   subtitle: const Text(
                     'Safeguards, complaints, and your rights',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
                   onTap: () => LegalDocumentScreen.open(
                     context,
                     LegalDocKind.customerProtection,
@@ -254,7 +256,7 @@ class _TutorialTile extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: FilledButton.tonalIcon(
                   onPressed: () => openAppNavTarget(context, entry.id),
-                  icon: const Icon(Icons.open_in_new, size: 18),
+                  icon: const AppIcon(GudgideIcon.openInNew, size: 18),
                   label: Text('Open ${entry.title}'),
                 ),
               ),

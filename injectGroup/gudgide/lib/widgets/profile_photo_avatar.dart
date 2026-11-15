@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 
 /// Profile / chat avatar that prefers in-memory bytes, then http(s) URL.
 ///
@@ -44,11 +46,7 @@ class ProfilePhotoAvatar extends StatelessWidget {
     final bytes = photoBytes;
     final hasBytes = bytes != null && bytes.isNotEmpty;
     final network = httpUrl(photoUrl);
-    final placeholder = Icon(
-      Icons.person,
-      size: radius,
-      color: scheme.onPrimaryContainer,
-    );
+    final placeholder = AppIcon(GudgideIcon.user, filled: true, size: radius, color: scheme.onPrimaryContainer);
 
     Widget image;
     if (hasBytes) {

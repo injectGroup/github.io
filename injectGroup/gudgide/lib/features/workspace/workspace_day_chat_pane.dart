@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -214,11 +216,7 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
                     color: scheme.outlineVariant.withValues(alpha: 0.6),
                   ),
                 ),
-                Icon(
-                  Icons.auto_awesome,
-                  size: 14,
-                  color: GudGideColors.goldBright,
-                ),
+                AppIcon(GudgideIcon.aiSparkle, size: 14, color: GudGideColors.goldBright),
               ],
             ),
             const SizedBox(height: 8),
@@ -357,7 +355,7 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   onPressed: _busy ? null : _send,
-                  icon: const Icon(Icons.send_rounded),
+                  icon: const AppIcon(GudgideIcon.send, filled: true),
                   tooltip: 'Send',
                 ),
               ],

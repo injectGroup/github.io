@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_link_preview.dart';
@@ -137,17 +139,17 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
           children: [
             FilledButton.icon(
               onPressed: _busy ? null : _pasteAndOrganize,
-              icon: const Icon(Icons.content_paste_go_rounded, size: 18),
+              icon: const AppIcon(GudgideIcon.paste, size: 18),
               label: const Text('Paste & Organize'),
             ),
             FilledButton.tonalIcon(
               onPressed: _busy ? null : () => _save(organize: false),
-              icon: const Icon(Icons.save_outlined, size: 18),
+              icon: const AppIcon(GudgideIcon.save, size: 18),
               label: const Text('Save'),
             ),
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _save(organize: true),
-              icon: const Icon(Icons.auto_awesome, size: 18),
+              icon: const AppIcon(GudgideIcon.aiSparkle, size: 18),
               label: const Text('Organize'),
             ),
           ],
@@ -217,10 +219,7 @@ class _EmptyNotes extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.sticky_note_2_outlined,
-            size: 34,
-            color: scheme.primary.withValues(alpha: 0.7),
+          AppIcon(GudgideIcon.note, size: 34, color: scheme.primary.withValues(alpha: 0.7),
           ),
           const SizedBox(height: 8),
           Text(
@@ -291,16 +290,12 @@ class _NoteCard extends StatelessWidget {
                   if (note.piiRedacted)
                     Tooltip(
                       message: 'Personal details removed',
-                      child: Icon(
-                        Icons.shield_outlined,
-                        size: 18,
-                        color: scheme.tertiary,
-                      ),
+                      child: AppIcon(GudgideIcon.shield, size: 18, color: scheme.tertiary),
                     ),
                   IconButton(
                     tooltip: 'Delete',
                     onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const AppIcon(GudgideIcon.delete),
                   ),
                 ],
               ),

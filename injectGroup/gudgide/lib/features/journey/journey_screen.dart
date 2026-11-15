@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -118,6 +120,31 @@ class _JourneyScreenState extends State<JourneyScreen>
               ),
             ),
             AppSectionCard(
+              title: 'Journey phases',
+              bottomPadding: 14,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: const [
+                  _PhaseBrandMark(
+                    icon: GudgideBrandIcon.phasePrepare,
+                    label: 'Prepare',
+                  ),
+                  _PhaseBrandMark(
+                    icon: GudgideBrandIcon.phaseTravel,
+                    label: 'Travel',
+                  ),
+                  _PhaseBrandMark(
+                    icon: GudgideBrandIcon.phaseSettle,
+                    label: 'Settle',
+                  ),
+                  _PhaseBrandMark(
+                    icon: GudgideBrandIcon.phaseThrive,
+                    label: 'Thrive',
+                  ),
+                ],
+              ),
+            ),
+            AppSectionCard(
               title: 'Actions',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,7 +161,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                                   session: session,
                                   themeController: widget.themeController!,
                                 ),
-                        icon: const Icon(Icons.swap_horiz),
+                        icon: const AppIcon(GudgideIcon.swap),
                         label: const Text('Change guide / pathway'),
                       ),
                       OutlinedButton.icon(
@@ -170,7 +197,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                           );
                           setState(() {});
                         },
-                        icon: const Icon(Icons.event_available_outlined),
+                        icon: const AppIcon(GudgideIcon.event),
                         label: const Text('Set arrival target'),
                       ),
                       FilledButton.tonalIcon(
@@ -179,7 +206,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                           session: session,
                           progress: progress,
                         ),
-                        icon: const Icon(Icons.ios_share),
+                        icon: const AppIcon(GudgideIcon.share),
                         label: const Text('Share dossier'),
                       ),
                       if (progress.arrivedAt == null &&
@@ -385,7 +412,7 @@ class _JourneyScreenState extends State<JourneyScreen>
         ),
         IconButton(
           onPressed: () => showMenuFeedback(context, session, 'Journey'),
-          icon: const Icon(Icons.rate_review_outlined),
+          icon: const AppIcon(GudgideIcon.feedback),
         ),
       ],
     );
@@ -436,7 +463,7 @@ class _StageCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _StatusPill(status: status),
-                  Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                  AppIcon(expanded ? GudgideIcon.collapse : GudgideIcon.expand),
                 ],
               ),
             ),
@@ -471,9 +498,7 @@ class _StageCard extends StatelessWidget {
                 ...tasks.map((task) {
                   return ListTile(
                     dense: true,
-                    leading: Icon(
-                      Icons.circle_outlined,
-                      color: Theme.of(context).colorScheme.primary,
+                    leading: AppIcon(GudgideIcon.radioOff, color: Theme.of(context).colorScheme.primary,
                     ),
                     title: Text(task.def.title),
                     subtitle: const Text('Contribute your experience'),
@@ -490,7 +515,7 @@ class _StageCard extends StatelessWidget {
                   ...tasks.map((task) {
                     return ListTile(
                       dense: true,
-                      leading: Icon(_taskIcon(task.status)),
+                      leading: AppIcon(_taskIcon(task.status)),
                       title: Text(task.def.title),
                       subtitle: Text(
                         stage.educationOnly
@@ -509,17 +534,17 @@ class _StageCard extends StatelessWidget {
     );
   }
 
-  IconData _taskIcon(JourneyTaskStatus status) {
+  GudgideIcon _taskIcon(JourneyTaskStatus status) {
     switch (status) {
       case JourneyTaskStatus.verified:
-        return Icons.check_circle;
+        return GudgideIcon.checkCircle;
       case JourneyTaskStatus.submitted:
       case JourneyTaskStatus.needsRevision:
-        return Icons.pending;
+        return GudgideIcon.pending;
       case JourneyTaskStatus.available:
-        return Icons.radio_button_checked;
+        return GudgideIcon.radioOn;
       case JourneyTaskStatus.locked:
-        return Icons.lock_outline;
+        return GudgideIcon.lock;
     }
   }
 
@@ -568,6 +593,28 @@ class _StatusPill extends StatelessWidget {
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
+    );
+  }
+}
+
+class _PhaseBrandMark extends StatelessWidget {
+  const _PhaseBrandMark({required this.icon, required this.label});
+
+  final GudgideBrandIcon icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppBrandIcon(icon, size: 44, semanticLabel: label),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+      ],
     );
   }
 }

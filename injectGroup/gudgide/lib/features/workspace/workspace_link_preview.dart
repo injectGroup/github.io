@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -81,10 +83,7 @@ class WorkspaceLinkPreview extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 10),
-                child: Icon(
-                  Icons.open_in_new_rounded,
-                  size: 18,
-                  color: scheme.primary.withValues(alpha: 0.85),
+                child: AppIcon(GudgideIcon.openInNew, size: 18, color: scheme.primary.withValues(alpha: 0.85),
                 ),
               ),
             ],

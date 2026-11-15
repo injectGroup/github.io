@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
@@ -45,25 +47,25 @@ class WorkspaceCalendarSection extends StatelessWidget {
           runSpacing: 8,
           children: [
             _StatChip(
-              icon: Icons.event_available_outlined,
+              icon: GudgideIcon.event,
               label: '${visibleEvents.length} items',
               color: scheme.primary,
             ),
             if (dueSoon.isNotEmpty)
               _StatChip(
-                icon: Icons.alarm_rounded,
+                icon: GudgideIcon.alarm,
                 label: '${dueSoon.length} due soon',
                 color: GudGideColors.goldBright,
               ),
             if (missed > 0)
               _StatChip(
-                icon: Icons.error_outline,
+                icon: GudgideIcon.error,
                 label: '$missed missed',
                 color: scheme.error,
               ),
             if (done > 0)
               _StatChip(
-                icon: Icons.check_circle_outline,
+                icon: GudgideIcon.checkCircle,
                 label: '$done done',
                 color: scheme.tertiary,
               ),
@@ -87,11 +89,7 @@ class WorkspaceCalendarSection extends StatelessWidget {
               itemBuilder: (context, i) {
                 final e = dueSoon[i];
                 return ActionChip(
-                  avatar: Icon(
-                    Icons.alarm_rounded,
-                    size: 16,
-                    color: e.isMissed ? scheme.error : scheme.primary,
-                  ),
+                  avatar: AppIcon(GudgideIcon.alarm, size: 16, color: e.isMissed ? scheme.error : scheme.primary),
                   label: Text(e.title, overflow: TextOverflow.ellipsis),
                   onPressed: () => openWorkspaceEvent(context, session, e),
                 );
@@ -164,7 +162,7 @@ class _StatChip extends StatelessWidget {
     required this.color,
   });
 
-  final IconData icon;
+  final GudgideIcon icon;
   final String label;
   final Color color;
 
@@ -179,7 +177,7 @@ class _StatChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: color),
+          AppIcon(icon, size: 15, color: color),
           const SizedBox(width: 6),
           Text(
             label,
@@ -212,10 +210,7 @@ class _EmptyCalendar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.calendar_month_rounded,
-            size: 36,
-            color: scheme.primary.withValues(alpha: 0.7),
+          AppIcon(GudgideIcon.calendarMonth, size: 36, color: scheme.primary.withValues(alpha: 0.7),
           ),
           const SizedBox(height: 10),
           Text(
@@ -302,28 +297,28 @@ class _EventTile extends StatelessWidget {
                           children: [
                             _MiniBadge(
                               label: _fmt(event.dueAt),
-                              icon: Icons.schedule_rounded,
+                              icon: GudgideIcon.schedule,
                             ),
                             _MiniBadge(
                               label: _sourceLabel(event.source),
-                              icon: Icons.layers_outlined,
+                              icon: GudgideIcon.layers,
                             ),
                             if (event.critical)
                               _MiniBadge(
                                 label: 'Critical',
-                                icon: Icons.priority_high_rounded,
+                                icon: GudgideIcon.priority,
                                 danger: true,
                               ),
                             if (missed)
                               _MiniBadge(
                                 label: 'Missed',
-                                icon: Icons.warning_amber_rounded,
+                                icon: GudgideIcon.warning,
                                 danger: true,
                               ),
                             if (done)
                               const _MiniBadge(
                                 label: 'Done',
-                                icon: Icons.check_rounded,
+                                icon: GudgideIcon.check,
                               ),
                           ],
                         ),
@@ -335,15 +330,16 @@ class _EventTile extends StatelessWidget {
                   IconButton(
                     tooltip: 'Mark done',
                     onPressed: onDone,
-                    icon: Icon(Icons.check_circle_outline, color: accent),
+                    icon: AppIcon(GudgideIcon.checkCircle, color: accent),
                   )
                 else
                   Padding(
                     padding: const EdgeInsets.only(right: 10),
-                    child: Icon(
+                    child: AppIcon(
                       done
-                          ? Icons.check_circle_rounded
-                          : Icons.chevron_right_rounded,
+                          ? GudgideIcon.checkCircle
+                          : GudgideIcon.chevronRight,
+                      filled: done,
                       color: accent.withValues(alpha: 0.85),
                     ),
                   ),
@@ -393,7 +389,7 @@ class _MiniBadge extends StatelessWidget {
   });
 
   final String label;
-  final IconData icon;
+  final GudgideIcon icon;
   final bool danger;
 
   @override
@@ -409,7 +405,7 @@ class _MiniBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: color),
+          AppIcon(icon, size: 12, color: color),
           const SizedBox(width: 4),
           Text(
             label,

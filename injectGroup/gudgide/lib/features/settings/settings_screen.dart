@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
@@ -92,7 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           IconButton(
             onPressed: () => showMenuFeedback(context, session, 'Settings'),
-            icon: const Icon(Icons.rate_review_outlined),
+            icon: const AppIcon(GudgideIcon.feedback),
           ),
         ],
       ),
@@ -117,15 +119,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               if (session.needsPassportNationality)
                 ListTile(
-                  leading: Icon(
-                    Icons.info_outline,
-                    color: Theme.of(context).colorScheme.error,
+                  leading: AppIcon(GudgideIcon.info, color: Theme.of(context).colorScheme.error,
                   ),
                   title: const Text('Add nationalities'),
                   subtitle: const Text(
                     'Select every nationality you hold, then the passport you will travel with',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
                   onTap: () => _addNationality(context),
                 ),
               ListTile(
@@ -137,7 +137,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           .map(IsoCountries.labelFor)
                           .join(', '),
                 ),
-                trailing: const Icon(Icons.add_outlined),
+                trailing: const AppIcon(GudgideIcon.add),
                 onTap: () => _addNationality(context),
               ),
               if (session.nationalities.isNotEmpty)
@@ -146,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: Text(
                     IsoCountries.labelFor(session.travelPassportNationality),
                   ),
-                  trailing: const Icon(Icons.edit_outlined),
+                  trailing: const AppIcon(GudgideIcon.edit),
                   onTap: () => _pickTravelPassport(context),
                 ),
               ListTile(
@@ -154,7 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(
                   IsoCountries.labelFor(session.currentResidenceCountry),
                 ),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickCurrentResidence(context),
               ),
               ListTile(
@@ -164,7 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     session.destinationCountry ?? kUkDestinationCountryCode,
                   ),
                 ),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _confirmUkDestination(context),
               ),
               ListTile(
@@ -172,7 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(
                   session.householdStatus?.label ?? 'Not set',
                 ),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickHousehold(context),
               ),
               if (session.householdStatus == HouseholdStatus.solo)
@@ -181,7 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: Text(
                     session.futureFamilySponsorship?.label ?? 'Not set',
                   ),
-                  trailing: const Icon(Icons.edit_outlined),
+                  trailing: const AppIcon(GudgideIcon.edit),
                   onTap: () => _pickFutureFamily(context),
                 ),
               ListTile(
@@ -206,7 +206,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 title: const Text('Pathway'),
                 subtitle: Text(session.pathway?.label ?? 'Not set'),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickPathway(context),
               ),
               ListTile(
@@ -214,13 +214,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(
                   GuideOptions.labelForJourneyPin(session.journeyEntryStageId),
                 ),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickJourneyPin(context),
               ),
               ListTile(
                 title: const Text('Readiness stage'),
                 subtitle: Text(session.readinessStage ?? 'Not set'),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickReadiness(context),
               ),
               const Divider(),
@@ -228,7 +228,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 listenable: themeController,
                 builder: (context, _) {
                   return ListTile(
-                    leading: Icon(themeController.icon),
+                    leading: AppIcon(themeController.icon),
                     title: const Text('Appearance'),
                     subtitle: Text('Theme: ${themeController.label}'),
                     trailing: FilledButton.tonal(
@@ -302,7 +302,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           : FilledButton.icon(
                               key: const ValueKey('sign-out-ready'),
                               onPressed: _accountBusy ? null : _signOut,
-                              icon: const Icon(Icons.logout),
+                              icon: const AppIcon(GudgideIcon.logout),
                               label: const Text('Sign out'),
                               style: FilledButton.styleFrom(
                                 backgroundColor:
@@ -316,7 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed: _accountBusy ? null : _deleteAccount,
-                      icon: const Icon(Icons.delete_forever_outlined),
+                      icon: const AppIcon(GudgideIcon.delete),
                       label: const Text('Delete account'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor:

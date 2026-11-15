@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 
 /// Renders the active notice for [slotId] — place this under the related field.
@@ -59,15 +61,15 @@ class InlineNoticeBanner extends StatelessWidget {
       case InlineNoticeKind.success:
         bg = scheme.primaryContainer.withValues(alpha: 0.55);
         fg = scheme.onPrimaryContainer;
-        leading = Icon(Icons.verified, color: scheme.primary, size: 22);
+        leading = AppIcon(GudgideIcon.verified, filled: true, size: 22, color: scheme.primary);
       case InlineNoticeKind.error:
         bg = scheme.errorContainer;
         fg = scheme.onErrorContainer;
-        leading = Icon(Icons.error_outline, color: scheme.error, size: 22);
+        leading = AppIcon(GudgideIcon.error, size: 22, color: scheme.error);
       case InlineNoticeKind.info:
         bg = scheme.surfaceContainerHighest.withValues(alpha: 0.85);
         fg = scheme.onSurface;
-        leading = Icon(Icons.info_outline, color: scheme.primary, size: 22);
+        leading = AppIcon(GudgideIcon.info, size: 22, color: scheme.primary);
       case InlineNoticeKind.loading:
         bg = scheme.surfaceContainerHighest.withValues(alpha: 0.7);
         fg = scheme.onSurface;
@@ -109,7 +111,7 @@ class InlineNoticeBanner extends StatelessWidget {
                 tooltip: 'Close',
                 visualDensity: VisualDensity.compact,
                 onPressed: onClose,
-                icon: Icon(Icons.close, size: 20, color: fg),
+                icon: AppIcon(GudgideIcon.close, size: 20, color: fg),
               ),
             ],
           ),
