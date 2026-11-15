@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/companion_router.dart';
@@ -618,6 +619,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 onChanged: () => setState(() {}),
               ),
             Padding(
+              key: CoachTourTargets.chatComposer,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Row(
                 children: [

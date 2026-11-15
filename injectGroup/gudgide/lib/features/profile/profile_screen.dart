@@ -7,6 +7,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
@@ -205,6 +206,7 @@ class ProfileScreen extends StatelessWidget {
                         onTap: () => PlanScreen.open(context, session),
                       ),
                       _QuickLinkData(
+                        key: CoachTourTargets.profileHelp,
                         icon: Icons.support_agent_outlined,
                         label: 'Help',
                         onTap: () =>
@@ -994,11 +996,13 @@ class _QuickLinkData {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.key,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final Key? key;
 }
 
 class _ProfileQuickLinks extends StatelessWidget {
@@ -1031,6 +1035,7 @@ class _ProfileQuickLinks extends StatelessWidget {
             itemBuilder: (context, index) {
               final link = links[index];
               return InkWell(
+                key: link.key,
                 onTap: link.onTap,
                 borderRadius: BorderRadius.circular(12),
                 child: Row(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
@@ -45,6 +46,21 @@ class HelpSupportScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
+          _HelpCategory(
+            title: 'Getting started',
+            scheme: scheme,
+            child: Column(
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.tour_outlined),
+                  title: const Text('Take a tour'),
+                  subtitle: const Text('See what each tab is for'),
+                  onTap: () => startCoachTourFromHelp(context),
+                ),
+              ],
+            ),
+          ),
           _HelpCategory(
             title: 'FAQ',
             scheme: scheme,

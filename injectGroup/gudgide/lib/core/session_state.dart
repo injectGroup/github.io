@@ -115,6 +115,9 @@ class SessionState extends ChangeNotifier {
   /// One-shot community nudge pointing incomplete users to Profile.
   bool profileRegistrationNudgeShown = false;
 
+  /// Whether the shell spotlight tour was finished or skipped.
+  bool get shellTourComplete => profile.shellTourComplete;
+
   /// Location + age + no-VPN attestation — required before intake continues.
   bool get accessGateComplete =>
       locationGranted && legalAgeConfirmed && vpnAttestedClear && !vpnLocked;
@@ -446,6 +449,13 @@ class SessionState extends ChangeNotifier {
 
   void setNotificationsEnabled(bool value) {
     profile.notificationsEnabled = value;
+    notifyListeners();
+  }
+
+  /// Mark the shell coach tour done so it does not auto-start again.
+  void markShellTourComplete() {
+    if (profile.shellTourComplete) return;
+    profile.shellTourComplete = true;
     notifyListeners();
   }
 }

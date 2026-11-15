@@ -43,6 +43,8 @@ class UserProfile {
     this.preferredCompanion = GuideCompanion.general,
     this.planTier = PlanTier.free,
     this.notificationsEnabled = true,
+    /// When true, the post-onboarding shell spotlight tour was finished or skipped.
+    this.shellTourComplete = false,
     /// When true, the non-primary corridor’s identity docs are also required
     /// (user relocated / lives in the second country).
     this.secondaryResidenceRequired = false,
@@ -99,6 +101,9 @@ class UserProfile {
   GuideCompanion preferredCompanion;
   PlanTier planTier;
   bool notificationsEnabled;
+
+  /// Spotlight coach tour finished or skipped (persisted).
+  bool shellTourComplete;
   bool secondaryResidenceRequired;
 
   /// Public-safe community trust snapshot (Functions increment points).
@@ -288,6 +293,7 @@ class UserProfile {
         'preferredCompanion': preferredCompanion.name,
         'planTier': planTier.name,
         'notificationsEnabled': notificationsEnabled,
+        'shellTourComplete': shellTourComplete,
         'secondaryResidenceRequired': secondaryResidenceRequired,
         // Why: clients persist pins; reputation.points must stay Functions-owned
         // (rules block client writes to `reputation` — see firestore.rules).
@@ -368,6 +374,7 @@ class UserProfile {
           : GuideCompanion.general,
       planTier: planName == 'plus' ? PlanTier.plus : PlanTier.free,
       notificationsEnabled: data['notificationsEnabled'] != false,
+      shellTourComplete: data['shellTourComplete'] == true,
       secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,
       reputation: ReputationSnapshot.fromFirestore(
         data['reputation'] is Map
@@ -418,6 +425,7 @@ class UserProfile {
     GuideCompanion? preferredCompanion,
     PlanTier? planTier,
     bool? notificationsEnabled,
+    bool? shellTourComplete,
     bool? secondaryResidenceRequired,
     ReputationSnapshot? reputation,
     List<String>? pinnedBadgeIds,
@@ -457,6 +465,7 @@ class UserProfile {
       preferredCompanion: preferredCompanion ?? this.preferredCompanion,
       planTier: planTier ?? this.planTier,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      shellTourComplete: shellTourComplete ?? this.shellTourComplete,
       secondaryResidenceRequired:
           secondaryResidenceRequired ?? this.secondaryResidenceRequired,
       reputation: reputation ?? this.reputation,

@@ -3,6 +3,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
+import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/discover/discover_screen.dart';
 import 'package:gudgide/features/journey/dossier_viewer_screen.dart';
 import 'package:gudgide/features/journey/journey_screen.dart';
@@ -50,15 +51,30 @@ class _AppShellState extends State<AppShell> {
   /// Consumed once so `?dossier=` deep links open after onboarding.
   bool _dossierDeepLinkHandled = false;
 
+  late final CoachTourController _coachTour;
+
   @override
   void initState() {
     super.initState();
+    _coachTour = CoachTourController(
+      session: widget.session,
+      onSelectTab: (i) {
+        if (mounted) setState(() => index = i);
+      },
+      navDestinationCount: () => widget.session.isAdmin ? 6 : 5,
+    );
     // Why: offline / widget tests have no Auth persistence — paint immediately.
     if (!widget.firebaseReady) {
       _authRestoreDone = true;
       return;
     }
     _restoreSignedInSession();
+  }
+
+  @override
+  void dispose() {
+    _coachTour.dispose();
+    super.dispose();
   }
 
   void _maybeOpenDossierDeepLink(BuildContext context) {
@@ -73,6 +89,13 @@ class _AppShellState extends State<AppShell> {
         session: widget.session,
         shareId: shareId,
       );
+    });
+  }
+
+  void _maybeAutoStartTour() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _coachTour.maybeAutoStart();
     });
   }
 
@@ -172,22 +195,36 @@ class _AppShellState extends State<AppShell> {
         final safeIndex = index.clamp(0, pages.length - 1);
 
         _maybeOpenDossierDeepLink(context);
+        _maybeAutoStartTour();
 
         // Why: IndexedStack keeps Chat (and other tabs) mounted so room
         // scroll state and room transcript survive leave/return. Room
         // messages still reload from Firestore on cold start via
         // CommunityChatService.loadRecent.
-        return Scaffold(
-          body: SafeArea(
-            child: IndexedStack(
-              index: safeIndex,
-              children: pages,
-            ),
-          ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: safeIndex,
-            onDestinationSelected: (i) => setState(() => index = i),
-            destinations: destinations,
+        return CoachTourScope(
+          controller: _coachTour,
+          child: Stack(
+            children: [
+              Scaffold(
+                body: SafeArea(
+                  child: IndexedStack(
+                    index: safeIndex,
+                    children: pages,
+                  ),
+                ),
+                bottomNavigationBar: NavigationBar(
+                  key: CoachTourTargets.navBar,
+                  selectedIndex: safeIndex,
+                  onDestinationSelected: (i) => setState(() => index = i),
+                  destinations: destinations,
+                ),
+              ),
+              ListenableBuilder(
+                listenable: _coachTour,
+                builder: (context, _) =>
+                    CoachTourOverlay(controller: _coachTour),
+              ),
+            ],
           ),
         );
       },

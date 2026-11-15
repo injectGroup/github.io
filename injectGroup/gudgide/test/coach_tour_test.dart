@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/coach_marks/coach_tour.dart';
+import 'package:gudgide/features/coach_marks/coach_tour_steps.dart';
+
+void main() {
+  test('coachTourSteps covers welcome, five nav tabs, chat, profile help', () {
+    final steps = coachTourSteps();
+    expect(steps, hasLength(8));
+    expect(steps.first.id, CoachTourStepId.welcome);
+    expect(steps.first.targetId, isNull);
+    expect(steps[1].tabIndex, 0);
+    expect(steps[5].tabIndex, 4);
+    expect(steps[6].targetId, CoachTourStepId.chatComposer);
+    expect(steps.last.id, CoachTourStepId.profileHelp);
+  });
+
+  test('shellTourComplete round-trips through Firestore map', () {
+    final profile = UserProfile(shellTourComplete: true);
+    final map = profile.toFirestore();
+    expect(map['shellTourComplete'], isTrue);
+    final loaded = UserProfile.fromFirestore(Map<String, dynamic>.from(map));
+    expect(loaded.shellTourComplete, isTrue);
+    expect(UserProfile.fromFirestore({}).shellTourComplete, isFalse);
+  });
+
+  test('SessionState.markShellTourComplete updates profile flag', () {
+    final session = SessionState();
+    expect(session.shellTourComplete, isFalse);
+    session.markShellTourComplete();
+    expect(session.shellTourComplete, isTrue);
+    expect(session.profile.shellTourComplete, isTrue);
+  });
+
+  testWidgets('Skip finishes tour and sets shellTourComplete', (tester) async {
+    final session = SessionState();
+    late CoachTourController tour;
+    var selectedTab = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GudGideTheme.light(),
+        home: Builder(
+          builder: (context) {
+            tour = CoachTourController(
+              session: session,
+              onSelectTab: (i) => selectedTab = i,
+              navDestinationCount: () => 5,
+              persistOnComplete: false,
+            );
+            return Scaffold(
+              body: Stack(
+                children: [
+                  const Center(child: Text('shell')),
+                  ListenableBuilder(
+                    listenable: tour,
+                    builder: (context, _) =>
+                        CoachTourOverlay(controller: tour),
+                  ),
+                ],
+              ),
+              bottomNavigationBar: NavigationBar(
+                key: CoachTourTargets.navBar,
+                selectedIndex: selectedTab,
+                onDestinationSelected: (_) {},
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.forum_outlined),
+                    label: 'Chat',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.explore_outlined),
+                    label: 'Discover',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.flag_outlined),
+                    label: 'Journey',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.calendar_view_month_outlined),
+                    label: 'Workspace',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.person_outline),
+                    label: 'Profile',
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    tour.start(force: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Welcome home'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(tour.isActive, isFalse);
+    expect(session.shellTourComplete, isTrue);
+    expect(find.text('Welcome home'), findsNothing);
+  });
+
+  testWidgets('reduced motion still shows Next without throwing', (tester) async {
+    final session = SessionState();
+    late CoachTourController tour;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GudGideTheme.light(),
+        builder: (context, child) {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(disableAnimations: true),
+            child: child!,
+          );
+        },
+        home: Builder(
+          builder: (context) {
+            tour = CoachTourController(
+              session: session,
+              onSelectTab: (_) {},
+              navDestinationCount: () => 5,
+              persistOnComplete: false,
+            );
+            return Scaffold(
+              body: Stack(
+                children: [
+                  ListenableBuilder(
+                    listenable: tour,
+                    builder: (context, _) =>
+                        CoachTourOverlay(controller: tour),
+                  ),
+                ],
+              ),
+              bottomNavigationBar: NavigationBar(
+                key: CoachTourTargets.navBar,
+                selectedIndex: 0,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.forum_outlined),
+                    label: 'Chat',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.explore_outlined),
+                    label: 'Discover',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.flag_outlined),
+                    label: 'Journey',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.calendar_view_month_outlined),
+                    label: 'Workspace',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.person_outline),
+                    label: 'Profile',
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    tour.start(force: true);
+    await tester.pump();
+    expect(find.text('Welcome home'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(find.text('Chat'), findsWidgets);
+    expect(tour.stepIndex, 1);
+  });
+}

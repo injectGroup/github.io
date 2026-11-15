@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/coach_marks/coach_tour_steps.dart';
+
+/// Floating coach card — title, body, progress dots, Back / Skip / Next|Done.
+class CoachTooltipCard extends StatelessWidget {
+  const CoachTooltipCard({
+    super.key,
+    required this.step,
+    required this.stepIndex,
+    required this.stepCount,
+    required this.onBack,
+    required this.onNext,
+    required this.onSkip,
+  });
+
+  final CoachTourStep step;
+  final int stepIndex;
+  final int stepCount;
+  final VoidCallback? onBack;
+  final VoidCallback onNext;
+  final VoidCallback onSkip;
+
+  bool get _isLast => stepIndex >= stepCount - 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      elevation: 6,
+      shadowColor: scheme.shadow.withValues(alpha: 0.28),
+      surfaceTintColor: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    step.title,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onSkip,
+                  style: TextButton.styleFrom(
+                    foregroundColor: GudGideChromeText.color(context),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('Skip'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              step.body,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _ProgressDots(
+                  count: stepCount,
+                  index: stepIndex,
+                  active: scheme.primary,
+                  idle: scheme.outlineVariant,
+                ),
+                const Spacer(),
+                if (onBack != null)
+                  TextButton(
+                    onPressed: onBack,
+                    child: const Text('Back'),
+                  ),
+                const SizedBox(width: 4),
+                FilledButton(
+                  onPressed: onNext,
+                  child: Text(_isLast ? 'Done' : 'Next'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressDots extends StatelessWidget {
+  const _ProgressDots({
+    required this.count,
+    required this.index,
+    required this.active,
+    required this.idle,
+  });
+
+  final int count;
+  final int index;
+  final Color active;
+  final Color idle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(count, (i) {
+        final on = i == index;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.only(right: 5),
+          width: on ? 16 : 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: on ? active : idle,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        );
+      }),
+    );
+  }
+}
