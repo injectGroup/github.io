@@ -65,6 +65,12 @@ service cloud.firestore {
         allow read, write: if signedIn() && uid() == userId;
       }
 
+      // AI-proposed Workspace mutations awaiting Confirm — Functions write only.
+      match /workspacePending/{actionId} {
+        allow read: if signedIn() && uid() == userId;
+        allow write: if false;
+      }
+
       // Meta: clients may set target / notes activity; streak fields are Functions-owned.
       match /workspaceMeta/{docId} {
         allow read: if signedIn() && (uid() == userId || isStaff());

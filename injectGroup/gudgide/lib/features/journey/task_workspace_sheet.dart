@@ -3,6 +3,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:image_picker/image_picker.dart';
@@ -60,6 +61,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   bool _copilotOpen = false;
   String? _error;
   String? _copilotReply;
+  List<WorkspaceAiAction> _workspaceActions = const [];
   final _rag = RagClient();
   final _history = <Map<String, String>>[];
 
@@ -209,6 +211,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           const SizedBox(height: 8),
           Text(_copilotReply!, style: theme.textTheme.bodyMedium),
         ],
+        if (_workspaceActions.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          WorkspaceActionCard(
+            actions: _workspaceActions,
+            onChanged: () => setState(() {}),
+          ),
+        ],
         const SizedBox(height: 8),
         TextField(
           controller: _copilotInput,
@@ -273,6 +282,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         _copilotReply = text;
         _copilotBusy = false;
         _copilotInput.clear();
+        if (reply.workspaceActions.isNotEmpty) {
+          _workspaceActions = reply.workspaceActions;
+        }
       });
     } catch (e) {
       setState(() {

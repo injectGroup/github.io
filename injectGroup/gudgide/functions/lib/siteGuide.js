@@ -36,6 +36,15 @@ function getAppGuide(topic) {
         "Profile completes phone, address, and ID documents to raise identityLevel to 100 for community chat.",
       tips: ["Corridor flag NG|UK stays with the account"],
     },
+    workspace: {
+      summary:
+        "Workspace tab holds the relocation calendar (Journey tasks + rule-based deadlines) and Smart Notes. Chat/Journey Copilot can propose calendar/note changes; Confirm in the app unless the member clearly asked to apply now.",
+      tips: [
+        "Use list_workspace_summary before editing",
+        "propose_workspace_action with userExplicitlyRequested only when the user asked",
+        "PII is masked before notes sync",
+      ],
+    },
   };
 
   if (t && guide[t]) return { topic: t, ...guide[t] };

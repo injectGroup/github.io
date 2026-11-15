@@ -370,9 +370,359 @@ async function organizeWorkspaceNote(db, uid, { draftText, noteId }) {
   };
 }
 
+/**
+ * Read-only summary so the agent can decide calendar/note edits.
+ */
+async function listWorkspaceSummary(db, uid) {
+  const now = new Date();
+  const mid = monthIdFor(now);
+  const monthSnap = await db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceCalendar")
+    .doc(mid)
+    .get();
+  const events = Array.isArray(monthSnap.data()?.events)
+    ? monthSnap.data().events.slice(0, 20).map((e) => ({
+        id: e.id,
+        title: e.title,
+        dueAt: e.dueAt,
+        status: e.status,
+        source: e.source,
+        critical: Boolean(e.critical),
+      }))
+    : [];
+  const notesSnap = await db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceNotes")
+    .orderBy("updatedAt", "desc")
+    .limit(8)
+    .get();
+  const notes = notesSnap.docs.map((d) => {
+    const n = d.data() || {};
+    return {
+      id: d.id,
+      topic: n.topic || null,
+      preview: String(n.body || "").slice(0, 120),
+      tags: Array.isArray(n.tags) ? n.tags.slice(0, 5) : [],
+    };
+  });
+  const metaSnap = await db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceMeta")
+    .doc("state")
+    .get();
+  const meta = metaSnap.data() || {};
+  return {
+    ok: true,
+    monthId: mid,
+    eventCount: events.length,
+    events,
+    notes,
+    targetArrivalAt: meta.targetArrivalAt || null,
+    targetRelocationLabel: meta.targetRelocationLabel || null,
+    criticalMissCount: Number(meta.criticalMissCount || 0),
+  };
+}
+
+function normalizeWorkspaceOp(raw) {
+  const op = String(raw || "").trim().toLowerCase();
+  const allowed = new Set([
+    "add_event",
+    "update_event",
+    "delete_event",
+    "add_note",
+    "update_note",
+    "delete_note",
+  ]);
+  return allowed.has(op) ? op : null;
+}
+
+/**
+ * Propose (default) or execute (only when userExplicitlyRequested) a Workspace mutation.
+ */
+async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
+  const op = normalizeWorkspaceOp(args.op || args.action);
+  if (!op) {
+    return { ok: false, error: "invalid_op" };
+  }
+  const userExplicitlyRequested = Boolean(args.userExplicitlyRequested);
+  const summary =
+    String(args.summary || args.reason || "").trim().slice(0, 280) ||
+    `Workspace ${op.replace(/_/g, " ")}`;
+  const payload = {
+    title: args.title != null ? String(args.title).slice(0, 200) : undefined,
+    body:
+      args.body != null ? maskPii(String(args.body).slice(0, 8000)) : undefined,
+    dueAt: args.dueAt != null ? String(args.dueAt).slice(0, 40) : undefined,
+    eventId: args.eventId != null ? String(args.eventId).slice(0, 80) : undefined,
+    noteId: args.noteId != null ? String(args.noteId).slice(0, 80) : undefined,
+    critical: args.critical === true,
+    monthId:
+      args.monthId != null
+        ? String(args.monthId).slice(0, 7)
+        : undefined,
+    topic: args.topic != null ? String(args.topic).slice(0, 120) : undefined,
+    tags: Array.isArray(args.tags)
+      ? args.tags.map((t) => String(t).slice(0, 40)).slice(0, 8)
+      : undefined,
+  };
+
+  const actionId = randomUUID();
+  const pending = {
+    id: actionId,
+    op,
+    summary,
+    payload,
+    userExplicitlyRequested,
+    status: userExplicitlyRequested ? "applied" : "pending",
+    createdAt: FieldValue.serverTimestamp(),
+    expiresAt: Timestamp.fromDate(
+      new Date(Date.now() + 24 * 60 * 60 * 1000)
+    ),
+  };
+
+  const pendingRef = db
+    .collection("users")
+    .doc(uid)
+    .collection("workspacePending")
+    .doc(actionId);
+
+  if (!userExplicitlyRequested) {
+    await pendingRef.set(pending);
+    return {
+      ok: true,
+      needsConfirmation: true,
+      applied: false,
+      actionId,
+      op,
+      summary,
+      payload,
+      instruction:
+        "Ask the user for permission. Do not claim the change is saved until they confirm.",
+    };
+  }
+
+  const applied = await applyWorkspaceActionPayload(db, uid, op, payload);
+  await pendingRef.set({
+    ...pending,
+    status: applied.ok ? "applied" : "failed",
+    result: applied,
+    appliedAt: FieldValue.serverTimestamp(),
+  });
+  return {
+    ok: applied.ok,
+    needsConfirmation: false,
+    applied: Boolean(applied.ok),
+    actionId,
+    op,
+    summary,
+    payload,
+    result: applied,
+    error: applied.error || null,
+    instruction: applied.ok
+      ? "Tell the user what you changed in Workspace."
+      : "Explain the failure and offer to retry.",
+  };
+}
+
+async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
+  try {
+    if (op === "add_event" || op === "update_event" || op === "delete_event") {
+      const due = parseDate(payload.dueAt) || new Date();
+      const monthId = payload.monthId || monthIdFor(due);
+      const ref = db
+        .collection("users")
+        .doc(uid)
+        .collection("workspaceCalendar")
+        .doc(monthId);
+      const snap = await ref.get();
+      const events = Array.isArray(snap.data()?.events)
+        ? [...snap.data().events]
+        : [];
+
+      if (op === "add_event") {
+        const id = payload.eventId || `manual_${randomUUID().slice(0, 8)}`;
+        events.push({
+          id,
+          title: payload.title || "Workspace deadline",
+          dueAt: due.toISOString(),
+          source: "manual",
+          status: "pending",
+          critical: Boolean(payload.critical),
+          colorState: "normal",
+        });
+        await ref.set(
+          {
+            events,
+            schemaVersion: 1,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+        return { ok: true, eventId: id, monthId };
+      }
+
+      if (op === "update_event") {
+        const id = payload.eventId;
+        if (!id) return { ok: false, error: "eventId_required" };
+        const idx = events.findIndex((e) => e && e.id === id);
+        if (idx < 0) return { ok: false, error: "event_not_found" };
+        events[idx] = {
+          ...events[idx],
+          ...(payload.title ? { title: payload.title } : {}),
+          ...(payload.dueAt
+            ? { dueAt: (parseDate(payload.dueAt) || due).toISOString() }
+            : {}),
+          ...(payload.critical != null
+            ? { critical: Boolean(payload.critical) }
+            : {}),
+        };
+        await ref.set(
+          { events, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true }
+        );
+        return { ok: true, eventId: id, monthId };
+      }
+
+      // delete_event
+      const id = payload.eventId;
+      if (!id) return { ok: false, error: "eventId_required" };
+      const next = events.filter((e) => e && e.id !== id);
+      await ref.set(
+        { events: next, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+      return { ok: true, eventId: id, monthId, deleted: true };
+    }
+
+    if (op === "add_note" || op === "update_note" || op === "delete_note") {
+      const notes = db.collection("users").doc(uid).collection("workspaceNotes");
+      if (op === "delete_note") {
+        const noteId = payload.noteId;
+        if (!noteId) return { ok: false, error: "noteId_required" };
+        await notes.doc(noteId).delete();
+        return { ok: true, noteId, deleted: true };
+      }
+      if (op === "add_note") {
+        const noteId = payload.noteId || randomUUID();
+        const body = maskPii(String(payload.body || "").trim());
+        if (!body) return { ok: false, error: "body_required" };
+        await notes.doc(noteId).set({
+          body,
+          topic: payload.topic || body.split("\n")[0].slice(0, 80),
+          tags: payload.tags || ["ai"],
+          links: [],
+          piiRedacted: true,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+        await db
+          .collection("users")
+          .doc(uid)
+          .collection("workspaceMeta")
+          .doc("state")
+          .set(
+            {
+              lastNotesActivityAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        return { ok: true, noteId };
+      }
+      // update_note
+      const noteId = payload.noteId;
+      if (!noteId) return { ok: false, error: "noteId_required" };
+      const patch = {
+        updatedAt: new Date().toISOString(),
+      };
+      if (payload.body != null) {
+        patch.body = maskPii(String(payload.body));
+        patch.piiRedacted = true;
+      }
+      if (payload.topic != null) patch.topic = payload.topic;
+      if (payload.tags != null) patch.tags = payload.tags;
+      await notes.doc(noteId).set(patch, { merge: true });
+      return { ok: true, noteId };
+    }
+
+    return { ok: false, error: "unsupported_op" };
+  } catch (err) {
+    console.error("apply_workspace_action_payload", err?.message || err);
+    return { ok: false, error: String(err?.message || err).slice(0, 200) };
+  }
+}
+
+/**
+ * Confirm a pending proposal (Approve button / user confirmation).
+ */
+async function applyPendingWorkspaceAction(db, uid, actionId) {
+  const id = String(actionId || "").trim();
+  if (!id) return { ok: false, error: "actionId_required" };
+  const ref = db
+    .collection("users")
+    .doc(uid)
+    .collection("workspacePending")
+    .doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: false, error: "not_found" };
+  const data = snap.data() || {};
+  if (data.status === "applied") {
+    return { ok: true, alreadyApplied: true, actionId: id, op: data.op };
+  }
+  if (data.status === "discarded") {
+    return { ok: false, error: "discarded" };
+  }
+  const applied = await applyWorkspaceActionPayload(
+    db,
+    uid,
+    data.op,
+    data.payload || {}
+  );
+  await ref.set(
+    {
+      status: applied.ok ? "applied" : "failed",
+      result: applied,
+      appliedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return {
+    ok: applied.ok,
+    actionId: id,
+    op: data.op,
+    summary: data.summary || null,
+    result: applied,
+    error: applied.error || null,
+  };
+}
+
+async function discardPendingWorkspaceAction(db, uid, actionId) {
+  const id = String(actionId || "").trim();
+  if (!id) return { ok: false, error: "actionId_required" };
+  const ref = db
+    .collection("users")
+    .doc(uid)
+    .collection("workspacePending")
+    .doc(id);
+  await ref.set(
+    { status: "discarded", discardedAt: FieldValue.serverTimestamp() },
+    { merge: true }
+  );
+  return { ok: true, actionId: id, discarded: true };
+}
+
 module.exports = {
   rebuildWorkspaceCalendar,
   organizeWorkspaceNote,
+  listWorkspaceSummary,
+  proposeOrApplyWorkspaceAction,
+  applyPendingWorkspaceAction,
+  discardPendingWorkspaceAction,
+  applyWorkspaceActionPayload,
   maskPii,
   monthIdFor,
 };

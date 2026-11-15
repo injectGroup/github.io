@@ -75,6 +75,16 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 | --- | --- |
 | `rebuildWorkspaceCalendar` | Merge Journey tasks + rule lead times into month docs; mark missed; update momentum meta |
 | `organizeWorkspaceNote` | Flash: topic, tags, PII redact, link list; write/return sanitized note |
+| `applyWorkspaceAction` | Confirm or discard a pending AI Workspace proposal |
+
+### Chat / Journey Copilot tools
+
+| Tool | Behaviour |
+| --- | --- |
+| `list_workspace_summary` | Read-only month events + recent notes |
+| `propose_workspace_action` | Default **propose** (Confirm UI). `userExplicitlyRequested=true` only when the member clearly asked this turn — then apply immediately |
+
+Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner read). Flutter: `WorkspaceActionCard`.
 
 ## Reminders
 

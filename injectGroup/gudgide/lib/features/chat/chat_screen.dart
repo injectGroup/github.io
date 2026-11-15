@@ -6,6 +6,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
+import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/moderation.dart';
@@ -40,6 +41,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String? roomId;
   List<RoomMessage> roomMessages = [];
   StreamSubscription<List<RoomMessage>>? _liveSub;
+  List<WorkspaceAiAction> _workspaceActions = const [];
 
   static const _profileNudgeText =
       'To join community chat, complete your registration on Profile — '
@@ -327,7 +329,12 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       );
       if (!mounted) return;
-      setState(() => guideThinking = false);
+      setState(() {
+        guideThinking = false;
+        if (reply.workspaceActions.isNotEmpty) {
+          _workspaceActions = reply.workspaceActions;
+        }
+      });
       BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
 
       final body = reply.hitl && reply.escalationId != null
@@ -552,6 +559,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   ? _roomList(context)
                   : _aiTranscriptList(context),
             ),
+            if (_workspaceActions.isNotEmpty)
+              WorkspaceActionCard(
+                actions: _workspaceActions,
+                onChanged: () => setState(() {}),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Row(

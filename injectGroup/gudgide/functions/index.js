@@ -64,6 +64,10 @@ const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 const {
   rebuildWorkspaceCalendar,
   organizeWorkspaceNote,
+  listWorkspaceSummary,
+  proposeOrApplyWorkspaceAction,
+  applyPendingWorkspaceAction,
+  discardPendingWorkspaceAction,
 } = require("./lib/workspace");
 
 initializeApp();
@@ -459,6 +463,18 @@ exports.ragChat = onCall(
           return { ok: false, error: "lookup_failed" };
         }
       },
+      list_workspace_summary: async () => {
+        if (isOnboarding || !uid) {
+          return { ok: false, error: "unavailable" };
+        }
+        return listWorkspaceSummary(db, uid);
+      },
+      propose_workspace_action: async (args) => {
+        if (isOnboarding || !uid) {
+          return { ok: false, error: "unavailable" };
+        }
+        return proposeOrApplyWorkspaceAction(db, uid, args || {});
+      },
     };
 
     let agent;
@@ -602,6 +618,9 @@ exports.ragChat = onCall(
         escalationId: agent.escalationId || null,
         extract: agent.extract || null,
         toolsUsed: agent.toolsUsed || [],
+        workspaceActions: Array.isArray(agent.workspaceActions)
+          ? agent.workspaceActions
+          : [],
         freshness: {
           days: retrieved.freshnessDays,
           anyStale: retrieved.anyStale,
@@ -2122,6 +2141,40 @@ exports.rebuildWorkspaceCalendar = onCall(
         err?.message || String(err)
       );
       throw new HttpsError("internal", err?.message || "rebuild_failed");
+    }
+  }
+);
+
+/**
+ * Apply a pending Workspace proposal after the member taps Confirm.
+ */
+exports.applyWorkspaceAction = onCall(
+  {
+    timeoutSeconds: 30,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const actionId = String(request.data?.actionId || "").trim();
+    const discard = Boolean(request.data?.discard);
+    try {
+      if (discard) {
+        return await discardPendingWorkspaceAction(
+          db,
+          request.auth.uid,
+          actionId
+        );
+      }
+      return await applyPendingWorkspaceAction(
+        db,
+        request.auth.uid,
+        actionId
+      );
+    } catch (err) {
+      console.error("apply_workspace_action_failed", err?.message || String(err));
+      throw new HttpsError("internal", err?.message || "apply_failed");
     }
   }
 );

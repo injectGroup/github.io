@@ -3,6 +3,33 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
 
+/// Pending or applied Workspace mutation suggested by the Vertex agent.
+class WorkspaceAiAction {
+  const WorkspaceAiAction({
+    this.actionId,
+    this.op,
+    this.summary,
+    this.needsConfirmation = false,
+    this.applied = false,
+  });
+
+  final String? actionId;
+  final String? op;
+  final String? summary;
+  final bool needsConfirmation;
+  final bool applied;
+
+  factory WorkspaceAiAction.fromMap(Map<dynamic, dynamic> data) {
+    return WorkspaceAiAction(
+      actionId: data['actionId']?.toString(),
+      op: data['op']?.toString(),
+      summary: data['summary']?.toString(),
+      needsConfirmation: data['needsConfirmation'] == true,
+      applied: data['applied'] == true,
+    );
+  }
+}
+
 class RagReply {
   RagReply({
     required this.text,
@@ -18,6 +45,7 @@ class RagReply {
     this.documentControl,
     this.roomMessageId,
     this.replyClientId,
+    this.workspaceActions = const [],
   });
 
   final String text;
@@ -40,6 +68,9 @@ class RagReply {
 
   /// Stable client id used for optimistic → server merge.
   final String? replyClientId;
+
+  /// Calendar/note proposals from propose_workspace_action.
+  final List<WorkspaceAiAction> workspaceActions;
 
   /// Journey Copilot autofill payload when present on extract.
   String? get autofillText => extract?['autofillText'];
@@ -267,6 +298,16 @@ class RagClient {
       if (documentControl.isEmpty) documentControl = null;
     }
 
+    final workspaceActions = <WorkspaceAiAction>[];
+    final rawActions = data['workspaceActions'];
+    if (rawActions is List) {
+      for (final item in rawActions) {
+        if (item is Map) {
+          workspaceActions.add(WorkspaceAiAction.fromMap(item));
+        }
+      }
+    }
+
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       citations: citations.isEmpty ? sources : citations,
@@ -281,6 +322,7 @@ class RagClient {
       documentControl: documentControl,
       roomMessageId: data['roomMessageId']?.toString(),
       replyClientId: data['replyClientId']?.toString(),
+      workspaceActions: workspaceActions,
     );
   }
 

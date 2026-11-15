@@ -117,7 +117,8 @@ const toolDeclarations = [
       properties: {
         topic: {
           type: Type.STRING,
-          description: "onboarding | chat | discover | journey | profile | all",
+          description:
+            "onboarding | chat | discover | journey | profile | workspace | all",
         },
       },
     },
@@ -169,6 +170,53 @@ const toolDeclarations = [
         email: { type: Type.STRING },
       },
       required: ["email"],
+    },
+  },
+  {
+    name: "list_workspace_summary",
+    description:
+      "Read the member's Workspace calendar (current month) and recent Smart Notes. Use before proposing edits.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        reason: { type: Type.STRING },
+      },
+    },
+  },
+  {
+    name: "propose_workspace_action",
+    description:
+      "Add/update/delete a Workspace calendar event or note. Default: propose only (needsConfirmation) and ask the user. Set userExplicitlyRequested=true ONLY when the user clearly asked you to do it in this turn — then it applies immediately.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        op: {
+          type: Type.STRING,
+          description:
+            "add_event | update_event | delete_event | add_note | update_note | delete_note",
+        },
+        summary: {
+          type: Type.STRING,
+          description: "Short plain-English description shown for Confirm",
+        },
+        userExplicitlyRequested: {
+          type: Type.BOOLEAN,
+          description:
+            "true only if the user clearly asked you to save/change Workspace this turn",
+        },
+        title: { type: Type.STRING },
+        body: { type: Type.STRING },
+        dueAt: {
+          type: Type.STRING,
+          description: "ISO date/time for calendar events",
+        },
+        eventId: { type: Type.STRING },
+        noteId: { type: Type.STRING },
+        monthId: { type: Type.STRING, description: "yyyy-MM optional" },
+        topic: { type: Type.STRING },
+        critical: { type: Type.BOOLEAN },
+      },
+      required: ["op", "summary"],
     },
   },
 ];
@@ -280,6 +328,13 @@ ${knowledgeGate}
 ${onboarding}
 ${journeyCopilot}
 
+WORKSPACE CALENDAR + NOTES (community + journey surfaces only):
+- You may call list_workspace_summary and propose_workspace_action to help the member keep deadlines and research current.
+- If YOU decide a calendar/note change would help: call propose_workspace_action with userExplicitlyRequested=false, explain the change, and ask them to Confirm in the app (or say yes). Never claim it is saved yet.
+- If the USER clearly asked you to add/edit/delete a calendar item or note this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
+- Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
+- Do not use workspace tools during onboarding.
+
 Write "text" as clear Gemini-style chat prose: short paragraphs, optional light
 markdown only (**bold**, ## headings, - / 1. lists). The app renders that as
 themed typography — never dump raw HTML or rely on visible markdown noise.
@@ -383,6 +438,7 @@ async function runVertexAgent(ctx, handlers) {
   });
 
   // Why: Journey Copilot trims tools (cost); community skips Search on fresh hit.
+  // Workspace mutate tools available on journey + community (not onboarding).
   const functionTool = isJourney
     ? {
         functionDeclarations: toolDeclarations.filter((t) =>
@@ -391,10 +447,22 @@ async function runVertexAgent(ctx, handlers) {
             "get_app_guide",
             "create_escalation",
             "flag_moderation",
+            "list_workspace_summary",
+            "propose_workspace_action",
           ].includes(t.name)
         ),
       }
-    : { functionDeclarations: toolDeclarations };
+    : isOnboarding
+      ? {
+          functionDeclarations: toolDeclarations.filter(
+            (t) =>
+              ![
+                "list_workspace_summary",
+                "propose_workspace_action",
+              ].includes(t.name)
+          ),
+        }
+      : { functionDeclarations: toolDeclarations };
 
   const tools = enableGoogleSearch
     ? [{ googleSearch: {} }, functionTool]
@@ -454,6 +522,7 @@ async function runVertexAgent(ctx, handlers) {
   let extract = null;
   let escalationId = null;
   let hitlForced = false;
+  const workspaceActions = [];
 
   let response = await ai.models.generateContent({
     model: MODEL,
@@ -504,6 +573,16 @@ async function runVertexAgent(ctx, handlers) {
       if (name === "create_escalation" && toolResult?.escalationId) {
         escalationId = toolResult.escalationId;
         hitlForced = true;
+      }
+      if (name === "propose_workspace_action" && toolResult?.ok) {
+        workspaceActions.push({
+          actionId: toolResult.actionId || null,
+          op: toolResult.op || null,
+          summary: toolResult.summary || null,
+          needsConfirmation: Boolean(toolResult.needsConfirmation),
+          applied: Boolean(toolResult.applied),
+          payload: toolResult.payload || null,
+        });
       }
       functionResponses.push({
         functionResponse: {
@@ -592,6 +671,7 @@ async function runVertexAgent(ctx, handlers) {
     extract: sanitized.extract,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
     escalationId,
+    workspaceActions,
     model: MODEL,
     location: LOCATION,
   };
