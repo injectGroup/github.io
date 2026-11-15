@@ -52,109 +52,49 @@ class ProfileScreen extends StatelessWidget {
         final complete = session.identityLevel >= 100;
         final scheme = Theme.of(context).colorScheme;
         final primaryIsUk = session.corridor == Corridor.uk;
+        final journey = session.journey;
+        final completedStages = journey?.stageStatus.values
+                .where((s) => s == JourneyStageUiStatus.completed)
+                .length ??
+            0;
+        final badgeCount = (journey?.badges.length ?? 0) +
+            p.reputationBadgeIds.length +
+            p.pinnedBadgeIds.length;
+        final planLabel = p.planTier == PlanTier.plus ? 'Plus' : 'Free';
+        final corridorLabel = primaryIsUk ? 'United Kingdom' : 'Nigeria';
+        final pathwayLabel = session.pathway?.label ?? 'Pathway not set';
+        final readinessLabel =
+            session.readinessStage ?? 'Readiness not set';
+        final name = p.fullLegalName.trim().isEmpty
+            ? 'Full legal name'
+            : p.fullLegalName.trim();
+        final bioParts = <String>[
+          if (p.email.trim().isNotEmpty)
+            p.emailVerified
+                ? p.email.trim()
+                : '${p.email.trim()} · not verified',
+          readinessLabel,
+        ];
+
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.only(bottom: 28),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Profile',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () =>
-                      showMenuFeedback(context, session, 'Profile'),
-                  icon: const Icon(Icons.rate_review_outlined),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            AppSectionCard(
-              title: 'Progress',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!complete)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: scheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        'Identity ${session.identityLevel}% — complete primary '
-                        'country details (phone, address, ID). Secondary country '
-                        'is optional unless you live there too.',
-                        style: TextStyle(color: scheme.onErrorContainer),
-                      ),
-                    )
-                  else
-                    Row(
-                      children: [
-                        Icon(Icons.verified, color: scheme.primary),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Identity 100% confirmed',
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: session.identityLevel / 100,
-                      minHeight: 8,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${primaryIsUk ? 'United Kingdom' : 'Nigeria'} primary'
-                    ' · ${session.pathway?.label ?? 'Pathway not set'}'
-                    ' · ${session.readinessStage ?? 'Readiness not set'}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => SettingsScreen.open(
-                        context,
-                        session: session,
-                        themeController: themeController,
-                      ),
-                      child: const Text('Edit corridor / guide'),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () {
-                        final progress = session.journey ??
-                            JourneyProgress(
-                              pathway: session.pathway,
-                              corridor: session.corridor,
-                              readinessStage: session.readinessStage,
-                            );
-                        ShareDossierSheet.open(
-                          context,
-                          session: session,
-                          progress: progress,
-                        );
-                      },
-                      icon: const Icon(Icons.ios_share, size: 18),
-                      label: const Text('Shared dossiers'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            _IdCardAccount(
-              profile: p,
+            _ProfileHero(
+              name: name,
+              tagline: '$pathwayLabel · $corridorLabel',
+              bio: bioParts.join('\n'),
+              photoUrl: p.profilePhotoUrl,
               photoBytes: session.profilePhotoBytes,
+              identityPercent: session.identityLevel,
+              level: p.reputation.level,
+              trustPercent: p.reputation.trustScore.round(),
+              onOpenSettings: () => SettingsScreen.open(
+                context,
+                session: session,
+                themeController: themeController,
+              ),
+              onFeedback: () =>
+                  showMenuFeedback(context, session, 'Profile'),
               onOpenPlayerCard: () => PlayerCardSheet.open(
                 context,
                 session: session,
@@ -171,19 +111,6 @@ class ProfileScreen extends StatelessWidget {
                   await AuthService().persistProfile(session);
                 },
               ),
-              onEditEmail: p.emailVerified
-                  ? null
-                  : () => _editField(
-                        context,
-                        label: 'Email',
-                        initial: p.email,
-                        onSave: (v) async {
-                          session.patchProfile(
-                            (cur) => cur.copyWith(email: v),
-                          );
-                          await AuthService().persistProfile(session);
-                        },
-                      ),
               onChangePhoto: () => _uploadImage(
                 context,
                 label: 'profile_photo',
@@ -191,109 +118,293 @@ class ProfileScreen extends StatelessWidget {
                   (cur) => cur.copyWith(profilePhotoUrl: url),
                 ),
               ),
+              onShareDossier: () {
+                final progress = session.journey ??
+                    JourneyProgress(
+                      pathway: session.pathway,
+                      corridor: session.corridor,
+                      readinessStage: session.readinessStage,
+                    );
+                ShareDossierSheet.open(
+                  context,
+                  session: session,
+                  progress: progress,
+                );
+              },
             ),
             const Padding(
-              padding: EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: InlineNoticeHost(slotId: 'upload-profile_photo'),
             ),
-            // Why: country blocks hold phone + address + IDs together — not
-            // scattered across Contact / Identity.
-            AppSectionCard(
-              title: primaryIsUk
-                  ? '🇬🇧 UK details · primary (required)'
-                  : '🇳🇬 Nigeria details · primary (required)',
-              child: primaryIsUk
-                  ? _ukDetails(context)
-                  : _ngDetails(context),
-            ),
-            AppSectionCard(
-              title: primaryIsUk
-                  ? '🇳🇬 Nigeria details · secondary'
-                  : '🇬🇧 UK details · secondary',
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('I also live / relocated here'),
-                    subtitle: Text(
-                      p.secondaryResidenceRequired
-                          ? 'Secondary details are required for 100% identity'
-                          : 'Optional unless you live in this country too',
-                    ),
-                    value: p.secondaryResidenceRequired,
-                    onChanged: (v) async {
-                      session.patchProfile(
-                        (cur) =>
-                            cur.copyWith(secondaryResidenceRequired: v),
-                      );
-                      await AuthService().persistProfile(session);
-                    },
+                  _ProfileWorksSection(
+                    cards: [
+                      _WorkCardData(
+                        title: primaryIsUk ? 'UK details' : 'NG details',
+                        subtitle: complete
+                            ? 'Identity complete'
+                            : 'Identity ${session.identityLevel}%',
+                        icon: Icons.badge_outlined,
+                        onTap: () => SettingsScreen.open(
+                          context,
+                          session: session,
+                          themeController: themeController,
+                        ),
+                      ),
+                      _WorkCardData(
+                        title: 'Journey',
+                        subtitle: completedStages == 0
+                            ? (session.readinessStage ?? 'Not started')
+                            : '$completedStages stages done',
+                        icon: Icons.route_outlined,
+                        onTap: () => ShareDossierSheet.open(
+                          context,
+                          session: session,
+                          progress: session.journey ??
+                              JourneyProgress(
+                                pathway: session.pathway,
+                                corridor: session.corridor,
+                                readinessStage: session.readinessStage,
+                              ),
+                        ),
+                      ),
+                      _WorkCardData(
+                        title: 'Badges',
+                        subtitle: badgeCount == 0
+                            ? 'None pinned yet'
+                            : '$badgeCount earned / pinned',
+                        icon: Icons.military_tech_outlined,
+                        onTap: () => PlayerCardSheet.open(
+                          context,
+                          session: session,
+                          photoBytes: session.profilePhotoBytes,
+                        ),
+                      ),
+                      _WorkCardData(
+                        title: 'Plan',
+                        subtitle:
+                            '$planLabel · ${PaymentsService.label(gateway)}',
+                        icon: Icons.workspace_premium_outlined,
+                        onTap: () => PlanScreen.open(context, session),
+                      ),
+                    ],
                   ),
-                  if (primaryIsUk)
-                    _ngDetails(context)
-                  else
-                    _ukDetails(context),
+                  _ProfileQuickLinks(
+                    links: [
+                      _QuickLinkData(
+                        icon: Icons.settings_outlined,
+                        label: 'Settings',
+                        onTap: () => SettingsScreen.open(
+                          context,
+                          session: session,
+                          themeController: themeController,
+                        ),
+                      ),
+                      _QuickLinkData(
+                        icon: Icons.workspace_premium_outlined,
+                        label: 'Plan · $planLabel',
+                        onTap: () => PlanScreen.open(context, session),
+                      ),
+                      _QuickLinkData(
+                        icon: Icons.support_agent_outlined,
+                        label: 'Help',
+                        onTap: () =>
+                            HelpSupportScreen.open(context, session),
+                      ),
+                      _QuickLinkData(
+                        icon: Icons.ios_share,
+                        label: 'Dossiers',
+                        onTap: () {
+                          final progress = session.journey ??
+                              JourneyProgress(
+                                pathway: session.pathway,
+                                corridor: session.corridor,
+                                readinessStage: session.readinessStage,
+                              );
+                          ShareDossierSheet.open(
+                            context,
+                            session: session,
+                            progress: progress,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  AppSectionCard(
+                    title: 'Progress',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!complete)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Identity ${session.identityLevel}% — complete '
+                              'primary country details (phone, address, ID). '
+                              'Secondary country is optional unless you live '
+                              'there too.',
+                              style: TextStyle(
+                                color: scheme.onErrorContainer,
+                              ),
+                            ),
+                          )
+                        else
+                          Row(
+                            children: [
+                              Icon(Icons.verified, color: scheme.primary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Identity 100% confirmed',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: session.identityLevel / 100,
+                            minHeight: 8,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '$corridorLabel primary · $pathwayLabel · '
+                          '$readinessLabel',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () => SettingsScreen.open(
+                              context,
+                              session: session,
+                              themeController: themeController,
+                            ),
+                            child: const Text('Edit corridor / guide'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Why: country blocks hold phone + address + IDs together —
+                  // not scattered across Contact / Identity.
+                  AppSectionCard(
+                    title: primaryIsUk
+                        ? '🇬🇧 UK details · primary (required)'
+                        : '🇳🇬 Nigeria details · primary (required)',
+                    child: primaryIsUk
+                        ? _ukDetails(context)
+                        : _ngDetails(context),
+                  ),
+                  AppSectionCard(
+                    title: primaryIsUk
+                        ? '🇳🇬 Nigeria details · secondary'
+                        : '🇬🇧 UK details · secondary',
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('I also live / relocated here'),
+                          subtitle: Text(
+                            p.secondaryResidenceRequired
+                                ? 'Secondary details are required for 100% '
+                                    'identity'
+                                : 'Optional unless you live in this country '
+                                    'too',
+                          ),
+                          value: p.secondaryResidenceRequired,
+                          onChanged: (v) async {
+                            session.patchProfile(
+                              (cur) => cur.copyWith(
+                                secondaryResidenceRequired: v,
+                              ),
+                            );
+                            await AuthService().persistProfile(session);
+                          },
+                        ),
+                        if (primaryIsUk)
+                          _ngDetails(context)
+                        else
+                          _ukDetails(context),
+                      ],
+                    ),
+                  ),
+                  AppSectionCard(
+                    title: 'App',
+                    child: Column(
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.military_tech_outlined),
+                          title: const Text('Community Player Card'),
+                          subtitle: Text(
+                            'Level ${p.reputation.level} · '
+                            '${reputationTierLabel(p.reputation.tier)} · '
+                            'Trust ${p.reputation.trustScore.toStringAsFixed(0)}%',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => PlayerCardSheet.open(
+                            context,
+                            session: session,
+                            photoBytes: session.profilePhotoBytes,
+                          ),
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading:
+                              const Icon(Icons.workspace_premium_outlined),
+                          title: const Text('Plan & billing'),
+                          subtitle: Text(
+                            '$planLabel · ${PaymentsService.label(gateway)}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => PlanScreen.open(context, session),
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.settings_outlined),
+                          title: const Text('Settings'),
+                          subtitle: const Text(
+                            'Guide, appearance, notifications, account',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => SettingsScreen.open(
+                            context,
+                            session: session,
+                            themeController: themeController,
+                          ),
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading:
+                              const Icon(Icons.support_agent_outlined),
+                          title: const Text('Help & Support'),
+                          subtitle: const Text('FAQ, contact, legal'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () =>
+                              HelpSupportScreen.open(context, session),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _TrustStrip(scheme: scheme),
                 ],
               ),
             ),
-            AppSectionCard(
-              title: 'App',
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.military_tech_outlined),
-                    title: const Text('Community Player Card'),
-                    subtitle: Text(
-                      'Level ${p.reputation.level} · '
-                      '${reputationTierLabel(p.reputation.tier)} · '
-                      'Trust ${p.reputation.trustScore.toStringAsFixed(0)}%',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => PlayerCardSheet.open(
-                      context,
-                      session: session,
-                      photoBytes: session.profilePhotoBytes,
-                    ),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.workspace_premium_outlined),
-                    title: const Text('Plan & billing'),
-                    subtitle: Text(
-                      '${p.planTier == PlanTier.plus ? 'Plus' : 'Free'} · '
-                      '${PaymentsService.label(gateway)}',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => PlanScreen.open(context, session),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.settings_outlined),
-                    title: const Text('Settings'),
-                    subtitle: const Text(
-                      'Guide, appearance, notifications, account',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => SettingsScreen.open(
-                      context,
-                      session: session,
-                      themeController: themeController,
-                    ),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.support_agent_outlined),
-                    title: const Text('Help & Support'),
-                    subtitle: const Text('FAQ, contact, legal'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => HelpSupportScreen.open(context, session),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            _TrustStrip(scheme: scheme),
           ],
         );
       },
@@ -400,7 +511,8 @@ class ProfileScreen extends StatelessWidget {
           onEdit: () => DigitCodeEditScreen.open(
             context,
             title: 'NIN',
-            subtitle: 'Enter each digit of your National Identification Number.',
+            subtitle:
+                'Enter each digit of your National Identification Number.',
             length: _ninLength,
             initialValue: p.nin,
             helperText: '11 digits',
@@ -555,72 +667,130 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-/// Account block styled like an ID card: photo, legal name, email.
-class _IdCardAccount extends StatelessWidget {
-  const _IdCardAccount({
-    required this.profile,
-    required this.onEditName,
-    required this.onEditEmail,
-    required this.onChangePhoto,
+/// Sample-inspired hero: flat curved header, centered avatar, pills, stats.
+class _ProfileHero extends StatelessWidget {
+  const _ProfileHero({
+    required this.name,
+    required this.tagline,
+    required this.bio,
+    required this.photoUrl,
+    required this.identityPercent,
+    required this.level,
+    required this.trustPercent,
+    required this.onOpenSettings,
+    required this.onFeedback,
     required this.onOpenPlayerCard,
+    required this.onEditName,
+    required this.onChangePhoto,
+    required this.onShareDossier,
     this.photoBytes,
   });
 
-  final UserProfile profile;
-  final VoidCallback onEditName;
-  final VoidCallback? onEditEmail;
-  final VoidCallback onChangePhoto;
-  final VoidCallback onOpenPlayerCard;
+  final String name;
+  final String tagline;
+  final String bio;
+  final String photoUrl;
   final Uint8List? photoBytes;
+  final int identityPercent;
+  final int level;
+  final int trustPercent;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onFeedback;
+  final VoidCallback onOpenPlayerCard;
+  final VoidCallback onEditName;
+  final VoidCallback onChangePhoto;
+  final VoidCallback onShareDossier;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final name = profile.fullLegalName.trim().isEmpty
-        ? 'Full legal name'
-        : profile.fullLegalName.trim();
-    final email = profile.email.trim().isEmpty
-        ? 'Email'
-        : '${profile.email}${profile.emailVerified ? '' : ' · not verified'}';
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Material(
-        color: scheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      children: [
+        SizedBox(
+          height: 148,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Text('Account', style: textTheme.titleMedium),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Stack(
+              ClipPath(
+                clipper: const _ProfileHeaderWaveClipper(),
+                child: ColoredBox(
+                  // Why: flat primaryContainer — never sample gradients.
+                  color: scheme.primaryContainer,
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 120,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'Feedback',
+                              onPressed: onFeedback,
+                              icon: Icon(
+                                Icons.rate_review_outlined,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'PROFILE',
+                                textAlign: TextAlign.center,
+                                style: textTheme.titleSmall?.copyWith(
+                                  letterSpacing: 1.4,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onPrimaryContainer,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Settings',
+                              onPressed: onOpenSettings,
+                              icon: Icon(
+                                Icons.settings_outlined,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -44,
+                child: Center(
+                  child: Stack(
                     children: [
-                      // Why: tap avatar opens Player Card; camera button stays
-                      // for photo change so status UI is one gesture away.
                       InkWell(
                         customBorder: const CircleBorder(),
                         onTap: onOpenPlayerCard,
-                        child: ProfilePhotoAvatar(
-                          photoUrl: profile.profilePhotoUrl,
-                          photoBytes: photoBytes,
-                          radius: 40,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: scheme.surface,
+                            border: Border.all(
+                              color: scheme.surface,
+                              width: 3,
+                            ),
+                          ),
+                          child: ProfilePhotoAvatar(
+                            photoUrl: photoUrl,
+                            photoBytes: photoBytes,
+                            radius: 48,
+                          ),
                         ),
                       ),
                       Positioned(
-                        right: 0,
-                        bottom: 0,
+                        right: 2,
+                        bottom: 2,
                         child: Material(
                           color: scheme.primary,
                           shape: const CircleBorder(),
@@ -628,7 +798,7 @@ class _IdCardAccount extends StatelessWidget {
                             customBorder: const CircleBorder(),
                             onTap: onChangePhoto,
                             child: Padding(
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.all(7),
                               child: Icon(
                                 Icons.photo_camera_outlined,
                                 size: 16,
@@ -640,73 +810,341 @@ class _IdCardAccount extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        InkWell(
-                          onTap: onEditName,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  name,
-                                  style: textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              Icon(
-                                Icons.edit_outlined,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: onEditEmail,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  email,
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                              if (onEditEmail != null)
-                                Icon(
-                                  Icons.edit_outlined,
-                                  size: 18,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (profile.emailVerified) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            'Verified',
-                            style: textTheme.labelMedium?.copyWith(
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 56),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            children: [
+              InkWell(
+                onTap: onEditName,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tagline,
+                textAlign: TextAlign.center,
+                style: textTheme.titleSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                bio,
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: onOpenPlayerCard,
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Player Card'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onShareDossier,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Share dossier'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatColumn(
+                      value: '$identityPercent%',
+                      label: 'IDENTITY',
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 36,
+                    color: scheme.outlineVariant,
+                  ),
+                  Expanded(
+                    child: _StatColumn(
+                      value: '$level',
+                      label: 'LEVEL',
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 36,
+                    color: scheme.outlineVariant,
+                  ),
+                  Expanded(
+                    child: _StatColumn(
+                      value: '$trustPercent%',
+                      label: 'TRUST',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatColumn extends StatelessWidget {
+  const _StatColumn({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        Text(
+          value,
+          style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: textTheme.labelSmall?.copyWith(
+            letterSpacing: 0.8,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkCardData {
+  const _WorkCardData({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+}
+
+class _ProfileWorksSection extends StatelessWidget {
+  const _ProfileWorksSection({required this.cards});
+
+  final List<_WorkCardData> cards;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('My journey', style: textTheme.titleMedium),
+              ),
+              Text(
+                'Overview',
+                style: textTheme.labelLarge?.copyWith(
+                  color: scheme.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 128,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: cards.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final card = cards[index];
+                return SizedBox(
+                  width: 148,
+                  child: Material(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: card.onTap,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              card.icon,
+                              color: scheme.onSecondaryContainer,
+                              size: 28,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              card.title,
+                              textAlign: TextAlign.center,
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSecondaryContainer,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              card.subtitle,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: scheme.onSecondaryContainer
+                                    .withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _QuickLinkData {
+  const _QuickLinkData({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+}
+
+class _ProfileQuickLinks extends StatelessWidget {
+  const _ProfileQuickLinks({required this.links});
+
+  final List<_QuickLinkData> links;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Shortcuts', style: textTheme.titleMedium),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: links.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisExtent: 48,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 10,
+            ),
+            itemBuilder: (context, index) {
+              final link = links[index];
+              return InkWell(
+                onTap: link.onTap,
+                borderRadius: BorderRadius.circular(12),
+                child: Row(
+                  children: [
+                    Icon(link.icon, size: 20, color: scheme.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        link.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft wave under the flat header band (layout only — no gradient fill).
+class _ProfileHeaderWaveClipper extends CustomClipper<Path> {
+  const _ProfileHeaderWaveClipper();
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()
+      ..lineTo(0, size.height - 28)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        size.height + 10,
+        size.width,
+        size.height - 28,
+      )
+      ..lineTo(size.width, 0)
+      ..close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 class _TrustStrip extends StatelessWidget {
