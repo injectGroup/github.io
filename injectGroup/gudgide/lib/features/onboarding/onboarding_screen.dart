@@ -1947,14 +1947,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       _gateStage !=
                                           _AccessGateStage.existingAccount &&
                                       _gateStage != _AccessGateStage.email,
+                              // Why: TextInputType.name uses a contact-style
+                              // keyboard that often hides punctuation; passwords
+                              // need visiblePassword so symbols stay reachable.
+                              enableSuggestions:
+                                  _gateStage != _AccessGateStage.password,
                               keyboardType:
-                                  _gateStage == _AccessGateStage.email ||
-                                          _gateStage ==
-                                              _AccessGateStage.existingAccount
-                                      ? TextInputType.emailAddress
-                                      : _gateStage == _AccessGateStage.awaitOtp
-                                          ? TextInputType.number
-                                          : TextInputType.name,
+                                  _gateStage == _AccessGateStage.password
+                                      ? TextInputType.visiblePassword
+                                      : _gateStage == _AccessGateStage.email ||
+                                              _gateStage ==
+                                                  _AccessGateStage
+                                                      .existingAccount
+                                          ? TextInputType.emailAddress
+                                          : _gateStage ==
+                                                  _AccessGateStage.awaitOtp
+                                              ? TextInputType.number
+                                              : TextInputType.name,
+                              textCapitalization: TextCapitalization.none,
                               textInputAction: TextInputAction.send,
                               decoration: InputDecoration(
                                 hintText: _composerHint,
