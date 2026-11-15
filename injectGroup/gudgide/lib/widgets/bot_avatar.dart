@@ -181,9 +181,8 @@ class _BotAvatarState extends State<BotAvatar>
         ? _agencyGloss(brightness)
         : _generalGloss(brightness);
     final pupil = GudGideTheme.botEye(brightness);
-    final lip = brightness == Brightness.dark
-        ? GudGideColors.cream
-        : GudGideColors.secondaryBackground;
+    // Why: white lips read clearly on both glossy yellow and blue shells.
+    const lip = Colors.white;
 
     // Why: reduced motion locks a friendly neutral face — no blink/wince/gaze.
     final effectiveMood =
