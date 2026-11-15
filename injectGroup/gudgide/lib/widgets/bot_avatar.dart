@@ -10,13 +10,14 @@ enum BotShape { square, circle }
 
 /// Character bots: square (general) / circle (travel) with expressive faces.
 ///
-/// Visual language: glossy toy plastic shell stays fixed; black pill eyes and
-/// lips slide inside the clipped shape toward the thumb (Grok sample: features
-/// move on a stagnant orb — the outer square/circle does not rotate).
+/// Visual language: glossy toy plastic shell stays fixed; white scleras with
+/// clipped pupils and mood lips live inside the clipped shape (Grok sample:
+/// features sit on a stagnant orb — the outer square/circle does not rotate).
 ///
-/// Why widgets (not heavy [CustomPaint] blink loops): Flutter web CanvasKit
-/// flashed white when many history bubbles each blinked on a timer. Only
-/// [animate] avatars blink + track gaze + idle; history stays static.
+/// Why widgets (not heavy [CustomPaint] blink loops on every history row):
+/// Flutter web CanvasKit flashed white when many history bubbles each blinked
+/// on a timer. Only [animate] avatars blink + track gaze + idle; history stays
+/// static.
 class BotAvatar extends StatefulWidget {
   const BotAvatar({
     super.key,
@@ -38,7 +39,7 @@ class BotAvatar extends StatefulWidget {
   /// Overrides [BotPresence] mood when set (e.g. per-message history).
   final BotMood? mood;
 
-  /// Follow the latest screen tap when [BotPresence] is available.
+  /// Follow the latest screen pointer when [BotPresence] is available.
   final bool trackGaze;
 
   @override
@@ -46,20 +47,27 @@ class BotAvatar extends StatefulWidget {
 }
 
 class _BotAvatarState extends State<BotAvatar>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final GlobalKey _faceKey = GlobalKey();
   Timer? _blinkTimer;
   bool _eyesClosed = false;
-  /// Shared offset for eyes + lips sliding inside the fixed shell.
-  Offset _gazeNudge = Offset.zero;
+
+  /// Normalized pupil target inside each sclera (−1…1).
+  Offset _pupilLook = Offset.zero;
   Offset? _lastPointer;
+  BotMood? _lastMood;
   AnimationController? _idle;
+  AnimationController? _mouth;
 
   bool get _shouldAnimate => widget.animate;
 
   @override
   void initState() {
     super.initState();
+    _mouth = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+    )..value = 1;
     if (_shouldAnimate) {
       _startIdle();
       _scheduleBlink();
@@ -123,39 +131,35 @@ class _BotAvatarState extends State<BotAvatar>
   void _applyGaze(Offset? pointerGlobal) {
     if (!mounted) return;
     if (widget.lookingDown) {
-      _setGazeNudge(Offset(0, widget.size * 0.14));
+      _setPupilLook(const Offset(0, 1));
       return;
     }
     if (!widget.trackGaze || !_shouldAnimate || pointerGlobal == null) {
-      _setGazeNudge(Offset.zero);
+      _setPupilLook(Offset.zero);
       return;
     }
     final box = _faceKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final center = box.localToGlobal(box.size.center(Offset.zero));
     final delta = pointerGlobal - center;
-    // Why: slide features toward the thumb inside a fixed shell (sample orb).
-    // Cap travel so pills stay readable and clipped by the face edge.
-    final maxTravel = widget.size * 0.22;
     final distance = delta.distance;
+    // Why: unit direction only — travel is capped inside each sclera clip.
     final next = distance < 1
         ? Offset.zero
-        : Offset(
-            (delta.dx / distance) * maxTravel,
-            (delta.dy / distance) * maxTravel,
-          );
-    _setGazeNudge(next);
+        : Offset(delta.dx / distance, delta.dy / distance);
+    _setPupilLook(next);
   }
 
-  void _setGazeNudge(Offset next) {
-    if ((next - _gazeNudge).distance < 0.4) return;
-    setState(() => _gazeNudge = next);
+  void _setPupilLook(Offset next) {
+    if ((next - _pupilLook).distance < 0.04) return;
+    setState(() => _pupilLook = next);
   }
 
   @override
   void dispose() {
     _blinkTimer?.cancel();
     _idle?.dispose();
+    _mouth?.dispose();
     super.dispose();
   }
 
@@ -176,29 +180,58 @@ class _BotAvatarState extends State<BotAvatar>
     final gloss = widget.shape == BotShape.circle
         ? _agencyGloss(brightness)
         : _generalGloss(brightness);
-    final eyeBlack = GudGideTheme.botEye(brightness);
+    final pupil = GudGideTheme.botEye(brightness);
     final lip = brightness == Brightness.dark
         ? GudGideColors.cream
         : GudGideColors.secondaryBackground;
 
-    // Why: shell stays put; eyes+lips share one nudge so the face “looks”
-    // by sliding inside the clip — matches the stagnant-orb sample.
-    final features = Transform.translate(
-      offset: reduceMotion ? Offset.zero : _gazeNudge,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          _pillEye(left: widget.size * 0.22, eyeBlack: eyeBlack),
-          _pillEye(left: widget.size * 0.58, eyeBlack: eyeBlack),
-          Positioned(
-            left: widget.size * 0.28,
-            top: widget.size * 0.72,
-            width: widget.size * 0.44,
-            height: widget.size * 0.16,
-            child: _Lips(mood: mood, color: lip),
+    // Why: reduced motion locks a friendly neutral face — no blink/wince/gaze.
+    final effectiveMood =
+        reduceMotion ? BotMood.neutral : mood;
+    if (_lastMood != effectiveMood) {
+      _lastMood = effectiveMood;
+      // Why: defer — AnimationController notify during build asserts.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _mouth?.forward(from: 0);
+      });
+    }
+    final pupilLook =
+        reduceMotion ? Offset.zero : _pupilLook;
+    final blinking = !reduceMotion && _shouldAnimate && _eyesClosed;
+
+    final features = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        _scleraEye(
+          left: widget.size * 0.20,
+          pupilColor: pupil,
+          mood: effectiveMood,
+          blinking: blinking,
+          look: pupilLook,
+          reduceMotion: reduceMotion,
+        ),
+        _scleraEye(
+          left: widget.size * 0.56,
+          pupilColor: pupil,
+          mood: effectiveMood,
+          blinking: blinking,
+          look: pupilLook,
+          reduceMotion: reduceMotion,
+        ),
+        Positioned(
+          left: widget.size * 0.28,
+          top: widget.size * 0.72,
+          width: widget.size * 0.44,
+          height: widget.size * 0.16,
+          child: _Lips(
+            mood: effectiveMood,
+            color: lip,
+            progress: reduceMotion ? 1.0 : (_mouth?.value ?? 1.0),
+            listenable: reduceMotion ? null : _mouth,
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
     final face = Semantics(
@@ -223,7 +256,7 @@ class _BotAvatarState extends State<BotAvatar>
       return face;
     }
 
-    // Soft float only — no shell rotation; gaze lives inside the face.
+    // Soft float only — no shell rotation; gaze lives inside the scleras.
     return AnimatedBuilder(
       animation: idle,
       builder: (context, child) {
@@ -238,51 +271,85 @@ class _BotAvatarState extends State<BotAvatar>
     );
   }
 
-  Widget _pillEye({
+  /// White sclera with hard clip; only the pupil translates for gaze.
+  Widget _scleraEye({
     required double left,
-    required Color eyeBlack,
+    required Color pupilColor,
+    required BotMood mood,
+    required bool blinking,
+    required Offset look,
+    required bool reduceMotion,
   }) {
-    final eyeW = widget.size * 0.20;
-    final eyeH = widget.size * 0.36;
-    final eyeTop = widget.size * 0.28;
+    final eyeW = widget.size * 0.24;
+    final eyeHBase = widget.size * 0.30;
+    final eyeTop = widget.size * 0.30;
 
-    if (_eyesClosed) {
-      return Positioned(
-        left: left,
-        top: eyeTop + eyeH * 0.42,
-        child: Container(
-          width: eyeW,
-          height: math.max(2.5, eyeH * 0.1),
-          decoration: BoxDecoration(
-            color: eyeBlack.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(999),
-          ),
-        ),
-      );
-    }
+    // Why: blink → sliver; concern → squint; shock → taller open eye.
+    final heightScale = blinking
+        ? 0.08
+        : switch (mood) {
+            BotMood.concern => 0.48,
+            BotMood.shock => 1.12,
+            _ => 1.0,
+          };
+    final eyeH = eyeHBase * heightScale;
+    final pupilSize = eyeW * (mood == BotMood.shock ? 0.42 : 0.48);
+    final maxTravelX = math.max(0.0, (eyeW - pupilSize) * 0.5);
+    final maxTravelY = math.max(0.0, (eyeH - pupilSize) * 0.5);
+    final pupilOffset = Offset(
+      look.dx * maxTravelX,
+      look.dy * maxTravelY,
+    );
 
     return Positioned(
       left: left,
-      top: eyeTop,
-      width: eyeW,
-      height: eyeH,
-      child: DecoratedBox(
+      top: eyeTop + (eyeHBase - eyeH) * 0.5,
+      child: AnimatedContainer(
+        duration: reduceMotion
+            ? Duration.zero
+            : Duration(milliseconds: blinking ? 90 : 220),
+        curve: Curves.easeInOut,
+        width: eyeW,
+        height: math.max(2.0, eyeH),
         decoration: BoxDecoration(
-          color: eyeBlack,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.28),
-              blurRadius: widget.size * 0.03,
-              offset: Offset(0, widget.size * 0.015),
-            ),
-            BoxShadow(
-              color: Colors.white.withValues(alpha: 0.22),
-              blurRadius: widget.size * 0.018,
-              offset: Offset(-widget.size * 0.006, -widget.size * 0.006),
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: widget.size * 0.02,
+              offset: Offset(0, widget.size * 0.01),
             ),
           ],
         ),
+        clipBehavior: Clip.antiAlias,
+        child: blinking
+            ? const SizedBox.expand()
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    child: Transform.translate(
+                      offset: pupilOffset,
+                      child: Container(
+                        width: pupilSize,
+                        height: pupilSize,
+                        decoration: BoxDecoration(
+                          color: pupilColor,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              blurRadius: widget.size * 0.015,
+                              offset: Offset(0, widget.size * 0.008),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -441,63 +508,127 @@ class _GlossyBody extends StatelessWidget {
 }
 
 class _Lips extends StatelessWidget {
-  const _Lips({required this.mood, required this.color});
+  const _Lips({
+    required this.mood,
+    required this.color,
+    required this.progress,
+    this.listenable,
+  });
 
   final BotMood mood;
   final Color color;
+  final double progress;
+  final Listenable? listenable;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _LipsPainter(mood: mood, color: color),
+    final paint = CustomPaint(
+      painter: _LipsPainter(
+        mood: mood,
+        color: color,
+        openT: mood == BotMood.shock ? progress : 0,
+      ),
+    );
+    final listenable = this.listenable;
+    if (listenable == null) return paint;
+    return AnimatedBuilder(
+      animation: listenable,
+      builder: (context, _) => CustomPaint(
+        painter: _LipsPainter(
+          mood: mood,
+          color: color,
+          openT: mood == BotMood.shock
+              ? (listenable as AnimationController).value
+              : 0,
+        ),
+      ),
     );
   }
 }
 
-/// Single small paint for mouth curves — not used for blink storms.
+/// Mouth curves — closed for baseline moods; open oval only for [BotMood.shock].
 class _LipsPainter extends CustomPainter {
-  _LipsPainter({required this.mood, required this.color});
+  _LipsPainter({
+    required this.mood,
+    required this.color,
+    required this.openT,
+  });
 
   final BotMood mood;
   final Color color;
+  final double openT;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final stroke = Paint()
       ..color = color.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(1.8, size.height * 0.16)
       ..strokeCap = StrokeCap.round;
 
-    final path = Path();
+    final fill = Paint()
+      ..color = color.withValues(alpha: 0.55)
+      ..style = PaintingStyle.fill;
+
     final leftX = size.width * 0.12;
     final rightX = size.width * 0.88;
+    final midX = size.width * 0.5;
 
     switch (mood) {
       case BotMood.neutral:
-        path.moveTo(leftX, size.height * 0.45);
-        path.lineTo(rightX, size.height * 0.45);
+        final path = Path()
+          ..moveTo(leftX, size.height * 0.45)
+          ..lineTo(rightX, size.height * 0.45);
+        canvas.drawPath(path, stroke);
       case BotMood.happy:
-        path.moveTo(leftX, size.height * 0.28);
-        path.quadraticBezierTo(
-          size.width * 0.5,
-          size.height * 0.95,
-          rightX,
-          size.height * 0.28,
-        );
+        final path = Path()
+          ..moveTo(leftX, size.height * 0.28)
+          ..quadraticBezierTo(
+            midX,
+            size.height * 0.95,
+            rightX,
+            size.height * 0.28,
+          );
+        canvas.drawPath(path, stroke);
       case BotMood.sad:
-        path.moveTo(leftX, size.height * 0.72);
-        path.quadraticBezierTo(
-          size.width * 0.5,
-          size.height * 0.05,
-          rightX,
-          size.height * 0.72,
-        );
+        final path = Path()
+          ..moveTo(leftX, size.height * 0.72)
+          ..quadraticBezierTo(
+            midX,
+            size.height * 0.05,
+            rightX,
+            size.height * 0.72,
+          );
+        canvas.drawPath(path, stroke);
+      case BotMood.concern:
+        // Why: tight short flat line — wince / pain, not soft sadness.
+        final inset = size.width * 0.22;
+        final path = Path()
+          ..moveTo(leftX + inset, size.height * 0.48)
+          ..lineTo(rightX - inset, size.height * 0.48);
+        canvas.drawPath(path, stroke);
+      case BotMood.shock:
+        // Why: lerp closed line → open oval for astonishment (not speech).
+        final t = Curves.easeOut.transform(openT.clamp(0.0, 1.0));
+        final center = Offset(midX, size.height * 0.52);
+        final rx = size.width * (0.12 + 0.26 * t);
+        final ry = size.height * (0.08 + 0.42 * t);
+        final oval = Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
+        if (t < 0.15) {
+          final path = Path()
+            ..moveTo(center.dx - rx, center.dy)
+            ..lineTo(center.dx + rx, center.dy);
+          canvas.drawPath(path, stroke);
+        } else {
+          canvas.drawOval(oval, fill);
+          canvas.drawOval(oval, stroke);
+        }
     }
-    canvas.drawPath(path, paint);
   }
 
   @override
   bool shouldRepaint(covariant _LipsPainter oldDelegate) =>
-      oldDelegate.mood != mood || oldDelegate.color != color;
+      oldDelegate.mood != mood ||
+      oldDelegate.color != color ||
+      oldDelegate.openT != openT;
 }

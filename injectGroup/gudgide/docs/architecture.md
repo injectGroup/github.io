@@ -35,10 +35,11 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 ## Bot characters (LLD)
 
-- **General agent:** square face, blinking eyes, looks at typing bubble — everyday GOV.UK/NHS facts
-- **Agency (travel) agent:** circle face — bookings, biometrics/TB, meet & greet, logistics
+- **General agent:** square glossy face, white sclera + clipped pupils, mood mouth — everyday GOV.UK/NHS facts
+- **Agency (travel) agent:** circle glossy face (same eye/mouth system) — bookings, biometrics/TB, meet & greet, logistics
+- Gaze via shared `BotPresence` (pointer → pupils only); `lookingDown` while typing; blink/wince/shock from `BotMood`
 - Both personas are **labels on one Vertex Gemini model**, not separate models
-- Honour `MediaQuery.disableAnimations` / reduced motion (static frames)
+- Honour `MediaQuery.disableAnimations` / reduced motion (static neutral face); history bubbles `animate: false`
 
 ## Agent control plane
 
