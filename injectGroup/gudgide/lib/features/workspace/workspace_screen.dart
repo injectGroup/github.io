@@ -185,11 +185,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }).toList();
   }
 
+  /// Agenda list/stats: Day keeps the full month (like the original Workspace
+  /// screenshot); Week filters the week; Month shows all. Day-only chips stay
+  /// on [WorkspaceSelectedDaySchedule] via [_eventsForDay].
   List<WorkspaceCalendarEvent> _visibleEvents(
     List<WorkspaceCalendarEvent> all,
   ) {
     return switch (_view) {
-      WorkspaceCalendarView.day => _eventsForDay(all, _selectedDay),
+      WorkspaceCalendarView.day => all,
       WorkspaceCalendarView.week => _eventsForWeek(all, _selectedDay),
       WorkspaceCalendarView.month => all,
     };
@@ -279,17 +282,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                           ),
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                      child: SizedBox(
-                        height: MediaQuery.sizeOf(context).height * 0.28,
-                        child: WorkspaceDayChatPane(
-                          session: session,
-                          selectedDay: _selectedDay,
-                          dayEvents: dayEvents,
-                        ),
-                      ),
-                    ),
                     Expanded(
                       child: !_bootstrapped && !monthSnap.hasData
                           ? const Center(child: CircularProgressIndicator())
@@ -298,7 +290,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                 16,
                                 12,
                                 16,
-                                28,
+                                12,
                               ),
                               children: [
                                 WorkspaceCalendarSection(
@@ -311,6 +303,17 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                 ),
                               ],
                             ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: SizedBox(
+                        height: MediaQuery.sizeOf(context).height * 0.26,
+                        child: WorkspaceDayChatPane(
+                          session: session,
+                          selectedDay: _selectedDay,
+                          dayEvents: dayEvents,
+                        ),
+                      ),
                     ),
                   ],
                 ),
