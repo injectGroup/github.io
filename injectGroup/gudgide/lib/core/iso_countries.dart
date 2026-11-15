@@ -1,8 +1,8 @@
 /// ISO 3166-1 alpha-2 country list for explicit onboarding declarations.
 ///
-/// Why: passport nationality and residence must be user-declared (not inferred
-/// from GPS or ID OCR). Curated common set + diaspora-heavy entries; searchable
-/// in the picker — no third-party package.
+/// Why: passport nationality and residence are user-declared. Curated common
+/// set + diaspora-heavy entries; searchable in the picker — no third-party
+/// package.
 class IsoCountry {
   const IsoCountry({required this.code, required this.name});
 

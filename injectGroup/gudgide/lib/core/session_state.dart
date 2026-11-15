@@ -34,7 +34,7 @@ class SessionState extends ChangeNotifier {
   /// Legacy alias — same as [travelPassportNationality] (older docs / prompts).
   String? get passportNationality => travelPassportNationality;
 
-  /// ISO alpha-2 of where the user currently lives (not inferred from GPS).
+  /// ISO alpha-2 of where the user currently lives.
   String? currentResidenceCountry;
 
   bool get holdsBritishCitizenship =>

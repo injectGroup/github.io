@@ -114,9 +114,10 @@ void main() {
     await _passWelcomeIntro(tester);
     expect(find.textContaining('Share my location'), findsOneWidget);
     expect(
-      find.textContaining('never guess citizenship'),
+      find.textContaining('declare your passport nationality'),
       findsOneWidget,
     );
+    expect(find.textContaining('never guess citizenship'), findsNothing);
     expect(find.textContaining('Step 1 of 6'), findsOneWidget);
     expect(
       find.text(

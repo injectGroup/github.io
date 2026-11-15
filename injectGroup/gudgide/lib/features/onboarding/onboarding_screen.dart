@@ -28,8 +28,8 @@ import 'package:gudgide/widgets/option_picker_screen.dart';
 enum _RevealPhase { typing, text, image }
 
 /// Sequential hard gate, structured profile, pathway, then account.
-/// Why: passport nationality is an explicit declaration (UK GDPR accuracy) —
-/// never inferred from GPS or ID OCR. Confirmation email is pathway-aware.
+/// Why: passport nationality is an explicit declaration; confirmation email
+/// is pathway-aware.
 /// Order: location → age → VPN → nationality → residence → destination →
 /// corridor → pathway → readiness → journey pin → household → account → OTP.
 enum _AccessGateStage {
@@ -173,7 +173,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _vpnCheckBusy = false;
 
   static const _accessGatePrompt =
-      'Quick check before we start. We need your real location, a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live — we never guess citizenship from GPS or ID scans.';
+      'Quick check before we start. We need your real location, a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live.';
 
   bool get _needsAccountComposer =>
       _gateStage == _AccessGateStage.firstName ||
