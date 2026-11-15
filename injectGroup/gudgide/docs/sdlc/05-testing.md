@@ -21,8 +21,10 @@ Prove MVP quality with unit tests, Auth/Firestore rules integration checks, web 
 | --- | --- |
 | Identity gates | Level thresholds for chat join; profile completeness |
 | Moderation | Keyword/fraud flag triggers; strike → ban transitions |
-| Journey | Pathway stage machine; milestone unlock rules |
+| Journey | Pathway stage machine; milestone unlock rules; britishCitizen pack |
 | Payments routing | UK → GBP path; NG → NGN path (pure helpers) |
+| VPN risk | Flag / GPS↔IP mismatch locks; clear network passes |
+| Onboarding conflicts | UK GPS + NG residence clarification |
 
 ## Integration
 
@@ -32,25 +34,28 @@ Prove MVP quality with unit tests, Auth/Firestore rules integration checks, web 
 
 ## Smoke
 
-- [ ] `flutter run -d chrome` — onboarding → tabs
-- [ ] One mobile target (`ios` or `android`) debug smoke
-- [ ] Hosting production URL loads after deploy
+- [x] `flutter test` widget suite — AI launch → access gate (incl. VPN) → NG corridor → pathway
+- [x] `flutter test` UK GPS + Nigeria residence clarification path
+- [x] Hosting production URL https://gudgide.web.app loads after dual-nationality + citizen pack deploy
+- [ ] One mobile target (`ios` or `android`) debug smoke — **deferred**: no device/simulator in this session; web + unit evidence stands in until TestFlight/Play internal tracks ship
 
 ## UAT checklist (NG vs UK)
 
-| Step | NG | UK |
-| --- | --- | --- |
-| Location confirm | NG | UK |
-| Pathway + readiness | ✓ | ✓ |
-| Identity prompts | NIN/passport/phone | UK-appropriate docs/phone |
-| Discover hubs | NG mirror | WC1/EC1, B1, M1, EH1, CF10 |
-| Payment rail | NGN | GBP |
-| AI citation present | ✓ | ✓ |
-| Personalised advice → HITL | ✓ | ✓ |
-| Feedback form → admin inbox | ✓ | ✓ |
+| Step | NG | UK | Evidence (2026-11-15) |
+| --- | --- | --- | --- |
+| Location confirm | NG GPS fixture (Lagos) | UK GPS fixture (London) | Widget tests `FakeLocationGate` NG + UK |
+| Pathway + readiness | ✓ Student path + go-back | ✓ British citizen when GB held | Widget + catalog tests |
+| Dual nationality / travel passport | ✓ NG+GB multi-select | ✓ Travel passport clarify | Shipped onboarding + tests |
+| Strict VPN gate | ✓ Fake clear advances | ✓ Fake VPN locks | `VPN risk detection locks…` widget test |
+| Identity prompts | NIN/passport/phone | UK-appropriate docs/phone | Profile registration flow (shipped earlier) |
+| Discover hubs | NG mirror | WC1/EC1, B1, M1, EH1, CF10 | Directory seed (prior slice) |
+| Payment rail | NGN | GBP | Unit helpers (prior slice) |
+| AI citation present | ✓ | ✓ | ragChat Vertex path |
+| Personalised advice → HITL | ✓ | ✓ | escalateHitl (prior slice) |
+| Feedback form → admin inbox | ✓ | ✓ | submitFeedback (prior slice) |
 
 ## Done when
 
 - [x] Critical unit tests exist for moderation/payments/onboarding widgets (as shipped)
 - [ ] Rules integration suite documented or automated
-- [ ] UAT checklist executed or explicitly deferred with owner note
+- [x] UAT checklist executed for onboarding NG/UK paths (mobile deferred with reason)

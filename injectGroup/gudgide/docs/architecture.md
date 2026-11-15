@@ -25,7 +25,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 ## Information architecture
 
-1. **Onboarding (AI chat)** — access gate (GPS, 18+, VPN) → **multi-select nationalities** + travel passport (ISO) + residence + UK destination confirm → corridor (guide market) → pathway (British citizen relocation when GB held) → readiness → Journey pin → household → account/OTP → Journey. Citizenship is never inferred from ID OCR or GPS; conflicts (GPS vs residence, GB held but non-GB travel passport) pause for AI clarification.
+1. **Onboarding (AI chat)** — access gate (GPS, 18+, **strict VPN check** via `assessVpnRisk` + attestation) → **multi-select nationalities** + travel passport (ISO) + residence + UK destination confirm → corridor (guide market) → pathway (British citizen repatriation when GB held) → readiness → Journey pin → household → account/OTP → Journey. Citizenship is never inferred from ID OCR or GPS; conflicts (GPS vs residence, GB held but non-GB travel passport) pause for AI clarification.
 2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers; nametag + peer Helpful/Verified reactions + async AI answer audit (after Tier 1 + two-speed gate). See [design/community-trust-gamification.md](./design/community-trust-gamification.md)
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback. Shell layout: titled [`AppSectionCard`](../lib/widgets/app_section_card.dart) sections (About · Listings · Meet & Greet · Categories). See [design/shell-section-cards.md](./design/shell-section-cards.md).
 4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints, flexible entry + Copilot; Stages 6–7 education-only (no remittance/invest product). Axis A (“I Did It”) badges. See [design/journey-curriculum.md](./design/journey-curriculum.md). Shell layout: `AppSectionCard` sections (Overview · Actions · Stages · Badges) — same contract as Profile/Discover.
@@ -113,7 +113,7 @@ Full matrix: [design/iso-document-control.md](./design/iso-document-control.md).
 
 ## Security notes
 
-- VPN detected → lock UI until disabled
+- VPN / proxy / Tor flag or GPS↔IP country mismatch (`assessVpnRisk`) → lock UI until recheck passes; attestation alone cannot clear a positive detection
 - Ban: 2 warnings then block uid + linked IP/geo/device fields
 - Community chat requires `identityLevel == 100`
 - No contact-detail exfiltration; AI warns and flags

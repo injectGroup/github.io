@@ -15,6 +15,7 @@ import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
@@ -88,12 +89,14 @@ class OnboardingScreen extends StatefulWidget {
     required this.session,
     required this.themeController,
     this.locationGate,
+    this.vpnRiskClient,
     this.accountAuth,
   });
 
   final SessionState session;
   final ThemeController themeController;
   final LocationGateClient? locationGate;
+  final VpnRiskClient? vpnRiskClient;
   final AccountAuthClient? accountAuth;
 
   @override
@@ -157,9 +160,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   LocationFix? _locationFix;
   late final LocationGateClient _locationGate =
       widget.locationGate ?? GeolocatorLocationGate();
+  late final VpnRiskClient _vpnRisk =
+      widget.vpnRiskClient ?? CallableVpnRiskClient();
   late final AccountAuthClient _auth =
       widget.accountAuth ?? AuthService();
   final _rag = RagClient();
+  bool _vpnCheckBusy = false;
 
   static const _accessGatePrompt =
       'Quick check before we start. We need your real location, a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live — we never guess citizenship from GPS or ID scans.';
@@ -1197,18 +1203,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _scrollToEnd();
   }
 
-  void _confirmNoVpn() {
-    if (_gateStage != _AccessGateStage.vpn) return;
-    if (widget.session.vpnLocked) {
-      _pushUser('I turned off my VPN');
-      widget.session.setVpnLocked(false);
+  Future<void> _confirmNoVpn() async {
+    if (_gateStage != _AccessGateStage.vpn || _vpnCheckBusy) return;
+    final wasLocked = widget.session.vpnLocked;
+    _pushUser(wasLocked ? 'I turned off my VPN' : 'Yes — I’m not using a VPN');
+    setState(() => _vpnCheckBusy = true);
+    _pushAi('Checking your network for a VPN or proxy…');
+    final risk = await _vpnRisk.assess(
+      gpsCountryIso: _locationFix?.gpsCountryIso,
+    );
+    if (!mounted) return;
+    setState(() => _vpnCheckBusy = false);
+    if (risk.vpnSuspected) {
+      widget.session.setVpnLocked(true);
+      final mismatch = risk.reasons.contains('gps_ip_country_mismatch');
       _pushAi(
-        'Great — VPN looks clear. Confirm you’re not using one so we can continue.',
+        mismatch
+            ? 'We still see a network mismatch (your GPS country does not match '
+                'your IP country). Turn off any VPN or proxy, then tap below to recheck.'
+            : 'We detected a VPN or proxy on this connection. Turn it off, then '
+                'tap below so we can recheck before continuing.',
       );
       return;
     }
-    _pushUser('Yes — I’m not using a VPN');
+    widget.session.setVpnLocked(false);
     widget.session.markVpnAttestedClear();
+    if (wasLocked) {
+      _pushAi('Great — VPN looks clear now. Continuing…');
+    }
     setState(() {
       _selectedNationalities.clear();
       _gateStage = _AccessGateStage.nationalities;
@@ -1903,15 +1925,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           if (widget.session.vpnLocked) {
             return [
               FilledButton(
-                onPressed: _confirmNoVpn,
-                child: const Text('I turned off my VPN'),
+                onPressed: _vpnCheckBusy ? null : _confirmNoVpn,
+                child: Text(
+                  _vpnCheckBusy ? 'Checking network…' : 'I turned off my VPN',
+                ),
               ),
             ];
           }
           return [
             FilledButton(
-              onPressed: _confirmNoVpn,
-              child: const Text('Yes — I’m not using a VPN'),
+              onPressed: _vpnCheckBusy ? null : _confirmNoVpn,
+              child: Text(
+                _vpnCheckBusy
+                    ? 'Checking network…'
+                    : 'Yes — I’m not using a VPN',
+              ),
             ),
           ];
         case _AccessGateStage.nationalities:

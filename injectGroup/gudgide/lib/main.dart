@@ -9,6 +9,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 
 Future<void> main() async {
@@ -39,6 +40,7 @@ class GudGideApp extends StatefulWidget {
     SessionState? session,
     BotPresence? botPresence,
     this.locationGate,
+    this.vpnRiskClient,
     this.accountAuth,
   })  : themeController = themeController ?? ThemeController(),
         session = session ?? SessionState(),
@@ -49,6 +51,7 @@ class GudGideApp extends StatefulWidget {
   final SessionState session;
   final BotPresence botPresence;
   final LocationGateClient? locationGate;
+  final VpnRiskClient? vpnRiskClient;
   final AccountAuthClient? accountAuth;
 
   @override
@@ -80,6 +83,7 @@ class _GudGideAppState extends State<GudGideApp> {
               session: widget.session,
               themeController: widget.themeController,
               locationGate: widget.locationGate,
+              vpnRiskClient: widget.vpnRiskClient,
               accountAuth: widget.accountAuth,
               firebaseReady: widget.firebaseReady,
             ),

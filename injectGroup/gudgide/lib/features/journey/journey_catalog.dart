@@ -239,6 +239,30 @@ class JourneyCatalog {
       setsTrackKey: 'citizen_track',
       setsTrackValue: 'first_move',
     ),
+    const JourneyTaskDef(
+      id: 's1-citizen-first-move-plan',
+      stageId: 'stage-1',
+      pathwayScope: 'britishCitizen',
+      title: 'First-move logistics checklist',
+      whyItMatters:
+          'First-time relocators need a clear order: docs, housing runway, '
+          'shipping, then flights — not visa fees.',
+      kind: JourneyTaskKind.submitText,
+      trackKey: 'citizen_track',
+      trackId: 'first_move',
+    ),
+    const JourneyTaskDef(
+      id: 's1-citizen-returning-plan',
+      stageId: 'stage-1',
+      pathwayScope: 'britishCitizen',
+      title: 'Returning-citizen reactivation checklist',
+      whyItMatters:
+          'Returners often still hold NI, bank, or GP history — reactivate '
+          'before treating this like a first arrival.',
+      kind: JourneyTaskKind.submitText,
+      trackKey: 'citizen_track',
+      trackId: 'returning',
+    ),
     // Temporary religious
     const JourneyTaskDef(
       id: 's1-religious-role',
@@ -371,6 +395,26 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
+      id: 's2-citizen-shipping',
+      stageId: 'stage-2',
+      pathwayScope: 'britishCitizen',
+      title: 'Shipping belongings and customs plan',
+      whyItMatters:
+          'Sea freight, air freight, and what you leave behind change cost '
+          'and arrival week stress more than any visa fee.',
+      kind: JourneyTaskKind.submitText,
+    ),
+    const JourneyTaskDef(
+      id: 's2-citizen-credit-transfer',
+      stageId: 'stage-2',
+      pathwayScope: 'britishCitizen',
+      title: 'Credit history transfer and UK banking prep',
+      whyItMatters:
+          'Dual nationals often start UK credit from zero — plan Experian '
+          'Boost / rental reporting and which bank you will open first.',
+      kind: JourneyTaskKind.submitText,
+    ),
+    const JourneyTaskDef(
       id: 's2-ancestry-funds',
       stageId: 'stage-2',
       pathwayScope: 'ancestryYms',
@@ -414,6 +458,22 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Assemble your dossier, book the pre-visa advisor checkpoint, then plan TB tests, flights, and first-90-days cash.',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-citizen-learn-repatriation',
+      stageId: 'stage-3',
+      pathwayScope: 'britishCitizen',
+      title: 'Citizen repatriation pre-departure briefing',
+      whyItMatters:
+          'You are not filing a visa — focus on British travel docs, shipping, '
+          'flights, and first-90-days cash.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Confirm British passport / Certificate of Entitlement validity for '
+          '2026 border rules, finalise shipping, book flights, and land with '
+          'enough cash before UK banking is fully set up. Skip CoS/CAS/IHS '
+          'checklists — Right of Abode already covers entry.',
     ),
     const JourneyTaskDef(
       id: 's3-workers-cos',
@@ -474,6 +534,17 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitFile,
     ),
     const JourneyTaskDef(
+      id: 's3-citizen-advisor-logistics',
+      stageId: 'stage-3',
+      pathwayScope: 'britishCitizen',
+      title: 'Advisor checkpoint: citizen logistics audit',
+      whyItMatters:
+          'Human review of passport, tax residency plan, and housing runway '
+          'before you book non-refundable freight or long leases.',
+      kind: JourneyTaskKind.advisorCheckpoint,
+      badgeOnVerify: 'Citizen logistics advisor booked',
+    ),
+    const JourneyTaskDef(
       id: 's3-religious-entry',
       stageId: 'stage-3',
       pathwayScope: 'temporaryReligious',
@@ -506,6 +577,7 @@ class JourneyCatalog {
           'Human review before you pay non-refundable visa fees. Opens Plan or advisor booking.',
       kind: JourneyTaskKind.advisorCheckpoint,
       badgeOnVerify: 'Pre-visa advisor booked',
+      excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
       id: 's3-landing-plan',
@@ -514,6 +586,18 @@ class JourneyCatalog {
       whyItMatters: 'Arrival week fails when cash, TB, or flights are left late.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Pre-departure ready',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-citizen-landing-plan',
+      stageId: 'stage-3',
+      pathwayScope: 'britishCitizen',
+      title: 'Flight and 90-day landing cash plan',
+      whyItMatters:
+          'Citizen arrivals still fail when flights or cash buffer are left late '
+          '— TB/visa steps usually do not apply.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Citizen pre-departure ready',
     ),
   ];
 
@@ -527,6 +611,21 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Mark yourself as arrived to unlock this stage. Complete digital status, GP, bank/tax ID, and a lease review. Book the lease/contract advisor checkpoint for high-stakes documents.',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-citizen-learn-arrival',
+      stageId: 'stage-4',
+      pathwayScope: 'britishCitizen',
+      title: 'Citizen first 90 days briefing',
+      whyItMatters:
+          'Citizens skip eVisa setup — focus on NI, GP, bank, tax, and a safe lease.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Mark yourself as arrived. Reclaim or confirm your National Insurance '
+          'number, register with a GP (no IHS), open a UK bank account, and '
+          'review any lease before you sign. Book the lease advisor checkpoint '
+          'for high-stakes contracts.',
     ),
     const JourneyTaskDef(
       id: 's4-arrival-track',
@@ -543,6 +642,17 @@ class JourneyCatalog {
       title: 'Digital status and ID setup',
       whyItMatters: 'eVisa / share code mistakes block work and rent.',
       kind: JourneyTaskKind.submitText,
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-citizen-ni-id',
+      stageId: 'stage-4',
+      pathwayScope: 'britishCitizen',
+      title: 'National Insurance and citizen ID setup',
+      whyItMatters:
+          'Payroll and tax need a valid NI number — reclaim or apply early if '
+          'you never worked in the UK.',
+      kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's4-healthcare',
@@ -556,6 +666,16 @@ class JourneyCatalog {
       stageId: 'stage-4',
       title: 'Financial rails: bank account and tax ID',
       whyItMatters: 'Without a local account and tax ID, payroll and rent stall.',
+      kind: JourneyTaskKind.submitText,
+    ),
+    const JourneyTaskDef(
+      id: 's4-citizen-electoral-roll',
+      stageId: 'stage-4',
+      pathwayScope: 'britishCitizen',
+      title: 'Electoral roll and proof-of-address pack',
+      whyItMatters:
+          'Electoral roll registration strengthens credit build and proves '
+          'address for landlords and banks.',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
@@ -593,6 +713,21 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Localise your CV, complete license conversion where needed, build credit carefully, and fix emergency tax codes. Side hustles must stay within visa rules.',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's5-citizen-learn-career',
+      stageId: 'stage-5',
+      pathwayScope: 'britishCitizen',
+      title: 'Citizen career and tax briefing',
+      whyItMatters:
+          'As a citizen you are not visa-capped — still fix UK CV norms, tax '
+          'codes, and credit before optimising income.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Localise your CV for UK recruiters, complete any license conversion, '
+          'build credit (electoral roll + on-time bills), and fix emergency tax '
+          'codes. Self-employment is allowed — still keep clean records for HMRC.',
     ),
     const JourneyTaskDef(
       id: 's5-career-track',
@@ -640,6 +775,29 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       trackKey: 'career_track',
       trackId: 'side_hustle',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's5-citizen-self-employment',
+      stageId: 'stage-5',
+      pathwayScope: 'britishCitizen',
+      title: 'Self-employment / contracting plan (citizen)',
+      whyItMatters:
+          'Citizens can trade freely — still register correctly with HMRC and '
+          'keep corridor tax residency clear.',
+      kind: JourneyTaskKind.submitText,
+      trackKey: 'career_track',
+      trackId: 'side_hustle',
+    ),
+    const JourneyTaskDef(
+      id: 's5-citizen-dual-tax',
+      stageId: 'stage-5',
+      pathwayScope: 'britishCitizen',
+      title: 'Dual-country tax residency worksheet',
+      whyItMatters:
+          'Days in the UK vs abroad decide UK tax residency — capture a simple '
+          'day-count before year-end surprises.',
+      kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's5-advisor-tax',
@@ -680,6 +838,18 @@ class JourneyCatalog {
           'Exceeding absence limits can reset settlement clocks. Log trips outside the country now so you are not guessing later.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Settlement tracker started',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's6-citizen-sponsor-family',
+      stageId: 'stage-6',
+      pathwayScope: 'britishCitizen',
+      title: 'Sponsoring family as a British citizen',
+      whyItMatters:
+          'Citizen sponsors face income thresholds and evidence rules that '
+          'differ from your own Right of Abode.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Citizen sponsor plan started',
     ),
     const JourneyTaskDef(
       id: 's6-learn-family',
@@ -690,6 +860,22 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Track: (1) monthly support you can sustain after UK bills, (2) sponsor thresholds for dependents, (3) absence days for ILR. Education only — book an advisor for personalised strategy.',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's6-citizen-learn-family',
+      stageId: 'stage-6',
+      pathwayScope: 'britishCitizen',
+      title: 'Citizen cross-border family briefing',
+      whyItMatters:
+          'Supporting relatives abroad and sponsoring a partner use different '
+          'money and Home Office rules — keep them separate.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Track: (1) monthly support you can sustain after UK bills, '
+          '(2) Appendix FM / sponsor income thresholds, (3) evidence of '
+          'genuine relationship and adequate accommodation. Education only — '
+          'book an advisor for personalised strategy.',
     ),
   ];
 
@@ -724,6 +910,21 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Map HS codes, partner with licensed freight forwarders, and keep invoices. Visa rules may restrict trading activity — check your leave conditions before starting.',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's7-citizen-trade',
+      stageId: 'stage-7',
+      pathwayScope: 'britishCitizen',
+      title: 'Citizen import / export awareness',
+      whyItMatters:
+          'Citizens can trade without visa caps — customs compliance and '
+          'licensed freight still matter.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Map HS codes, partner with licensed freight forwarders, and keep '
+          'invoices. Prefer regulated corridors over informal cash deals when '
+          'moving goods between Nigeria and the UK.',
     ),
     const JourneyTaskDef(
       id: 's7-wealth-plan',
@@ -733,6 +934,17 @@ class JourneyCatalog {
           'Write a one-page plan: emergency fund target, ISA/pension next step, and what you will not fund informally at home.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Wealth plan drafted',
+    ),
+    const JourneyTaskDef(
+      id: 's7-citizen-wealth-plan',
+      stageId: 'stage-7',
+      pathwayScope: 'britishCitizen',
+      title: 'Returning-citizen wealth education plan',
+      whyItMatters:
+          'Capture ISA/pension steps plus any Nigeria assets you will keep '
+          'or exit — avoid informal “build for me” traps.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Citizen wealth plan drafted',
     ),
   ];
 }

@@ -12,6 +12,7 @@ import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/services/vpn_risk_client.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -19,6 +20,7 @@ class AppShell extends StatefulWidget {
     required this.session,
     required this.themeController,
     this.locationGate,
+    this.vpnRiskClient,
     this.accountAuth,
     this.firebaseReady = false,
   });
@@ -26,6 +28,7 @@ class AppShell extends StatefulWidget {
   final SessionState session;
   final ThemeController themeController;
   final LocationGateClient? locationGate;
+  final VpnRiskClient? vpnRiskClient;
   final AccountAuthClient? accountAuth;
 
   /// When true, attempt Auth cold-start restore before showing onboarding.
@@ -110,6 +113,9 @@ class _AppShellState extends State<AppShell> {
             session: session,
             themeController: widget.themeController,
             locationGate: widget.locationGate,
+            // Why: VPN check needs Functions; offline/widget runs use a clear fake.
+            vpnRiskClient: widget.vpnRiskClient ??
+                (widget.firebaseReady ? null : FakeVpnRiskClient()),
             accountAuth: widget.accountAuth,
           );
         }

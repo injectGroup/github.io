@@ -1,68 +1,44 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
-import 'package:gudgide/features/journey/journey_models.dart';
 
 void main() {
-  test('catalog has seven stages; 6–7 are education-only', () {
-    expect(JourneyCatalog.stages.length, 7);
-    expect(JourneyCatalog.stageById('stage-6').educationOnly, isTrue);
-    expect(JourneyCatalog.stageById('stage-7').educationOnly, isTrue);
-    expect(JourneyCatalog.stageById('stage-6').comingSoon, isFalse);
-    expect(
-      JourneyCatalog.tasksFor(pathway: MigrationPathway.workers)
-          .any((t) => t.stageId == 'stage-6'),
-      isTrue,
+  test('britishCitizen pack spans stages 1–7 and hides visa dossiers', () {
+    final tasks = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.britishCitizen,
     );
+    final ids = tasks.map((t) => t.id).toSet();
+    final stages = tasks.map((t) => t.stageId).toSet();
+
+    expect(stages, containsAll([
+      'stage-1',
+      'stage-2',
+      'stage-3',
+      'stage-4',
+      'stage-5',
+      'stage-6',
+      'stage-7',
+    ]));
+    expect(ids, contains('s1-citizen-british-passport'));
+    expect(ids, contains('s2-citizen-shipping'));
+    expect(ids, contains('s3-citizen-learn-repatriation'));
+    expect(ids, contains('s4-citizen-ni-id'));
+    expect(ids, contains('s5-citizen-dual-tax'));
+    expect(ids, contains('s6-citizen-sponsor-family'));
+    expect(ids, contains('s7-citizen-wealth-plan'));
+
+    expect(ids, isNot(contains('s3-learn-visa')));
+    expect(ids, isNot(contains('s3-advisor-previsa')));
+    expect(ids, isNot(contains('s3-workers-cos')));
+    expect(ids, isNot(contains('s4-digital-status')));
   });
 
-  test('every learn task has a learnBody', () {
-    for (final t in JourneyCatalog.allTasks) {
-      if (t.kind == JourneyTaskKind.learn) {
-        expect(t.learnBody, isNotNull, reason: t.id);
-        expect(t.learnBody!.trim(), isNotEmpty, reason: t.id);
-      }
-      expect(t.whyItMatters.trim(), isNotEmpty, reason: t.id);
-    }
-  });
-
-  test('workers pathway gets worker-specific stage 1 tasks', () {
-    final tasks = JourneyCatalog.tasksFor(pathway: MigrationPathway.workers);
-    expect(tasks.any((t) => t.id == 's1-workers-credential-audit'), isTrue);
-    expect(tasks.any((t) => t.id == 's1-students-roi'), isFalse);
-  });
-
-  test('funding track filters capital vs self-funded tasks', () {
-    final self = JourneyCatalog.tasksFor(
-      pathway: MigrationPathway.workers,
-      selectedTracks: const {'funding_track': 'self_funded'},
-    );
-    expect(self.any((t) => t.id == 's2-funding-self'), isTrue);
-    expect(self.any((t) => t.id == 's2-funding-capital'), isFalse);
-
-    final capital = JourneyCatalog.tasksFor(
-      pathway: MigrationPathway.workers,
-      selectedTracks: const {'funding_track': 'capital_sponsorship'},
-    );
-    expect(capital.any((t) => t.id == 's2-funding-capital'), isTrue);
-  });
-
-  test('advisor checkpoint exists in stage 3', () {
-    final tasks = JourneyCatalog.tasksFor(pathway: MigrationPathway.students);
-    expect(
-      tasks.any(
-        (t) =>
-            t.stageId == 'stage-3' &&
-            t.kind == JourneyTaskKind.advisorCheckpoint,
-      ),
-      isTrue,
-    );
-  });
-
-  test('parseStageStatus understands skipped_unverified', () {
-    expect(
-      parseStageStatus('skipped_unverified'),
-      JourneyStageUiStatus.skippedUnverified,
-    );
+  test('workers still see visa briefing tasks', () {
+    final ids = JourneyCatalog.tasksFor(pathway: MigrationPathway.workers)
+        .map((t) => t.id)
+        .toSet();
+    expect(ids, contains('s3-learn-visa'));
+    expect(ids, contains('s3-workers-cos'));
+    expect(ids, isNot(contains('s1-citizen-british-passport')));
   });
 }

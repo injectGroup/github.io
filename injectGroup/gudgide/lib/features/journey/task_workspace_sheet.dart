@@ -417,6 +417,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         ('side_hustle', 'Side-hustle / contracting'),
       ];
     }
+    if (key == 'citizen_track') {
+      return const [
+        ('first_move', 'First move to the UK'),
+        ('returning', 'Returning after living abroad'),
+      ];
+    }
     final fallback = def.setsTrackValue ?? 'default';
     return [(fallback, fallback.replaceAll('_', ' '))];
   }

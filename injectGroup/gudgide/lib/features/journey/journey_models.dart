@@ -123,6 +123,7 @@ class JourneyTaskDef {
     required this.whyItMatters,
     required this.kind,
     this.pathwayScope = 'all',
+    this.excludedPathways = const [],
     this.trackId,
     this.trackKey,
     this.setsTrackKey,
@@ -140,6 +141,9 @@ class JourneyTaskDef {
   /// `all` or a [MigrationPathway.name].
   final String pathwayScope;
 
+  /// Pathway names that never see this task (e.g. visa-only shared briefs).
+  final List<String> excludedPathways;
+
   /// When set, task only appears if `selectedTracks[trackKey] == trackId`.
   final String? trackId;
   final String? trackKey;
@@ -152,6 +156,9 @@ class JourneyTaskDef {
   final String? badgeOnVerify;
 
   bool matchesPathway(MigrationPathway? pathway) {
+    if (pathway != null && excludedPathways.contains(pathway.name)) {
+      return false;
+    }
     if (pathwayScope == 'all') return true;
     if (pathway == null) return pathwayScope == 'other';
     return pathwayScope == pathway.name;

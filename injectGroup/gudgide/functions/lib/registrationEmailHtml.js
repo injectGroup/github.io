@@ -102,6 +102,14 @@ const PATHWAY_COPY = {
     pitch:
       "AI and community support for Ancestry and Youth Mobility — arrive ready, live well, stay connected.",
   },
+  britishcitizen: {
+    label: "British citizen / repatriation",
+    journeyNoun: "citizen relocation journey",
+    crewLine: "Your citizen relocation crew is ready.",
+    loveHeadline: "Support for British citizens relocating",
+    pitch:
+      "AI and community support for passport travel rules, tax residency, shipping, housing, and settling in — without visa-route noise.",
+  },
   other: {
     label: "Diaspora",
     journeyNoun: "diaspora journey",

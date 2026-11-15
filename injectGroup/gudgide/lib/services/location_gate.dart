@@ -40,6 +40,18 @@ class LocationFix {
         return 'outside Nigeria and the United Kingdom';
     }
   }
+
+  /// Coarse ISO alpha-2 from GPS boxes (NG/GB only). Null outside those boxes.
+  String? get gpsCountryIso {
+    switch (inferredCorridor) {
+      case Corridor.nigeria:
+        return 'NG';
+      case Corridor.uk:
+        return 'GB';
+      case null:
+        return null;
+    }
+  }
 }
 
 bool _inNigeria(double lat, double lng) =>

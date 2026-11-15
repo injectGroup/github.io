@@ -7,6 +7,7 @@ import 'package:gudgide/main.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart'
     show FakeLocationGate, LocationFix;
+import 'package:gudgide/services/vpn_risk_client.dart';
 
 Future<void> _passAiLaunch(WidgetTester tester) async {
   expect(find.text('Your AI companion for the diaspora'), findsOneWidget);
@@ -63,6 +64,7 @@ Future<void> _completeAccessGate(WidgetTester tester) async {
   expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m not using a VPN'));
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
   final nigeriaChip = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
   expect(nigeriaChip, findsOneWidget);
   await tester.ensureVisible(nigeriaChip);
@@ -204,6 +206,36 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Which UK path are you aiming for'), findsWidgets);
     expect(find.widgetWithText(OutlinedButton, 'Student'), findsOneWidget);
+  });
+
+  testWidgets('VPN risk detection locks the access gate', (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        vpnRiskClient: FakeVpnRiskClient(
+          result: const VpnRiskResult(
+            vpnSuspected: true,
+            reasons: ['vpn_flag'],
+          ),
+        ),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await tester.pump();
+    await _passAiLaunch(tester);
+    await _passWelcomeIntro(tester);
+    await tester.tap(find.text('Share my location'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Yes — I’m 18 or older'));
+    await tester.pump();
+    await tester.tap(find.text('Yes — I’m not using a VPN'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('detected a VPN or proxy'), findsOneWidget);
+    expect(find.text('I turned off my VPN'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Nigeria (NG)'), findsNothing);
   });
 
   testWidgets('denying location keeps the user on the access gate', (tester) async {

@@ -63,6 +63,10 @@ const {
 } = require("./lib/brandedEmail");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 const {
+  assessVpnRisk,
+  clientIpFromRequest,
+} = require("./lib/vpnRisk");
+const {
   rebuildWorkspaceCalendar,
   organizeWorkspaceNote,
   listWorkspaceSummary,
@@ -679,6 +683,47 @@ exports.ragChat = onCall(
       },
       roomPublishOpts
     );
+  }
+);
+
+/**
+ * Strict onboarding VPN / proxy check (IP intel + optional GPS country mismatch).
+ * Callable may be invoked before sign-in — auth is optional.
+ */
+exports.assessVpnRisk = onCall(
+  {
+    timeoutSeconds: 20,
+    invoker: "public",
+  },
+  async (request) => {
+    const gpsCountryIso = String(request.data?.gpsCountryIso || "")
+      .trim()
+      .toUpperCase();
+    const clientIp = clientIpFromRequest(request);
+    try {
+      const result = await assessVpnRisk({
+        clientIp,
+        gpsCountryIso: gpsCountryIso || null,
+      });
+      return {
+        vpnSuspected: result.vpnSuspected,
+        reasons: result.reasons,
+        ipCountry: result.ipCountry || null,
+        gpsCountryIso: result.gpsCountryIso,
+        lookupOk: result.lookupOk,
+        // Why: never return raw client IP to the app — keep ops-only.
+      };
+    } catch (err) {
+      console.error("assessVpnRisk_failed", err?.message || err);
+      // Fail closed so attestation alone cannot bypass a broken check.
+      return {
+        vpnSuspected: true,
+        reasons: ["lookup_error"],
+        ipCountry: null,
+        gpsCountryIso: gpsCountryIso || null,
+        lookupOk: false,
+      };
+    }
   }
 );
 
