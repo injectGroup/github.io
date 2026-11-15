@@ -185,14 +185,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }).toList();
   }
 
-  /// Agenda list/stats: Day keeps the full month (like the original Workspace
-  /// screenshot); Week filters the week; Month shows all. Day-only chips stay
-  /// on [WorkspaceSelectedDaySchedule] via [_eventsForDay].
+  /// Agenda list/stats follow the chrome: Day = selected day only, Week =
+  /// that week, Month = full month. Items appear under the matching date.
   List<WorkspaceCalendarEvent> _visibleEvents(
     List<WorkspaceCalendarEvent> all,
   ) {
     return switch (_view) {
-      WorkspaceCalendarView.day => all,
+      WorkspaceCalendarView.day => _eventsForDay(all, _selectedDay),
       WorkspaceCalendarView.week => _eventsForWeek(all, _selectedDay),
       WorkspaceCalendarView.month => all,
     };
