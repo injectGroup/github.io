@@ -9,6 +9,7 @@ import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
 /// Gamification Center — progress ring, impact metrics, pin up to 3 badges.
@@ -17,11 +18,7 @@ import 'package:gudgide/widgets/profile_photo_avatar.dart';
 /// peer/AI trust engine ships on Tier 1 chat. Sheet needs an explicit back
 /// control and a composed hero so it reads as a card, not a flat chip list.
 class PlayerCardSheet extends StatefulWidget {
-  const PlayerCardSheet({
-    super.key,
-    required this.session,
-    this.photoBytes,
-  });
+  const PlayerCardSheet({super.key, required this.session, this.photoBytes});
 
   final SessionState session;
   final Uint8List? photoBytes;
@@ -41,10 +38,7 @@ class PlayerCardSheet extends StatefulWidget {
         final height = MediaQuery.sizeOf(ctx).height;
         return SizedBox(
           height: height * 0.94,
-          child: PlayerCardSheet(
-            session: session,
-            photoBytes: photoBytes,
-          ),
+          child: PlayerCardSheet(session: session, photoBytes: photoBytes),
         );
       },
     );
@@ -64,9 +58,9 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
   }
 
   List<BadgeDefinition> get _allBadges => dualAxisBadges(
-        journeyBadges: widget.session.badges,
-        reputationBadgeIds: widget.session.profile.reputationBadgeIds,
-      );
+    journeyBadges: widget.session.badges,
+    reputationBadgeIds: widget.session.profile.reputationBadgeIds,
+  );
 
   Future<void> _togglePin(BadgeDefinition badge) async {
     setState(() {
@@ -116,7 +110,11 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _SheetHeader(onBack: _close),
+              AppSheetHeader(
+                title: 'Player Card',
+                subtitle: 'Journey milestones & community reputation',
+                onBack: _close,
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
@@ -212,10 +210,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                         subtitle: '${_pinned.length}/3 on your shelf',
                       ),
                       const SizedBox(height: 10),
-                      _PinnedShelf(
-                        pinned: pinnedDefs,
-                        onUnpin: _togglePin,
-                      ),
+                      _PinnedShelf(pinned: pinnedDefs, onUnpin: _togglePin),
                       const SizedBox(height: 22),
                       _SectionLabel(
                         title: 'Tier unlocks',
@@ -252,17 +247,20 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                                   widget.session.patchProfile(
                                     (cur) => cur.copyWith(profileAccent: v),
                                   );
-                                  await AuthService()
-                                      .persistProfile(widget.session);
+                                  await AuthService().persistProfile(
+                                    widget.session,
+                                  );
                                   setState(() {});
                                 },
                               ),
                       ),
                       _UnlockCard(
-                        locked: rep.tier != ReputationTier.gold &&
+                        locked:
+                            rep.tier != ReputationTier.gold &&
                             rep.tier != ReputationTier.sovereign,
                         title: 'Gold · ask a human advisor',
-                        body: (rep.tier == ReputationTier.gold ||
+                        body:
+                            (rep.tier == ReputationTier.gold ||
                                 rep.tier == ReputationTier.sovereign)
                             ? 'Unlocked — use the support icon in Chat to reach an advisor.'
                             : 'Reach 250 points for direct advisor support.',
@@ -283,20 +281,21 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                                       mentorshipListingActive: v,
                                       mentorshipTitle:
                                           cur.mentorshipTitle.isEmpty
-                                              ? '1:1 mentorship'
-                                              : cur.mentorshipTitle,
+                                          ? '1:1 mentorship'
+                                          : cur.mentorshipTitle,
                                       mentorshipRateLabel:
                                           cur.mentorshipRateLabel.isEmpty
-                                              ? 'From £49'
-                                              : cur.mentorshipRateLabel,
+                                          ? 'From £49'
+                                          : cur.mentorshipRateLabel,
                                       mentorshipBlurb:
                                           cur.mentorshipBlurb.isEmpty
-                                              ? 'CV review, interview prep, corridor coaching.'
-                                              : cur.mentorshipBlurb,
+                                          ? 'CV review, interview prep, corridor coaching.'
+                                          : cur.mentorshipBlurb,
                                     ),
                                   );
-                                  await AuthService()
-                                      .persistProfile(widget.session);
+                                  await AuthService().persistProfile(
+                                    widget.session,
+                                  );
                                   setState(() {});
                                 },
                               ),
@@ -313,8 +312,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                       const SizedBox(height: 22),
                       _SectionLabel(
                         title: 'Badge shelf',
-                        subtitle:
-                            'Journey = “I did it”. Reputation = “I help others”.',
+                        subtitle: 'Journey = “I did it”. Reputation = “I help others”.',
                       ),
                       const SizedBox(height: 10),
                       if (badges.isEmpty)
@@ -345,58 +343,6 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
           ),
         );
       },
-    );
-  }
-}
-
-class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Material(
-      color: scheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 8, 4),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'Back',
-              onPressed: onBack,
-              icon: const AppIcon(GudgideIcon.back),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Player Card',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    'Journey milestones & community reputation',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: 'Close',
-              onPressed: onBack,
-              icon: const AppIcon(GudgideIcon.close),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -516,10 +462,7 @@ class _HeroPanel extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _IdentityChip(
-                icon: GudgideIcon.shield,
-                label: 'Level $level',
-              ),
+              _IdentityChip(icon: GudgideIcon.shield, label: 'Level $level'),
               _IdentityChip(
                 icon: GudgideIcon.premium,
                 label: tierLabel,
@@ -594,10 +537,8 @@ class _IdentityChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: fg, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -639,10 +580,8 @@ class _StreakBanner extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -718,9 +657,7 @@ class _MetricTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             value,
-            style: textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           Text(
             hint,
@@ -751,20 +688,15 @@ class _InfoCallout extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.35,
-            ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
       ),
     );
   }
 }
 
 class _PinnedShelf extends StatelessWidget {
-  const _PinnedShelf({
-    required this.pinned,
-    required this.onUnpin,
-  });
+  const _PinnedShelf({required this.pinned, required this.onUnpin});
 
   final List<BadgeDefinition> pinned;
   final Future<void> Function(BadgeDefinition badge) onUnpin;
@@ -808,11 +740,7 @@ class _PinnedShelf extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final b in pinned)
-          _BadgeChip(
-            badge: b,
-            pinned: true,
-            onTap: () => onUnpin(b),
-          ),
+          _BadgeChip(badge: b, pinned: true, onTap: () => onUnpin(b)),
         for (var i = pinned.length; i < 3; i++)
           Container(
             width: 72,
@@ -824,7 +752,10 @@ class _PinnedShelf extends StatelessWidget {
                 color: scheme.outlineVariant.withValues(alpha: 0.55),
               ),
             ),
-            child: AppIcon(GudgideIcon.add, size: 16, color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+            child: AppIcon(
+              GudgideIcon.add,
+              size: 16,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
             ),
           ),
       ],
@@ -905,10 +836,7 @@ class _UnlockCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                trailing!,
-              ],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
           ),
         ),
@@ -940,9 +868,7 @@ class _BadgeChip extends StatelessWidget {
         size: 16,
         color: pinned ? scheme.onSecondaryContainer : scheme.primary,
       ),
-      label: Text(
-        '${isJourney ? 'Journey' : 'Rep'} · ${badge.label}',
-      ),
+      label: Text('${isJourney ? 'Journey' : 'Rep'} · ${badge.label}'),
       selectedColor: scheme.secondaryContainer,
       checkmarkColor: scheme.onSecondaryContainer,
       side: BorderSide(

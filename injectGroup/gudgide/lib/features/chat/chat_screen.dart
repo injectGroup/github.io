@@ -1227,10 +1227,21 @@ class _RoomPickerBar extends StatelessWidget {
             shrinkWrap: true,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(
-                  'Journey chat rooms',
-                  style: Theme.of(ctx).textTheme.titleMedium,
+                padding: const EdgeInsets.fromLTRB(4, 0, 8, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const AppIcon(GudgideIcon.close),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'Journey chat rooms',
+                        style: Theme.of(ctx).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               for (final r in rooms)

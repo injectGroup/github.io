@@ -6,6 +6,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/dossier_viewer_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
 
 /// Share-first Relocation dossier: invite on-platform, then optional Markdown export.
 class ShareDossierSheet extends StatefulWidget {
@@ -127,9 +128,8 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
     final link = JourneyService.dossierShareLink(share.id);
     await Clipboard.setData(ClipboardData(text: link));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Share link copied.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Share link copied.')));
   }
 
   Future<void> _exportMarkdown() async {
@@ -145,149 +145,167 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
     );
   }
 
+  void _close() => Navigator.of(context).maybePop();
+
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final theme = Theme.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottom),
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 16 + bottom),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Share Relocation dossier', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              'Invite advisors, family, or partners to view your live progress on Gudgide. '
-              'Export is for people who will not join the platform.',
-              style: theme.textTheme.bodyMedium,
+            AppSheetHeader(
+              title: 'Share Relocation dossier',
+              subtitle: 'Invite viewers · optional export',
+              onBack: _close,
             ),
-            const SizedBox(height: 16),
-            Text('Invite to Gudgide', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                hintText: 'advisor@example.com',
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: (_) => _invite(),
-            ),
-            const SizedBox(height: 8),
-            Text('Role', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              children: DossierShareRole.values.map((role) {
-                return ChoiceChip(
-                  label: Text(role.label),
-                  selected: _role == role,
-                  onSelected: (_) => setState(() => _role = role),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _inviting ? null : _invite,
-              icon: _inviting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const AppIcon(GudgideIcon.personAdd),
-              label: Text(_inviting ? 'Inviting…' : 'Send invite & copy link'),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            Text('People with access', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_outgoing.isEmpty)
-              Text(
-                'No invites yet. Add someone above.',
-                style: theme.textTheme.bodySmall,
-              )
-            else
-              ..._outgoing.map((share) {
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(share.inviteeEmail),
-                  subtitle: Text('${share.role.label} · ${share.status}'),
-                  trailing: Wrap(
-                    spacing: 4,
-                    children: [
-                      IconButton(
-                        tooltip: 'Copy link',
-                        onPressed: () => _copyLink(share),
-                        icon: const AppIcon(GudgideIcon.link),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Invite advisors, family, or partners to view your live progress on Gudgide. '
+                    'Export is for people who will not join the platform.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Invite to Gudgide', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      hintText: 'advisor@example.com',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => _invite(),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Role', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    children: DossierShareRole.values.map((role) {
+                      return ChoiceChip(
+                        label: Text(role.label),
+                        selected: _role == role,
+                        onSelected: (_) => setState(() => _role = role),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _inviting ? null : _invite,
+                    icon: _inviting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const AppIcon(GudgideIcon.personAdd),
+                    label: Text(
+                      _inviting ? 'Inviting…' : 'Send invite & copy link',
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _error!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
                       ),
-                      IconButton(
-                        tooltip: 'Revoke',
-                        onPressed: () async {
-                          await _journey.revokeDossierShare(
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Text('People with access', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_outgoing.isEmpty)
+                    Text(
+                      'No invites yet. Add someone above.',
+                      style: theme.textTheme.bodySmall,
+                    )
+                  else
+                    ..._outgoing.map((share) {
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(share.inviteeEmail),
+                        subtitle: Text('${share.role.label} · ${share.status}'),
+                        trailing: Wrap(
+                          spacing: 4,
+                          children: [
+                            IconButton(
+                              tooltip: 'Copy link',
+                              onPressed: () => _copyLink(share),
+                              icon: const AppIcon(GudgideIcon.link),
+                            ),
+                            IconButton(
+                              tooltip: 'Revoke',
+                              onPressed: () async {
+                                await _journey.revokeDossierShare(
+                                  session: widget.session,
+                                  share: share,
+                                );
+                                await _refresh();
+                              },
+                              icon: const AppIcon(GudgideIcon.remove),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  if (_incoming.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text('Shared with you', style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    ..._incoming.map((share) {
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(share.ownerLabel ?? 'Relocation dossier'),
+                        subtitle: Text('Your role: ${share.role.label}'),
+                        trailing: const AppIcon(GudgideIcon.chevronRight),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          DossierViewerScreen.open(
+                            context,
                             session: widget.session,
                             share: share,
                           );
-                          await _refresh();
                         },
-                        icon: const AppIcon(GudgideIcon.remove),
-                      ),
-                    ],
+                      );
+                    }),
+                  ],
+                  const SizedBox(height: 20),
+                  const Divider(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Offline / email export',
+                    style: theme.textTheme.titleSmall,
                   ),
-                );
-              }),
-            if (_incoming.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Shared with you', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 8),
-              ..._incoming.map((share) {
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(share.ownerLabel ?? 'Relocation dossier'),
-                  subtitle: Text('Your role: ${share.role.label}'),
-                  trailing: const AppIcon(GudgideIcon.chevronRight),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    DossierViewerScreen.open(
-                      context,
-                      session: widget.session,
-                      share: share,
-                    );
-                  },
-                );
-              }),
-            ],
-            const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 8),
-            Text('Offline / email export', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Text(
-              'Use only when the other person cannot join Gudgide. The file goes stale as you complete tasks.',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _exportMarkdown,
-              icon: const AppIcon(GudgideIcon.copy),
-              label: const Text('Export Markdown'),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Use only when the other person cannot join Gudgide. The file goes stale as you complete tasks.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _exportMarkdown,
+                    icon: const AppIcon(GudgideIcon.copy),
+                    label: const Text('Export Markdown'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

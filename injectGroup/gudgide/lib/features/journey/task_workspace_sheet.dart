@@ -9,6 +9,7 @@ import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Focused workspace for one Journey task (learn / submit / advisor + Copilot).
@@ -99,8 +100,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         ? raw.substring(idx + draftMarker.length).trim()
         : raw.trim();
     if (draft.isEmpty) return;
-    _text.text =
-        _text.text.trim().isEmpty ? draft : '${_text.text.trim()}\n\n$draft';
+    _text.text = _text.text.trim().isEmpty
+        ? draft
+        : '${_text.text.trim()}\n\n$draft';
     setState(() {});
   }
 
@@ -111,61 +113,90 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     super.dispose();
   }
 
+  void _close() => Navigator.of(context).maybePop();
+
+  String get _headerSubtitle {
+    if (widget.isBackfill) return 'Contribute your experience';
+    switch (def.kind) {
+      case JourneyTaskKind.learn:
+        return 'Journey · Learn';
+      case JourneyTaskKind.submitText:
+        return 'Journey · Submit text';
+      case JourneyTaskKind.submitFile:
+        return 'Journey · Submit file';
+      case JourneyTaskKind.calculator:
+        return 'Journey · Calculator / track choice';
+      case JourneyTaskKind.advisorCheckpoint:
+        return 'Journey · Advisor checkpoint';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(def.title, style: theme.textTheme.titleLarge),
-            if (widget.isBackfill) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Contribute your experience — help people a step behind you. '
-                'Your timeline helps the community guide; personal details stay private.',
-                style: theme.textTheme.bodySmall,
+            AppSheetHeader(
+              title: def.title,
+              subtitle: _headerSubtitle,
+              onBack: _close,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.isBackfill) ...[
+                    Text(
+                      'Contribute your experience — help people a step behind you. '
+                      'Your timeline helps the community guide; personal details stay private.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Text('Why it matters', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  Text(def.whyItMatters, style: theme.textTheme.bodyMedium),
+                  if (def.learnBody != null) ...[
+                    const SizedBox(height: 12),
+                    Text(def.learnBody!, style: theme.textTheme.bodyMedium),
+                  ],
+                  if (widget.task.aiAuditFeedback.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text('AI verification', style: theme.textTheme.labelLarge),
+                    Text(
+                      widget.task.aiAuditFeedback,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  _copilotBanner(theme),
+                  if (_copilotOpen) ...[
+                    const SizedBox(height: 8),
+                    _copilotPanel(theme),
+                  ],
+                  const SizedBox(height: 16),
+                  ..._inputSection(theme),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _error!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _busy ? null : _onPrimary,
+                    child: Text(_busy ? 'Working…' : _primaryLabel),
+                  ),
+                ],
               ),
-            ],
-            const SizedBox(height: 8),
-            Text('Why it matters', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 4),
-            Text(def.whyItMatters, style: theme.textTheme.bodyMedium),
-            if (def.learnBody != null) ...[
-              const SizedBox(height: 12),
-              Text(def.learnBody!, style: theme.textTheme.bodyMedium),
-            ],
-            if (widget.task.aiAuditFeedback.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('AI verification', style: theme.textTheme.labelLarge),
-              Text(
-                widget.task.aiAuditFeedback,
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-            const SizedBox(height: 12),
-            _copilotBanner(theme),
-            if (_copilotOpen) ...[
-              const SizedBox(height: 8),
-              _copilotPanel(theme),
-            ],
-            const SizedBox(height: 16),
-            ..._inputSection(theme),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _onPrimary,
-              child: Text(_busy ? 'Working…' : _primaryLabel),
             ),
           ],
         ),
@@ -280,8 +311,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           currentResidenceCountry: widget.session.currentResidenceCountry,
           destinationCountry: widget.session.destinationCountry,
           householdStatus: widget.session.householdStatus?.name,
-          futureFamilySponsorship:
-              widget.session.futureFamilySponsorship?.name,
+          futureFamilySponsorship: widget.session.futureFamilySponsorship?.name,
           history: List.from(_history),
           journeyTaskId: widget.task.id,
           journeyTaskTitle: def.title,
@@ -293,7 +323,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           ? '${reply.text}\n\n—\nSuggested draft:\n$autofill'
           : reply.text;
       _history.add({'role': 'model', 'text': reply.text});
-      if (autofill != null && autofill.isNotEmpty && _text.text.trim().isEmpty) {
+      if (autofill != null &&
+          autofill.isNotEmpty &&
+          _text.text.trim().isEmpty) {
         _text.text = autofill;
       }
       setState(() {
@@ -415,10 +447,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       ];
     }
     if (key == 'arrival_track') {
-      return const [
-        ('solo', 'Solo arrival'),
-        ('family', 'Family arrival'),
-      ];
+      return const [('solo', 'Solo arrival'), ('family', 'Family arrival')];
     }
     if (key == 'career_track') {
       return const [
