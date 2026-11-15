@@ -1943,23 +1943,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ];
         case _AccessGateStage.nationalities:
+          final scheme = Theme.of(context).colorScheme;
           return [
-            Text(
-              _selectedNationalities.isEmpty
-                  ? 'Tap every nationality you hold'
-                  : 'Selected: ${_selectedNationalities.map(IsoCountries.labelFor).join(', ')}',
-              style: Theme.of(context).textTheme.bodySmall,
+            // Why: plain caption — not a control; stretch Column would otherwise
+            // make bare Text sit in the same visual lane as full-width buttons.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _selectedNationalities.isEmpty
+                    ? 'Tap every nationality you hold'
+                    : 'Selected: ${_selectedNationalities.map(IsoCountries.labelFor).join(', ')}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
             ),
-            const SizedBox(height: 8),
-            // Why: keep Continue above the long chip list so it stays tappable
-            // on short viewports (and in widget tests).
-            FilledButton(
-              onPressed: _selectedNationalities.isEmpty
-                  ? null
-                  : _confirmNationalitiesSelection,
-              child: const Text('Continue'),
-            ),
-            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: _addNationalityFromSearch,
               child: const Text('Search more countries'),
@@ -1989,6 +1987,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     );
                   },
                 ),
+            // Why: Continue after the list so users finish selecting first;
+            // options pane already scrolls when the viewport is short.
+            FilledButton(
+              onPressed: _selectedNationalities.isEmpty
+                  ? null
+                  : _confirmNationalitiesSelection,
+              child: const Text('Continue'),
+            ),
           ];
         case _AccessGateStage.travelPassport:
           final codes = widget.session.nationalities.isNotEmpty
