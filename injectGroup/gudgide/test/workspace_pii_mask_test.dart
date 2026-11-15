@@ -8,8 +8,8 @@ void main() {
     final masked = maskWorkspacePii(raw);
     expect(masked.contains('4111'), isFalse);
     expect(masked.contains('A12345678'), isFalse);
-    expect(masked.contains('[REDACTED_CARD]'), isTrue);
-    expect(masked.contains('[REDACTED_PASSPORT]'), isTrue);
+    expect(masked.contains('[card number removed]'), isTrue);
+    expect(masked.contains('[passport number removed]'), isTrue);
     expect(masked.contains('housing'), isTrue);
   });
 

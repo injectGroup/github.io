@@ -340,7 +340,7 @@ class JourneyService {
     task.status = JourneyTaskStatus.verified;
     task.completedAt = DateTime.now();
     task.aiAuditFeedback =
-        'Advisor checkpoint recorded. Continue with your Plan booking / HITL ticket.';
+        'Advisor checkpoint recorded. Continue with your Plan booking or advisor session.';
     _awardBadge(progress, task.def.badgeOnVerify);
     await _saveTask(session, progress, task);
     await _maybeCompleteStage(session, progress, task.def.stageId);

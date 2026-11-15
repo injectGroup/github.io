@@ -120,8 +120,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             if (widget.isBackfill) ...[
               const SizedBox(height: 6),
               Text(
-                'Contribute your experience — help juniors behind you. '
-                'Your timeline upgrades community AI memory (PII stripped).',
+                'Contribute your experience — help people a step behind you. '
+                'Your timeline helps the community guide; personal details stay private.',
                 style: theme.textTheme.bodySmall,
               ),
             ],

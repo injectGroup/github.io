@@ -215,15 +215,15 @@ String maskWorkspacePii(String input) {
   // Why: block obvious card / passport dumps before Firestore sync.
   out = out.replaceAllMapped(
     RegExp(r'\b(?:\d[ -]*?){13,19}\b'),
-    (_) => '[REDACTED_CARD]',
+    (_) => '[card number removed]',
   );
   out = out.replaceAllMapped(
     RegExp(r'\b[A-Z]{1,2}\d{6,9}\b', caseSensitive: false),
-    (_) => '[REDACTED_PASSPORT]',
+    (_) => '[passport number removed]',
   );
   out = out.replaceAllMapped(
     RegExp(r'\b\d{3}-\d{2}-\d{4}\b'),
-    (_) => '[REDACTED_SSN]',
+    (_) => '[ID number removed]',
   );
   return out;
 }

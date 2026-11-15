@@ -126,7 +126,7 @@ const toolDeclarations = [
   {
     name: "create_escalation",
     description:
-      "Open a human support ticket when personalised immigration advice, distress, or low confidence requires HITL.",
+      "Open a human support ticket when personalised immigration advice, distress, or low confidence needs an advisor.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -163,7 +163,7 @@ const toolDeclarations = [
   {
     name: "lookup_account_by_email",
     description:
-      "Onboarding only: check Auth/Firestore whether an email already has a gudgide account. Returns exists + emailVerified only — never passwords or secrets.",
+      "Onboarding only: check whether an email already has a gudgide account. Returns exists + emailVerified only — never passwords or secrets.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -248,7 +248,7 @@ JOURNEY COPILOT — user is inside a Journey task workspace (do not tell them to
 - Greet with task-aware help (e.g. proof of funds / 28-day rule) — do not ask them to restate the whole situation.
 - Keep answers short and actionable micro-tasks. Prefer official .gov.uk facts + corridor tips.
 - Strip conversational fluff. When verified rules apply, set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
-- Still NEVER give personalised “will I get the visa” advice — escalate HITL instead.
+- Still NEVER give personalised “will I get the visa” advice — escalate to a human advisor instead. Do not say HITL, PII, or Firestore to the user.
 `
       : "";
 

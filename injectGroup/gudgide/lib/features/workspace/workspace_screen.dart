@@ -181,8 +181,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                             title: 'About this workspace',
                             child: Text(
                               'Deadlines and research in one place. Journey '
-                              'deliverables sync automatically; notes are '
-                              'PII-checked before they sync to Firestore.',
+                              'deliverables update your calendar automatically. '
+                              'We remove personal details from notes before '
+                              'they are saved.',
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),

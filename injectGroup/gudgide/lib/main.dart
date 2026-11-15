@@ -104,7 +104,7 @@ class _GudGideAppState extends State<GudGideApp> {
               );
               if (widget.firebaseReady) return gazed;
               return Banner(
-                message: 'offline-firebase',
+                message: 'offline mode',
                 location: BannerLocation.topEnd,
                 color: GudGideColors.primary,
                 child: gazed,

@@ -267,7 +267,7 @@ abstract final class KeywordTaxonomy {
     KeywordSubCategory(
       id: 'health.pii',
       bucket: KeywordBucket.health,
-      label: 'PII & Data Leakage',
+      label: 'Personal details leaked',
       immediateAlert: true,
       phrases: [
         'passport number',

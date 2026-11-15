@@ -1385,7 +1385,7 @@ exports.auditJourneyTask = onCall(
         freeze: true,
         feedback:
           "This looks like a request for personalised immigration advice. " +
-          "Automation is frozen — book an advisor checkpoint or open a HITL escalation. " +
+          "Automation is paused — book an advisor checkpoint or ask for human support. " +
           "General GOV.UK facts remain available in Chat.",
       };
     }
@@ -1553,7 +1553,7 @@ exports.extractJourneyInsight = onCall(
           "Extract migration timeline facts as JSON only: " +
           '{"bank":string|null,"processingDays":number|null,"processingUnit":string|null,' +
           '"partnerOrAgent":string|null,"outcome":string|null,"summary":string}. ' +
-          "Strip PII (names, passport numbers, emails, phones). Text:\n" +
+          "Remove personal details (names, passport numbers, emails, phones). Text:\n" +
           submissionText.slice(0, 1200);
         const resp = await ai.models.generateContent({
           model,
@@ -1746,7 +1746,7 @@ exports.requestContributorHitl = onCall(
     if (points < GOLD && rep.tier !== "gold" && rep.tier !== "sovereign") {
       throw new HttpsError(
         "permission-denied",
-        "Gold Guide tier required for direct HITL ping"
+        "Gold Guide tier required to ask a human advisor"
       );
     }
     let mailPassValue = null;

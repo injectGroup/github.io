@@ -60,7 +60,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
         SnackBar(
           content: Text(
             organize
-                ? 'Note organized and saved (PII-checked).'
+                ? 'Note organized and saved. Personal details were removed.'
                 : 'Note saved.',
           ),
         ),
@@ -230,7 +230,7 @@ class _EmptyNotes extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Paste from chat or the web — we tag topics and redact accidental PII before sync.',
+            'Paste from chat or the web — we tag topics and remove personal details before saving.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -290,7 +290,7 @@ class _NoteCard extends StatelessWidget {
                   ),
                   if (note.piiRedacted)
                     Tooltip(
-                      message: 'PII redacted',
+                      message: 'Personal details removed',
                       child: Icon(
                         Icons.shield_outlined,
                         size: 18,

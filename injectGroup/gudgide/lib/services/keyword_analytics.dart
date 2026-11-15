@@ -259,8 +259,8 @@ abstract final class KeywordAnalyticsDemo {
         ),
         SafetyQueueItem(
           id: 'sq2',
-          reason: 'PII leakage',
-          snippet: '…my NIN is ···· (redacted)…',
+          reason: 'Personal details shared',
+          snippet: '…my NIN is ···· (details removed)…',
           at: DateTime.now().subtract(const Duration(hours: 1)),
         ),
         SafetyQueueItem(

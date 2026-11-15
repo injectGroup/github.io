@@ -24,9 +24,9 @@ function parseDate(value) {
 
 function maskPii(text) {
   let out = String(text || "");
-  out = out.replace(/\b(?:\d[ -]*?){13,19}\b/g, "[REDACTED_CARD]");
-  out = out.replace(/\b[A-Z]{1,2}\d{6,9}\b/gi, "[REDACTED_PASSPORT]");
-  out = out.replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[REDACTED_SSN]");
+  out = out.replace(/\b(?:\d[ -]*?){13,19}\b/g, "[card number removed]");
+  out = out.replace(/\b[A-Z]{1,2}\d{6,9}\b/gi, "[passport number removed]");
+  out = out.replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[ID number removed]");
   return out;
 }
 
@@ -285,7 +285,8 @@ async function organizeWorkspaceNote(db, uid, { draftText, noteId }) {
     const prompt =
       "Organize this relocation research note. Return JSON only: " +
       '{"topic":string,"tags":string[],"body":string}. ' +
-      "Redact any remaining PII (passport, card, phone, email, national ID) as [REDACTED]. " +
+      "Remove any remaining personal details (passport, card, phone, email, national ID) " +
+      "using plain placeholders like [personal detail removed]. " +
       "Keep useful facts. Text:\n" +
       masked.slice(0, 4000);
     const resp = await ai.models.generateContent({

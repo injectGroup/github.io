@@ -525,7 +525,7 @@ function buildFeedbackOpsReportEmail(opts) {
     metaLine: "Ops report · team@gudgide.com",
     highlightTitle: `${menu} · ${kind.replace(/_/g, " ")}`,
     highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
-    ctaLabel: "Open feedback in Firestore",
+    ctaLabel: "Open feedback inbox",
     ctaUrl: "https://console.firebase.google.com/project/gudgide/firestore/data/~2Ffeedback",
     text,
   });

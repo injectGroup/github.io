@@ -452,7 +452,7 @@ class JourneyCatalog {
       stageId: 'stage-3',
       title: 'Advisor checkpoint: pre-visa audit',
       whyItMatters:
-          'Human review before you pay non-refundable visa fees. Opens Plan / HITL booking.',
+          'Human review before you pay non-refundable visa fees. Opens Plan or advisor booking.',
       kind: JourneyTaskKind.advisorCheckpoint,
       badgeOnVerify: 'Pre-visa advisor booked',
     ),
@@ -595,7 +595,7 @@ class JourneyCatalog {
       stageId: 'stage-5',
       title: 'Advisor checkpoint: tax structuring',
       whyItMatters:
-          'Cross-border tax advice is HITL. Book an advisor before restructuring income across corridors.',
+          'Cross-border tax advice needs a human advisor. Book a session before restructuring income across corridors.',
       kind: JourneyTaskKind.advisorCheckpoint,
     ),
   ];

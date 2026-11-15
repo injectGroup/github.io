@@ -307,11 +307,11 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                   _UnlockTile(
                     locked: rep.tier != ReputationTier.gold &&
                         rep.tier != ReputationTier.sovereign,
-                    title: 'Gold · direct HITL ping',
+                    title: 'Gold · ask a human advisor',
                     body: (rep.tier == ReputationTier.gold ||
                             rep.tier == ReputationTier.sovereign)
-                        ? 'Unlocked — use the support icon in Chat to ping humans.'
-                        : 'Reach 250 points for premium HITL access.',
+                        ? 'Unlocked — use the support icon in Chat to reach an advisor.'
+                        : 'Reach 250 points for direct advisor support.',
                   ),
                   _UnlockTile(
                     locked: rep.tier != ReputationTier.sovereign,

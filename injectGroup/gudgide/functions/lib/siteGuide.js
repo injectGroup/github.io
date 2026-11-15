@@ -42,7 +42,7 @@ function getAppGuide(topic) {
       tips: [
         "Use list_workspace_summary before editing",
         "propose_workspace_action with userExplicitlyRequested only when the user asked",
-        "PII is masked before notes sync",
+        "Personal details are removed from notes before they are saved",
       ],
     },
   };

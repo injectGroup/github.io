@@ -108,7 +108,7 @@ class _AdminScreenState extends State<AdminScreen> {
         Text('Feedback inbox', style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 4),
         Text(
-          'Live from Firestore · also emailed to team@gudgide.com',
+          'Live inbox · also emailed to team@gudgide.com',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         StreamBuilder<List<StaffFeedbackEntry>>(

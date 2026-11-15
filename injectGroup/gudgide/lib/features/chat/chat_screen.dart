@@ -452,7 +452,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       session.profile.reputation.tier ==
                           ReputationTier.sovereign)
                     IconButton(
-                      tooltip: 'Ping HITL (Gold+)',
+                      tooltip: 'Ask a human advisor (Gold+)',
                       onPressed: () async {
                         final messenger = ScaffoldMessenger.of(context);
                         try {
@@ -462,7 +462,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           );
                           messenger.showSnackBar(
                             const SnackBar(
-                              content: Text('HITL ticket opened'),
+                              content: Text('Support request sent to an advisor'),
                             ),
                           );
                         } catch (e) {

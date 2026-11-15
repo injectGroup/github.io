@@ -102,8 +102,8 @@ class PlanScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Book a paid human advisor checkpoint for personalised route questions '
-                '(HITL). This is separate from Plus.',
+                'Book a paid human advisor checkpoint for personalised route questions. '
+                'This is separate from Plus.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
