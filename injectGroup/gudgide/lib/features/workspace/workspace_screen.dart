@@ -297,14 +297,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                   doc: doc,
                                   visibleEvents: visible,
                                   service: _service,
-                                  onRefreshTimeline: _refreshTimeline,
-                                  onSetTarget: _setTarget,
                                 ),
                               ],
                             ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
                       child: SizedBox(
                         height: MediaQuery.sizeOf(context).height * 0.26,
                         child: WorkspaceDayChatPane(
@@ -312,6 +310,25 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                           selectedDay: _selectedDay,
                           dayEvents: dayEvents,
                         ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.tonalIcon(
+                            onPressed: _setTarget,
+                            icon: const Icon(Icons.flag_rounded, size: 18),
+                            label: const Text('Arrival target'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _refreshTimeline,
+                            icon: const Icon(Icons.sync_rounded, size: 18),
+                            label: const Text('Refresh timeline'),
+                          ),
+                        ],
                       ),
                     ),
                   ],

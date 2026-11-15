@@ -15,16 +15,12 @@ class WorkspaceCalendarSection extends StatelessWidget {
     required this.doc,
     required this.visibleEvents,
     required this.service,
-    required this.onRefreshTimeline,
-    required this.onSetTarget,
   });
 
   final SessionState session;
   final WorkspaceMonthDoc doc;
   final List<WorkspaceCalendarEvent> visibleEvents;
   final WorkspaceService service;
-  final VoidCallback onRefreshTimeline;
-  final VoidCallback onSetTarget;
 
   @override
   Widget build(BuildContext context) {
@@ -71,23 +67,6 @@ class WorkspaceCalendarSection extends StatelessWidget {
                 label: '$done done',
                 color: scheme.tertiary,
               ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton.tonalIcon(
-              onPressed: onSetTarget,
-              icon: const Icon(Icons.flag_rounded, size: 18),
-              label: const Text('Arrival target'),
-            ),
-            OutlinedButton.icon(
-              onPressed: onRefreshTimeline,
-              icon: const Icon(Icons.sync_rounded, size: 18),
-              label: const Text('Refresh timeline'),
-            ),
           ],
         ),
         if (dueSoon.isNotEmpty) ...[
