@@ -157,34 +157,34 @@ class _AppShellState extends State<AppShell> {
 
         final destinations = <NavigationDestination>[
           const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navChat),
-            selectedIcon: AppIcon(GudgideIcon.navChat, filled: true),
+            icon: AppIcon(GudgideIcon.navChat, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navChat, size: 30),
             label: 'Chat',
           ),
           const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navDiscover),
-            selectedIcon: AppIcon(GudgideIcon.navDiscover, filled: true),
+            icon: AppIcon(GudgideIcon.navDiscover, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navDiscover, size: 30),
             label: 'Discover',
           ),
           const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navJourney),
-            selectedIcon: AppIcon(GudgideIcon.navJourney, filled: true),
+            icon: AppIcon(GudgideIcon.navJourney, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navJourney, size: 30),
             label: 'Journey',
           ),
           const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navWorkspace),
-            selectedIcon: AppIcon(GudgideIcon.navWorkspace, filled: true),
+            icon: AppIcon(GudgideIcon.navWorkspace, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navWorkspace, size: 30),
             label: 'Workspace',
           ),
           const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navProfile),
-            selectedIcon: AppIcon(GudgideIcon.navProfile, filled: true),
+            icon: AppIcon(GudgideIcon.navProfile, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navProfile, size: 30),
             label: 'Profile',
           ),
           if (session.isAdmin)
             const NavigationDestination(
-              icon: AppIcon(GudgideIcon.navAdmin),
-              selectedIcon: AppIcon(GudgideIcon.navAdmin, filled: true),
+              icon: AppIcon(GudgideIcon.navAdmin, size: 28),
+              selectedIcon: AppIcon(GudgideIcon.navAdmin, size: 30),
               label: 'Admin',
             ),
         ];

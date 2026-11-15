@@ -4,8 +4,11 @@
 
 | Pack | Use | Format | Tint |
 | --- | --- | --- | --- |
-| **Brand** | Journey phases, Discover categories, AI, badge, streak, marketing | PNG (`png/1x|2x|3x|master`) + flat SVG helpers in `brand/svg/` | Do not tint (pre-colored) |
-| **UI** | Nav, CRUD, status, chrome | SVG `ui/outline/` + `ui/filled/`; PNG exports `ui/png/{24,48,72}` | Tint via `ColorFilter` / `AppIcon.color` |
+| **Brand** | Journey phases, Discover orbs/categories, AI, badge, streak, marketing | PNG (`png/1x|2x|3x|master`) + flat SVG helpers in `brand/svg/` | Do not tint (pre-colored 3D clay) |
+| **UI 3D** | Bottom nav + key chrome (send/search/settings) | PNG `ui3d/png/` matching brand clay style | Do not tint |
+| **UI SVG** | Remaining chrome fallback | SVG `ui/outline/` + `ui/filled/`; PNG exports `ui/png/{24,48,72}` | Tint via `ColorFilter` / `AppIcon.color` |
+
+Style source of truth: 3D matte clay (suitcase / plane / house / star) and Discover colored orbs — not flat stroke glyphs.
 
 ## Grid (UI)
 
