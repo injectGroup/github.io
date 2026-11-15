@@ -265,6 +265,24 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ],
                           ),
+                        if (session.needsPassportNationality) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Add your passport nationality in Settings so '
+                              'Journey and AI guidance stay accurate. We never '
+                              'infer citizenship from ID uploads.',
+                              style: TextStyle(
+                                color: scheme.onSecondaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(6),

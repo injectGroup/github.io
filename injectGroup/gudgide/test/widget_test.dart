@@ -58,9 +58,21 @@ Future<void> _completeAccessGate(WidgetTester tester) async {
   expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m 18 or older'));
   await tester.pump();
-  // Why: VPN + corridor/pathway now run before account so OTP email is pathway-aware.
+  // Why: VPN then explicit nationality/residence/destination before corridor.
   expect(find.text('Yes — I’m not using a VPN'), findsOneWidget);
   await tester.tap(find.text('Yes — I’m not using a VPN'));
+  await tester.pump();
+  final nigeria = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
+  expect(nigeria, findsOneWidget);
+  await tester.ensureVisible(nigeria);
+  await tester.tap(nigeria);
+  await tester.pump();
+  expect(find.text('Search all countries'), findsOneWidget);
+  await tester.ensureVisible(nigeria);
+  await tester.tap(nigeria);
+  await tester.pump();
+  expect(find.widgetWithText(FilledButton, 'United Kingdom'), findsOneWidget);
+  await tester.tap(find.widgetWithText(FilledButton, 'United Kingdom'));
   await tester.pump();
   expect(find.text('Guide me for Nigeria'), findsOneWidget);
 }
@@ -87,10 +99,10 @@ void main() {
     await _passWelcomeIntro(tester);
     expect(find.textContaining('Share my location'), findsOneWidget);
     expect(
-      find.textContaining('We don’t guess your country'),
+      find.textContaining('never guess citizenship'),
       findsOneWidget,
     );
-    expect(find.textContaining('Step 1 of 4'), findsOneWidget);
+    expect(find.textContaining('Step 1 of 6'), findsOneWidget);
     expect(
       find.text(
         'Hey — welcome to gudgide. I’m your AI guide for travel and life abroad.',

@@ -114,6 +114,14 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
           corridor:
               widget.session.corridor == Corridor.nigeria ? 'NG' : 'UK',
           pathway: widget.session.pathway?.name,
+          readinessStage: widget.session.readinessStage,
+          journeyEntryStageId: widget.session.journeyEntryStageId,
+          passportNationality: widget.session.passportNationality,
+          currentResidenceCountry: widget.session.currentResidenceCountry,
+          destinationCountry: widget.session.destinationCountry,
+          householdStatus: widget.session.householdStatus?.name,
+          futureFamilySponsorship:
+              widget.session.futureFamilySponsorship?.name,
           history: history,
         ),
       );

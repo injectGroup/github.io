@@ -305,6 +305,27 @@ exports.ragChat = onCall(
     const pathway = request.data?.pathway
       ? String(request.data.pathway)
       : undefined;
+    const readinessStage = request.data?.readinessStage
+      ? String(request.data.readinessStage)
+      : undefined;
+    const journeyEntryStageId = request.data?.journeyEntryStageId
+      ? String(request.data.journeyEntryStageId)
+      : undefined;
+    const passportNationality = request.data?.passportNationality
+      ? String(request.data.passportNationality)
+      : undefined;
+    const currentResidenceCountry = request.data?.currentResidenceCountry
+      ? String(request.data.currentResidenceCountry)
+      : undefined;
+    const destinationCountry = request.data?.destinationCountry
+      ? String(request.data.destinationCountry)
+      : undefined;
+    const householdStatus = request.data?.householdStatus
+      ? String(request.data.householdStatus)
+      : undefined;
+    const futureFamilySponsorship = request.data?.futureFamilySponsorship
+      ? String(request.data.futureFamilySponsorship)
+      : undefined;
     const journeyTaskTitle = request.data?.journeyTaskTitle
       ? String(request.data.journeyTaskTitle)
       : undefined;
@@ -487,6 +508,13 @@ exports.ragChat = onCall(
           companionHint,
           corridor,
           pathway,
+          readinessStage,
+          journeyEntryStageId,
+          passportNationality,
+          currentResidenceCountry,
+          destinationCountry,
+          householdStatus,
+          futureFamilySponsorship,
           history,
           seedChunks,
           authEvent,

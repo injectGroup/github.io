@@ -36,10 +36,10 @@ class GuideOptions {
   /// Journey pin: where the user lands on stages 1–5 (earlier = Skipped Unverified).
   static const journeyPins = <({String id, String label})>[
     (id: 'stage-1', label: 'Just starting — Stage 1 Diagnostic'),
-    (id: 'stage-2', label: 'Funding & credentials — Stage 2'),
-    (id: 'stage-3', label: 'Visa / application — Stage 3'),
-    (id: 'stage-4', label: 'Already arrived — First 90 days (Stage 4)'),
-    (id: 'stage-5', label: 'Career building — Stage 5'),
+    (id: 'stage-2', label: 'Pre-departure — funding & credentials (Stage 2)'),
+    (id: 'stage-3', label: 'Visa / application in progress (Stage 3)'),
+    (id: 'stage-4', label: 'Just arrived — first 90 days (Stage 4)'),
+    (id: 'stage-5', label: 'Fully settled — career building (Stage 5)'),
   ];
 
   static String labelForJourneyPin(String? stageId) {

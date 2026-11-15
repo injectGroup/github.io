@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
@@ -110,11 +111,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const ListTile(
                 title: Text('Guide'),
                 subtitle: Text(
-                  'Change anytime — corridor, pathway, Journey pin, readiness, and AI companion',
+                  'Change anytime — nationality, residence, corridor, pathway, Journey pin, readiness, and AI companion',
                 ),
               ),
+              if (session.needsPassportNationality)
+                ListTile(
+                  leading: Icon(
+                    Icons.info_outline,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  title: const Text('Add passport nationality'),
+                  subtitle: const Text(
+                    'Required for accurate IELTS, TB, and visa guidance — we never guess from ID uploads',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _pickPassportNationality(context),
+                ),
               ListTile(
-                title: const Text('Corridor'),
+                title: const Text('Passport nationality'),
+                subtitle: Text(
+                  IsoCountries.labelFor(session.passportNationality),
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _pickPassportNationality(context),
+              ),
+              ListTile(
+                title: const Text('Current residence'),
+                subtitle: Text(
+                  IsoCountries.labelFor(session.currentResidenceCountry),
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _pickCurrentResidence(context),
+              ),
+              ListTile(
+                title: const Text('Destination'),
+                subtitle: Text(
+                  IsoCountries.labelFor(
+                    session.destinationCountry ?? kUkDestinationCountryCode,
+                  ),
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _confirmUkDestination(context),
+              ),
+              ListTile(
+                title: const Text('Household now'),
+                subtitle: Text(
+                  session.householdStatus?.label ?? 'Not set',
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _pickHousehold(context),
+              ),
+              if (session.householdStatus == HouseholdStatus.solo)
+                ListTile(
+                  title: const Text('Future family sponsorship'),
+                  subtitle: Text(
+                    session.futureFamilySponsorship?.label ?? 'Not set',
+                  ),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _pickFutureFamily(context),
+                ),
+              ListTile(
+                title: const Text('Corridor (guide market)'),
                 subtitle: Text(
                   session.corridor == Corridor.nigeria
                       ? 'Nigeria'
@@ -126,8 +183,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ButtonSegment(value: Corridor.uk, label: Text('UK')),
                   ],
                   selected: {session.corridor},
-                  onSelectionChanged: (s) =>
-                      session.updateGuide(corridor: s.first),
+                  onSelectionChanged: (s) async {
+                    session.updateGuide(corridor: s.first);
+                    await _persistGuide();
+                  },
                 ),
               ),
               ListTile(
@@ -282,6 +341,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(content: Text('Could not sign out: $e')),
       );
     }
+  }
+
+  Future<void> _pickPassportNationality(BuildContext context) async {
+    final chosen = await SearchableOptionPickerScreen.open<String>(
+      context,
+      title: 'Passport nationality',
+      searchHint: 'Search country or code…',
+      selected: session.passportNationality,
+      options: IsoCountries.all
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+      suggested: IsoCountries.suggested
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+    );
+    if (chosen == null) return;
+    session.updateStructuredProfile(passportNationality: chosen);
+    await _persistGuide();
+  }
+
+  Future<void> _pickCurrentResidence(BuildContext context) async {
+    final chosen = await SearchableOptionPickerScreen.open<String>(
+      context,
+      title: 'Current residence',
+      searchHint: 'Search country or code…',
+      selected: session.currentResidenceCountry,
+      options: IsoCountries.all
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+      suggested: IsoCountries.suggested
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+    );
+    if (chosen == null) return;
+    session.updateStructuredProfile(currentResidenceCountry: chosen);
+    await _persistGuide();
+  }
+
+  Future<void> _confirmUkDestination(BuildContext context) async {
+    session.updateStructuredProfile(
+      destinationCountry: kUkDestinationCountryCode,
+    );
+    await _persistGuide();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Destination set to United Kingdom (GB)'),
+      ),
+    );
+  }
+
+  Future<void> _pickHousehold(BuildContext context) async {
+    final chosen = await OptionPickerScreen.open<HouseholdStatus>(
+      context,
+      title: 'Household now',
+      selected: session.householdStatus,
+      options: HouseholdStatus.values
+          .map((h) => PickerOption(value: h, label: h.label))
+          .toList(),
+    );
+    if (chosen == null) return;
+    session.updateStructuredProfile(
+      householdStatus: chosen,
+      clearFutureFamilySponsorship: chosen != HouseholdStatus.solo,
+    );
+    await _persistGuide();
+  }
+
+  Future<void> _pickFutureFamily(BuildContext context) async {
+    final chosen = await OptionPickerScreen.open<FutureFamilySponsorship>(
+      context,
+      title: 'Future family sponsorship',
+      selected: session.futureFamilySponsorship,
+      options: FutureFamilySponsorship.values
+          .map((v) => PickerOption(value: v, label: v.label))
+          .toList(),
+    );
+    if (chosen == null) return;
+    session.updateStructuredProfile(futureFamilySponsorship: chosen);
+    await _persistGuide();
   }
 
   Future<void> _pickPathway(BuildContext context) async {

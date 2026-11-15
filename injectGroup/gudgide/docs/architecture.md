@@ -25,7 +25,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 ## Information architecture
 
-1. **Onboarding (AI chat)** — location NG|UK → pathway category → readiness stage → assign travel agent → Journey
+1. **Onboarding (AI chat)** — access gate (GPS, 18+, VPN) → **explicit** passport nationality + residence (ISO) + UK destination confirm → corridor (guide market) → pathway → readiness → Journey pin → household → account/OTP → Journey. Citizenship is never inferred from ID OCR or GPS.
 2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers; nametag + peer Helpful/Verified reactions + async AI answer audit (after Tier 1 + two-speed gate). See [design/community-trust-gamification.md](./design/community-trust-gamification.md)
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback. Shell layout: titled [`AppSectionCard`](../lib/widgets/app_section_card.dart) sections (About · Listings · Meet & Greet · Categories). See [design/shell-section-cards.md](./design/shell-section-cards.md).
 4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints, flexible entry + Copilot; Stages 6–7 education-only (no remittance/invest product). Axis A (“I Did It”) badges. See [design/journey-curriculum.md](./design/journey-curriculum.md). Shell layout: `AppSectionCard` sections (Overview · Actions · Stages · Badges) — same contract as Profile/Discover.
@@ -44,7 +44,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 | Surface | Behaviour |
 | --- | --- |
-| **Onboarding** | Free-text is a real Vertex Gemini conversation (tools + conditional search). Hard gates stay as UI buttons (location/age/VPN). Stage advances **only** when the model returns `stageComplete` + valid `extract` — questions are answered without advancing. Password/OTP never sent to the model. |
+| **Onboarding** | Free-text is a real Vertex Gemini conversation (tools + conditional search) for account fields only. Hard gates + structured profile (nationality/residence/destination/household) stay as UI buttons/searchable pickers. Stage advances **only** when the model returns `stageComplete` + valid `extract` — questions are answered without advancing. Password/OTP never sent to the model. |
 | **Community chat** | Signed-in `ragChat`; check-before-answer → corpus / verified rules / wisdom; tools: retrieve sources, directory lookup, create escalation, flag moderation; live grounding only when TTL expired or miss |
 | **Discover** | Reads `directoryListings` (seeded hubs); agent may `lookup_directory` in chat |
 
@@ -52,7 +52,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 | Collection | Purpose |
 | --- | --- |
-| `users/{uid}` | profile, corridor (`NG`\|`UK`), identityLevel 0–100, roles, banStrikes, device fingerprints; public-safe `reputation` snapshot + `pinnedBadgeIds` (dual-axis gamification) |
+| `users/{uid}` | profile, corridor (`nigeria`\|`uk` guide market), `passportNationality` / `currentResidenceCountry` / `destinationCountry` (ISO alpha-2), `householdStatus`, `futureFamilySponsorship`, pathway, readinessStage, journeyEntryStageId, identityLevel 0–100, roles, banStrikes; public-safe `reputation` snapshot + `pinnedBadgeIds` (dual-axis gamification) |
 | `reputationEvents/{id}` | append-only reputation deltas (Functions-only); peer +1 / AI +5 / conflict +0 — never negative |
 | `identityVerification/{uid}` | NIN/passport/phone verification status (minimise raw PII) |
 | `chatRooms/{roomId}` | sharded community rooms (`corridor`, `topic`, `memberPolicy`) |

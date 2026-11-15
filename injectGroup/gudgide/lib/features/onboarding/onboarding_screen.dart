@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
@@ -18,17 +19,25 @@ import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
+import 'package:gudgide/widgets/option_picker_screen.dart';
 
 enum _RevealPhase { typing, text, image }
 
-/// Sequential hard gate, then pathway, then account.
-/// Why: confirmation email is pathway-aware — category must be chosen before OTP.
-/// Order: location → age → VPN → corridor → pathway → readiness → account → OTP.
+/// Sequential hard gate, structured profile, pathway, then account.
+/// Why: passport nationality is an explicit declaration (UK GDPR accuracy) —
+/// never inferred from GPS or ID OCR. Confirmation email is pathway-aware.
+/// Order: location → age → VPN → nationality → residence → destination →
+/// corridor → pathway → readiness → journey pin → household → account → OTP.
 enum _AccessGateStage {
   location,
   age,
   vpn,
+  passportNationality,
+  currentResidence,
+  destinationConfirm,
   corridor,
+  household,
+  futureFamily,
   firstName,
   lastName,
   email,
@@ -88,7 +97,8 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const _intakeSteps = 4;
+  /// Access gate + structured profile + pathway + readiness/pin/household + handoff.
+  static const _intakeSteps = 6;
   static const _welcomeBeats = <_WelcomeBeat>[
     _WelcomeBeat(
       text:
@@ -144,7 +154,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _rag = RagClient();
 
   static const _accessGatePrompt =
-      'Quick check before we start. We need your real location, a yes that you’re 18+, then your name and a private account (email + password + email code), and a yes that you’re not on a VPN. We don’t guess your country — location keeps your Nigeria ↔ UK advice accurate.';
+      'Quick check before we start. We need your real location, a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live — we never guess citizenship from GPS or ID scans.';
 
   bool get _needsAccountComposer =>
       _gateStage == _AccessGateStage.firstName ||
@@ -476,7 +486,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         surface: 'onboarding',
         stage: stage,
         corridor: widget.session.corridor == Corridor.uk ? 'UK' : 'NG',
-        pathway: pathway?.name,
+        pathway: pathway?.name ?? widget.session.pathway?.name,
+        readinessStage: readiness ?? widget.session.readinessStage,
+        journeyEntryStageId:
+            journeyEntryStageId ?? widget.session.journeyEntryStageId,
+        passportNationality: widget.session.passportNationality,
+        currentResidenceCountry: widget.session.currentResidenceCountry,
+        destinationCountry: widget.session.destinationCountry,
+        householdStatus: widget.session.householdStatus?.name,
+        futureFamilySponsorship:
+            widget.session.futureFamilySponsorship?.name,
         history: _onboardingHistory,
         authEvent: authEvent,
       ),
@@ -980,15 +999,99 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     _pushUser('Yes — I’m not using a VPN');
     widget.session.markVpnAttestedClear();
+    setState(() => _gateStage = _AccessGateStage.passportNationality);
+    _pushAi(
+      'Got it. To build your precise timeline, what is the nationality of the passport you’ll use for this journey?',
+    );
+  }
+
+  Future<void> _pickPassportNationality() async {
+    if (_gateStage != _AccessGateStage.passportNationality) return;
+    final code = await SearchableOptionPickerScreen.open<String>(
+      context,
+      title: 'Passport nationality',
+      searchHint: 'Search country or code…',
+      selected: widget.session.passportNationality,
+      options: IsoCountries.all
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+      suggested: IsoCountries.suggested
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+    );
+    if (!mounted || code == null) return;
+    _applyPassportNationality(code);
+  }
+
+  void _applyPassportNationality(String code) {
+    if (_gateStage != _AccessGateStage.passportNationality) return;
+    final label = IsoCountries.labelFor(code);
+    _pushUser(label);
+    widget.session.updateStructuredProfile(passportNationality: code);
+    setState(() => _gateStage = _AccessGateStage.currentResidence);
+    final suggestCode = switch (_locationFix?.inferredCorridor) {
+      Corridor.nigeria => 'NG',
+      Corridor.uk => 'GB',
+      null => null,
+    };
+    final suggestLabel =
+        suggestCode == null ? null : IsoCountries.labelFor(suggestCode);
+    _pushAi(
+      suggestLabel == null
+          ? 'Thanks. Which country are you currently living in?'
+          : 'Thanks. Which country are you currently living in? (Your location suggests $suggestLabel — please confirm.)',
+    );
+  }
+
+  Future<void> _pickCurrentResidence() async {
+    if (_gateStage != _AccessGateStage.currentResidence) return;
+    final suggestedCode = switch (_locationFix?.inferredCorridor) {
+      Corridor.nigeria => 'NG',
+      Corridor.uk => 'GB',
+      null => null,
+    };
+    final code = await SearchableOptionPickerScreen.open<String>(
+      context,
+      title: 'Current residence',
+      searchHint: 'Search country or code…',
+      selected: widget.session.currentResidenceCountry ?? suggestedCode,
+      options: IsoCountries.all
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+      suggested: IsoCountries.suggested
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+    );
+    if (!mounted || code == null) return;
+    _applyCurrentResidence(code);
+  }
+
+  void _applyCurrentResidence(String code) {
+    if (_gateStage != _AccessGateStage.currentResidence) return;
+    final label = IsoCountries.labelFor(code);
+    _pushUser(label);
+    widget.session.updateStructuredProfile(currentResidenceCountry: code);
+    setState(() => _gateStage = _AccessGateStage.destinationConfirm);
+    _pushAi(
+      'You’re building a UK relocation journey with gudgide. Confirm your destination is the United Kingdom?',
+    );
+  }
+
+  void _confirmUkDestination() {
+    if (_gateStage != _AccessGateStage.destinationConfirm) return;
+    _pushUser('United Kingdom');
+    widget.session.updateStructuredProfile(
+      destinationCountry: kUkDestinationCountryCode,
+    );
     final suggested = _locationFix?.inferredCorridor;
     setState(() => _gateStage = _AccessGateStage.corridor);
     if (suggested == null) {
       _pushAi(
-        'You’re all set. Which place should we guide you for — Nigeria or the United Kingdom?',
+        'Confirmed. Which guide market should we use for content and payments — Nigeria or the United Kingdom? (This is not your nationality.)',
       );
     } else {
       _pushAi(
-        'You’re all set. Confirm where we should guide you (${suggested == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'} from your location).',
+        'Confirmed. Which guide market should we use (${suggested == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'} suggested from location)? This sets content and payments — not your nationality.',
       );
     }
   }
@@ -996,6 +1099,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _chooseLocation(Corridor value, String label) {
     if (_gateStage != _AccessGateStage.corridor ||
         !widget.session.accessGateComplete) {
+      return;
+    }
+    if (widget.session.passportNationality == null ||
+        widget.session.currentResidenceCountry == null ||
+        widget.session.destinationCountry == null) {
       return;
     }
     _pushUser(label);
@@ -1068,10 +1176,44 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() {
       journeyEntryStageId = stageId;
       _selectingJourneyPin = false;
-      _gateStage = _AccessGateStage.firstName;
+      _gateStage = _AccessGateStage.household;
     });
     _pushAi(
-      'Pinned. Let’s create your account. What’s your first name?',
+      'Are you relocating (or did you relocate) with family members — like a spouse or children — right now?',
+    );
+  }
+
+  void _chooseHousehold(HouseholdStatus status) {
+    if (_gateStage != _AccessGateStage.household) return;
+    _pushUser(status.label);
+    if (status == HouseholdStatus.solo) {
+      widget.session.updateStructuredProfile(
+        householdStatus: status,
+        clearFutureFamilySponsorship: true,
+      );
+      setState(() => _gateStage = _AccessGateStage.futureFamily);
+      _pushAi(
+        'Do you plan to sponsor family members to join you in the future?',
+      );
+      return;
+    }
+    widget.session.updateStructuredProfile(
+      householdStatus: status,
+      clearFutureFamilySponsorship: true,
+    );
+    setState(() => _gateStage = _AccessGateStage.firstName);
+    _pushAi(
+      'Got it. Let’s create your account. What’s your first name?',
+    );
+  }
+
+  void _chooseFutureFamily(FutureFamilySponsorship value) {
+    if (_gateStage != _AccessGateStage.futureFamily) return;
+    _pushUser(value.label);
+    widget.session.updateStructuredProfile(futureFamilySponsorship: value);
+    setState(() => _gateStage = _AccessGateStage.firstName);
+    _pushAi(
+      'Perfect. Let’s create your account. What’s your first name?',
     );
   }
 
@@ -1339,6 +1481,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: const Text('Yes — I’m not using a VPN'),
             ),
           ];
+        case _AccessGateStage.passportNationality:
+          return [
+            FilledButton(
+              onPressed: _pickPassportNationality,
+              child: const Text('Search all countries'),
+            ),
+            const SizedBox(height: 8),
+            ...IsoCountries.suggested.take(4).map(
+                  (c) => _optionButton(
+                    label: c.label,
+                    onPressed: () => _applyPassportNationality(c.code),
+                  ),
+                ),
+          ];
+        case _AccessGateStage.currentResidence:
+          return [
+            FilledButton(
+              onPressed: _pickCurrentResidence,
+              child: const Text('Search all countries'),
+            ),
+            const SizedBox(height: 8),
+            ...IsoCountries.suggested.take(4).map(
+                  (c) => _optionButton(
+                    label: c.label,
+                    onPressed: () => _applyCurrentResidence(c.code),
+                  ),
+                ),
+          ];
+        case _AccessGateStage.destinationConfirm:
+          return [
+            FilledButton(
+              onPressed: _confirmUkDestination,
+              child: const Text('United Kingdom'),
+            ),
+          ];
+        case _AccessGateStage.household:
+        case _AccessGateStage.futureFamily:
+          // Shown after Journey pin (step 2) — see below.
+          return const [];
         case _AccessGateStage.corridor:
           final suggested = _locationFix?.inferredCorridor;
           final nigeriaPrimary = suggested != Corridor.uk;
@@ -1400,6 +1581,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         _optionButton(label: 'Go back', onPressed: _goBackToReadiness),
       ];
+    }
+    if (step == 2 && _gateStage == _AccessGateStage.household) {
+      return [
+        for (final status in HouseholdStatus.values)
+          _optionButton(
+            label: status.label,
+            onPressed: () => _chooseHousehold(status),
+          ),
+      ];
+    }
+    if (step == 2 && _gateStage == _AccessGateStage.futureFamily) {
+      return [
+        for (final value in FutureFamilySponsorship.values)
+          _optionButton(
+            label: value.label,
+            onPressed: () => _chooseFutureFamily(value),
+          ),
+      ];
+    }
+    if (step == 2 &&
+        (_gateStage == _AccessGateStage.firstName ||
+            _gateStage == _AccessGateStage.lastName ||
+            _gateStage == _AccessGateStage.email ||
+            _gateStage == _AccessGateStage.password ||
+            _gateStage == _AccessGateStage.existingAccount ||
+            _gateStage == _AccessGateStage.awaitOtp)) {
+      return const [];
     }
     if (step == 2) {
       return [

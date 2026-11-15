@@ -82,6 +82,13 @@ class RagAskContext {
     this.stage,
     this.corridor,
     this.pathway,
+    this.readinessStage,
+    this.journeyEntryStageId,
+    this.passportNationality,
+    this.currentResidenceCountry,
+    this.destinationCountry,
+    this.householdStatus,
+    this.futureFamilySponsorship,
     this.history = const [],
     this.authEvent,
     this.journeyTaskId,
@@ -95,6 +102,13 @@ class RagAskContext {
   final String? stage;
   final String? corridor;
   final String? pathway;
+  final String? readinessStage;
+  final String? journeyEntryStageId;
+  final String? passportNationality;
+  final String? currentResidenceCountry;
+  final String? destinationCountry;
+  final String? householdStatus;
+  final String? futureFamilySponsorship;
   final List<Map<String, String>> history;
 
   /// Client-side Auth outcome for the LLM (never includes passwords).
@@ -192,6 +206,20 @@ class RagClient {
         if (context.stage != null) 'stage': context.stage,
         if (context.corridor != null) 'corridor': context.corridor,
         if (context.pathway != null) 'pathway': context.pathway,
+        if (context.readinessStage != null)
+          'readinessStage': context.readinessStage,
+        if (context.journeyEntryStageId != null)
+          'journeyEntryStageId': context.journeyEntryStageId,
+        if (context.passportNationality != null)
+          'passportNationality': context.passportNationality,
+        if (context.currentResidenceCountry != null)
+          'currentResidenceCountry': context.currentResidenceCountry,
+        if (context.destinationCountry != null)
+          'destinationCountry': context.destinationCountry,
+        if (context.householdStatus != null)
+          'householdStatus': context.householdStatus,
+        if (context.futureFamilySponsorship != null)
+          'futureFamilySponsorship': context.futureFamilySponsorship,
         if (context.history.isNotEmpty) 'history': context.history,
         if (context.journeyTaskId != null) 'journeyTaskId': context.journeyTaskId,
         if (context.journeyTaskTitle != null)

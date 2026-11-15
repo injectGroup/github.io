@@ -227,6 +227,13 @@ function buildSystemInstruction({
   companionHint,
   corridor,
   pathway,
+  readinessStage,
+  journeyEntryStageId,
+  passportNationality,
+  currentResidenceCountry,
+  destinationCountry,
+  householdStatus,
+  futureFamilySponsorship,
   authEvent,
   journeyTaskTitle,
   journeyTaskWhy,
@@ -323,7 +330,16 @@ Compliance:
 - On personalised advice or distress: call create_escalation and set hitl=true.
 - Contact sharing / WhatsApp / Telegram / phone dumps: call flag_moderation.
 
-Corridor: ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
+Corridor (guide market): ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
+MEMBER PROFILE (explicit user declarations — trust these; do not ask again unless correcting):
+- Passport nationality (ISO): ${passportNationality || "unknown"}
+- Current residence (ISO): ${currentResidenceCountry || "unknown"}
+- Destination (ISO): ${destinationCountry || "unknown"}
+- Readiness: ${readinessStage || "unknown"}
+- Journey pin: ${journeyEntryStageId || "unknown"}
+- Household now: ${householdStatus || "unknown"}
+- Future family sponsorship: ${futureFamilySponsorship || "n/a"}
+Use this profile for IELTS/English exemptions, TB testing, visa costs, and IHS family multipliers. Never invent nationality from ID document guesses.
 ${knowledgeGate}
 ${onboarding}
 ${journeyCopilot}
@@ -418,6 +434,13 @@ async function runVertexAgent(ctx, handlers) {
     companionHint,
     corridor,
     pathway,
+    readinessStage = null,
+    journeyEntryStageId = null,
+    passportNationality = null,
+    currentResidenceCountry = null,
+    destinationCountry = null,
+    householdStatus = null,
+    futureFamilySponsorship = null,
     history = [],
     seedChunks = [],
     authEvent = null,
@@ -475,6 +498,13 @@ async function runVertexAgent(ctx, handlers) {
       companionHint,
       corridor,
       pathway,
+      readinessStage,
+      journeyEntryStageId,
+      passportNationality,
+      currentResidenceCountry,
+      destinationCountry,
+      householdStatus,
+      futureFamilySponsorship,
       authEvent,
       journeyTaskTitle,
       journeyTaskWhy,

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
@@ -196,10 +197,7 @@ class AuthService implements AccountAuthClient {
 
     await _db.collection('users').doc(user.uid).set({
       ...profile.toFirestore(),
-      'corridor': session.corridor.name,
-      'pathway': session.pathway?.name,
-      'readinessStage': session.readinessStage,
-      'journeyEntryStageId': session.journeyEntryStageId,
+      ..._guideFields(session),
       'identityLevel': session.identityLevel,
       'roles': <String>[],
       'createdAt': FieldValue.serverTimestamp(),
@@ -351,15 +349,27 @@ class AuthService implements AccountAuthClient {
     }
   }
 
+  /// Corridor / pathway / explicit nationality & household for users/{uid}.
+  Map<String, Object?> _guideFields(SessionState session) {
+    return {
+      'corridor': session.corridor.name,
+      'pathway': session.pathway?.name,
+      'readinessStage': session.readinessStage,
+      'journeyEntryStageId': session.journeyEntryStageId,
+      'passportNationality': session.passportNationality,
+      'currentResidenceCountry': session.currentResidenceCountry,
+      'destinationCountry': session.destinationCountry,
+      'householdStatus': session.householdStatus?.name,
+      'futureFamilySponsorship': session.futureFamilySponsorship?.name,
+    };
+  }
+
   Future<void> persistProfile(SessionState session) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) return;
     await _db.collection('users').doc(uid).set({
       ...session.profile.toFirestore(),
-      'corridor': session.corridor.name,
-      'pathway': session.pathway?.name,
-      'readinessStage': session.readinessStage,
-      'journeyEntryStageId': session.journeyEntryStageId,
+      ..._guideFields(session),
       'identityLevel': session.identityLevel,
       'onboardingComplete': session.onboardingComplete,
       'updatedAt': FieldValue.serverTimestamp(),
@@ -431,6 +441,15 @@ class AuthService implements AccountAuthClient {
         readinessStage: readiness,
       );
     }
+    session.updateStructuredProfile(
+      passportNationality: data['passportNationality'] as String?,
+      currentResidenceCountry: data['currentResidenceCountry'] as String?,
+      destinationCountry: data['destinationCountry'] as String?,
+      householdStatus: _householdFromName(data['householdStatus'] as String?),
+      futureFamilySponsorship: _futureFamilyFromName(
+        data['futureFamilySponsorship'] as String?,
+      ),
+    );
     if (data['roles'] is List) {
       final roles = (data['roles'] as List).map((e) => '$e').toList();
       session.applyAdminAccess(
@@ -467,6 +486,22 @@ class AuthService implements AccountAuthClient {
   MigrationPathway? _pathwayFromName(String? name) {
     if (name == null || name.isEmpty) return null;
     for (final value in MigrationPathway.values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  HouseholdStatus? _householdFromName(String? name) {
+    if (name == null || name.isEmpty) return null;
+    for (final value in HouseholdStatus.values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  FutureFamilySponsorship? _futureFamilyFromName(String? name) {
+    if (name == null || name.isEmpty) return null;
+    for (final value in FutureFamilySponsorship.values) {
       if (value.name == name) return value;
     }
     return null;

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/companion_router.dart';
@@ -18,8 +19,28 @@ class SessionState extends ChangeNotifier {
   MigrationPathway? pathway;
   String? readinessStage;
 
+  /// ISO alpha-2 of the passport used for this journey (explicit declaration).
+  String? passportNationality;
+
+  /// ISO alpha-2 of where the user currently lives (not inferred from GPS).
+  String? currentResidenceCountry;
+
+  /// ISO alpha-2 destination — Gudgide MVP confirms United Kingdom (`GB`).
+  String? destinationCountry;
+
+  /// Who is relocating with the user now.
+  HouseholdStatus? householdStatus;
+
+  /// Asked when [householdStatus] is Solo — future family sponsorship intent.
+  FutureFamilySponsorship? futureFamilySponsorship;
+
   /// Where the user pinned their Journey at onboarding (`stage-1` … `stage-5`).
   String? journeyEntryStageId;
+
+  /// True when returning users still need to declare passport nationality.
+  bool get needsPassportNationality =>
+      onboardingComplete &&
+      (passportNationality == null || passportNationality!.trim().isEmpty);
   int identityLevel = 0;
   int banStrikes = 0;
   bool banned = false;
@@ -161,6 +182,11 @@ class SessionState extends ChangeNotifier {
     vpnLocked = false;
     pathway = null;
     readinessStage = null;
+    passportNationality = null;
+    currentResidenceCountry = null;
+    destinationCountry = null;
+    householdStatus = null;
+    futureFamilySponsorship = null;
     journeyEntryStageId = null;
     journey = null;
     identityLevel = 0;
@@ -193,6 +219,34 @@ class SessionState extends ChangeNotifier {
       profile.preferredCompanion = preferredCompanion;
     }
     _syncIdentityLevel();
+    notifyListeners();
+  }
+
+  /// Explicit onboarding profile claims (nationality, residence, household).
+  void updateStructuredProfile({
+    String? passportNationality,
+    String? currentResidenceCountry,
+    String? destinationCountry,
+    HouseholdStatus? householdStatus,
+    FutureFamilySponsorship? futureFamilySponsorship,
+    bool clearFutureFamilySponsorship = false,
+  }) {
+    if (passportNationality != null) {
+      this.passportNationality = passportNationality.trim().toUpperCase();
+    }
+    if (currentResidenceCountry != null) {
+      this.currentResidenceCountry =
+          currentResidenceCountry.trim().toUpperCase();
+    }
+    if (destinationCountry != null) {
+      this.destinationCountry = destinationCountry.trim().toUpperCase();
+    }
+    if (householdStatus != null) this.householdStatus = householdStatus;
+    if (clearFutureFamilySponsorship) {
+      this.futureFamilySponsorship = null;
+    } else if (futureFamilySponsorship != null) {
+      this.futureFamilySponsorship = futureFamilySponsorship;
+    }
     notifyListeners();
   }
 

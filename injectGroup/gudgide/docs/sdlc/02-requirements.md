@@ -36,14 +36,15 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 | **Chat** | Identity-gated **sharded** community rooms; AI/CS moderation; guidelines; 2-strike ban model; hot history ~30 days (see chat-data-tiers) |
 | **Discover** | Geo directory (UK hubs + NG mirror); Meet & Greet **coming soon** + feedback |
 | **Journey** | 7 Journey stages with tasks (learn / submit / AI verify); tracks; relocation vault/dossier; HITL advisor checkpoints; Stages 6–7 Coming soon (no remittance/invest) |
-| **Profile** | Identity level, corridor flag, settings |
+| **Profile** | Identity level, corridor flag, explicit passport nationality / residence / household (Settings), settings |
 | **Feedback** | Forms on every menu → CS dashboard |
 
 ### Identity & safety
 
 - Identity levels (NG: NIN / passport / phone progression)
 - VPN detection lock until disabled
-- NG / UK corridor flags
+- NG / UK corridor flags (guide market / payments — not citizenship)
+- Explicit onboarding declarations: passport nationality, current residence country, UK destination (`GB`), household / future family intent — never inferred from ID uploads or GPS
 - Community chat requires full identity (level 100)
 
 ### Payments
