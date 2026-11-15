@@ -16,6 +16,8 @@ class RagReply {
     this.offline = false,
     this.mode = 'rag',
     this.documentControl,
+    this.roomMessageId,
+    this.replyClientId,
   });
 
   final String text;
@@ -33,6 +35,12 @@ class RagReply {
   /// ISO Document Control metadata from the grounding doc (Tier 1 preferred).
   final Map<String, String>? documentControl;
 
+  /// When community `roomId` was set, Admin SDK doc id for the AI room line.
+  final String? roomMessageId;
+
+  /// Stable client id used for optimistic → server merge.
+  final String? replyClientId;
+
   /// Journey Copilot autofill payload when present on extract.
   String? get autofillText => extract?['autofillText'];
 }
@@ -49,6 +57,7 @@ class RagAskContext {
     this.journeyTaskTitle,
     this.journeyTaskWhy,
     this.roomId,
+    this.replyClientId,
   });
 
   final String surface;
@@ -68,6 +77,9 @@ class RagAskContext {
 
   /// When set, `ragChat` also publishes the AI reply into this Tier 1 room.
   final String? roomId;
+
+  /// Stable id so optimistic AI bubbles merge with the published room doc.
+  final String? replyClientId;
 }
 
 /// Calls Cloud Function `ragChat` (Vertex Gemini). Conversational — not a form parser.
@@ -159,6 +171,9 @@ class RagClient {
           'authEvent': context.authEvent,
         if (context.roomId != null && context.roomId!.trim().isNotEmpty)
           'roomId': context.roomId!.trim(),
+        if (context.replyClientId != null &&
+            context.replyClientId!.trim().isNotEmpty)
+          'replyClientId': context.replyClientId!.trim(),
       };
       final result = await callable.call(payload).timeout(timeout);
       final data = Map<String, dynamic>.from(result.data as Map);
@@ -264,6 +279,8 @@ class RagClient {
       offline: data['mode'] == 'offline',
       mode: data['mode']?.toString() ?? 'rag',
       documentControl: documentControl,
+      roomMessageId: data['roomMessageId']?.toString(),
+      replyClientId: data['replyClientId']?.toString(),
     );
   }
 

@@ -37,7 +37,6 @@ class _ChatScreenState extends State<ChatScreen> {
   bool lookingDown = false;
   bool guideThinking = false;
   bool loadingRoom = false;
-  RagReply? lastReply;
   String? roomId;
   List<RoomMessage> roomMessages = [];
   StreamSubscription<List<RoomMessage>>? _liveSub;
@@ -102,10 +101,16 @@ class _ChatScreenState extends State<ChatScreen> {
       roomMessages = chat.cachedPage(id) ?? [];
       loadingRoom = true;
     });
+    final pendingLocal =
+        roomMessages.where((m) => m.isLocalOptimistic).toList();
     final page = await chat.loadRecent(id);
     if (!mounted) return;
     // Newest-first from query → chronological for UI
-    final chrono = sortRoomMessages(page);
+    var chrono = sortRoomMessages(page);
+    // Why: keep optimistic AI bubbles until the published twin lands.
+    for (final local in pendingLocal) {
+      chrono = sortRoomMessages(mergeMessagesById(chrono, local));
+    }
     final newest = chrono.isEmpty ? DateTime.now() : chrono.last.createdAt;
     setState(() {
       roomMessages = chrono;
@@ -114,11 +119,11 @@ class _ChatScreenState extends State<ChatScreen> {
     _liveSub = chat.watchNew(id, since: newest).listen((fresh) {
       if (!mounted) return;
       setState(() {
-        final byId = {for (final m in roomMessages) m.id: m};
+        var next = List<RoomMessage>.from(roomMessages);
         for (final m in fresh) {
-          byId[m.id] = m;
+          next = mergeMessagesById(next, m);
         }
-        roomMessages = sortRoomMessages(byId.values.toList());
+        roomMessages = sortRoomMessages(next);
       });
     });
   }
@@ -291,6 +296,8 @@ class _ChatScreenState extends State<ChatScreen> {
     final session = widget.session;
     final id = roomId;
     if (id == null) return;
+    final replyClientId =
+        'ai-guide-${DateTime.now().millisecondsSinceEpoch}';
     setState(() => guideThinking = true);
     try {
       final history = roomMessages
@@ -316,46 +323,47 @@ class _ChatScreenState extends State<ChatScreen> {
           pathway: session.pathway?.name,
           history: history,
           roomId: id,
+          replyClientId: replyClientId,
         ),
       );
       if (!mounted) return;
-      setState(() {
-        lastReply = reply;
-        guideThinking = false;
-      });
+      setState(() => guideThinking = false);
       BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
-      // Live tail / publishAiRoomMessage usually lands the AI line; if the
-      // function is stale, keep a local optimistic bubble so the UX still
-      // feels AI-first.
-      final already = roomMessages.any(
-        (m) => m.fromAi && m.text.trim() == reply.text.trim(),
-      );
-      if (!already && reply.text.trim().isNotEmpty) {
-        final optimistic = RoomMessage(
-          id: 'local-ai-${DateTime.now().millisecondsSinceEpoch}',
-          authorId: 'gudgide_ai',
-          text: reply.hitl && reply.escalationId != null
-              ? '${reply.text}\n\nSupport ticket: ${reply.escalationId}'
-              : reply.text,
-          createdAt: DateTime.now().toUtc(),
-          status: 'active',
-          clientId: 'local-ai',
-          fromAi: true,
-          nametag: AuthorNametag(
-            displayName: CompanionRouter.authorLabel(
-              reply.companion,
-              hitl: reply.hitl,
-            ),
-            trustScore: 99,
-            topBadge: 'Guide',
+
+      final body = reply.hitl && reply.escalationId != null
+          ? '${reply.text}\n\nSupport ticket: ${reply.escalationId}'
+          : reply.text;
+      if (body.trim().isEmpty) return;
+
+      final serverId = reply.roomMessageId?.trim();
+      final guideLine = RoomMessage(
+        id: (serverId != null && serverId.isNotEmpty)
+            ? serverId
+            : 'local-ai-$replyClientId',
+        authorId: 'gudgide_ai',
+        text: body,
+        createdAt: DateTime.now().toUtc(),
+        status: 'active',
+        clientId: reply.replyClientId?.trim().isNotEmpty == true
+            ? reply.replyClientId!.trim()
+            : replyClientId,
+        fromAi: true,
+        citations: reply.citations,
+        nametag: AuthorNametag(
+          displayName: CompanionRouter.authorLabel(
+            reply.companion,
+            hitl: reply.hitl,
           ),
+          trustScore: 99,
+          topBadge: 'Guide',
+        ),
+      );
+      chat.upsertCached(id, guideLine);
+      setState(() {
+        roomMessages = sortRoomMessages(
+          mergeMessagesById(roomMessages, guideLine),
         );
-        setState(() {
-          final byId = {for (final m in roomMessages) m.id: m};
-          byId[optimistic.id] = optimistic;
-          roomMessages = sortRoomMessages(byId.values.toList());
-        });
-      }
+      });
       _scrollToBottom();
     } catch (e) {
       if (mounted) {
@@ -544,8 +552,6 @@ class _ChatScreenState extends State<ChatScreen> {
                   ? _roomList(context)
                   : _aiTranscriptList(context),
             ),
-            if (lastReply != null && _useRooms && !verifying)
-              _citations(lastReply!),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Row(
@@ -714,51 +720,6 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _citations(RagReply reply) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (reply.hitl) ...[
-            Material(
-              color: Theme.of(context).colorScheme.tertiaryContainer,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Text(
-                  reply.escalationId == null
-                      ? 'Human support requested — a adviser will follow up.'
-                      : 'Human support ticket ${reply.escalationId} is open.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onTertiaryContainer,
-                      ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (reply.offline)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                'Showing offline guidance — reconnect for live Vertex answers.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          Text('Sources', style: Theme.of(context).textTheme.labelLarge),
-          ...reply.citations.map(
-            (c) => TextButton(
-              onPressed: () => launchUrl(Uri.parse(c['url']!)),
-              child: Text(c['title']!),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _RoomBubble extends StatelessWidget {
@@ -779,39 +740,63 @@ class _RoomBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final chatColors = GudGideChatColors.of(context);
     final tag = message.nametag;
-    final name = tag?.displayName ?? (message.fromAi ? 'gudgide AI' : 'Member');
+    final isAi = message.fromAi || message.isSystem;
+    // Why: classic chat — AI/team left, current user right.
+    final mine = isMine && !isAi;
+    final name = tag?.displayName ?? (isAi ? 'gudgide AI' : 'Member');
     final meta = tag == null
-        ? (message.fromAi ? 'AI' : '')
+        ? (isAi ? 'AI' : '')
         : '${tag.guideLabel}'
             '${tag.topBadge != null ? ' · ${tag.topBadge}' : ''}'
             ' · Trust ${tag.trustScore.toStringAsFixed(0)}%';
+
+    final bubbleColor = isAi
+        ? chatColors.aiBubble
+        : mine
+            ? chatColors.userBubble
+            : scheme.surfaceContainerLowest;
+    final onBubble = isAi
+        ? chatColors.onAiBubble
+        : mine
+            ? chatColors.onUserBubble
+            : scheme.onSurface;
+
+    final avatar = InkWell(
+      onTap: onOpenCard,
+      customBorder: const CircleBorder(),
+      child: isAi
+          ? BotAvatar(
+              shape: BotShape.circle,
+              size: 32,
+              animate: false,
+              mood: BotSentiment.fromText(message.text),
+              trackGaze: false,
+            )
+          : ProfilePhotoAvatar(
+              photoUrl: tag?.photoUrl ?? '',
+              radius: 16,
+            ),
+    );
+
+    final maxBubble = MediaQuery.sizeOf(context).width * 0.78;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment:
+            mine ? MainAxisAlignment.end : MainAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: onOpenCard,
-            customBorder: const CircleBorder(),
-            child: message.fromAi || message.isSystem
-                ? BotAvatar(
-                    shape: BotShape.circle,
-                    size: 32,
-                    animate: false,
-                    mood: BotSentiment.fromText(message.text),
-                    trackGaze: false,
-                  )
-                : ProfilePhotoAvatar(
-                    photoUrl: tag?.photoUrl ?? '',
-                    radius: 16,
-                  ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
+          if (!mine) ...[
+            avatar,
+            const SizedBox(width: 8),
+          ],
+          Flexible(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 Text.rich(
                   TextSpan(
@@ -836,27 +821,78 @@ class _RoomBubble extends StatelessWidget {
                         ),
                     ],
                   ),
+                  textAlign: mine ? TextAlign.right : TextAlign.left,
                 ),
                 const SizedBox(height: 4),
-                Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: message.fromAi || message.isSystem
-                        ? GudGideChatColors.of(context).aiBubble
-                        : scheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxBubble),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: bubbleColor,
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(18),
+                        topRight: const Radius.circular(18),
+                        bottomLeft: Radius.circular(mine ? 18 : 6),
+                        bottomRight: Radius.circular(mine ? 6 : 18),
+                      ),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isAi)
+                          AiMessageText(message.text, color: onBubble)
+                        else
+                          Text(
+                            message.text,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(color: onBubble),
+                          ),
+                        if (isAi && message.citations.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            '📚 Resources',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(color: onBubble),
+                          ),
+                          const SizedBox(height: 4),
+                          for (final c in message.citations)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: InkWell(
+                                onTap: () {
+                                  final url = c['url'];
+                                  if (url == null || url.isEmpty) return;
+                                  launchUrl(Uri.parse(url));
+                                },
+                                child: Text(
+                                  '→ ${c['title'] ?? 'Source'}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: onBubble,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor:
+                                            onBubble.withValues(alpha: 0.7),
+                                      ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ],
                     ),
                   ),
-                  child: message.fromAi || message.isSystem
-                      ? AiMessageText(
-                          message.text,
-                          color: GudGideChatColors.of(context).onAiBubble,
-                        )
-                      : Text(message.text),
                 ),
                 if (message.aiNote != null && message.aiNote!.isNotEmpty) ...[
                   const SizedBox(height: 6),
@@ -868,9 +904,10 @@ class _RoomBubble extends StatelessWidget {
                         ),
                   ),
                 ],
-                if (!message.fromAi && !message.isSystem && !isMine) ...[
+                if (!isAi && !isMine) ...[
                   const SizedBox(height: 4),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       TextButton.icon(
                         onPressed: onReactHelpful,
@@ -884,7 +921,7 @@ class _RoomBubble extends StatelessWidget {
                       ),
                     ],
                   ),
-                ] else if (!message.fromAi &&
+                ] else if (!isAi &&
                     (message.helpfulCount > 0 || message.verifiedCount > 0)) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -895,6 +932,10 @@ class _RoomBubble extends StatelessWidget {
               ],
             ),
           ),
+          if (mine) ...[
+            const SizedBox(width: 8),
+            avatar,
+          ],
         ],
       ),
     );

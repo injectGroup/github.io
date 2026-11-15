@@ -75,4 +75,32 @@ void main() {
     ));
     expect(replaced.where((m) => m.id == 'm1').single.text, 'edited');
   });
+
+  test('mergeMessagesById replaces local AI optimistic with server twin', () {
+    final local = RoomMessage(
+      id: 'local-ai-guide-1',
+      authorId: 'gudgide_ai',
+      text: 'Here is the NHS surcharge info 💙',
+      createdAt: DateTime(2026, 1, 2),
+      status: 'active',
+      clientId: 'ai-guide-1',
+      fromAi: true,
+      citations: const [
+        {'title': 'GOV.UK', 'url': 'https://www.gov.uk'},
+      ],
+    );
+    final server = RoomMessage(
+      id: 'server-99',
+      authorId: 'gudgide_ai',
+      text: 'Here is the NHS surcharge info 💙',
+      createdAt: DateTime(2026, 1, 2, 0, 0, 1),
+      status: 'active',
+      clientId: 'ai-guide-1',
+      fromAi: true,
+    );
+    final merged = mergeMessagesById([local], server);
+    expect(merged, hasLength(1));
+    expect(merged.single.id, 'server-99');
+    expect(merged.single.citations, isNotEmpty);
+  });
 }

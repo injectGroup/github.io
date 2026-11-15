@@ -123,6 +123,7 @@ class RoomMessage {
     this.verifiedCount = 0,
     this.aiNote,
     this.priority = false,
+    this.citations = const [],
   });
 
   final String id;
@@ -139,7 +140,12 @@ class RoomMessage {
   final String? aiNote;
   final bool priority;
 
+  /// Official sources shown inside the AI bubble (persisted on room docs).
+  final List<Map<String, String>> citations;
+
   bool get isActive => status == 'active';
+
+  bool get isLocalOptimistic => id.startsWith('local-');
 
   factory RoomMessage.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? {};
@@ -151,6 +157,17 @@ class RoomMessage {
       at = DateTime.now();
     }
     final nametagRaw = d['authorNametag'];
+    final citations = <Map<String, String>>[];
+    final rawCites = d['citations'];
+    if (rawCites is List) {
+      for (final c in rawCites) {
+        if (c is! Map) continue;
+        final title = c['title']?.toString() ?? 'Source';
+        final url = c['url']?.toString() ?? '';
+        if (url.isEmpty) continue;
+        citations.add({'title': title, 'url': url});
+      }
+    }
     return RoomMessage(
       id: doc.id,
       authorId: (d['authorId'] as String?) ?? '',
@@ -167,6 +184,7 @@ class RoomMessage {
       verifiedCount: (d['verifiedCount'] as num?)?.toInt() ?? 0,
       aiNote: d['aiNote'] as String?,
       priority: d['priority'] == true,
+      citations: citations,
     );
   }
 }
@@ -416,12 +434,60 @@ int chatImageQualityForBytes(int? estimatedBytes) {
 }
 
 /// Merge/replace one message into a room page by id (cache + live tail).
+///
+/// Why: optimistic `local-ai-*` bubbles must yield to the server twin so the
+/// guide reply does not vanish (or double) after `ragChat` publishes.
 List<RoomMessage> mergeMessagesById(
   List<RoomMessage> existing,
   RoomMessage message,
 ) {
   final byId = {for (final m in existing) m.id: m};
-  byId[message.id] = message;
+  List<Map<String, String>> carriedCitations = const [];
+  if (message.fromAi && !message.isLocalOptimistic) {
+    final incomingText = message.text.trim();
+    byId.removeWhere((id, m) {
+      if (!m.isLocalOptimistic || !m.fromAi) return false;
+      final matchClient =
+          message.clientId.isNotEmpty && m.clientId == message.clientId;
+      final matchText =
+          incomingText.isNotEmpty && m.text.trim() == incomingText;
+      if (!matchClient && !matchText) return false;
+      if (carriedCitations.isEmpty && m.citations.isNotEmpty) {
+        carriedCitations = m.citations;
+      }
+      return true;
+    });
+  }
+  final prior = byId[message.id];
+  // Keep richer citations if optimistic/local or prior had them and the
+  // incoming snapshot is thin.
+  final richCites = message.citations.isNotEmpty
+      ? message.citations
+      : (prior != null && prior.citations.isNotEmpty
+          ? prior.citations
+          : carriedCitations);
+  final merged = richCites != message.citations ||
+          (prior != null && message.clientId.isEmpty)
+      ? RoomMessage(
+          id: message.id,
+          authorId: message.authorId,
+          text: message.text,
+          createdAt: message.createdAt,
+          status: message.status,
+          clientId: message.clientId.isNotEmpty
+              ? message.clientId
+              : (prior?.clientId ?? ''),
+          nametag: message.nametag ?? prior?.nametag,
+          fromAi: message.fromAi,
+          isSystem: message.isSystem,
+          helpfulCount: message.helpfulCount,
+          verifiedCount: message.verifiedCount,
+          aiNote: message.aiNote ?? prior?.aiNote,
+          priority: message.priority,
+          citations: richCites,
+        )
+      : message;
+  byId[merged.id] = merged;
   return byId.values.toList();
 }
 

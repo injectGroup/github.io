@@ -148,12 +148,31 @@ const ROOM_META = {
  * Why: clients cannot create `authorId: gudgide_ai` (rules require authorId == uid).
  * AI-first community replies must be written with Admin SDK.
  */
+function normalizeCitations(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const c of raw) {
+    if (!c || typeof c !== "object") continue;
+    const title = String(c.title || "Source").trim();
+    const url = String(c.url || "").trim();
+    if (!url) continue;
+    out.push({
+      title: title || "Source",
+      url,
+      stale: Boolean(c.stale),
+    });
+  }
+  return out.slice(0, 8);
+}
+
 async function publishAiRoomMessage({
   roomId,
   text,
   corridor,
   topic,
   companion,
+  citations,
+  clientId,
 }) {
   if (!ALLOWED_CHAT_ROOMS.has(roomId)) return null;
   const body = String(text || "").trim();
@@ -162,6 +181,10 @@ async function publishAiRoomMessage({
   const expireAt = Timestamp.fromDate(
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
   );
+  const safeClientId =
+    String(clientId || "").trim() ||
+    `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const cites = normalizeCitations(citations);
   const ref = await db
     .collection("chatRooms")
     .doc(roomId)
@@ -172,7 +195,7 @@ async function publishAiRoomMessage({
       createdAt: FieldValue.serverTimestamp(),
       expireAt,
       status: "active",
-      clientId: `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      clientId: safeClientId,
       corridor: corridor || meta.corridor || null,
       topic: topic || meta.topic || null,
       fromAi: true,
@@ -180,6 +203,7 @@ async function publishAiRoomMessage({
       skipAiAudit: true,
       helpfulCount: 0,
       verifiedCount: 0,
+      citations: cites,
       authorNametag: {
         displayName: companion === "agency" ? "Agency Guide" : "gudgide AI",
         level: 0,
@@ -189,21 +213,31 @@ async function publishAiRoomMessage({
         photoUrl: "",
       },
     });
-  return ref.id;
+  return { id: ref.id, clientId: safeClientId };
 }
 
-async function withOptionalRoomPublish(roomId, payload, { corridor, topic } = {}) {
+async function withOptionalRoomPublish(
+  roomId,
+  payload,
+  { corridor, topic, replyClientId } = {}
+) {
   if (!roomId || !payload?.text) return payload;
   try {
-    const id = await publishAiRoomMessage({
+    const published = await publishAiRoomMessage({
       roomId,
       text: payload.text,
       corridor,
       topic,
       companion: payload.companion,
+      citations: payload.citations,
+      clientId: replyClientId,
     });
-    if (id) {
-      return { ...payload, roomMessageId: id };
+    if (published?.id) {
+      return {
+        ...payload,
+        roomMessageId: published.id,
+        replyClientId: published.clientId,
+      };
     }
   } catch (e) {
     console.error("publish_ai_room_failed", e?.message || e);
@@ -238,6 +272,8 @@ exports.ragChat = onCall(
     const roomIdRaw = String(request.data?.roomId || "").trim();
     const roomId = ALLOWED_CHAT_ROOMS.has(roomIdRaw) ? roomIdRaw : "";
     const roomMeta = roomId ? ROOM_META[roomId] || {} : {};
+    const replyClientId = String(request.data?.replyClientId || "").trim();
+    const roomPublishOpts = { ...roomMeta, replyClientId };
     // Why: HITL/distress alerts must copy team@gudgide.com without failing chat.
     let mailPassValue = null;
     try {
@@ -290,7 +326,7 @@ exports.ragChat = onCall(
           extract: null,
           toolsUsed: ["flag_moderation"],
         },
-        roomMeta
+        roomPublishOpts
       );
     }
 
@@ -319,7 +355,7 @@ exports.ragChat = onCall(
           extract: null,
           toolsUsed: ["create_escalation"],
         },
-        roomMeta
+        roomPublishOpts
       );
     }
 
@@ -565,7 +601,7 @@ exports.ragChat = onCall(
         // Why: surfaced only when Vertex fails so ops can see SERVICE_DISABLED / NOT_FOUND without log diving.
         vertexError: agent.vertexError || null,
       },
-      roomMeta
+      roomPublishOpts
     );
   }
 );
