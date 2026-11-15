@@ -9,8 +9,14 @@ class GudGideLegal {
   /// renaming the product to “Gudgide AI”.
   static const brand = 'gudgide';
 
-  /// Handshake companion mark (monochrome silhouette; tinted in UI).
+  /// Handshake companion mark — solid filled silhouette (legacy / tintable white).
   static const logoAsset = 'assets/brand/gudgide_logo.png';
+
+  /// Filled white mark for dark surfaces (no ColorFilter needed).
+  static const logoAssetWhite = 'assets/brand/gudgide_logo_white.png';
+
+  /// Filled black mark for light surfaces (no ColorFilter needed).
+  static const logoAssetBlack = 'assets/brand/gudgide_logo_black.png';
 
   /// Header caption under the wordmark — AI-first without renaming the brand.
   /// Kept for Settings / docs; launch + onboarding chat no longer show it.

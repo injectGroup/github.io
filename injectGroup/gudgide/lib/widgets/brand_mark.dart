@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/typography.dart';
 
-/// Handshake icon + lowercase **gudgide** wordmark.
+/// Holding-hands companion mark + lowercase **gudgide** wordmark.
 ///
-/// Why: product mark is icon + name together; tint the monochrome asset with
-/// [ColorScheme.onSurface] so it reads on light and dark themes.
+/// Why: product mark is icon + name together. Filled black/white assets are
+/// chosen by theme brightness so the holding gesture stays a solid silhouette.
 ///
 /// [BrandMarkLayout.stacked] places a thin Outfit wordmark under the mark
 /// (launch lockup). [BrandMarkLayout.horizontal] keeps the compact header row.
@@ -31,19 +31,21 @@ class GudGideBrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    // Why: solid filled black/white assets — pick by brightness instead of
+    // ColorFilter so the fill silhouette stays crisp (no outline tint quirks).
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final logoPath =
+        isDark ? GudGideLegal.logoAssetWhite : GudGideLegal.logoAssetBlack;
     // Why: when the wordmark text is visible, the glyph is decorative —
     // avoid a redundant "gudgide logo" announcement next to the name.
-    final logo = ColorFiltered(
-      colorFilter: ColorFilter.mode(scheme.onSurface, BlendMode.srcIn),
-      child: Image.asset(
-        GudGideLegal.logoAsset,
-        width: logoSize,
-        height: logoSize,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        excludeFromSemantics: showWordmark,
-        semanticLabel: showWordmark ? null : '${GudGideLegal.brand} logo',
-      ),
+    final logo = Image.asset(
+      logoPath,
+      width: logoSize,
+      height: logoSize,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      excludeFromSemantics: showWordmark,
+      semanticLabel: showWordmark ? null : '${GudGideLegal.brand} logo',
     );
 
     if (!showWordmark) return logo;
