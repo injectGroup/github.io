@@ -32,6 +32,11 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Why: Xcode General → App Category; diaspora settlement companion fits Lifestyle. -->
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.lifestyle</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 Recapture Me Ltd</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
