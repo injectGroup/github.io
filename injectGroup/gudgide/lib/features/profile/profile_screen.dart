@@ -667,14 +667,8 @@ class _ProfileHero extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Row(
                           children: [
-                            IconButton(
-                              tooltip: 'Feedback',
-                              onPressed: onFeedback,
-                              icon: Icon(
-                                Icons.rate_review_outlined,
-                                color: scheme.onSurface,
-                              ),
-                            ),
+                            // Why: keep PROFILE centered after Settings was removed.
+                            const SizedBox(width: 48),
                             Expanded(
                               child: Text(
                                 'PROFILE',
@@ -686,8 +680,14 @@ class _ProfileHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            // Why: balance Feedback without a second Settings entry.
-                            const SizedBox(width: 48),
+                            IconButton(
+                              tooltip: 'Feedback',
+                              onPressed: onFeedback,
+                              icon: Icon(
+                                Icons.rate_review_outlined,
+                                color: scheme.onSurface,
+                              ),
+                            ),
                           ],
                         ),
                       ),
