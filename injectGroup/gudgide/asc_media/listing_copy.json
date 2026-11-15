@@ -1,0 +1,43 @@
+{
+  "locale": "en-US",
+  "name": "gudgide",
+  "subtitle": "UK diaspora AI companion",
+  "promotionalText": "From first visa step to your first UK home — clear guidance, real community, and human advisors when it matters.",
+  "description": "gudgide is your AI companion for the Nigerian and African diaspora journey to the UK — from first application to settling and thriving.\n\nStop guessing. Get clear next steps grounded in community wisdom, verified rules, and human experts when you need them.\n\nWHAT YOU GET\n• AI guidance for every stage — prepare, travel, settle, thrive\n• Community chat with identity-aware safety and moderation\n• Journey milestones, badges, and progress you can feel\n• Discover trusted services, stores, faith, travel, and support near you\n• Workspace for documents, tasks, and shared dossiers\n• Advisor escalation when AI should hand off to a human\n\nBUILT FOR THE CORRIDOR\nWhether you are a student, worker, family member, visitor, or British citizen relocating, gudgide meets you where you are — in Nigeria or the UK — with the right pathway and readiness checks.\n\nTRUST & CARE\nYour community stays with you. Sensitive moments can escalate to people who can help. Location-aware guidance keeps advice relevant. Payments support UK (GBP) and Nigeria (NGN).\n\nTrading name of Recapture Me Ltd (UK) and RECAPTURE LTD (Nigeria) — one company, dual registration, built to serve customers properly on both sides of the corridor.\n\nDownload gudgide and take the next clear step today.",
+  "keywords": "diaspora,UK visa,Nigeria,migration,settlement,immigration,AI guide,community,student visa,UK settle,African,journey",
+  "supportUrl": "https://gudgide.web.app",
+  "marketingUrl": "https://gudgide.web.app",
+  "privacyPolicyUrl": "https://gudgide.web.app/privacy",
+  "copyright": "2026 Recapture Me Ltd",
+  "primaryCategory": "Lifestyle",
+  "secondaryCategory": "Education",
+  "whatsNew": "Welcome to gudgide 1.0 — AI companion, community chat, Journey milestones, Discover directory, and Workspace for your UK diaspora path.",
+  "reviewNotes": "Demo sign-in: use any registered test account created in Firebase Auth for project gudgide, or create a fresh email/password account in-app. Location permission is required for corridor routing (Nigeria/UK). Core flows: Onboarding → Chat → Journey → Discover → Profile. Advisor/HITL features require elevated identity as documented in-app.",
+  "screenshotCaptions": [
+    {
+      "id": "01_hero",
+      "headline": "Your AI companion\nfor the diaspora",
+      "sub": "Clear next steps from first visa to first UK home"
+    },
+    {
+      "id": "02_chat",
+      "headline": "Community + AI\nthat stays with you",
+      "sub": "Ask anything. Escalate to humans when it matters"
+    },
+    {
+      "id": "03_journey",
+      "headline": "A journey you\ncan measure",
+      "sub": "Prepare · Travel · Settle · Thrive"
+    },
+    {
+      "id": "04_discover",
+      "headline": "Find what you\nneed nearby",
+      "sub": "Services, faith, stores, travel & support"
+    },
+    {
+      "id": "05_workspace",
+      "headline": "Your documents.\nYour momentum.",
+      "sub": "Tasks, dossiers, and shared progress"
+    }
+  ]
+}
