@@ -414,6 +414,12 @@ class SessionState extends ChangeNotifier {
 
   void applyJourneyProgress(JourneyProgress progress) {
     journey = progress;
+    // Why: keep the onboarding/Settings pin aligned with Journey entry so Chat
+    // and other surfaces share one default until the user changes it.
+    final entry = progress.entryStageId?.trim();
+    if (entry != null && entry.isNotEmpty) {
+      journeyEntryStageId = entry;
+    }
     notifyListeners();
   }
 

@@ -238,7 +238,17 @@ async function assertCanWriteChatRoom(uid, roomId) {
   try {
     const snap = await db.collection("journeys").doc(uid).get();
     if (snap.exists) {
-      userStage = stageNumberFromId(snap.data()?.activeStageId);
+      const data = snap.data() || {};
+      userStage = stageNumberFromId(
+        data.activeStageId || data.entryStageId || "stage-1"
+      );
+    } else {
+      const userSnap = await db.collection("users").doc(uid).get();
+      if (userSnap.exists) {
+        userStage = stageNumberFromId(
+          userSnap.data()?.journeyEntryStageId || "stage-1"
+        );
+      }
     }
   } catch (_) {
     userStage = 1;

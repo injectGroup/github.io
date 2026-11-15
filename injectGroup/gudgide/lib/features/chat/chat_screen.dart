@@ -46,6 +46,8 @@ class _ChatScreenState extends State<ChatScreen> {
   String? roomId;
   /// Why: soft-default home room only until the member picks another this session.
   bool _userPickedRoom = false;
+  bool _bootstrapping = false;
+  late Corridor _activeCorridor;
   List<RoomMessage> roomMessages = [];
   StreamSubscription<List<RoomMessage>>? _liveSub;
   List<WorkspaceAiAction> _workspaceActions = const [];
@@ -70,12 +72,54 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _activeCorridor = widget.session.corridor;
+    widget.session.addListener(_onSessionChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _maybeNudgeToProfile();
       _bootstrapRoom();
     });
     scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_onSessionChanged);
+    scrollController.removeListener(_onScroll);
+    _liveSub?.cancel();
+    controller.dispose();
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted || _bootstrapping) return;
+    final next = widget.session.corridor;
+    if (next != _activeCorridor) {
+      // Why: Settings NG↔UK flips room ids; drop in-session pick and re-home.
+      _activeCorridor = next;
+      _userPickedRoom = false;
+      if (_useRooms) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _bootstrapRoom();
+        });
+      }
+      return;
+    }
+    if (_userPickedRoom) return;
+    // Why: identity-100 unlocks rooms after Profile registration; Journey pin
+    // may also land after the first failed bootstrap — soft-default again.
+    if (!_useRooms) return;
+    final home = chat.defaultRoomIdFor(
+      widget.session.corridor,
+      stageNumber: _userStageNumber,
+    );
+    if (roomId != null && roomId == home) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _userPickedRoom || _bootstrapping) return;
+      if (!_useRooms) return;
+      _bootstrapRoom();
+    });
   }
 
   void _onScroll() {
@@ -86,10 +130,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  int get _userStageNumber => stageNumberFromId(
-        widget.session.journey?.activeStageId ??
-            widget.session.journeyEntryStageId,
-      );
+  int get _userStageNumber => effectiveJourneyStageNumber(widget.session);
 
   ChatRoomInfo? get _currentRoom =>
       roomId == null ? null : chatRoomById(roomId!);
@@ -101,7 +142,8 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _bootstrapRoom() async {
-    if (!_useRooms) return;
+    if (!_useRooms || _bootstrapping) return;
+    _bootstrapping = true;
     setState(() => loadingRoom = true);
     try {
       await chat.ensureRooms();
@@ -124,6 +166,7 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } finally {
+      _bootstrapping = false;
       if (mounted) setState(() => loadingRoom = false);
     }
   }
@@ -201,14 +244,6 @@ class _ChatScreenState extends State<ChatScreen> {
         companion: GuideCompanion.general,
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _liveSub?.cancel();
-    controller.dispose();
-    scrollController.dispose();
-    super.dispose();
   }
 
   Future<void> _send() async {
@@ -596,6 +631,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   rooms: rooms,
                   selectedId: roomId,
                   userStage: _userStageNumber,
+                  homeRoomId: chat.defaultRoomIdFor(
+                    session.corridor,
+                    stageNumber: _userStageNumber,
+                  ),
                   onSelect: (id) => _switchRoom(id),
                 ),
               ),
@@ -1202,19 +1241,26 @@ class _RoomPickerBar extends StatelessWidget {
     required this.rooms,
     required this.selectedId,
     required this.userStage,
+    required this.homeRoomId,
     required this.onSelect,
   });
 
   final List<ChatRoomInfo> rooms;
   final String? selectedId;
   final int userStage;
+  /// Soft-default when [selectedId] is not yet resolved (Journey pin home).
+  final String homeRoomId;
   final ValueChanged<String> onSelect;
 
   ChatRoomInfo? get _selected {
+    final want = selectedId ?? homeRoomId;
     for (final r in rooms) {
-      if (r.id == selectedId) return r;
+      if (r.id == want) return r;
     }
-    return rooms.isEmpty ? null : rooms.first;
+    for (final r in rooms) {
+      if (r.id == homeRoomId) return r;
+    }
+    return null;
   }
 
   Future<void> _openPicker(BuildContext context) async {
@@ -1260,7 +1306,7 @@ class _RoomPickerBar extends StatelessWidget {
                           color: Theme.of(ctx).colorScheme.primary,
                         ),
                   ),
-                  selected: r.id == selectedId,
+                  selected: r.id == (selectedId ?? homeRoomId),
                   onTap: () => Navigator.pop(ctx, r.id),
                 ),
             ],

@@ -77,6 +77,22 @@ class JourneyService {
 
     final data = snap.data()!;
     final loaded = await _loadProgress(uid, session, data);
+    // Why: if Journey was seeded before the onboarding pin landed, rebuild from
+    // the session pin so Chat / Workspace default to the stage the user chose.
+    final pin = session.journeyEntryStageId?.trim();
+    final loadedEntry = loaded.entryStageId?.trim();
+    final pinMissingOnJourney =
+        pin != null && pin.isNotEmpty && (loadedEntry == null || loadedEntry.isEmpty);
+    final pinDisagreesWithFreshSeed = pin != null &&
+        pin.isNotEmpty &&
+        loadedEntry != null &&
+        loadedEntry.isNotEmpty &&
+        loadedEntry != pin &&
+        loaded.activeStageId == loadedEntry &&
+        !loaded.stageStatus.values.any((s) => s == JourneyStageUiStatus.completed);
+    if (pinMissingOnJourney || pinDisagreesWithFreshSeed) {
+      return reseedForPathwayChange(session);
+    }
     session.applyJourneyProgress(loaded);
     return loaded;
   }

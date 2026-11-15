@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 
@@ -41,9 +43,32 @@ void main() {
       'uk_arrival',
     );
     expect(
+      roomIdForCorridorPhase(Corridor.uk, macroPhaseForStage(5)),
+      'uk_arrival',
+    );
+    expect(
       roomIdForCorridorPhase(Corridor.nigeria, macroPhaseForStage(7)),
       'ng_wealth',
     );
+    expect(macroPhaseForStage(5), MacroPhase.arrival);
+  });
+
+  test('effectiveJourneyStageNumber prefers active then onboarding pin', () {
+    final session = SessionState()..journeyEntryStageId = 'stage-5';
+    expect(effectiveJourneyStageNumber(session), 5);
+    expect(
+      roomIdForCorridorPhase(
+        Corridor.uk,
+        macroPhaseForStage(effectiveJourneyStageNumber(session)),
+      ),
+      'uk_arrival',
+    );
+
+    session.applyJourneyProgress(
+      JourneyProgress(activeStageId: 'stage-2', entryStageId: 'stage-2'),
+    );
+    expect(effectiveJourneyStageNumber(session), 2);
+    expect(session.journeyEntryStageId, 'stage-2');
   });
 
   test('access matrix: home / mentor / read-only', () {

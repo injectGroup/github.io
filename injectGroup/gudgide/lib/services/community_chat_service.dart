@@ -128,6 +128,14 @@ int stageNumberFromId(String? stageId) {
   return n;
 }
 
+/// Journey stage used for chat home / access: active → onboarding pin → stage-1.
+String? effectiveJourneyStageId(SessionState session) =>
+    session.journey?.activeStageId ?? session.journeyEntryStageId;
+
+/// Numeric form of [effectiveJourneyStageId] (1–7).
+int effectiveJourneyStageNumber(SessionState session) =>
+    stageNumberFromId(effectiveJourneyStageId(session));
+
 MacroPhase macroPhaseForStage(int stageNumber) {
   final n = stageNumber.clamp(1, 7);
   if (n <= 3) return MacroPhase.launchpad;
@@ -453,9 +461,7 @@ class CommunityChatService {
     if (info == null || !info.active) {
       throw StateError('This chat room is no longer available');
     }
-    final userStage = stageNumberFromId(
-      session.journey?.activeStageId ?? session.journeyEntryStageId,
-    );
+    final userStage = effectiveJourneyStageNumber(session);
     if (!canWriteToRoom(userStage: userStage, room: info)) {
       throw StateError(readOnlyReason(info));
     }
