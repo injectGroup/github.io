@@ -71,8 +71,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     final okCopy = _isOperators
-        ? 'Message sent to operators and the staff dashboard'
-        : 'Feedback submitted to support and the staff dashboard';
+        ? 'Message sent — thank you'
+        : 'Feedback sent — thank you';
     final failCopy = result.localOnly
         ? (result.message ??
             'Saved on this device only — team email may retry later')
@@ -98,8 +98,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             children: [
               Text(
                 _isOperators
-                    ? 'Write your message. We send it to team@gudgide.com and the staff dashboard with your account details.'
-                    : 'Tell us what works and what does not. Feedback goes to the staff dashboard and team@gudgide.com with your account details.',
+                    ? 'Write your message for the operators team.'
+                    : 'Tell us what works and what does not, and share your ideas with us.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
