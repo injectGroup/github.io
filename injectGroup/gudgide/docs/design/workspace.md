@@ -22,10 +22,12 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 
 | Section | Widget | Content |
 | --- | --- | --- |
-| Overview | `AppSectionIntro` | How calendar + notes drive deadlines |
+| Calendar chrome | `WorkspaceCalendarChrome` (page background) | Day (default) / Week / Month; notes icon → `WorkspaceNotesScreen` |
+| Day schedule | `WorkspaceSelectedDaySchedule` | Selected-day event chips under date numbers |
 | Falling behind | `AppSectionCard` (conditional) | Rescue CTA → `PlanScreen` |
-| Calendar | `AppSectionCard` | Month agenda; red = missed |
-| Notes | `AppSectionCard` | List, editor, Paste & Organize |
+| Day AI | `WorkspaceDayChatPane` | Short day-scoped conversation (`surface: workspace`) |
+| Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Stat chips, Arrival target, Coming up, event tiles; red = missed |
+| Notes | `WorkspaceNotesScreen` (pushed) | List, editor, Paste & Organize |
 
 ## Firestore
 

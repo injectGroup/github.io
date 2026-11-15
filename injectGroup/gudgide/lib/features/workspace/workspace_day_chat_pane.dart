@@ -1,0 +1,365 @@
+import 'package:flutter/material.dart';
+import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/workspace/workspace_action_card.dart';
+import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/ai_message_text.dart';
+import 'package:gudgide/widgets/bot_avatar.dart';
+
+class _DayChatLine {
+  const _DayChatLine({
+    required this.fromAi,
+    required this.text,
+  });
+
+  final bool fromAi;
+  final String text;
+}
+
+/// Compact day-scoped Workspace AI conversation under the calendar chrome.
+class WorkspaceDayChatPane extends StatefulWidget {
+  const WorkspaceDayChatPane({
+    super.key,
+    required this.session,
+    required this.selectedDay,
+    required this.dayEvents,
+  });
+
+  final SessionState session;
+  final DateTime selectedDay;
+  final List<WorkspaceCalendarEvent> dayEvents;
+
+  @override
+  State<WorkspaceDayChatPane> createState() => _WorkspaceDayChatPaneState();
+}
+
+class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
+  final _rag = RagClient();
+  final _controller = TextEditingController();
+  final _scroll = ScrollController();
+  final Map<String, List<_DayChatLine>> _byDay = {};
+  List<WorkspaceAiAction> _actions = const [];
+  bool _busy = false;
+
+  String get _dayKey {
+    final d = widget.selectedDay;
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  List<_DayChatLine> get _lines => _byDay.putIfAbsent(_dayKey, () {
+        final name = widget.session.profile.fullLegalName.trim();
+        final greeting = name.isEmpty ? 'there' : name.split(' ').first;
+        return [
+          _DayChatLine(
+            fromAi: true,
+            text: "Hey $greeting — what's on your mind for "
+                '${_prettyDay(widget.selectedDay)}?',
+          ),
+        ];
+      });
+
+  @override
+  void didUpdateWidget(covariant WorkspaceDayChatPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_sameDay(oldWidget.selectedDay, widget.selectedDay)) {
+      setState(() => _actions = const []);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _busy) return;
+    _controller.clear();
+    setState(() {
+      _lines.add(_DayChatLine(fromAi: false, text: text));
+      _busy = true;
+    });
+    _scrollToEnd();
+
+    final agenda = widget.dayEvents.isEmpty
+        ? 'No calendar items for this day.'
+        : widget.dayEvents
+            .map((e) => '- ${e.title} (${e.status.name})')
+            .join('\n');
+
+    try {
+      final history = _lines
+          .take(_lines.length - 1)
+          .toList()
+          .reversed
+          .take(6)
+          .toList()
+          .reversed
+          .map(
+            (m) => <String, String>{
+              'role': m.fromAi ? 'model' : 'user',
+              'text': m.text,
+            },
+          )
+          .toList();
+
+      final reply = await _rag.ask(
+        'Selected day: $_dayKey\nAgenda:\n$agenda\n\nMember: $text',
+        context: RagAskContext(
+          surface: 'workspace',
+          corridor:
+              widget.session.corridor == Corridor.nigeria ? 'NG' : 'UK',
+          pathway: widget.session.pathway?.name,
+          history: history,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _lines.add(_DayChatLine(fromAi: true, text: reply.text));
+        if (reply.workspaceActions.isNotEmpty) {
+          _actions = reply.workspaceActions;
+        }
+      });
+      _scrollToEnd();
+    } catch (e) {
+      debugPrint('workspace_day_chat: $e');
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _lines.add(
+          const _DayChatLine(
+            fromAi: true,
+            text: 'I could not reach the guide just now. Try again in a moment.',
+          ),
+        );
+      });
+    }
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final chat = GudGideChatColors.of(context);
+    final isToday = _sameDay(widget.selectedDay, DateTime.now());
+    final header = isToday
+        ? "TODAY'S CONVERSATION"
+        : '${_prettyDay(widget.selectedDay).toUpperCase()} CONVERSATION';
+
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              header,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.primary,
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(horizontal: 6),
+                    color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                ),
+                Icon(
+                  Icons.auto_awesome,
+                  size: 14,
+                  color: GudGideColors.goldBright,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ListView.builder(
+                controller: _scroll,
+                itemCount: _lines.length + (_busy ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (_busy && i == _lines.length) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          const BotAvatar(
+                            shape: BotShape.square,
+                            size: 28,
+                            animate: false,
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  final line = _lines[i];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (line.fromAi) ...[
+                          const BotAvatar(
+                            shape: BotShape.square,
+                            size: 28,
+                            animate: false,
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: line.fromAi
+                                  ? chat.aiBubble
+                                  : chat.userBubble,
+                              borderRadius: BorderRadius.only(
+                                topLeft: const Radius.circular(16),
+                                topRight: const Radius.circular(16),
+                                bottomLeft: Radius.circular(
+                                  line.fromAi ? 4 : 16,
+                                ),
+                                bottomRight: Radius.circular(
+                                  line.fromAi ? 16 : 4,
+                                ),
+                              ),
+                              border: Border.all(
+                                color: scheme.outlineVariant
+                                    .withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: line.fromAi
+                                ? AiMessageText(
+                                    line.text,
+                                    color: chat.onAiBubble,
+                                  )
+                                : Text(
+                                    line.text,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(color: chat.onUserBubble),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            if (_actions.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              WorkspaceActionCard(
+                actions: _actions,
+                onChanged: () {
+                  if (mounted) setState(() => _actions = const []);
+                },
+              ),
+            ],
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    minLines: 1,
+                    maxLines: 3,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                    decoration: InputDecoration(
+                      hintText: 'Message guide',
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: _busy ? null : _send,
+                  icon: const Icon(Icons.send_rounded),
+                  tooltip: 'Send',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _prettyDay(DateTime d) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${d.day} ${months[d.month - 1]}';
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+}

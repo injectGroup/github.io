@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
-import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/workspace/workspace_calendar_chrome.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_section.dart';
+import 'package:gudgide/features/workspace/workspace_day_chat_pane.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
-import 'package:gudgide/features/workspace/workspace_motion.dart';
-import 'package:gudgide/features/workspace/workspace_notes_section.dart';
+import 'package:gudgide/features/workspace/workspace_notes_screen.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
-import 'package:gudgide/widgets/feedback_screen.dart';
 
-/// Primary shell tab: accountability calendar + smart notes.
+/// Primary shell tab: calendar-first accountability + day AI + notes screen.
 class WorkspaceScreen extends StatefulWidget {
   const WorkspaceScreen({super.key, required this.session});
 
@@ -22,7 +21,9 @@ class WorkspaceScreen extends StatefulWidget {
 
 class _WorkspaceScreenState extends State<WorkspaceScreen> {
   final _service = WorkspaceService();
+  late DateTime _selectedDay;
   late DateTime _month;
+  WorkspaceCalendarView _view = WorkspaceCalendarView.day;
   bool _bootstrapped = false;
   bool _refreshing = false;
 
@@ -32,6 +33,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   void initState() {
     super.initState();
     final now = DateTime.now();
+    _selectedDay = DateTime(now.year, now.month, now.day);
     _month = DateTime(now.year, now.month);
     session.addListener(_onSession);
     _bootstrap();
@@ -54,6 +56,23 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       debugPrint('workspace_bootstrap: $e');
     }
     if (mounted) setState(() => _bootstrapped = true);
+  }
+
+  Future<void> _ensureMonthFor(DateTime day) async {
+    final month = DateTime(day.year, day.month);
+    if (month.year == _month.year && month.month == _month.month) return;
+    setState(() => _month = month);
+    try {
+      await _service.ensureMonthAndMirrorJourney(session, month: month);
+    } catch (e) {
+      debugPrint('workspace_ensure_month: $e');
+    }
+  }
+
+  void _selectDay(DateTime day) {
+    final next = DateTime(day.year, day.month, day.day);
+    setState(() => _selectedDay = next);
+    _ensureMonthFor(next);
   }
 
   Future<void> _refreshTimeline() async {
@@ -140,6 +159,42 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
+  List<WorkspaceCalendarEvent> _eventsForDay(
+    List<WorkspaceCalendarEvent> all,
+    DateTime day,
+  ) {
+    return all.where((e) {
+      final local = e.dueAt.toLocal();
+      return local.year == day.year &&
+          local.month == day.month &&
+          local.day == day.day;
+    }).toList();
+  }
+
+  List<WorkspaceCalendarEvent> _eventsForWeek(
+    List<WorkspaceCalendarEvent> all,
+    DateTime day,
+  ) {
+    final start = DateTime(day.year, day.month, day.day)
+        .subtract(Duration(days: day.weekday % 7));
+    final end = start.add(const Duration(days: 7));
+    return all.where((e) {
+      final local = e.dueAt.toLocal();
+      final d = DateTime(local.year, local.month, local.day);
+      return !d.isBefore(start) && d.isBefore(end);
+    }).toList();
+  }
+
+  List<WorkspaceCalendarEvent> _visibleEvents(
+    List<WorkspaceCalendarEvent> all,
+  ) {
+    return switch (_view) {
+      WorkspaceCalendarView.day => _eventsForDay(all, _selectedDay),
+      WorkspaceCalendarView.week => _eventsForWeek(all, _selectedDay),
+      WorkspaceCalendarView.month => all,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -154,271 +209,123 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 WorkspaceMonthDoc(
                   monthId: WorkspaceMonthDoc.monthIdFor(_month),
                 );
-            return StreamBuilder<List<WorkspaceNote>>(
-              stream: _service.watchNotes(),
-              builder: (context, notesSnap) {
-                final notes = notesSnap.data ?? const <WorkspaceNote>[];
-                return Stack(
+            final dayEvents = _eventsForDay(doc.events, _selectedDay);
+            final visible = _visibleEvents(doc.events);
+            final streakLabel = meta.consistencyStreak > 0 || meta.streakPaused
+                ? (meta.streakPaused
+                    ? 'Paused · ${meta.consistencyStreak}d'
+                    : '${meta.consistencyStreak}d')
+                : null;
+
+            return Stack(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                      children: [
-                        WorkspaceReveal(
-                          child: _WorkspaceHeader(
-                            scheme: scheme,
-                            meta: meta,
-                            onFeedback: () => FeedbackScreen.open(
-                              context,
-                              session,
-                              'workspace',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        WorkspaceReveal(
-                          delay: const Duration(milliseconds: 60),
-                          child: AppSectionIntro(
-                            title: 'About this workspace',
-                            child: Text(
-                              'Deadlines and research in one place. Journey '
-                              'deliverables update your calendar automatically. '
-                              'We remove personal details from notes before '
-                              'they are saved.',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ),
-                        ),
-                        if (meta.isFallingBehind)
-                          WorkspaceReveal(
-                            delay: const Duration(milliseconds: 90),
-                            child: AppSectionCard(
-                              title: 'Falling behind',
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: scheme.errorContainer
-                                          .withValues(alpha: 0.45),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      meta.rescueCopy ??
-                                          'You have missed critical calendar deadlines. '
-                                              'Book a short rescue call with a Gudgide Advisor '
-                                              'to adjust your timeline.',
-                                      style:
-                                          Theme.of(context).textTheme.bodyMedium,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  FilledButton.icon(
-                                    onPressed: () => PlanScreen.open(
-                                      context,
-                                      session,
-                                    ),
-                                    icon: const Icon(Icons.support_agent),
-                                    label: const Text(
-                                      'Book 15-minute rescue call',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        WorkspaceReveal(
-                          delay: const Duration(milliseconds: 120),
-                          child: AppSectionCard(
-                            title: 'Calendar',
-                            bottomPadding: 14,
-                            child: !_bootstrapped && !monthSnap.hasData
-                                ? const Padding(
-                                    padding: EdgeInsets.all(24),
-                                    child: Center(
-                                      child: CircularProgressIndicator(),
-                                    ),
-                                  )
-                                : WorkspaceCalendarSection(
-                                    session: session,
-                                    month: _month,
-                                    doc: doc,
-                                    service: _service,
-                                    onPrevMonth: () {
-                                      setState(() {
-                                        _month = DateTime(
-                                          _month.year,
-                                          _month.month - 1,
-                                        );
-                                      });
-                                      _service.ensureMonthAndMirrorJourney(
-                                        session,
-                                        month: _month,
-                                      );
-                                    },
-                                    onNextMonth: () {
-                                      setState(() {
-                                        _month = DateTime(
-                                          _month.year,
-                                          _month.month + 1,
-                                        );
-                                      });
-                                      _service.ensureMonthAndMirrorJourney(
-                                        session,
-                                        month: _month,
-                                      );
-                                    },
-                                    onRefreshTimeline: _refreshTimeline,
-                                    onSetTarget: _setTarget,
-                                  ),
-                          ),
-                        ),
-                        WorkspaceReveal(
-                          delay: const Duration(milliseconds: 180),
-                          child: AppSectionCard(
-                            title: 'Notes',
-                            bottomPadding: 14,
-                            child: WorkspaceNotesSection(
-                              notes: notes,
-                              service: _service,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_refreshing)
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        child: LinearProgressIndicator(minHeight: 2),
+                    WorkspaceCalendarChrome(
+                      selectedDay: _selectedDay,
+                      view: _view,
+                      events: doc.events,
+                      streakLabel: streakLabel,
+                      streakPaused: meta.streakPaused,
+                      onSelectDay: _selectDay,
+                      onViewChanged: (v) => setState(() => _view = v),
+                      onOpenNotes: () => WorkspaceNotesScreen.open(
+                        context,
+                        service: _service,
                       ),
+                    ),
+                    WorkspaceSelectedDaySchedule(
+                      events: dayEvents,
+                      onEventTap: (e) =>
+                          openWorkspaceEvent(context, session, e),
+                    ),
+                    if (meta.isFallingBehind)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                        child: AppSectionCard(
+                          title: 'Falling behind',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: scheme.errorContainer
+                                      .withValues(alpha: 0.45),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  meta.rescueCopy ??
+                                      'You have missed critical calendar deadlines. '
+                                          'Book a short rescue call with a Gudgide Advisor '
+                                          'to adjust your timeline.',
+                                  style:
+                                      Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              FilledButton.icon(
+                                onPressed: () => PlanScreen.open(
+                                  context,
+                                  session,
+                                ),
+                                icon: const Icon(Icons.support_agent),
+                                label: const Text(
+                                  'Book 15-minute rescue call',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                      child: SizedBox(
+                        height: MediaQuery.sizeOf(context).height * 0.28,
+                        child: WorkspaceDayChatPane(
+                          session: session,
+                          selectedDay: _selectedDay,
+                          dayEvents: dayEvents,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: !_bootstrapped && !monthSnap.hasData
+                          ? const Center(child: CircularProgressIndicator())
+                          : ListView(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                28,
+                              ),
+                              children: [
+                                WorkspaceCalendarSection(
+                                  session: session,
+                                  doc: doc,
+                                  visibleEvents: visible,
+                                  service: _service,
+                                  onRefreshTimeline: _refreshTimeline,
+                                  onSetTarget: _setTarget,
+                                ),
+                              ],
+                            ),
+                    ),
                   ],
-                );
-              },
+                ),
+                if (_refreshing)
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+              ],
             );
           },
         );
       },
-    );
-  }
-}
-
-class _WorkspaceHeader extends StatelessWidget {
-  const _WorkspaceHeader({
-    required this.scheme,
-    required this.meta,
-    required this.onFeedback,
-  });
-
-  final ColorScheme scheme;
-  final WorkspaceMetaState meta;
-  final VoidCallback onFeedback;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            GudGideColors.accentCream.withValues(alpha: 0.75),
-            scheme.surfaceContainerLowest,
-            scheme.primaryContainer.withValues(alpha: 0.35),
-          ],
-        ),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.calendar_view_month_rounded,
-              color: scheme.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Workspace',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Accountability calendar & smart notes',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                ),
-                if (meta.consistencyStreak > 0 || meta.streakPaused) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: meta.streakPaused
-                          ? scheme.errorContainer.withValues(alpha: 0.55)
-                          : GudGideColors.goldBright.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          meta.streakPaused
-                              ? Icons.pause_circle_outline
-                              : Icons.local_fire_department_rounded,
-                          size: 16,
-                          color: meta.streakPaused
-                              ? scheme.error
-                              : GudGideColors.goldBright,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          meta.streakPaused
-                              ? 'Streak paused · was ${meta.consistencyStreak}d'
-                              : 'Consistency streak · ${meta.consistencyStreak} days',
-                          style:
-                              Theme.of(context).textTheme.labelMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: meta.streakPaused
-                                        ? scheme.error
-                                        : GudGideColors.primary,
-                                  ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Feedback',
-            onPressed: onFeedback,
-            icon: const Icon(Icons.feedback_outlined),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -7,106 +7,50 @@ import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/workspace_service.dart';
 
+/// Flat agenda body for Workspace (stats, actions, event tiles) — no card chrome.
 class WorkspaceCalendarSection extends StatelessWidget {
   const WorkspaceCalendarSection({
     super.key,
     required this.session,
-    required this.month,
     required this.doc,
+    required this.visibleEvents,
     required this.service,
-    required this.onPrevMonth,
-    required this.onNextMonth,
     required this.onRefreshTimeline,
     required this.onSetTarget,
   });
 
   final SessionState session;
-  final DateTime month;
   final WorkspaceMonthDoc doc;
+  final List<WorkspaceCalendarEvent> visibleEvents;
   final WorkspaceService service;
-  final VoidCallback onPrevMonth;
-  final VoidCallback onNextMonth;
   final VoidCallback onRefreshTimeline;
   final VoidCallback onSetTarget;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final label = '${_monthName(month.month)} ${month.year}';
-    final dueSoon = doc.events
+    final dueSoon = visibleEvents
         .where(
           (e) =>
               e.status == WorkspaceEventStatus.pending &&
               e.dueAt.difference(DateTime.now()).inDays <= 7,
         )
         .toList();
-    final missed = doc.events.where((e) => e.isMissed).length;
-    final done = doc.events
+    final missed = visibleEvents.where((e) => e.isMissed).length;
+    final done = visibleEvents
         .where((e) => e.status == WorkspaceEventStatus.done)
         .length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: LinearGradient(
-              colors: [
-                GudGideColors.accentCream.withValues(alpha: 0.55),
-                scheme.surfaceContainerHighest.withValues(alpha: 0.2),
-              ],
-            ),
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: 'Previous month',
-                onPressed: onPrevMonth,
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 280),
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0.06, 0),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
-                  ),
-                  child: Text(
-                    label,
-                    key: ValueKey(label),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Next month',
-                onPressed: onNextMonth,
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             _StatChip(
               icon: Icons.event_available_outlined,
-              label: '${doc.events.length} items',
+              label: '${visibleEvents.length} items',
               color: scheme.primary,
             ),
             if (dueSoon.isNotEmpty)
@@ -170,17 +114,17 @@ class WorkspaceCalendarSection extends StatelessWidget {
                     color: e.isMissed ? scheme.error : scheme.primary,
                   ),
                   label: Text(e.title, overflow: TextOverflow.ellipsis),
-                  onPressed: () => _openEvent(context, e),
+                  onPressed: () => openWorkspaceEvent(context, session, e),
                 );
               },
             ),
           ),
         ],
         const SizedBox(height: 12),
-        if (doc.events.isEmpty)
+        if (visibleEvents.isEmpty)
           _EmptyCalendar(scheme: scheme)
         else
-          ...doc.events.asMap().entries.map((entry) {
+          ...visibleEvents.asMap().entries.map((entry) {
             final i = entry.key;
             final e = entry.value;
             return TweenAnimationBuilder<double>(
@@ -199,7 +143,7 @@ class WorkspaceCalendarSection extends StatelessWidget {
               child: _EventTile(
                 event: e,
                 scheme: scheme,
-                onTap: () => _openEvent(context, e),
+                onTap: () => openWorkspaceEvent(context, session, e),
                 onDone: e.status == WorkspaceEventStatus.pending
                     ? () => service.markEventDone(doc.monthId, e.id)
                     : null,
@@ -209,46 +153,29 @@ class WorkspaceCalendarSection extends StatelessWidget {
       ],
     );
   }
+}
 
-  Future<void> _openEvent(
-    BuildContext context,
-    WorkspaceCalendarEvent event,
-  ) async {
-    final progress = session.journey;
-    if (progress == null || event.journeyTaskId == null) return;
-    JourneyTaskState? task;
-    for (final t in progress.tasks) {
-      if (t.id == event.journeyTaskId) {
-        task = t;
-        break;
-      }
+Future<void> openWorkspaceEvent(
+  BuildContext context,
+  SessionState session,
+  WorkspaceCalendarEvent event,
+) async {
+  final progress = session.journey;
+  if (progress == null || event.journeyTaskId == null) return;
+  JourneyTaskState? task;
+  for (final t in progress.tasks) {
+    if (t.id == event.journeyTaskId) {
+      task = t;
+      break;
     }
-    if (task == null) return;
-    await TaskWorkspaceSheet.open(
-      context,
-      session: session,
-      task: task,
-      journeyService: JourneyService(),
-    );
   }
-
-  String _monthName(int m) {
-    const names = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return names[m - 1];
-  }
+  if (task == null) return;
+  await TaskWorkspaceSheet.open(
+    context,
+    session: session,
+    task: task,
+    journeyService: JourneyService(),
+  );
 }
 
 class _StatChip extends StatelessWidget {
@@ -313,7 +240,7 @@ class _EmptyCalendar extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'No deadlines this month yet',
+            'No deadlines in this range yet',
             style: Theme.of(context).textTheme.titleSmall,
             textAlign: TextAlign.center,
           ),

@@ -35,7 +35,7 @@ Nested rows (Journey stages, Discover listings) may use a **lighter nested** fil
 | Profile | Profile | — | Progress · country details · App |
 | Journey | Journey (+ pathway) | Overview | Actions · Stages · Badges (when present) |
 | Discover | Discover title | About this directory | Listings · Meet & Greet · Categories |
-| Workspace | Workspace | About this workspace | Calendar · Notes · Rescue (when falling behind) |
+| Workspace | Calendar chrome on scaffold background (day/week/month) | — | Rescue (when falling behind); Notes live on pushed `WorkspaceNotesScreen` |
 
 ## Anti-regression (agents & humans)
 

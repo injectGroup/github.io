@@ -14,4 +14,5 @@ When editing Profile, Journey, Discover, or Workspace tab bodies:
 4. Do **not** revert actionable Journey or Discover sections to a flat unsectioned stream (bare texts, wraps, one-off panels without the shared card).
 5. Do **not** invent a second section chrome (different radius/fill/border) for these tabs — change `AppSectionCard` if card chrome must evolve.
 6. Nested stage/listing rows may use a lighter inner Material; they stay **inside** an `AppSectionCard`.
-7. Canonical contract: `docs/design/shell-section-cards.md`.
+7. **Workspace exception:** calendar day/week/month chrome (`WorkspaceCalendarChrome`) and the flat agenda (`WorkspaceCalendarSection`) sit on the scaffold background — do **not** wrap them in `AppSectionCard`. Rescue stays a card; Notes use a pushed screen with `AppSectionCard`.
+8. Canonical contract: `docs/design/shell-section-cards.md`.
