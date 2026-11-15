@@ -96,6 +96,9 @@ class _AppShellState extends State<AppShell> {
           );
         }
         if (!session.onboardingComplete) {
+          // Why: sign-out can leave tab index on Profile/Admin; tabs are hidden
+          // now, so reset quietly for the next authenticated session.
+          index = 0;
           if (!_aiLaunchSeen) {
             return AiLaunchScreen(
               key: const ValueKey('gudgide-ai-launch'),

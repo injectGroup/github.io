@@ -48,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final AdminAccessClient _adminAccess =
       widget.adminAccess ?? AdminAccessService();
   bool _adminBusy = false;
+  bool _signingOut = false;
 
   SessionState get session => widget.session;
   ThemeController get themeController => widget.themeController;
@@ -219,21 +220,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(session.profile.emailVerified ? 'Yes' : 'No'),
               ),
               ListTile(
-                title: const Text('Sign out'),
-                leading: const Icon(Icons.logout),
-                onTap: () async {
-                  await AuthService().signOut(session);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Signed out locally')),
-                    );
-                  }
-                },
-              ),
-              ListTile(
                 title: const Text('Ban strikes'),
                 subtitle: Text(
                   '${session.banStrikes}/2 · banned=${session.banned}',
+                ),
+              ),
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: _signingOut
+                      ? const SizedBox(
+                          key: ValueKey('sign-out-busy'),
+                          height: 48,
+                          child: Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                            ),
+                          ),
+                        )
+                      : FilledButton.icon(
+                          key: const ValueKey('sign-out-ready'),
+                          onPressed: _signOut,
+                          icon: const Icon(Icons.logout),
+                          label: const Text('Sign out'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                Theme.of(context).colorScheme.error,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.onError,
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -241,6 +264,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
         },
       ),
     );
+  }
+
+  /// Why: Auth + session clear alone leave Settings on the navigator; pop to
+  /// root so AppShell can paint onboarding after `onboardingComplete` flips.
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    try {
+      await AuthService().signOut(session);
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _signingOut = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not sign out: $e')),
+      );
+    }
   }
 
   Future<void> _pickPathway(BuildContext context) async {
