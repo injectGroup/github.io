@@ -12,7 +12,8 @@ import 'package:gudgide/widgets/profile_photo_avatar.dart';
 /// Gamification Center — progress ring, impact metrics, pin up to 3 badges.
 ///
 /// Why: Journey Axis A badges are available today; Axis B reputation fills once
-/// peer/AI trust engine ships on Tier 1 chat.
+/// peer/AI trust engine ships on Tier 1 chat. Sheet needs an explicit back
+/// control and a composed hero so it reads as a card, not a flat chip list.
 class PlayerCardSheet extends StatefulWidget {
   const PlayerCardSheet({
     super.key,
@@ -31,11 +32,19 @@ class PlayerCardSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => PlayerCardSheet(
-        session: session,
-        photoBytes: photoBytes,
-      ),
+      useSafeArea: true,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final height = MediaQuery.sizeOf(ctx).height;
+        return SizedBox(
+          height: height * 0.94,
+          child: PlayerCardSheet(
+            session: session,
+            photoBytes: photoBytes,
+          ),
+        );
+      },
     );
   }
 
@@ -71,6 +80,8 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
     await AuthService().persistProfile(widget.session);
   }
 
+  void _close() => Navigator.of(context).maybePop();
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -90,306 +101,245 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
         final pinnedDefs = badges
             .where((b) => _pinned.contains(b.id))
             .toList(growable: false);
+        final trustDisplay = rep.trustScore.toStringAsFixed(
+          rep.trustScore == rep.trustScore.roundToDouble() ? 0 : 1,
+        );
 
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Community Player Card',
-                    style: textTheme.titleLarge,
+        return Material(
+          color: scheme.surface,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SheetHeader(onBack: _close),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    4,
+                    20,
+                    MediaQuery.viewInsetsOf(context).bottom + 28,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Journey milestones and help-others reputation — '
-                    'status that can eventually unlock real platform utility.',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: SizedBox(
-                      width: 132,
-                      height: 132,
-                      child: Stack(
-                        alignment: Alignment.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _HeroPanel(
+                        name: name,
+                        photoUrl: profile.profilePhotoUrl,
+                        photoBytes: widget.photoBytes,
+                        progress: progress,
+                        level: rep.level,
+                        tierLabel: tierLabel,
+                        trustDisplay: trustDisplay,
+                        pointsLabel: toNext == 0
+                            ? 'Sovereign tier unlocked · ${rep.points} pts'
+                            : '$toNext pts to next tier · ${rep.points} total',
+                        streak: StreamBuilder<WorkspaceMetaState>(
+                          stream: WorkspaceService().watchMeta(),
+                          builder: (context, snap) {
+                            final meta = snap.data;
+                            if (meta == null ||
+                                (meta.consistencyStreak <= 0 &&
+                                    !meta.streakPaused)) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: _StreakBanner(
+                                paused: meta.streakPaused,
+                                days: meta.consistencyStreak,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      _SectionLabel(
+                        title: 'Impact',
+                        subtitle: 'Community help signals from your card',
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
                         children: [
-                          SizedBox(
-                            width: 132,
-                            height: 132,
-                            child: CircularProgressIndicator(
-                              value: progress <= 0 ? 0.02 : progress,
-                              strokeWidth: 8,
-                              backgroundColor:
-                                  scheme.surfaceContainerHighest,
-                              color: GudGideColors.goldBright,
+                          Expanded(
+                            child: _MetricTile(
+                              icon: Icons.handshake_outlined,
+                              label: 'Helped',
+                              value: '${rep.helpedMembersEstimate}',
+                              hint: 'members',
                             ),
                           ),
-                          ProfilePhotoAvatar(
-                            photoUrl: profile.profilePhotoUrl,
-                            photoBytes: widget.photoBytes,
-                            radius: 48,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _MetricTile(
+                              icon: Icons.schedule_outlined,
+                              label: 'Hours saved',
+                              value: '~${rep.hoursSavedEstimate}',
+                              hint: 'estimated',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _MetricTile(
+                              icon: Icons.verified_outlined,
+                              label: 'AI accuracy',
+                              value: rep.aiAuditedCount == 0
+                                  ? '—'
+                                  : '${rep.aiAccuracyPercent.round()}%',
+                              hint: 'verified',
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Level ${rep.level} · $tierLabel · '
-                    'Trust ${rep.trustScore.toStringAsFixed(rep.trustScore == rep.trustScore.roundToDouble() ? 0 : 1)}%',
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  StreamBuilder<WorkspaceMetaState>(
-                    stream: WorkspaceService().watchMeta(),
-                    builder: (context, snap) {
-                      final meta = snap.data;
-                      if (meta == null ||
-                          (meta.consistencyStreak <= 0 && !meta.streakPaused)) {
-                        return const SizedBox.shrink();
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          meta.streakPaused
-                              ? 'Workspace streak paused · was ${meta.consistencyStreak} days'
-                              : 'Workspace consistency streak · ${meta.consistencyStreak} days',
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: meta.streakPaused
-                                ? scheme.error
-                                : GudGideColors.goldBright,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      if (rep.points == 0) ...[
+                        const SizedBox(height: 12),
+                        _InfoCallout(
+                          text:
+                              'Community reputation starts at zero. Helpful answers '
+                              'in group chat (coming with multi-user rooms) will earn '
+                              'peer votes and AI verification — never penalties for '
+                              'honest mistakes.',
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    toNext == 0
-                        ? 'Sovereign tier unlocked'
-                        : '$toNext pts to next tier · ${rep.points} total',
-                    textAlign: TextAlign.center,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: GudGideColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text('Impact', style: textTheme.titleSmall),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _MetricChip(
-                        label: 'Helped',
-                        value: '${rep.helpedMembersEstimate}',
-                        hint: 'diaspora members',
+                      ],
+                      const SizedBox(height: 22),
+                      _SectionLabel(
+                        title: 'Pinned badges',
+                        subtitle: '${_pinned.length}/3 on your shelf',
                       ),
-                      _MetricChip(
-                        label: 'Hours saved',
-                        value: '~${rep.hoursSavedEstimate}',
-                        hint: 'estimated',
+                      const SizedBox(height: 10),
+                      _PinnedShelf(
+                        pinned: pinnedDefs,
+                        onUnpin: _togglePin,
                       ),
-                      _MetricChip(
-                        label: 'AI accuracy',
-                        value: rep.aiAuditedCount == 0
-                            ? '—'
-                            : '${rep.aiAccuracyPercent.round()}%',
-                        hint: 'verified answers',
+                      const SizedBox(height: 22),
+                      _SectionLabel(
+                        title: 'Tier unlocks',
+                        subtitle: 'Rewards that grow with reputation',
                       ),
+                      const SizedBox(height: 10),
+                      _UnlockCard(
+                        locked: rep.tier == ReputationTier.member,
+                        title: 'Silver · themes + question priority',
+                        body: rep.tier == ReputationTier.member
+                            ? 'Reach 50 reputation points.'
+                            : 'Unlocked — pick a profile accent and your room questions get priority.',
+                        trailing: rep.tier == ReputationTier.member
+                            ? null
+                            : DropdownButton<String>(
+                                value: profile.profileAccent,
+                                underline: const SizedBox.shrink(),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'standard',
+                                    child: Text('Standard'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'goldWash',
+                                    child: Text('Gold wash'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'sage',
+                                    child: Text('Sage'),
+                                  ),
+                                ],
+                                onChanged: (v) async {
+                                  if (v == null) return;
+                                  widget.session.patchProfile(
+                                    (cur) => cur.copyWith(profileAccent: v),
+                                  );
+                                  await AuthService()
+                                      .persistProfile(widget.session);
+                                  setState(() {});
+                                },
+                              ),
+                      ),
+                      _UnlockCard(
+                        locked: rep.tier != ReputationTier.gold &&
+                            rep.tier != ReputationTier.sovereign,
+                        title: 'Gold · ask a human advisor',
+                        body: (rep.tier == ReputationTier.gold ||
+                                rep.tier == ReputationTier.sovereign)
+                            ? 'Unlocked — use the support icon in Chat to reach an advisor.'
+                            : 'Reach 250 points for direct advisor support.',
+                      ),
+                      _UnlockCard(
+                        locked: rep.tier != ReputationTier.sovereign,
+                        title: 'Sovereign · Verified Partner listing',
+                        body: rep.tier == ReputationTier.sovereign
+                            ? 'List paid 1:1 mentorship (Gudgide 10% platform cut when payouts go live).'
+                            : 'Reach 1,000 points for Verified Partner status.',
+                        trailing: rep.tier != ReputationTier.sovereign
+                            ? null
+                            : Switch(
+                                value: profile.mentorshipListingActive,
+                                onChanged: (v) async {
+                                  widget.session.patchProfile(
+                                    (cur) => cur.copyWith(
+                                      mentorshipListingActive: v,
+                                      mentorshipTitle:
+                                          cur.mentorshipTitle.isEmpty
+                                              ? '1:1 mentorship'
+                                              : cur.mentorshipTitle,
+                                      mentorshipRateLabel:
+                                          cur.mentorshipRateLabel.isEmpty
+                                              ? 'From £49'
+                                              : cur.mentorshipRateLabel,
+                                      mentorshipBlurb:
+                                          cur.mentorshipBlurb.isEmpty
+                                              ? 'CV review, interview prep, corridor coaching.'
+                                              : cur.mentorshipBlurb,
+                                    ),
+                                  );
+                                  await AuthService()
+                                      .persistProfile(widget.session);
+                                  setState(() {});
+                                },
+                              ),
+                      ),
+                      if (profile.mentorshipListingActive) ...[
+                        const SizedBox(height: 4),
+                        _InfoCallout(
+                          text:
+                              '${profile.mentorshipTitle} · ${profile.mentorshipRateLabel}\n'
+                              '${profile.mentorshipBlurb}\n'
+                              'Platform fee: 10% (payouts coming soon — interest listing is live).',
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      _SectionLabel(
+                        title: 'Badge shelf',
+                        subtitle:
+                            'Journey = “I did it”. Reputation = “I help others”.',
+                      ),
+                      const SizedBox(height: 10),
+                      if (badges.isEmpty)
+                        Text(
+                          'Complete Journey stages to earn your first milestone badges.',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        )
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final b in badges)
+                              _BadgeChip(
+                                badge: b,
+                                pinned: _pinned.contains(b.id),
+                                onTap: () => _togglePin(b),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
-                  if (rep.points == 0) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHighest
-                            .withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        'Community reputation starts at zero. Helpful answers '
-                        'in group chat (coming with multi-user rooms) will earn '
-                        'peer votes and AI verification — never penalties for '
-                        'honest mistakes.',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  Text(
-                    'Pinned badges (${_pinned.length}/3)',
-                    style: textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  if (pinnedDefs.isEmpty)
-                    Text(
-                      'Tap a badge below to pin it on your shelf.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final b in pinnedDefs)
-                          _BadgeChip(
-                            badge: b,
-                            pinned: true,
-                            onTap: () => _togglePin(b),
-                          ),
-                      ],
-                    ),
-                  const SizedBox(height: 20),
-                  Text('Tier unlocks', style: textTheme.titleSmall),
-                  const SizedBox(height: 8),
-                  _UnlockTile(
-                    locked: rep.tier == ReputationTier.member,
-                    title: 'Silver · themes + question priority',
-                    body: rep.tier == ReputationTier.member
-                        ? 'Reach 50 reputation points.'
-                        : 'Unlocked — pick a profile accent and your room questions get priority.',
-                    trailing: rep.tier == ReputationTier.member
-                        ? null
-                        : DropdownButton<String>(
-                            value: profile.profileAccent,
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'standard',
-                                child: Text('Standard'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'goldWash',
-                                child: Text('Gold wash'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'sage',
-                                child: Text('Sage'),
-                              ),
-                            ],
-                            onChanged: (v) async {
-                              if (v == null) return;
-                              widget.session.patchProfile(
-                                (cur) => cur.copyWith(profileAccent: v),
-                              );
-                              await AuthService()
-                                  .persistProfile(widget.session);
-                              setState(() {});
-                            },
-                          ),
-                  ),
-                  _UnlockTile(
-                    locked: rep.tier != ReputationTier.gold &&
-                        rep.tier != ReputationTier.sovereign,
-                    title: 'Gold · ask a human advisor',
-                    body: (rep.tier == ReputationTier.gold ||
-                            rep.tier == ReputationTier.sovereign)
-                        ? 'Unlocked — use the support icon in Chat to reach an advisor.'
-                        : 'Reach 250 points for direct advisor support.',
-                  ),
-                  _UnlockTile(
-                    locked: rep.tier != ReputationTier.sovereign,
-                    title: 'Sovereign · Verified Partner listing',
-                    body: rep.tier == ReputationTier.sovereign
-                        ? 'List paid 1:1 mentorship (Gudgide 10% platform cut when payouts go live).'
-                        : 'Reach 1,000 points for Verified Partner status.',
-                    trailing: rep.tier != ReputationTier.sovereign
-                        ? null
-                        : Switch(
-                            value: profile.mentorshipListingActive,
-                            onChanged: (v) async {
-                              widget.session.patchProfile(
-                                (cur) => cur.copyWith(
-                                  mentorshipListingActive: v,
-                                  mentorshipTitle: cur.mentorshipTitle.isEmpty
-                                      ? '1:1 mentorship'
-                                      : cur.mentorshipTitle,
-                                  mentorshipRateLabel:
-                                      cur.mentorshipRateLabel.isEmpty
-                                          ? 'From £49'
-                                          : cur.mentorshipRateLabel,
-                                  mentorshipBlurb: cur.mentorshipBlurb.isEmpty
-                                      ? 'CV review, interview prep, corridor coaching.'
-                                      : cur.mentorshipBlurb,
-                                ),
-                              );
-                              await AuthService()
-                                  .persistProfile(widget.session);
-                              setState(() {});
-                            },
-                          ),
-                  ),
-                  if (profile.mentorshipListingActive) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      '${profile.mentorshipTitle} · ${profile.mentorshipRateLabel}\n'
-                      '${profile.mentorshipBlurb}\n'
-                      'Platform fee: 10% (payouts coming soon — interest listing is live).',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  Text('Badge shelf', style: textTheme.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Journey = “I did it”. Reputation = “I help others”.',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (badges.isEmpty)
-                    Text(
-                      'Complete Journey stages to earn your first milestone badges.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final b in badges)
-                          _BadgeChip(
-                            badge: b,
-                            pinned: _pinned.contains(b.id),
-                            onTap: () => _togglePin(b),
-                          ),
-                      ],
-                    ),
-                  const SizedBox(height: 12),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         );
       },
@@ -397,8 +347,498 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
   }
 }
 
-class _UnlockTile extends StatelessWidget {
-  const _UnlockTile({
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: scheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 8, 4),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Back',
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Player Card',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Journey milestones & community reputation',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Close',
+              onPressed: onBack,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroPanel extends StatelessWidget {
+  const _HeroPanel({
+    required this.name,
+    required this.photoUrl,
+    required this.photoBytes,
+    required this.progress,
+    required this.level,
+    required this.tierLabel,
+    required this.trustDisplay,
+    required this.pointsLabel,
+    required this.streak,
+  });
+
+  final String name;
+  final String photoUrl;
+  final Uint8List? photoBytes;
+  final double progress;
+  final int level;
+  final String tierLabel;
+  final String trustDisplay;
+  final String pointsLabel;
+  final Widget streak;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final ringValue = progress <= 0 ? 0.02 : progress.clamp(0.02, 1.0);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            GudGideColors.accentCream.withValues(alpha: 0.95),
+            scheme.surfaceContainerLow,
+            GudGideColors.tertiaryContainerLight.withValues(alpha: 0.55),
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+        border: Border.all(
+          color: GudGideColors.goldBright.withValues(alpha: 0.28),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: GudGideColors.primary.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 148,
+            height: 148,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 148,
+                  height: 148,
+                  child: CircularProgressIndicator(
+                    value: ringValue,
+                    strokeWidth: 9,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: scheme.surface.withValues(alpha: 0.7),
+                    color: GudGideColors.goldBright,
+                  ),
+                ),
+                Container(
+                  width: 118,
+                  height: 118,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: scheme.surface.withValues(alpha: 0.9),
+                      width: 3,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.shadow.withValues(alpha: 0.12),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: ProfilePhotoAvatar(
+                    photoUrl: photoUrl,
+                    photoBytes: photoBytes,
+                    radius: 54,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            style: textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _IdentityChip(
+                icon: Icons.shield_outlined,
+                label: 'Level $level',
+              ),
+              _IdentityChip(
+                icon: Icons.workspace_premium_outlined,
+                label: tierLabel,
+                emphasize: true,
+              ),
+              _IdentityChip(
+                icon: Icons.verified_user_outlined,
+                label: 'Trust $trustDisplay%',
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: ringValue,
+              minHeight: 6,
+              backgroundColor: scheme.surface.withValues(alpha: 0.75),
+              color: GudGideColors.goldBright,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            pointsLabel,
+            textAlign: TextAlign.center,
+            style: textTheme.labelMedium?.copyWith(
+              color: GudGideColors.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          streak,
+        ],
+      ),
+    );
+  }
+}
+
+class _IdentityChip extends StatelessWidget {
+  const _IdentityChip({
+    required this.icon,
+    required this.label,
+    this.emphasize = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = emphasize
+        ? GudGideColors.goldBright.withValues(alpha: 0.18)
+        : scheme.surface.withValues(alpha: 0.72);
+    final fg = emphasize ? GudGideColors.primary : scheme.onSurface;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: emphasize
+              ? GudGideColors.goldBright.withValues(alpha: 0.45)
+              : scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: fg),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StreakBanner extends StatelessWidget {
+  const _StreakBanner({required this.paused, required this.days});
+
+  final bool paused;
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = paused ? scheme.error : GudGideColors.goldBright;
+    final label = paused
+        ? 'Workspace streak paused · was $days days'
+        : 'Workspace consistency · $days days';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            paused ? Icons.pause_circle_outline : Icons.local_fire_department_outlined,
+            size: 16,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.hint,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: GudGideColors.primary),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            hint,
+            style: textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoCallout extends StatelessWidget {
+  const _InfoCallout({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.35,
+            ),
+      ),
+    );
+  }
+}
+
+class _PinnedShelf extends StatelessWidget {
+  const _PinnedShelf({
+    required this.pinned,
+    required this.onUnpin,
+  });
+
+  final List<BadgeDefinition> pinned;
+  final Future<void> Function(BadgeDefinition badge) onUnpin;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    if (pinned.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.4),
+            style: BorderStyle.solid,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.push_pin_outlined,
+              color: scheme.onSurfaceVariant,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Tap a badge below to pin it here (up to 3).',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final b in pinned)
+          _BadgeChip(
+            badge: b,
+            pinned: true,
+            onTap: () => onUnpin(b),
+          ),
+        for (var i = pinned.length; i < 3; i++)
+          Container(
+            width: 72,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.55),
+              ),
+            ),
+            child: Icon(
+              Icons.add,
+              size: 16,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _UnlockCard extends StatelessWidget {
+  const _UnlockCard({
     required this.locked,
     required this.title,
     required this.body,
@@ -413,70 +853,70 @@ class _UnlockTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(
-          locked ? Icons.lock_outline : Icons.lock_open,
-          color: locked ? scheme.onSurfaceVariant : GudGideColors.success,
-        ),
-        title: Text(title),
-        subtitle: Text(body),
-        trailing: trailing,
-      ),
-    );
-  }
-}
-
-class _MetricChip extends StatelessWidget {
-  const _MetricChip({
-    required this.label,
-    required this.value,
-    required this.hint,
-  });
-
-  final String label;
-  final String value;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      width: 110,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.5),
+    final accent = locked ? scheme.onSurfaceVariant : GudGideColors.success;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: locked
+            ? scheme.surfaceContainerLow
+            : GudGideColors.tertiaryContainerLight.withValues(alpha: 0.45),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: locked
+                ? scheme.outlineVariant.withValues(alpha: 0.45)
+                : GudGideColors.success.withValues(alpha: 0.28),
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  locked ? Icons.lock_outline : Icons.lock_open_rounded,
+                  size: 18,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      body,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing!,
+              ],
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            hint,
-            style: textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -510,6 +950,11 @@ class _BadgeChip extends StatelessWidget {
       ),
       selectedColor: scheme.secondaryContainer,
       checkmarkColor: scheme.onSecondaryContainer,
+      side: BorderSide(
+        color: pinned
+            ? scheme.secondary.withValues(alpha: 0.35)
+            : scheme.outlineVariant.withValues(alpha: 0.55),
+      ),
     );
   }
 }
