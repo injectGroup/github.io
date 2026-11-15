@@ -333,6 +333,9 @@ exports.ragChat = onCall(
     const futureFamilySponsorship = request.data?.futureFamilySponsorship
       ? String(request.data.futureFamilySponsorship)
       : undefined;
+    const locationContextNote = request.data?.locationContextNote
+      ? String(request.data.locationContextNote)
+      : undefined;
     const journeyTaskTitle = request.data?.journeyTaskTitle
       ? String(request.data.journeyTaskTitle)
       : undefined;
@@ -522,6 +525,7 @@ exports.ragChat = onCall(
           destinationCountry,
           householdStatus,
           futureFamilySponsorship,
+          locationContextNote,
           history,
           seedChunks,
           authEvent,

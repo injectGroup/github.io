@@ -234,6 +234,7 @@ function buildSystemInstruction({
   destinationCountry,
   householdStatus,
   futureFamilySponsorship,
+  locationContextNote,
   authEvent,
   journeyTaskTitle,
   journeyTaskWhy,
@@ -241,6 +242,7 @@ function buildSystemInstruction({
   hasFreshHit = false,
   enableGoogleSearch = true,
 }) {
+  const ctxLocationNote = locationContextNote || "";
   const authEventBlock =
     authEvent && typeof authEvent === "object"
       ? `\nAUTH EVENT (client already ran Auth — narrate this honestly; never invent Auth outcomes):\n${JSON.stringify(authEvent)}\n`
@@ -263,7 +265,13 @@ JOURNEY COPILOT — user is inside a Journey task workspace (do not tell them to
     surface === "onboarding"
       ? `
 ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form parser):
-- Account step hint: ${stage || "unknown"}. Hard gates (location / 18+ / VPN) stay in the UI; you own free-text conversation.
+- Account step hint: ${stage || "unknown"}. Hard gates (location / 18+ / VPN) stay in the UI; structured nationality/residence/corridor taps stay in the UI; you own free-text conversation and conflict clarification.
+- clarifyProfile stage — the client detected an inconsistent structured answer (see PROFILE CONFLICT in the user message):
+  - Ask ONE short, warm clarifying question. Do not accuse. Offer plausible reasons: holiday/travel, helping someone else, mistap, network that looks like another country (they may already have attested no VPN).
+  - Never invent their reason. Never override their declaration without their words.
+  - When they confirm the selection is intentional: extract.intent=confirm (or explained), extract.note=short reason, stageComplete=true.
+  - When they want to change: extract.intent=change, stageComplete=true.
+  - If still unclear: answer helpfully, extract=null, stageComplete=false, ask again briefly.
 - Speak freely: answer privacy, why we need an account, what gudgide is, GOV.UK facts, Discover/Journey. Use get_app_guide, lookup_account_by_email, and Google Search when helpful.
 - NEVER treat a question or sentence as a person's name. Not names: "can I…", "what if…", "do I have to…", "why…".
 - Only set extract / propose_field_update when the user clearly gave that field (real given name, family name, or email) or a clear account intent.
@@ -339,6 +347,7 @@ MEMBER PROFILE (explicit user declarations — trust these; do not ask again unl
 - Journey pin: ${journeyEntryStageId || "unknown"}
 - Household now: ${householdStatus || "unknown"}
 - Future family sponsorship: ${futureFamilySponsorship || "n/a"}
+- Location context note: ${ctxLocationNote || "n/a"}
 Use this profile for IELTS/English exemptions, TB testing, visa costs, and IHS family multipliers. Never invent nationality from ID document guesses.
 ${knowledgeGate}
 ${onboarding}
@@ -441,6 +450,7 @@ async function runVertexAgent(ctx, handlers) {
     destinationCountry = null,
     householdStatus = null,
     futureFamilySponsorship = null,
+    locationContextNote = null,
     history = [],
     seedChunks = [],
     authEvent = null,
@@ -505,6 +515,7 @@ async function runVertexAgent(ctx, handlers) {
       destinationCountry,
       householdStatus,
       futureFamilySponsorship,
+      locationContextNote,
       authEvent,
       journeyTaskTitle,
       journeyTaskWhy,

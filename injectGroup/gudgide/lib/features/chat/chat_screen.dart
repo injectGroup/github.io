@@ -331,6 +331,7 @@ class _ChatScreenState extends State<ChatScreen> {
           destinationCountry: session.destinationCountry,
           householdStatus: session.householdStatus?.name,
           futureFamilySponsorship: session.futureFamilySponsorship?.name,
+          locationContextNote: session.locationContextNote,
           history: history,
           roomId: id,
           replyClientId: replyClientId,

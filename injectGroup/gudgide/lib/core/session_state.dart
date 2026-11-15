@@ -34,6 +34,9 @@ class SessionState extends ChangeNotifier {
   /// Asked when [householdStatus] is Solo — future family sponsorship intent.
   FutureFamilySponsorship? futureFamilySponsorship;
 
+  /// Short note from onboarding clarification (GPS vs residence, etc.).
+  String? locationContextNote;
+
   /// Where the user pinned their Journey at onboarding (`stage-1` … `stage-5`).
   String? journeyEntryStageId;
 
@@ -197,6 +200,7 @@ class SessionState extends ChangeNotifier {
     destinationCountry = null;
     householdStatus = null;
     futureFamilySponsorship = null;
+    locationContextNote = null;
     journeyEntryStageId = null;
     journey = null;
     identityLevel = 0;
@@ -241,6 +245,7 @@ class SessionState extends ChangeNotifier {
     String? destinationCountry,
     HouseholdStatus? householdStatus,
     FutureFamilySponsorship? futureFamilySponsorship,
+    String? locationContextNote,
     bool clearFutureFamilySponsorship = false,
   }) {
     if (passportNationality != null) {
@@ -254,6 +259,9 @@ class SessionState extends ChangeNotifier {
       this.destinationCountry = destinationCountry.trim().toUpperCase();
     }
     if (householdStatus != null) this.householdStatus = householdStatus;
+    if (locationContextNote != null) {
+      this.locationContextNote = locationContextNote.trim();
+    }
     if (clearFutureFamilySponsorship) {
       this.futureFamilySponsorship = null;
     } else if (futureFamilySponsorship != null) {

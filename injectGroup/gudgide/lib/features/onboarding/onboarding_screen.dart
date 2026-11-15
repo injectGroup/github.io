@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/core/onboarding_conflicts.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
@@ -36,6 +37,8 @@ enum _AccessGateStage {
   currentResidence,
   destinationConfirm,
   corridor,
+  /// Pause after a structured tap that conflicts with GPS / earlier answers.
+  clarifyProfile,
   household,
   futureFamily,
   firstName,
@@ -145,6 +148,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _locationBusy = false;
   bool _accountBusy = false;
   String _pendingFirstName = '';
+  OnboardingConflict? _activeConflict;
+  _AccessGateStage? _clarifyReturnStage;
+  String? _pendingClarifyValue;
   final _composer = TextEditingController();
   LocationFix? _locationFix;
   late final LocationGateClient _locationGate =
@@ -163,6 +169,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.password ||
       _gateStage == _AccessGateStage.existingAccount ||
       _gateStage == _AccessGateStage.awaitOtp;
+
+  bool get _needsClarifyComposer =>
+      _gateStage == _AccessGateStage.clarifyProfile;
+
+  bool get _needsComposer => _needsAccountComposer || _needsClarifyComposer;
+
+  String? get _gpsIso =>
+      OnboardingConflicts.isoFromCorridor(_locationFix?.inferredCorridor);
 
   List<String> get readinessOptions => GuideOptions.readinessFor(pathway);
 
@@ -418,7 +432,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _submitAccountComposer() async {
     final text = _composer.text.trim();
-    if (text.isEmpty || _accountBusy || !_needsAccountComposer) return;
+    if (text.isEmpty || _accountBusy || !_needsComposer) return;
     final stage = _gateStage;
     final hidesSecret = stage == _AccessGateStage.password ||
         (stage == _AccessGateStage.existingAccount && !_looksLikeEmail(text));
@@ -433,7 +447,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       // Why: explicit ifs — never fall through stages; each free-text turn
       // must produce an AI bubble even when Vertex is slow/offline.
-      if (stage == _AccessGateStage.firstName) {
+      if (stage == _AccessGateStage.clarifyProfile) {
+        await _onClarifyReply(text);
+      } else if (stage == _AccessGateStage.firstName) {
         await _onFirstName(text);
       } else if (stage == _AccessGateStage.lastName) {
         await _onLastName(text);
@@ -496,10 +512,158 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         householdStatus: widget.session.householdStatus?.name,
         futureFamilySponsorship:
             widget.session.futureFamilySponsorship?.name,
+        locationContextNote: widget.session.locationContextNote,
         history: _onboardingHistory,
         authEvent: authEvent,
       ),
     );
+  }
+
+  Future<void> _beginClarify(OnboardingConflict conflict) async {
+    setState(() {
+      _activeConflict = conflict;
+      _gateStage = _AccessGateStage.clarifyProfile;
+    });
+    final promptMessage =
+        'PROFILE CONFLICT JSON:\n${conflict.summary}\n'
+        'Field=${conflict.field}; chosen=${conflict.chosenValue}; '
+        'gps=${_gpsIso ?? "unknown"}; vpnAttested=${widget.session.vpnAttestedClear}. '
+        'Ask one short clarifying question now.';
+    setState(() => _accountBusy = true);
+    try {
+      final reply = await _askOnboarding(promptMessage, 'clarifyProfile');
+      if (!mounted) return;
+      final text = reply.text.trim();
+      _pushAi(
+        text.isNotEmpty
+            ? text
+            : 'Your device location and that answer don’t quite match. '
+                'Can you tell me what’s going on — holiday travel, helping '
+                'someone else, a mistap, or something else?',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _pushAi(
+        'Your device location and that answer don’t quite match. '
+        'Can you tell me what’s going on — holiday travel, helping '
+        'someone else, a mistap, or something else?',
+      );
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  Future<void> _onClarifyReply(String text) async {
+    final conflict = _activeConflict;
+    if (conflict == null) return;
+    final reply = await _askOnboarding(
+      'User clarification for ${conflict.field} (chosen ${conflict.chosenValue}): $text',
+      'clarifyProfile',
+    );
+    if (!mounted) return;
+    final intent = (reply.extract?['intent'] ?? '').toLowerCase();
+    final note = reply.extract?['note']?.trim();
+    final aiText = reply.text.trim();
+    if (aiText.isNotEmpty) _pushAi(aiText);
+
+    if (intent == 'change' || intent == 'changefield') {
+      _clarifyChangeAnswer();
+      return;
+    }
+    if (reply.stageComplete ||
+        intent == 'confirm' ||
+        intent == 'explained' ||
+        intent == 'continue') {
+      await _clarifyConfirm(
+        note: (note != null && note.isNotEmpty) ? note : text,
+      );
+      return;
+    }
+    // Why: model asked another follow-up — stay in clarify with chips.
+  }
+
+  Future<void> _clarifyConfirm({String? note}) async {
+    final conflict = _activeConflict;
+    final value = _pendingClarifyValue;
+    final returnStage = _clarifyReturnStage;
+    if (conflict == null || value == null || returnStage == null) return;
+
+    final resolvedNote = (note != null && note.trim().isNotEmpty)
+        ? note.trim()
+        : 'Confirmed ${conflict.field}=$value despite GPS ${_gpsIso ?? "n/a"}';
+
+    if (conflict.field == 'currentResidenceCountry') {
+      widget.session.updateStructuredProfile(
+        currentResidenceCountry: value,
+        locationContextNote: resolvedNote,
+      );
+      setState(() {
+        _activeConflict = null;
+        _pendingClarifyValue = null;
+        _clarifyReturnStage = null;
+        _gateStage = _AccessGateStage.destinationConfirm;
+      });
+      _pushAi(
+        'Thanks for clarifying. You’re building a UK relocation journey with '
+        'gudgide. Confirm your destination is the United Kingdom?',
+      );
+      return;
+    }
+
+    if (conflict.field == 'corridor') {
+      final corridorValue = value == Corridor.uk.name
+          ? Corridor.uk
+          : Corridor.nigeria;
+      widget.session.updateStructuredProfile(
+        locationContextNote: resolvedNote,
+      );
+      widget.session.updateGuide(corridor: corridorValue);
+      setState(() {
+        corridor = corridorValue;
+        _activeConflict = null;
+        _pendingClarifyValue = null;
+        _clarifyReturnStage = null;
+        step = 1;
+        _gateStage = _AccessGateStage.corridor;
+      });
+      _pushAi(_aiPromptForStep);
+      return;
+    }
+
+    // Fallback: return to the staged field without advancing wrongly.
+    setState(() {
+      _activeConflict = null;
+      _pendingClarifyValue = null;
+      _gateStage = returnStage;
+      _clarifyReturnStage = null;
+    });
+  }
+
+  void _clarifyChangeAnswer() {
+    final returnStage = _clarifyReturnStage ?? _AccessGateStage.currentResidence;
+    setState(() {
+      _activeConflict = null;
+      _pendingClarifyValue = null;
+      _clarifyReturnStage = null;
+      _gateStage = returnStage;
+      if (returnStage == _AccessGateStage.currentResidence) {
+        // Why: clear mistapped residence so they re-declare cleanly.
+        widget.session.currentResidenceCountry = null;
+      }
+    });
+    if (returnStage == _AccessGateStage.currentResidence) {
+      _pushAi(
+        'No problem — which country are you currently living in? '
+        'Pick again below.',
+      );
+    } else if (returnStage == _AccessGateStage.corridor) {
+      _pushAi(
+        'No problem — which guide market should we use for content and '
+        'payments, Nigeria or the United Kingdom?',
+      );
+    } else {
+      _pushAi('No problem — please choose again.');
+    }
   }
 
   /// LLM narrates Auth outcomes; password values are never included.
@@ -963,6 +1127,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim());
 
   String get _composerHint => switch (_gateStage) {
+        _AccessGateStage.clarifyProfile =>
+          'Explain the mismatch, or ask a question…',
         _AccessGateStage.firstName => 'Type your first name…',
         _AccessGateStage.lastName => 'Type your last name…',
         _AccessGateStage.email => 'Type your email…',
@@ -1076,10 +1242,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _applyCurrentResidence(code);
   }
 
-  void _applyCurrentResidence(String code) {
+  Future<void> _applyCurrentResidence(String code) async {
     if (_gateStage != _AccessGateStage.currentResidence) return;
     final label = IsoCountries.labelFor(code);
     _pushUser(label);
+    final conflict = OnboardingConflicts.residenceVsGps(
+      residenceIso: code,
+      gpsIso: _gpsIso,
+      vpnAttestedClear: widget.session.vpnAttestedClear,
+    );
+    if (conflict != null) {
+      _pendingClarifyValue = code.trim().toUpperCase();
+      _clarifyReturnStage = _AccessGateStage.currentResidence;
+      // Why: keep tentative value for confirm; do not advance until clarified.
+      widget.session.updateStructuredProfile(currentResidenceCountry: code);
+      await _beginClarify(
+        OnboardingConflict(
+          field: conflict.field,
+          chosenValue: conflict.chosenValue,
+          chosenLabel: label,
+          summary: conflict.summary,
+        ),
+      );
+      return;
+    }
     widget.session.updateStructuredProfile(currentResidenceCountry: code);
     setState(() => _gateStage = _AccessGateStage.destinationConfirm);
     _pushAi(
@@ -1106,7 +1292,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  void _chooseLocation(Corridor value, String label) {
+  Future<void> _chooseLocation(Corridor value, String label) async {
     if (_gateStage != _AccessGateStage.corridor ||
         !widget.session.accessGateComplete) {
       return;
@@ -1117,6 +1303,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _pushUser(label);
+    final gpsConflict = OnboardingConflicts.corridorVsGps(
+      chosen: value,
+      gpsCorridor: _locationFix?.inferredCorridor,
+      vpnAttestedClear: widget.session.vpnAttestedClear,
+    );
+    final residenceConflict = OnboardingConflicts.corridorVsResidence(
+      chosen: value,
+      residenceIso: widget.session.currentResidenceCountry,
+    );
+    final conflict = gpsConflict ?? residenceConflict;
+    if (conflict != null) {
+      _pendingClarifyValue = value.name;
+      _clarifyReturnStage = _AccessGateStage.corridor;
+      widget.session.updateGuide(corridor: value);
+      setState(() => corridor = value);
+      await _beginClarify(
+        OnboardingConflict(
+          field: conflict.field,
+          chosenValue: conflict.chosenValue,
+          chosenLabel: label,
+          summary: conflict.summary,
+        ),
+      );
+      return;
+    }
     widget.session.updateGuide(corridor: value);
     setState(() {
       corridor = value;
@@ -1245,7 +1456,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _optionButton({
     required String label,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1257,6 +1468,72 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _clarifyQuickReplies() {
+    final conflict = _activeConflict;
+    final chosen = conflict?.chosenLabel ?? 'my answer';
+    final gps = _gpsIso;
+    return [
+      if (conflict != null)
+        _optionButton(
+          label: 'Keep $chosen — I’m sure',
+          onPressed: _accountBusy
+              ? null
+              : () async {
+                  _pushUser('Keep $chosen — I’m sure');
+                  setState(() => _accountBusy = true);
+                  try {
+                    await _clarifyConfirm(
+                      note:
+                          'User confirmed $chosen despite GPS ${gps ?? "n/a"}',
+                    );
+                  } finally {
+                    if (mounted) setState(() => _accountBusy = false);
+                  }
+                },
+        ),
+      if (gps != null)
+        _optionButton(
+          label: 'Visiting / temporary in ${IsoCountries.labelFor(gps)}',
+          onPressed: _accountBusy
+              ? null
+              : () async {
+                  final label =
+                      'Visiting / temporary in ${IsoCountries.labelFor(gps)}';
+                  _pushUser(label);
+                  setState(() => _accountBusy = true);
+                  try {
+                    await _clarifyConfirm(note: label);
+                  } finally {
+                    if (mounted) setState(() => _accountBusy = false);
+                  }
+                },
+        ),
+      _optionButton(
+        label: 'I’m helping someone else',
+        onPressed: _accountBusy
+            ? null
+            : () async {
+                _pushUser('I’m helping someone else');
+                setState(() => _accountBusy = true);
+                try {
+                  await _clarifyConfirm(note: 'Helping someone else');
+                } finally {
+                  if (mounted) setState(() => _accountBusy = false);
+                }
+              },
+      ),
+      _optionButton(
+        label: 'I mistapped — change answer',
+        onPressed: _accountBusy
+            ? null
+            : () {
+                _pushUser('I mistapped — change answer');
+                _clarifyChangeAnswer();
+              },
+      ),
+    ];
   }
 
   @override
@@ -1357,6 +1634,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                           textAlign: TextAlign.center,
                         ),
+                    ] else if (_needsClarifyComposer) ...[
+                      ..._clarifyQuickReplies(),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _composer,
+                              enabled: !_accountBusy,
+                              textInputAction: TextInputAction.send,
+                              decoration: InputDecoration(
+                                hintText: _composerHint,
+                              ),
+                              onSubmitted: (_) => _submitAccountComposer(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            style: IconButton.styleFrom(
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.onPrimary,
+                            ),
+                            onPressed:
+                                _accountBusy ? null : _submitAccountComposer,
+                            icon: _accountBusy
+                                ? SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimary,
+                                    ),
+                                  )
+                                : const Icon(Icons.send),
+                          ),
+                        ],
+                      ),
                     ] else if (_needsAccountComposer) ...[
                       Row(
                         children: [
@@ -1526,6 +1842,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: const Text('United Kingdom'),
             ),
           ];
+        case _AccessGateStage.clarifyProfile:
+          // Composer + quick replies are rendered in the bottom pane.
+          return const [];
         case _AccessGateStage.household:
         case _AccessGateStage.futureFamily:
           // Shown after Journey pin (step 2) — see below.

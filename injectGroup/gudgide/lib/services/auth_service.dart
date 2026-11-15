@@ -412,6 +412,7 @@ class AuthService implements AccountAuthClient {
       'destinationCountry': session.destinationCountry,
       'householdStatus': session.householdStatus?.name,
       'futureFamilySponsorship': session.futureFamilySponsorship?.name,
+      'locationContextNote': session.locationContextNote,
     };
   }
 
@@ -501,6 +502,7 @@ class AuthService implements AccountAuthClient {
       futureFamilySponsorship: _futureFamilyFromName(
         data['futureFamilySponsorship'] as String?,
       ),
+      locationContextNote: data['locationContextNote'] as String?,
     );
     if (data['roles'] is List) {
       final roles = (data['roles'] as List).map((e) => '$e').toList();

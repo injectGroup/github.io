@@ -89,6 +89,7 @@ class RagAskContext {
     this.destinationCountry,
     this.householdStatus,
     this.futureFamilySponsorship,
+    this.locationContextNote,
     this.history = const [],
     this.authEvent,
     this.journeyTaskId,
@@ -109,6 +110,7 @@ class RagAskContext {
   final String? destinationCountry;
   final String? householdStatus;
   final String? futureFamilySponsorship;
+  final String? locationContextNote;
   final List<Map<String, String>> history;
 
   /// Client-side Auth outcome for the LLM (never includes passwords).
@@ -220,6 +222,8 @@ class RagClient {
           'householdStatus': context.householdStatus,
         if (context.futureFamilySponsorship != null)
           'futureFamilySponsorship': context.futureFamilySponsorship,
+        if (context.locationContextNote != null)
+          'locationContextNote': context.locationContextNote,
         if (context.history.isNotEmpty) 'history': context.history,
         if (context.journeyTaskId != null) 'journeyTaskId': context.journeyTaskId,
         if (context.journeyTaskTitle != null)
@@ -526,6 +530,60 @@ class RagClient {
             'Your details are secure.',
         extract: {'email': trimmed},
         stageComplete: true,
+        offline: true,
+        mode: 'offline',
+        citations: const [],
+      );
+    }
+
+    if (stage == 'clarifyProfile') {
+      final lower = trimmed.toLowerCase();
+      final isKickoff = lower.contains('profile conflict');
+      if (isKickoff) {
+        return RagReply(
+          companion: GuideCompanion.general,
+          text:
+              'Your device location and that answer don’t quite match. '
+              'Are you visiting, helping someone else, did you mistap, '
+              'or is something else going on?',
+          stageComplete: false,
+          offline: true,
+          mode: 'offline',
+          citations: const [],
+        );
+      }
+      if (RegExp(r'\b(mistap|wrong|change|correct|oops)\b', caseSensitive: false)
+          .hasMatch(lower)) {
+        return RagReply(
+          companion: GuideCompanion.general,
+          text: 'No problem — pick the right answer again.',
+          extract: const {'intent': 'change'},
+          stageComplete: true,
+          offline: true,
+          mode: 'offline',
+          citations: const [],
+        );
+      }
+      if (RegExp(
+        r'\b(confirm|keep|sure|holiday|visit|travel|helping|someone else|temporary)\b',
+        caseSensitive: false,
+      ).hasMatch(lower)) {
+        return RagReply(
+          companion: GuideCompanion.general,
+          text: 'Thanks for clarifying — I’ll keep your declared answer.',
+          extract: {'intent': 'confirm', 'note': trimmed},
+          stageComplete: true,
+          offline: true,
+          mode: 'offline',
+          citations: const [],
+        );
+      }
+      return RagReply(
+        companion: GuideCompanion.general,
+        text:
+            'Got it — could you confirm whether we should keep your selection, '
+            'or would you like to change it?',
+        stageComplete: false,
         offline: true,
         mode: 'offline',
         citations: const [],

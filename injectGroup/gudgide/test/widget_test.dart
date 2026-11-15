@@ -5,7 +5,8 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/main.dart';
 import 'package:gudgide/services/auth_service.dart';
-import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/services/location_gate.dart'
+    show FakeLocationGate, LocationFix;
 
 Future<void> _passAiLaunch(WidgetTester tester) async {
   expect(find.text('Your AI companion for the diaspora'), findsOneWidget);
@@ -111,6 +112,48 @@ void main() {
     );
     expect(find.textContaining('step-by-step Journey'), findsOneWidget);
     expect(find.textContaining('We noticed'), findsNothing);
+  });
+
+  testWidgets('GPS UK + Nigeria residence triggers clarification',
+      (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        // London — inferred UK corridor.
+        locationGate: FakeLocationGate(
+          fix: const LocationFix(latitude: 51.5074, longitude: -0.1278),
+        ),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await tester.pump();
+    await _passAiLaunch(tester);
+    await _passWelcomeIntro(tester);
+    await tester.tap(find.text('Share my location'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Yes — I’m 18 or older'));
+    await tester.pump();
+    await tester.tap(find.text('Yes — I’m not using a VPN'));
+    await tester.pump();
+    final nigeria = find.widgetWithText(OutlinedButton, 'Nigeria (NG)');
+    await tester.ensureVisible(nigeria);
+    await tester.tap(nigeria); // passport nationality
+    await tester.pump();
+    await tester.ensureVisible(nigeria);
+    await tester.tap(nigeria); // residence NG while GPS UK
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.textContaining('don’t quite match'),
+      findsOneWidget,
+    );
+    expect(find.text('I mistapped — change answer'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'United Kingdom'), findsNothing);
+    await tester.tap(find.text('I’m helping someone else'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.widgetWithText(FilledButton, 'United Kingdom'), findsOneWidget);
   });
 
   testWidgets('onboarding advances through pathway choices', (tester) async {
