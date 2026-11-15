@@ -12,7 +12,6 @@ import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
-import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
@@ -88,11 +87,6 @@ class ProfileScreen extends StatelessWidget {
               identityPercent: session.identityLevel,
               level: p.reputation.level,
               trustPercent: p.reputation.trustScore.round(),
-              onOpenSettings: () => SettingsScreen.open(
-                context,
-                session: session,
-                themeController: themeController,
-              ),
               onFeedback: () =>
                   showMenuFeedback(context, session, 'Profile'),
               onOpenPlayerCard: () => PlayerCardSheet.open(
@@ -339,64 +333,6 @@ class ProfileScreen extends StatelessWidget {
                           _ngDetails(context)
                         else
                           _ukDetails(context),
-                      ],
-                    ),
-                  ),
-                  AppSectionCard(
-                    title: 'App',
-                    child: Column(
-                      children: [
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.military_tech_outlined),
-                          title: const Text('Community Player Card'),
-                          subtitle: Text(
-                            'Level ${p.reputation.level} · '
-                            '${reputationTierLabel(p.reputation.tier)} · '
-                            'Trust ${p.reputation.trustScore.toStringAsFixed(0)}%',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => PlayerCardSheet.open(
-                            context,
-                            session: session,
-                            photoBytes: session.profilePhotoBytes,
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading:
-                              const Icon(Icons.workspace_premium_outlined),
-                          title: const Text('Plan & billing'),
-                          subtitle: Text(
-                            '$planLabel · ${PaymentsService.label(gateway)}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => PlanScreen.open(context, session),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.settings_outlined),
-                          title: const Text('Settings'),
-                          subtitle: const Text(
-                            'Guide, appearance, notifications, account',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => SettingsScreen.open(
-                            context,
-                            session: session,
-                            themeController: themeController,
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading:
-                              const Icon(Icons.support_agent_outlined),
-                          title: const Text('Help & Support'),
-                          subtitle: const Text('FAQ, contact, legal'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () =>
-                              HelpSupportScreen.open(context, session),
-                        ),
                       ],
                     ),
                   ),
@@ -682,7 +618,6 @@ class _ProfileHero extends StatelessWidget {
     required this.identityPercent,
     required this.level,
     required this.trustPercent,
-    required this.onOpenSettings,
     required this.onFeedback,
     required this.onOpenPlayerCard,
     required this.onEditName,
@@ -699,7 +634,6 @@ class _ProfileHero extends StatelessWidget {
   final int identityPercent;
   final int level;
   final int trustPercent;
-  final VoidCallback onOpenSettings;
   final VoidCallback onFeedback;
   final VoidCallback onOpenPlayerCard;
   final VoidCallback onEditName;
@@ -710,6 +644,8 @@ class _ProfileHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    // Why: flush with scaffold — no tinted band behind PROFILE.
+    final pageBg = Theme.of(context).scaffoldBackgroundColor;
 
     return Column(
       children: [
@@ -721,8 +657,7 @@ class _ProfileHero extends StatelessWidget {
               ClipPath(
                 clipper: const _ProfileHeaderWaveClipper(),
                 child: ColoredBox(
-                  // Why: neutral surface — avoid warm/orange primaryContainer wash.
-                  color: scheme.surfaceContainerHighest,
+                  color: pageBg,
                   child: SizedBox(
                     width: double.infinity,
                     height: 120,
@@ -751,14 +686,8 @@ class _ProfileHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            IconButton(
-                              tooltip: 'Settings',
-                              onPressed: onOpenSettings,
-                              icon: Icon(
-                                Icons.settings_outlined,
-                                color: scheme.onSurface,
-                              ),
-                            ),
+                            // Why: balance Feedback without a second Settings entry.
+                            const SizedBox(width: 48),
                           ],
                         ),
                       ),
