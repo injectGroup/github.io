@@ -9,7 +9,7 @@
 
 - **Clients:** Single Flutter codebase → iOS, Android, Web
 - **Backend:** Firebase Auth, Cloud Firestore (hot 30-day chat), Cloud Storage, Cloud Functions, Hosting (`https://gudgide.web.app`); BigQuery + GCS archive for lifetime chat; optional partner webhooks later
-- **AI:** Single **Vertex AI Gemini** agent via Cloud Function `ragChat` (ADC on Functions — no client API keys). Speaks as **General** or **Agency** personas; keyword `CompanionRouter` is a required hint, not the reply engine. **Two-speed verification:** internal `ragCorpus` / `verifiedRules` first; **scoped whitelist grounding** only on miss or expired volatility TTL. Onboarding free-text always gets a reply (12s timeout → offline extract). Answers cite verified sources (+ optional community wisdom); personalised immigration advice freezes automation and opens HITL escalation
+- **AI:** Single **Vertex AI Gemini** agent via Cloud Function `ragChat` (ADC on Functions — no client API keys). Speaks as **General** or **Agency** personas; keyword `CompanionRouter` is a required hint, not the reply engine. **Two-speed verification:** internal `ragCorpus` / `verifiedRules` first (Vertex embeddings + Firestore vector retrieve, tag fallback); **scoped whitelist grounding** only on miss or expired volatility TTL. Onboarding free-text always gets a reply (12s timeout → offline extract). Answers cite verified sources (+ optional community wisdom); personalised immigration advice freezes automation and opens HITL escalation
 - **Payments:** UK corridor (GBP) · Nigeria corridor (NGN)
 
 ```
@@ -29,8 +29,9 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 2. **Chat** — sharded community rooms (corridor + topic, identity 100) + AI/CS; moderation + VPN lock; 30-day scroll; search/AI for older answers; nametag + peer Helpful/Verified reactions + async AI answer audit (after Tier 1 + two-speed gate). See [design/community-trust-gamification.md](./design/community-trust-gamification.md)
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback. Shell layout: titled [`AppSectionCard`](../lib/widgets/app_section_card.dart) sections (About · Listings · Meet & Greet · Categories). See [design/shell-section-cards.md](./design/shell-section-cards.md).
 4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints, flexible entry + Copilot; Stages 6–7 education-only (no remittance/invest product). Axis A (“I Did It”) badges. See [design/journey-curriculum.md](./design/journey-curriculum.md). Shell layout: `AppSectionCard` sections (Overview · Actions · Stages · Badges) — same contract as Profile/Discover.
-5. **Profile** — identity level, corridor flag, settings; **Player Card** gamification center (progress ring, impact, pin 3 badges; Axis B reputation). Shell layout origin for section cards (`AppSectionCard`).
-6. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users); corpus quarantine / verification alerts
+5. **Workspace** — accountability calendar (month-keyed Firestore + Journey task mirror + deterministic `verifiedRules` lead times) and Smart Notes (PII redact, Paste & Organize, link cards); consistency streak + falling-behind HITL CTA. See [design/workspace.md](./design/workspace.md). Shell: `AppSectionIntro` + `AppSectionCard` (Calendar · Notes · Rescue when behind).
+6. **Profile** — identity level, corridor flag, settings; **Player Card** gamification center (progress ring, impact, pin 3 badges; Axis B reputation). Shell layout origin for section cards (`AppSectionCard`).
+7. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users); corpus quarantine / verification alerts
 
 ## Bot characters (LLD)
 
@@ -59,11 +60,14 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `moderationFlags/{id}` | keyword/fraud flags for CS |
 | `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG) |
 | `ragCorpus/{id}` | GOV.UK/NHS/credit snippets + ISO control fields (`isoTier`, `documentId`, `versionNumber`, `ownerId`, `approvedBy`, `lastVerifiedAt`, `nextReviewDate`, `volatilityTtlDays`, `contentHash`, `status`) |
-| `verifiedRules/{id}` | structured high-stakes facts (fees/thresholds) + same ISO control fields; optional `partnerId` for Tier 2 |
+| `verifiedRules/{id}` | structured high-stakes facts (fees/thresholds) + same ISO control fields; optional `partnerId` for Tier 2; optional Workspace scheduling (`leadTimeDays`, `anchor`, `critical`, `appliesToPathways`) |
+| `users/{uid}/workspaceCalendar/{yyyy-MM}` | month event arrays for Workspace calendar (owner-only) |
+| `users/{uid}/workspaceNotes/{noteId}` | Smart Notes docs (owner-only; PII-redacted body) |
+| `users/{uid}/workspaceMeta/state` | Workspace target sync + Functions-owned streak / miss / fallingBehind |
 | `communityWisdom/{id}` | Tier 3 distilled advice (Firestore vector later); not raw chat history |
-| `knowledgeVersions/{id}` | immutable prior approved snapshots of corpus/rules (ISO audit ledger; stream to BigQuery) |
+| `knowledgeVersions/{id}` | immutable prior approved snapshots of corpus/rules (ISO audit ledger; streamed to BigQuery `gudgide_iso.knowledge_versions` + nightly GCS export) |
 | `config/aiAllowlist` | grounding/citation domain allowlist + partner hosts |
-| `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, badges |
+| `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, targetArrivalAt, badges |
 | `journeys/{uid}/tasks/{taskId}` | stageId, pathwayScope, trackId, title, kind, status, submissionText, attachedFileUrl, aiAuditFeedback, completedAt |
 | `journeys/{uid}/dossierShares/{shareId}` | owner-managed invite rows (email, role, token, status) |
 | `dossierInvites/{shareId}` | link-resolvable invite (ownerUid, inviteeEmail, role) |
@@ -117,4 +121,4 @@ Full matrix: [design/iso-document-control.md](./design/iso-document-control.md).
 
 ## Out of MVP design scope
 
-Full ISO **certification** programme (the Document Control *system* is in scope); live IAA marketplace; remittance/cargo/investments; physical Meet & Greet venues; AlloyDB; Drift/Isar; dedicated Vertex Vector Search index; Vertex Context Caching; partner portal UI (schema reserved).
+Full ISO **certification** programme (the Document Control *system* is in scope); live IAA marketplace; remittance/cargo/investments; physical Meet & Greet venues; AlloyDB; Drift/Isar; Vertex Matching Engine (Firestore vectors adopted first); Vertex Context Caching; full partner portal UI (webhook shipped; rich UI later).

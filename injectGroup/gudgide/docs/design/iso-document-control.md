@@ -15,7 +15,8 @@ Govern what the `ragChat` brain knows and when it may trust that knowledge: ever
 | --- | --- |
 | Three ISO compliance tiers (regulatory / commercial / evergreen) | **Adopt** — maps onto volatility TTLs 7 / 30–90 / 180 |
 | Live KB in Cloud Firestore | **Adopt** — `ragCorpus`, `verifiedRules`, `communityWisdom` |
-| Dedicated Vertex AI Vector Search / AlloyDB | **Defer** — tag + text retrieve (+ future Firestore vectors) until QPS/cost forces it |
+| Vertex embeddings + Firestore vector retrieve | **Adopt** — `text-embedding-004` + `findNearest` |
+| Dedicated Vertex Matching Engine / AlloyDB | **Defer** — promote only if Firestore vector QPS/cost becomes limiting |
 | BigQuery + GCS for knowledge version ledger | **Adopt** — Firestore `knowledgeVersions` first; stream/export to BigQuery when extension wired |
 | Tier 1 overwrite requires staff HITL | **Adopt** |
 | Partner portal UI | **Defer** — webhook/schema reserved (`partnerId`) |
@@ -80,7 +81,7 @@ flowchart LR
 ```
 
 1. **Cloud Firestore (live knowledge graph)** — only **approved** `active` documents ground answers.
-2. **Retrieval engine** — Functions `retrieveSources` / wisdom (tag + text; optional Firestore vector later). Not a separate Vertex Vector Search bill for MVP.
+2. **Retrieval engine** — Vertex `text-embedding-004` + Firestore vector `findNearest` on `ragCorpus`, with tag fallback. Matching Engine deferred until QPS demands it.
 3. **ISO audit archive** — on overwrite, prior approved snapshot → `knowledgeVersions/{id}` with `validFrom` / `validTo` / `archivedAt`. Stream/export to BigQuery + GCS for “what did the AI know on date X?” queries.
 4. **Two-speed gate** — unchanged: fresh internal hit → **no** Google Search; miss/TTL → allowlisted grounding only. See [ai-verification-cache.md](./ai-verification-cache.md).
 

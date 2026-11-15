@@ -135,11 +135,29 @@ async function retrieveSources(db, opts = {}) {
     : inferTags(opts.query);
 
   let docs = [];
-  try {
-    const snap = await db.collection("ragCorpus").limit(40).get();
-    docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (_) {
-    docs = [];
+  let usedVector = false;
+
+  // Prefer Vertex embeddings + Firestore vector nearest when available.
+  if (opts.query) {
+    try {
+      const { vectorSearchCorpus } = require("./embeddings");
+      const vectorHits = await vectorSearchCorpus(db, opts.query, { limit: 8 });
+      if (vectorHits.length) {
+        docs = vectorHits;
+        usedVector = true;
+      }
+    } catch (_) {
+      /* fall through to tag scan */
+    }
+  }
+
+  if (!docs.length) {
+    try {
+      const snap = await db.collection("ragCorpus").limit(40).get();
+      docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch (_) {
+      docs = [];
+    }
   }
 
   // Merge verifiedRules structured facts when present (before tag match).
@@ -181,10 +199,15 @@ async function retrieveSources(db, opts = {}) {
     }));
   }
 
-  const matched = docs.filter((d) => {
-    const tags = Array.isArray(d.tags) ? d.tags.map((t) => String(t).toLowerCase()) : [];
-    return wanted.some((t) => tags.includes(t)) || !wanted.length;
-  });
+  // Vector hits are already ranked; skip tag filter so paraphrases survive.
+  const matched = usedVector
+    ? docs
+    : docs.filter((d) => {
+        const tags = Array.isArray(d.tags)
+          ? d.tags.map((t) => String(t).toLowerCase())
+          : [];
+        return wanted.some((t) => tags.includes(t)) || !wanted.length;
+      });
 
   const pool = matched.length ? matched : docs;
   const fresh = [];
@@ -228,6 +251,7 @@ async function retrieveSources(db, opts = {}) {
     needsLiveVerify,
     hasFreshHit: fresh.length > 0,
     hasTier1,
+    usedVector,
     isoControlBlock: formatIsoControlBlock(chunks),
   };
 }

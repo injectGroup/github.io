@@ -90,9 +90,47 @@ npm run seed:directory   # directoryListings for WC1/EC1/B1/M1/EH1/CF10 + NG
 | Stream Firestore → BigQuery | Extension/job lag; soft-delete rows present |
 | Nightly GCS archive | Export succeeded; retention / Bucket Lock only post-DPIA |
 | Corpus watcher (`watchCorpus`) | Scheduler fired; Tier 1 material changes → `pending_review` + `escalations`; unchanged → cheap `lastVerifiedAt` bump |
-| Knowledge versions | `knowledgeVersions` grows on overwrite; BigQuery export lag OK |
+| Knowledge versions | `knowledgeVersions` grows on overwrite; mirrored to BigQuery `gudgide_iso.knowledge_versions` via `onKnowledgeVersionCreated` |
+| Knowledge GCS export | Nightly `exportKnowledgeArchive` → `gs://gudgide-knowledge-archive/…` (Bucket Lock deferred until DPIA) |
+| Vector retrieve | Vertex `text-embedding-004` on `ragCorpus.embedding`; backfill `npm run embed:corpus` or staff callable `embedKnowledgeDocs`. Create the vector index once (CLI currently rejects vectorConfig in `firestore.indexes.json`): `gcloud firestore indexes composite create --project=gudgide --collection-group=ragCorpus --query-scope=COLLECTION --field-config=field-path=embedding,vector-config='{"dimension":"768","flat":"{}"}'` |
+| Partner Tier 2 | Callable `partnerUpsertRule` (partner role / staff); >15% price jump → HITL |
 | Allowlist | `config/aiAllowlist` domains match product corridors |
 | Tier 3 quarterly audit | Staff review top 50 evergreen guides every 90 days |
+
+### Seed / embed / partner curl
+
+```bash
+# After ADC reauth:
+gcloud auth application-default login
+gcloud auth application-default set-quota-project gudgide
+cd functions
+npm run seed:corpus
+npm run embed:corpus   # needs Vertex AI API enabled
+```
+
+**BigQuery audit sample** (after first `knowledgeVersions` write):
+
+```sql
+SELECT documentId, versionNumber, reason, archivedAt, sourceUrl
+FROM `gudgide.gudgide_iso.knowledge_versions`
+WHERE documentId = 'govuk-skilled-worker'
+ORDER BY archivedAt DESC
+LIMIT 20;
+```
+
+**Partner upsert** (signed-in partner/staff via client SDK callable `partnerUpsertRule`):
+
+```js
+// fields: partnerId, ruleKey, value, numericValue, summary, sourceUrl
+await functions.httpsCallable('partnerUpsertRule')({
+  partnerId: 'acme-law',
+  ruleKey: 'consultation_fee_gbp',
+  value: '150',
+  numericValue: 150,
+  summary: 'Acme Law initial consult GBP',
+  sourceUrl: 'https://partner.example/pricing',
+});
+```
 
 ## Backlog (revenue-gated)
 - ISO 27001 / 42001 certification programme

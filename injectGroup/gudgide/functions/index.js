@@ -28,6 +28,12 @@ const {
   buildControlMetadata,
 } = require("./lib/documentControl");
 const {
+  insertKnowledgeVersionRow,
+  exportKnowledgeVersionsToGcs,
+} = require("./lib/knowledgeArchive");
+const { upsertDocEmbedding } = require("./lib/embeddings");
+const { upsertPartnerRule } = require("./lib/partnerRules");
+const {
   applyDelta,
   emptySnapshot,
   PEER_POINTS,
@@ -55,6 +61,10 @@ const {
   buildFeedbackOpsReportEmail,
 } = require("./lib/brandedEmail");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
+const {
+  rebuildWorkspaceCalendar,
+  organizeWorkspaceNote,
+} = require("./lib/workspace");
 
 initializeApp();
 const db = getFirestore();
@@ -1963,3 +1973,190 @@ exports.approveKnowledgeDoc = onCall(
     return { ok: true, documentId, versionNumber: control.versionNumber };
   }
 );
+
+/**
+ * Mirror ISO knowledgeVersions → BigQuery on create.
+ */
+exports.onKnowledgeVersionCreated = onDocumentCreated(
+  "knowledgeVersions/{id}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return null;
+    try {
+      await insertKnowledgeVersionRow(snap.id, snap.data() || {});
+    } catch (e) {
+      console.error("knowledge_bq_insert_failed", e?.message || e);
+    }
+    return null;
+  }
+);
+
+/**
+ * Nightly GCS export of knowledgeVersions (Bucket Lock deferred until DPIA).
+ */
+exports.exportKnowledgeArchive = onSchedule(
+  {
+    schedule: "30 5 * * *",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    const result = await exportKnowledgeVersionsToGcs(db, { limit: 500 });
+    console.log("exportKnowledgeArchive_complete", JSON.stringify(result));
+    return result;
+  }
+);
+
+/**
+ * Staff: backfill Vertex embeddings onto ragCorpus / verifiedRules.
+ */
+exports.embedKnowledgeDocs = onCall(
+  { timeoutSeconds: 300, memory: "1GiB" },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const userSnap = await db.collection("users").doc(uid).get();
+    const roles = userSnap.data()?.roles || [];
+    const isStaff =
+      roles.includes("staff") ||
+      roles.includes("superAdmin") ||
+      userSnap.data()?.isStaff === true;
+    if (!isStaff) {
+      throw new HttpsError("permission-denied", "Staff only");
+    }
+    const collection = String(request.data?.collection || "ragCorpus");
+    const limit = Math.min(Number(request.data?.limit) || 40, 80);
+    if (!["ragCorpus", "verifiedRules"].includes(collection)) {
+      throw new HttpsError("invalid-argument", "bad collection");
+    }
+    const snap = await db.collection(collection).limit(limit).get();
+    let ok = 0;
+    let failed = 0;
+    for (const doc of snap.docs) {
+      try {
+        await upsertDocEmbedding(db, collection, doc.id, {
+          id: doc.id,
+          ...doc.data(),
+        });
+        ok += 1;
+      } catch (e) {
+        failed += 1;
+        console.warn("embed_doc_failed", doc.id, e?.message || e);
+      }
+    }
+    return { ok, failed, collection };
+  }
+);
+
+/**
+ * Partner Tier 2 upsert — partner role or staff; locked to own partnerId.
+ */
+exports.partnerUpsertRule = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  const userSnap = await db.collection("users").doc(uid).get();
+  const data = userSnap.data() || {};
+  const roles = data.roles || [];
+  const isStaff =
+    roles.includes("staff") ||
+    roles.includes("superAdmin") ||
+    data.isStaff === true;
+  const isPartner = roles.includes("partner") || Boolean(data.partnerId);
+  if (!isStaff && !isPartner) {
+    throw new HttpsError("permission-denied", "Partner or staff only");
+  }
+  const partnerId = String(
+    request.data?.partnerId || data.partnerId || ""
+  ).trim();
+  if (!partnerId) {
+    throw new HttpsError("invalid-argument", "partnerId required");
+  }
+  if (!isStaff && data.partnerId && data.partnerId !== partnerId) {
+    throw new HttpsError("permission-denied", "Cannot write other partnerId");
+  }
+  try {
+    return await upsertPartnerRule(db, {
+      partnerId,
+      ruleKey: request.data?.ruleKey,
+      value: request.data?.value,
+      summary: request.data?.summary,
+      sourceUrl: request.data?.sourceUrl,
+      sourceDomain: request.data?.sourceDomain,
+      numericValue: request.data?.numericValue,
+      country: request.data?.country,
+      topic: request.data?.topic,
+      changedBy: `uid:${uid}`,
+    });
+  } catch (e) {
+    const code = e?.code || "internal";
+    if (code === "invalid-argument" || code === "permission-denied") {
+      throw new HttpsError(code, e.message);
+    }
+    console.error("partner_upsert_failed", e?.message || e);
+    throw new HttpsError("internal", "Partner upsert failed");
+  }
+});
+
+/**
+ * Rebuild Workspace month calendar from Journey tasks + verifiedRules lead times.
+ */
+exports.rebuildWorkspaceCalendar = onCall(
+  {
+    timeoutSeconds: 60,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    try {
+      return await rebuildWorkspaceCalendar(db, request.auth.uid);
+    } catch (err) {
+      console.error(
+        "rebuild_workspace_calendar_failed",
+        err?.message || String(err)
+      );
+      throw new HttpsError("internal", err?.message || "rebuild_failed");
+    }
+  }
+);
+
+/**
+ * Gemini Flash organize + PII redact for Workspace Smart Notes.
+ */
+exports.organizeWorkspaceNote = onCall(
+  {
+    timeoutSeconds: 45,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const draftText = String(request.data?.draftText || "").trim();
+    if (!draftText) {
+      throw new HttpsError("invalid-argument", "draftText required");
+    }
+    const noteId = request.data?.noteId
+      ? String(request.data.noteId).trim()
+      : null;
+    try {
+      return await organizeWorkspaceNote(db, request.auth.uid, {
+        draftText,
+        noteId,
+      });
+    } catch (err) {
+      console.error(
+        "organize_workspace_note_failed",
+        err?.message || String(err)
+      );
+      throw new HttpsError("internal", err?.message || "organize_failed");
+    }
+  }
+);
+
