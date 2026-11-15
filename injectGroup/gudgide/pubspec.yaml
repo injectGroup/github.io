@@ -36,6 +36,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/gudgide_logo.png
+    - assets/brand/gudgide_app_icon_1024.png
+    - assets/brand/gudgide_play_icon_512.png
     - assets/launch/diaspora_bot_pile.jpg
     - assets/onboarding/welcome_journey_sunset.jpg
     - assets/onboarding/welcome_community_chat.jpg

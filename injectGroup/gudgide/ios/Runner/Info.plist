@@ -4,6 +4,12 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>gudgide needs your location to route Nigeria and UK guidance correctly. We cannot continue without it, and VPN use is not allowed.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>gudgide uses the camera so you can attach photos to your profile and journey workspace tasks.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>gudgide needs photo library access so you can choose images for your profile and journey workspace evidence.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>gudgide may save images you capture for journey workspace tasks back to your photo library when you choose.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -51,6 +57,9 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Why: standard HTTPS/Firebase only — declare so App Store Connect skips the encryption questionnaire. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
