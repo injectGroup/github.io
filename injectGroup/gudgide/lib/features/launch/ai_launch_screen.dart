@@ -84,8 +84,12 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(24, 28, 24, 0),
-              child: GudGideBrandMark(
-                logoSize: 40,
+              // Why: launch lockup is mark over thin wordmark — not a header row.
+              child: Center(
+                child: GudGideBrandMark(
+                  logoSize: 72,
+                  layout: BrandMarkLayout.stacked,
+                ),
               ),
             ),
             Expanded(

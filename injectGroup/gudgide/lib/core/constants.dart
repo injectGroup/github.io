@@ -9,7 +9,7 @@ class GudGideLegal {
   /// renaming the product to “Gudgide AI”.
   static const brand = 'gudgide';
 
-  /// Handshake companion mark (monochrome line art; tinted in UI).
+  /// Handshake companion mark (monochrome silhouette; tinted in UI).
   static const logoAsset = 'assets/brand/gudgide_logo.png';
 
   /// Header caption under the wordmark — AI-first without renaming the brand.
