@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/discover/discover_screen.dart';
 import 'package:gudgide/main.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/services/location_gate.dart'
     show FakeLocationGate, LocationFix;
 import 'package:gudgide/services/vpn_risk_client.dart';
@@ -349,6 +351,38 @@ void main() {
     s.resetForSignedOut();
     expect(s.onboardingComplete, isFalse);
     expect(s.pathway, isNull);
+  });
+
+  testWidgets('Discover reloads listings when Settings flips corridor',
+      (tester) async {
+    final session = SessionState()
+      ..restoreCompletedOnboarding(
+        corridor: Corridor.nigeria,
+        pathway: MigrationPathway.students,
+        readinessStage: 'Exploring',
+      );
+
+    Future<List<DirectoryListing>> seed(Corridor corridor) async =>
+        corridor == Corridor.uk
+            ? DirectoryService.ukFallback
+            : DirectoryService.ngFallback;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DiscoverScreen(session: session, loadListings: seed),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Discover (Nigeria)'), findsOneWidget);
+    expect(find.text('UK visa info hub'), findsOneWidget);
+
+    session.updateGuide(corridor: Corridor.uk);
+    await tester.pumpAndSettle();
+    expect(find.text('Discover near you (UK hubs)'), findsOneWidget);
+    expect(find.text('RCCG parish'), findsOneWidget);
+    expect(find.text('UK visa info hub'), findsNothing);
   });
 
   testWidgets('launch screen has no skip-intro hint', (tester) async {

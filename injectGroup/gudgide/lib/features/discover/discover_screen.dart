@@ -11,30 +11,73 @@ import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
-  const DiscoverScreen({super.key, required this.session});
+  const DiscoverScreen({
+    super.key,
+    required this.session,
+    this.loadListings,
+  });
 
   final SessionState session;
+
+  /// Why: widget tests inject seed fallbacks without initializing Firestore.
+  final Future<List<DirectoryListing>> Function(Corridor corridor)?
+      loadListings;
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
-  final _directory = DirectoryService();
+  DirectoryService? _directory;
   late Future<List<DirectoryListing>> _listings;
+  late Corridor _loadedCorridor;
+
+  SessionState get session => widget.session;
+
+  Future<List<DirectoryListing>> _loadFor(Corridor corridor) {
+    final inject = widget.loadListings;
+    if (inject != null) return inject(corridor);
+    return (_directory ??= DirectoryService()).loadForCorridor(corridor);
+  }
 
   @override
   void initState() {
     super.initState();
-    _listings = _directory.loadForCorridor(widget.session.corridor);
+    _loadedCorridor = session.corridor;
+    _listings = _loadFor(_loadedCorridor);
+    // Why: Settings mutates the same SessionState instance; didUpdateWidget
+    // cannot see corridor flips (old/new widget share one object). Listen.
+    session.addListener(_onSession);
   }
 
   @override
   void didUpdateWidget(covariant DiscoverScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.session.corridor != widget.session.corridor) {
-      _listings = _directory.loadForCorridor(widget.session.corridor);
+    if (oldWidget.session != widget.session) {
+      oldWidget.session.removeListener(_onSession);
+      widget.session.addListener(_onSession);
+      _reloadIfCorridorChanged();
     }
+  }
+
+  @override
+  void dispose() {
+    session.removeListener(_onSession);
+    super.dispose();
+  }
+
+  void _onSession() {
+    if (!mounted) return;
+    _reloadIfCorridorChanged();
+  }
+
+  void _reloadIfCorridorChanged() {
+    final next = session.corridor;
+    if (next == _loadedCorridor) return;
+    setState(() {
+      _loadedCorridor = next;
+      _listings = _loadFor(next);
+    });
   }
 
   @override
