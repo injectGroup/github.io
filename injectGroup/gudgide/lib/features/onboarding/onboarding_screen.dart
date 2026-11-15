@@ -155,6 +155,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Timer? _welcomeTimer;
   _AccessGateStage _gateStage = _AccessGateStage.location;
   bool _locationBusy = false;
+  /// Why location last failed — drives “Open location settings” + copy.
+  LocationAccessBlock? _locationBlock;
   bool _accountBusy = false;
   String _pendingFirstName = '';
   OnboardingConflict? _activeConflict;
@@ -402,23 +404,79 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _ => _accessGatePrompt,
       };
 
+  String _locationBlockMessage(LocationAccessBlock block) {
+    switch (block) {
+      case LocationAccessBlock.servicesDisabled:
+        return 'Location is turned off on this device. Open Location Settings, turn it on for gudgide, switch off any VPN, then try again.';
+      case LocationAccessBlock.permissionDeniedForever:
+        return 'Location access for gudgide is blocked. Open Settings, allow Location for gudgide, switch off any VPN, then try again.';
+      case LocationAccessBlock.permissionDenied:
+        return 'We need location permission to continue. Tap Open location settings if you don’t see a system prompt, allow access, switch off any VPN, then try again.';
+      case LocationAccessBlock.timedOut:
+        return 'We couldn’t get a fix in time. Check that Location is on for gudgide, switch off any VPN, then try again — or open Settings if access is still blocked.';
+      case LocationAccessBlock.unavailable:
+        return 'We need your location to continue. Turn location on, allow access, switch off any VPN, then try again.';
+    }
+  }
+
+  Future<void> _openLocationSettings() async {
+    if (_locationBusy || _gateStage != _AccessGateStage.location) return;
+    setState(() => _locationBusy = true);
+    _pushUser('Open location settings');
+    try {
+      final opened = await _locationGate.openDeviceLocationSettings(
+        block: _locationBlock,
+      );
+      if (!mounted) return;
+      _pushAi(
+        opened
+            ? 'Opened your device settings. Allow Location for gudgide, come back here, then tap Share my location.'
+            : 'Open Settings on this device, find gudgide, allow Location, then come back and tap Share my location.',
+      );
+    } catch (e, st) {
+      debugPrint('Open location settings failed: $e\n$st');
+      if (!mounted) return;
+      _pushAi(
+        'We couldn’t open Settings automatically. Open Settings manually, allow Location for gudgide, then try Share my location again.',
+      );
+    } finally {
+      if (mounted) setState(() => _locationBusy = false);
+    }
+  }
+
   Future<void> _requestLocation() async {
     if (_locationBusy || _gateStage != _AccessGateStage.location) return;
     setState(() => _locationBusy = true);
     _pushUser('Share my location');
     try {
-      final fix = await _locationGate.requestLocation();
+      final result = await _locationGate.requestLocationDetailed();
       if (!mounted) return;
-      if (fix == null) {
-        _pushAi(
-          'We need your location to continue. Turn location on, allow access, switch off any VPN, then try again.',
-        );
-        setState(() => _locationBusy = false);
+      if (!result.isSuccess) {
+        final block = result.block ?? LocationAccessBlock.unavailable;
+        _pushAi(_locationBlockMessage(block));
+        setState(() {
+          _locationBlock = block;
+          _locationBusy = false;
+        });
+        // Why: denied-forever / services-off never re-prompts — open Settings now.
+        final shouldAutoOpen = block == LocationAccessBlock.servicesDisabled ||
+            block == LocationAccessBlock.permissionDeniedForever;
+        if (shouldAutoOpen && !kIsWeb) {
+          final opened =
+              await _locationGate.openDeviceLocationSettings(block: block);
+          if (mounted && opened) {
+            _pushAi(
+              'Opened your device settings. Allow Location for gudgide, then come back and tap Share my location.',
+            );
+          }
+        }
         return;
       }
+      final fix = result.fix!;
       widget.session.markLocationGranted();
       setState(() {
         _locationFix = fix;
+        _locationBlock = null;
         corridor = fix.inferredCorridor ?? Corridor.nigeria;
         _gateStage = _AccessGateStage.age;
         _locationBusy = false;
@@ -432,7 +490,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _pushAi(
         'We couldn’t read your location. Allow access and try again — and keep any VPN off.',
       );
-      setState(() => _locationBusy = false);
+      setState(() {
+        _locationBlock = LocationAccessBlock.unavailable;
+        _locationBusy = false;
+      });
     }
   }
 
@@ -1952,6 +2013,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 _locationBusy ? 'Finding you…' : 'Share my location',
               ),
             ),
+            if (!kIsWeb) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: _locationBusy ? null : _openLocationSettings,
+                child: const Text('Open location settings'),
+              ),
+            ],
           ];
         case _AccessGateStage.age:
           return [

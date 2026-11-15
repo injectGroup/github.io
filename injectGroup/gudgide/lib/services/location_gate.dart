@@ -13,6 +13,36 @@ import 'package:gudgide/core/constants.dart';
 /// timeout the onboarding button sticks on “Finding you…”.
 const Duration _locationAttemptTimeout = Duration(seconds: 18);
 
+/// Why the allow-location gate could not return a fix.
+enum LocationAccessBlock {
+  /// Device location services / GPS master switch is off.
+  servicesDisabled,
+
+  /// User denied once; system may still re-prompt on some platforms.
+  permissionDenied,
+
+  /// User chose Don’t Allow / denied forever — only app settings can recover.
+  permissionDeniedForever,
+
+  /// Permission + fix attempt exceeded [_locationAttemptTimeout].
+  timedOut,
+
+  /// Catch-all (platform error, unable to determine, etc.).
+  unavailable,
+}
+
+/// Outcome of one location gate attempt.
+class LocationRequestResult {
+  const LocationRequestResult.success(this.fix) : block = null;
+
+  const LocationRequestResult.blocked(this.block) : fix = null;
+
+  final LocationFix? fix;
+  final LocationAccessBlock? block;
+
+  bool get isSuccess => fix != null;
+}
+
 /// Result of a successful device location request for the onboarding gate.
 class LocationFix {
   const LocationFix({
@@ -63,12 +93,27 @@ bool _inUnitedKingdom(double lat, double lng) =>
 /// Requests device location for corridor routing. Injectable for tests.
 abstract class LocationGateClient {
   Future<LocationFix?> requestLocation();
+
+  /// Same attempt as [requestLocation], with a typed failure reason.
+  Future<LocationRequestResult> requestLocationDetailed();
+
+  /// Opens system location settings or the app’s settings page so the user
+  /// can allow gudgide. No-op / false on web where these APIs do not apply.
+  Future<bool> openDeviceLocationSettings({
+    LocationAccessBlock? block,
+  });
 }
 
 /// Production client using the platform Geolocation / Geolocator APIs.
 class GeolocatorLocationGate implements LocationGateClient {
   @override
   Future<LocationFix?> requestLocation() async {
+    final result = await requestLocationDetailed();
+    return result.fix;
+  }
+
+  @override
+  Future<LocationRequestResult> requestLocationDetailed() async {
     try {
       return await _requestLocationUnbounded()
           .timeout(_locationAttemptTimeout);
@@ -76,14 +121,35 @@ class GeolocatorLocationGate implements LocationGateClient {
       debugPrint(
         'Location gate timed out after ${_locationAttemptTimeout.inSeconds}s',
       );
-      return null;
+      return const LocationRequestResult.blocked(LocationAccessBlock.timedOut);
     }
   }
 
-  Future<LocationFix?> _requestLocationUnbounded() async {
+  @override
+  Future<bool> openDeviceLocationSettings({
+    LocationAccessBlock? block,
+  }) async {
+    if (kIsWeb) return false;
+    // Why: master location off → OS Location settings; permission blocked →
+    // app Settings so the user can enable Location for gudgide.
+    switch (block) {
+      case LocationAccessBlock.servicesDisabled:
+        return Geolocator.openLocationSettings();
+      case LocationAccessBlock.permissionDenied:
+      case LocationAccessBlock.permissionDeniedForever:
+      case LocationAccessBlock.timedOut:
+      case LocationAccessBlock.unavailable:
+      case null:
+        return Geolocator.openAppSettings();
+    }
+  }
+
+  Future<LocationRequestResult> _requestLocationUnbounded() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      return null;
+      return const LocationRequestResult.blocked(
+        LocationAccessBlock.servicesDisabled,
+      );
     }
 
     var permission = await Geolocator.checkPermission();
@@ -100,14 +166,21 @@ class GeolocatorLocationGate implements LocationGateClient {
     }
 
     if (!kIsWeb) {
-      final denied = permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever ||
-          permission == LocationPermission.unableToDetermine;
-      if (denied) {
-        return null;
+      if (permission == LocationPermission.deniedForever) {
+        return const LocationRequestResult.blocked(
+          LocationAccessBlock.permissionDeniedForever,
+        );
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
+        return const LocationRequestResult.blocked(
+          LocationAccessBlock.permissionDenied,
+        );
       }
     } else if (permission == LocationPermission.deniedForever) {
-      return null;
+      return const LocationRequestResult.blocked(
+        LocationAccessBlock.permissionDeniedForever,
+      );
     }
 
     // Low accuracy prefers Wi‑Fi / IP on desktop so Chrome resolves faster.
@@ -117,9 +190,11 @@ class GeolocatorLocationGate implements LocationGateClient {
         timeLimit: Duration(seconds: 15),
       ),
     );
-    return LocationFix(
-      latitude: position.latitude,
-      longitude: position.longitude,
+    return LocationRequestResult.success(
+      LocationFix(
+        latitude: position.latitude,
+        longitude: position.longitude,
+      ),
     );
   }
 }
@@ -128,10 +203,32 @@ class GeolocatorLocationGate implements LocationGateClient {
 class FakeLocationGate implements LocationGateClient {
   FakeLocationGate({
     this.fix = const LocationFix(latitude: 6.5244, longitude: 3.3792),
+    this.block,
   });
 
   final LocationFix? fix;
+  final LocationAccessBlock? block;
+
+  bool openedSettings = false;
+  LocationAccessBlock? lastOpenedForBlock;
 
   @override
   Future<LocationFix?> requestLocation() async => fix;
+
+  @override
+  Future<LocationRequestResult> requestLocationDetailed() async {
+    if (fix != null) return LocationRequestResult.success(fix);
+    return LocationRequestResult.blocked(
+      block ?? LocationAccessBlock.unavailable,
+    );
+  }
+
+  @override
+  Future<bool> openDeviceLocationSettings({
+    LocationAccessBlock? block,
+  }) async {
+    openedSettings = true;
+    lastOpenedForBlock = block;
+    return true;
+  }
 }
