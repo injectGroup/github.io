@@ -1,6 +1,7 @@
 /**
  * Shared gold branded HTML shell + event templates (signup, payment, alerts).
  * Why: every important outbound mail should match registration brand + report to team@.
+ * Logo asset: filled holding-hands mark on black tile (`assets/email/gudgide_logo.png`).
  */
 const path = require("path");
 const fs = require("fs");
