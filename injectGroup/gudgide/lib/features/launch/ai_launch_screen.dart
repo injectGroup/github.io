@@ -82,14 +82,12 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
       body: SafeArea(
         child: Column(
           children: [
+            // Why: match the first onboarding header — compact horizontal mark +
+            // wordmark — so AI body copy and the diaspora graphic keep vertical room.
             const Padding(
               padding: EdgeInsets.fromLTRB(24, 28, 24, 0),
-              // Why: launch lockup is mark over thin wordmark — not a header row.
-              child: Center(
-                child: GudGideBrandMark(
-                  logoSize: 72,
-                  layout: BrandMarkLayout.stacked,
-                ),
+              child: GudGideBrandMark(
+                logoSize: 40,
               ),
             ),
             Expanded(
