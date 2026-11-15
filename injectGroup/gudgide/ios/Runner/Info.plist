@@ -10,6 +10,14 @@
 	<string>gudgide needs photo library access so you can choose images for your profile and journey workspace evidence.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>gudgide may save images you capture for journey workspace tasks back to your photo library when you choose.</string>
+	<!-- Why: wireless Flutter debug discovers the Dart VM Service via mDNS; without these
+	     keys iOS may never prompt for Local Network and `flutter run` stalls after install. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Allow Flutter tools on your computer to connect and debug gudgide. This prompt does not appear on release builds.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_dartVmService._tcp</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

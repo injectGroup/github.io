@@ -76,6 +76,24 @@ MAIL_PASS='...' SMOKE_TO=you@example.com npm run smoke:email
 
 When From and To are both `team@gudgide.com`, check the **Sent** folder (Gmail often skips Inbox for self-mail). Successful SMTP still writes `mailSmokeTests` when using the admin callable.
 
+## iOS device debug (wireless)
+
+`flutter run` on a physical iPhone (e.g. Tangarine Ltd wireless) can fail with:
+
+- `Timed out waiting for CONFIGURATION_BUILD_DIR to update` — Flutter fell back to **Xcode UI automation**. Keep `flutter.config.enable-lldb-debugging: true` (Xcode 26+) so CoreDevice+LLDB is used instead. If you still hit this, **Quit Xcode** (`killall Xcode`) and re-run, or use USB.
+- `Unable to launch … because the device was not, or could not be, unlocked` — unlock the phone (passcode/Face ID) and keep it awake during install.
+- Dart VM Service not discovered — allow **Local Network** for gudgide (Settings → gudgide → Local Network). Source `ios/Runner/Info.plist` declares `NSLocalNetworkUsageDescription` + `_dartVmService._tcp`. If the prompt never appears, delete the app and re-run so iOS asks again.
+
+Quick recovery:
+
+```bash
+./tool/ios_wireless_run.sh <UDID>
+# or:
+killall Xcode 2>/dev/null || true
+xcrun devicectl device info lockState --device <UDID>
+flutter run -d <UDID>
+```
+
 ## Patch cadence
 - Weekly dependency review (`flutter pub outdated`)
 - Security rules review before enabling production PII (ICO/DPIA gate)

@@ -31,10 +31,11 @@ dev_dependencies:
 flutter:
   # Prefer CocoaPods for iOS plugins — SPM GitHub clones (e.g. swift-protobuf) fail
   # on flaky HTTPS with "Connection reset by peer" on this network.
-  # Wireless iOS debugging often hangs in LLDB attach; fall back to Dart VM service.
+  # Xcode 26+ CoreDevice+LLDB avoids Xcode-automation CONFIGURATION_BUILD_DIR timeouts
+  # on wireless iOS 17+ devices (Flutter falls back to Xcode UI automation when LLDB is off).
   config:
     enable-swift-package-manager: false
-    enable-lldb-debugging: false
+    enable-lldb-debugging: true
   uses-material-design: true
   assets:
     - assets/brand/gudgide_logo.png
