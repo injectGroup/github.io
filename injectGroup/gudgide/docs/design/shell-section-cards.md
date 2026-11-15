@@ -22,7 +22,8 @@ Primary tabs should read as **titled foreground cards for actionable sections on
 | Fill | `ColorScheme.surfaceContainerLowest` |
 | Shape | 16px corner radius |
 | Border | `outlineVariant` at ~50% opacity |
-| Title | `titleMedium` above section body |
+| Title | `GudGideChromeText.sectionTitle` (muted vs content) above section body |
+| Intro copy | `GudGideChromeText` via `AppSectionIntro` DefaultTextStyle — nearly blends with scaffold |
 | Outer gap | 16px below each card |
 | ListTile ink | Use `Material` (not `DecoratedBox` over ListTiles) |
 

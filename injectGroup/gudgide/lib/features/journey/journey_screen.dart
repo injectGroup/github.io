@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
@@ -97,24 +98,20 @@ class _JourneyScreenState extends State<JourneyScreen>
                 children: [
                   Text(
                     'Stage progress · ${session.readinessStage ?? 'Readiness not set'}',
-                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   Text(
                     'Corridor: ${session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'}',
-                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   if (progress.targetRelocationLabel != null &&
                       progress.targetRelocationLabel!.isNotEmpty)
                     Text(
                       'Target: ${progress.targetRelocationLabel}',
-                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   if (progress.hasSkippedUnverified) ...[
                     const SizedBox(height: 8),
-                    Text(
+                    const Text(
                       'Veteran fast-track: earlier stages are Skipped (Unverified). '
                       'Contribute your experience to unlock the Trailblazer badge and mentorship-style chat sharing.',
-                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ],
@@ -377,11 +374,11 @@ class _JourneyScreenState extends State<JourneyScreen>
             children: [
               Text(
                 'Journey',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: GudGideChromeText.pageTitle(context),
               ),
               Text(
                 session.pathway?.label ?? 'Pathway not set',
-                style: Theme.of(context).textTheme.bodySmall,
+                style: GudGideChromeText.description(context),
               ),
             ],
           ),

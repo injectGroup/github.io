@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/theme.dart';
 
 /// Titled intro on the page background (no card chrome).
 ///
@@ -22,9 +23,12 @@ class AppSectionIntro extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Text(title, style: GudGideChromeText.sectionTitle(context)),
           const SizedBox(height: 4),
-          child,
+          DefaultTextStyle.merge(
+            style: GudGideChromeText.body(context),
+            child: child,
+          ),
         ],
       ),
     );
@@ -71,7 +75,7 @@ class AppSectionCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              Text(title, style: GudGideChromeText.sectionTitle(context)),
               const SizedBox(height: 4),
               child,
             ],

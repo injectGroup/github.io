@@ -491,7 +491,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       verifying
                           ? 'Community · Registration needed'
                           : 'gudgide community',
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: GudGideChromeText.pageTitle(context),
                     ),
                   ),
                   if (guideThinking)
@@ -604,7 +604,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             ? 'This room is read-only for your Journey stage.'
                             : '${readOnlyReason(_currentRoom!)}. You can read for inspiration — post when you reach this phase.')
                         : 'AI-first community: ask a question or @gudgide and the guide answers here. It also reviews advice and corrects gently. Share carefully — no contact exchange.',
-                style: Theme.of(context).textTheme.bodySmall,
+                style: GudGideChromeText.description(context),
               ),
             ),
             Expanded(

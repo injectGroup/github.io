@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
@@ -663,7 +664,7 @@ class _ProfileHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    // Why: flush with scaffold — no tinted band behind PROFILE.
+    // Why: flush with scaffold — no page title; avatar/name carry identity.
     final pageBg = Theme.of(context).scaffoldBackgroundColor;
 
     return Column(
@@ -682,32 +683,15 @@ class _ProfileHero extends StatelessWidget {
                     height: 120,
                     child: SafeArea(
                       bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Row(
-                          children: [
-                            // Why: keep PROFILE centered after Settings was removed.
-                            const SizedBox(width: 48),
-                            Expanded(
-                              child: Text(
-                                'PROFILE',
-                                textAlign: TextAlign.center,
-                                style: textTheme.titleSmall?.copyWith(
-                                  letterSpacing: 1.4,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Feedback',
-                              onPressed: onFeedback,
-                              icon: Icon(
-                                Icons.rate_review_outlined,
-                                color: scheme.onSurface,
-                              ),
-                            ),
-                          ],
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: IconButton(
+                          tooltip: 'Feedback',
+                          onPressed: onFeedback,
+                          icon: Icon(
+                            Icons.rate_review_outlined,
+                            color: GudGideChromeText.color(context),
+                          ),
                         ),
                       ),
                     ),
@@ -796,8 +780,8 @@ class _ProfileHero extends StatelessWidget {
               Text(
                 tagline,
                 textAlign: TextAlign.center,
-                style: textTheme.titleSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+                style: GudGideChromeText.description(context)?.copyWith(
+                  fontSize: textTheme.titleSmall?.fontSize,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -805,10 +789,7 @@ class _ProfileHero extends StatelessWidget {
               Text(
                 bio,
                 textAlign: TextAlign.center,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.35,
-                ),
+                style: GudGideChromeText.body(context),
               ),
               const SizedBox(height: 18),
               Row(

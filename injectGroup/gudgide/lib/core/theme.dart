@@ -1,6 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/typography.dart';
 
+/// Soft chrome copy — page titles, section labels, guideline intros.
+///
+/// Why: secondary headers/descriptions should nearly blend with the scaffold so
+/// nametags, messages, and actionable content read as the primary focus.
+abstract final class GudGideChromeText {
+  /// Near-background but still readable (~WCAG AA for large / short labels).
+  static Color color(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Color.alphaBlend(
+      scheme.onSurfaceVariant.withValues(alpha: 0.42),
+      scheme.surface,
+    );
+  }
+
+  static TextStyle? pageTitle(BuildContext context) =>
+      Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: color(context),
+            fontWeight: FontWeight.w600,
+          );
+
+  static TextStyle? sectionTitle(BuildContext context) =>
+      Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: color(context),
+            fontWeight: FontWeight.w600,
+          );
+
+  static TextStyle? description(BuildContext context) =>
+      Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: color(context),
+            height: 1.35,
+          );
+
+  static TextStyle? body(BuildContext context) =>
+      Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: color(context),
+            height: 1.4,
+          );
+}
+
 /// Centralized gudgide brand color tokens.
 ///
 /// Why: keep the approved warm gold / cream / earth palette in one place.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/discover/listing_detail_screen.dart';
 import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
@@ -53,7 +54,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 Expanded(
                   child: Text(
                     uk ? 'Discover near you (UK hubs)' : 'Discover (Nigeria)',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: GudGideChromeText.pageTitle(context),
                   ),
                 ),
                 IconButton(
@@ -74,7 +75,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     uk
                         ? 'Showing listings for hubs ${UkHubs.postcodes.join(', ')} filtered to your area.'
                         : 'Nigeria-side directory for pre-departure services.',
-                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   if (snap.connectionState == ConnectionState.waiting)
                     const Padding(
@@ -83,11 +83,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     ),
                   if (gated) ...[
                     const SizedBox(height: 8),
-                    Text(
+                    const Text(
                       'Browse freely. Contact / booking actions unlock at 100% identity.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
                     ),
                   ],
                 ],
