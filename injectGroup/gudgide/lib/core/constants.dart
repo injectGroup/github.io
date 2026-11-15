@@ -15,8 +15,12 @@ class GudGideLegal {
   /// Header caption under the wordmark — AI-first without renaming the brand.
   static const brandCaption = 'Your AI companion in the diaspora';
 
-  /// Short product line for launch / store-style surfaces.
-  static const aiTagline = 'AI-powered guidance for travel and life abroad';
+  /// Launch-screen body under “Your AI companion for the diaspora”.
+  static const aiLaunchBody =
+      'Hello! I am your AI companion for the entire diaspora journey. '
+      'From your first visa application to buying your first home in the UK, '
+      'I combine community wisdom, human experts, and verified rules to give you '
+      'clear next steps. Zero guesswork, for life.';
 
   /// Legal trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria).
   static const tradingName = 'gudgide';

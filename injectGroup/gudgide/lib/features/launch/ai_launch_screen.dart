@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/features/launch/diaspora_flag_bots.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
@@ -94,15 +95,15 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                 opacity: fade,
                 child: SlideTransition(
                   position: slide,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Center(
                           child: _GeneralAiHero(reduceMotion: reduceMotion),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 20),
                         Text(
                           'Your AI companion for the diaspora',
                           textAlign: TextAlign.center,
@@ -110,22 +111,18 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          GudGideLegal.aiTagline,
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodyLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Hello! I am your AI companion for Nigeria UK travel, '
-                          'settlement, and community. Our team also provide you '
-                          'expertise guidance, clear next steps, no guess work.',
+                          GudGideLegal.aiLaunchBody,
                           textAlign: TextAlign.center,
                           style: textTheme.bodyMedium?.copyWith(
                             color: scheme.onSurfaceVariant,
                             height: 1.45,
                           ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Why: remaining viewport fills with global diaspora cubes
+                        // (Nigeria first) so first-open reads as worldwide, not empty.
+                        const Expanded(
+                          child: DiasporaBotCascade(botSize: 32, gap: 5),
                         ),
                       ],
                     ),

@@ -12,8 +12,13 @@ import 'package:gudgide/services/vpn_risk_client.dart';
 Future<void> _passAiLaunch(WidgetTester tester) async {
   expect(find.text('Your AI companion for the diaspora'), findsOneWidget);
   expect(find.text('gudgide · General AI'), findsNothing);
-  expect(find.textContaining('Hello! I am your AI companion'), findsOneWidget);
-  expect(find.textContaining('AI-powered guidance'), findsOneWidget);
+  expect(
+    find.textContaining('entire diaspora journey'),
+    findsOneWidget,
+  );
+  expect(find.textContaining('Zero guesswork, for life'), findsOneWidget);
+  expect(find.textContaining('AI-powered guidance'), findsNothing);
+  expect(find.textContaining('Nigeria UK travel'), findsNothing);
   final continueBtn = find.widgetWithText(FilledButton, 'Continue with AI guide');
   await tester.ensureVisible(continueBtn);
   await tester.tap(continueBtn);
