@@ -38,12 +38,20 @@ Release Flutter web to Firebase Hosting on project `gudgide`, document mobile in
 - Re-deploy previous Hosting release from Firebase console
 - Keep Firestore rules deploy separate so bad rules can be rolled back independently
 
-## Mobile tracks (when ready)
+## Mobile tracks
 
 | Platform | Track | Notes |
 | --- | --- | --- |
-| iOS | TestFlight internal | Bundle `com.gudgide…` / confirmed app id |
+| iOS | TestFlight internal | Bundle `com.gudgide.gudgide` · team `69Q8G9XLBL` · first upload **1.0.0 (1)** 2026-11-15 |
 | Android | Play internal testing | Same package family; App Check later |
+
+### iOS TestFlight runbook
+
+1. Archive / IPA: `flutter build ipa --release --export-options-plist=ios/ExportOptions.plist` (or reuse `build/ios/archive/Runner.xcarchive`)
+2. Upload: `xcodebuild -exportArchive -archivePath build/ios/archive/Runner.xcarchive -exportPath build/ios/ipa-upload -exportOptionsPlist ios/ExportOptions-upload.plist -allowProvisioningUpdates`
+3. App Store Connect → app for `com.gudgide.gudgide` → **TestFlight** → wait until build leaves Processing
+4. Internal Testing → add group / testers → install via TestFlight app
+5. Bump `pubspec.yaml` build number (`1.0.0+N`) before each new upload
 
 ## Git note
 
@@ -52,5 +60,5 @@ Workspace git prefs may be **local-only** (nested under injectGroup/github.io). 
 ## Done when
 
 - [x] Web live on Firebase Hosting `gudgide`
-- [ ] Mobile internal track docs filled when first builds uploaded
+- [x] Mobile internal track docs filled when first builds uploaded (iOS TestFlight 1.0.0+1)
 - [x] Ship report discipline documented against project id `gudgide`
