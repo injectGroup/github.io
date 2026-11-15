@@ -48,6 +48,7 @@ class RagAskContext {
     this.journeyTaskId,
     this.journeyTaskTitle,
     this.journeyTaskWhy,
+    this.roomId,
   });
 
   final String surface;
@@ -64,6 +65,9 @@ class RagAskContext {
   final String? journeyTaskId;
   final String? journeyTaskTitle;
   final String? journeyTaskWhy;
+
+  /// When set, `ragChat` also publishes the AI reply into this Tier 1 room.
+  final String? roomId;
 }
 
 /// Calls Cloud Function `ragChat` (Vertex Gemini). Conversational — not a form parser.
@@ -109,7 +113,21 @@ class RagClient {
     caseSensitive: false,
   );
 
+  static final _guideMention = RegExp(
+    r'@\s*(ai|gudgide|guide)\b',
+    caseSensitive: false,
+  );
+
   static final _nameToken = RegExp(r"^[A-Za-z][A-Za-z'\-]{1,39}$");
+
+  /// Why: AI-first community — questions and @gudgide prompts get an in-room
+  /// guide reply; plain chatter stays peer-to-peer (audit still runs async).
+  static bool wantsCommunityGuideReply(String message) {
+    final text = message.trim();
+    if (text.isEmpty) return false;
+    if (_guideMention.hasMatch(text)) return true;
+    return _questionLike.hasMatch(text);
+  }
 
   Future<RagReply> ask(
     String message, {
@@ -139,6 +157,8 @@ class RagClient {
           'journeyTaskWhy': context.journeyTaskWhy,
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
           'authEvent': context.authEvent,
+        if (context.roomId != null && context.roomId!.trim().isNotEmpty)
+          'roomId': context.roomId!.trim(),
       };
       final result = await callable.call(payload).timeout(timeout);
       final data = Map<String, dynamic>.from(result.data as Map);

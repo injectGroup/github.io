@@ -35,7 +35,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final scrollController = ScrollController();
 
   bool lookingDown = false;
-  bool askAi = false;
+  bool guideThinking = false;
   bool loadingRoom = false;
   RagReply? lastReply;
   String? roomId;
@@ -197,9 +197,6 @@ class _ChatScreenState extends State<ChatScreen> {
       const securityText =
           'Sharing contact details or moving conversations off-platform is not allowed. Warning applied.';
       BotPresence.maybeOf(context)?.setMoodFromText(securityText);
-      if (_useRooms && roomId != null && !askAi) {
-        // Still block post — local notice only
-      }
       session.addCommunityMessage(
         ChatLine(
           author: 'gudgide AI Security',
@@ -233,7 +230,9 @@ class _ChatScreenState extends State<ChatScreen> {
     controller.clear();
     setState(() => lookingDown = false);
 
-    if (_useRooms && roomId != null && !askAi) {
+    // AI-first community: one room timeline. Peer posts always; guide replies
+    // when the message is a question / @gudgide (server also audits advice).
+    if (_useRooms && roomId != null) {
       try {
         ChatRoomInfo? room;
         for (final r in kDefaultChatRooms) {
@@ -255,10 +254,11 @@ class _ChatScreenState extends State<ChatScreen> {
           byId[sent.id] = sent;
           roomMessages = sortRoomMessages(byId.values.toList());
         });
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || !scrollController.hasClients) return;
-          scrollController.jumpTo(scrollController.position.maxScrollExtent);
-        });
+        _scrollToBottom();
+
+        if (RagClient.wantsCommunityGuideReply(text)) {
+          await _askGuideInRoom(text);
+        }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -269,7 +269,7 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
-    // Ask AI path (or pre-room fallback)
+    // Pre-room fallback (registration incomplete) — local transcript only.
     session.addCommunityMessage(
       ChatLine(
         author: 'You',
@@ -278,49 +278,93 @@ class _ChatScreenState extends State<ChatScreen> {
         at: DateTime.now(),
       ),
     );
+  }
 
-    final history = session.communityMessages
-        .where((m) => m.text.trim().isNotEmpty)
-        .toList()
-        .reversed
-        .take(6)
-        .toList()
-        .reversed
-        .map(
-          (m) => <String, String>{
-            'role': m.fromAi ? 'model' : 'user',
-            'text': m.text,
-          },
-        )
-        .toList();
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scrollController.hasClients) return;
+      scrollController.jumpTo(scrollController.position.maxScrollExtent);
+    });
+  }
 
-    final reply = await rag.ask(
-      text,
-      context: RagAskContext(
-        surface: 'community',
-        corridor: session.corridor == Corridor.nigeria ? 'NG' : 'UK',
-        pathway: session.pathway?.name,
-        history: history,
-      ),
-    );
-    if (!mounted) return;
-    setState(() => lastReply = reply);
-    BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
-    session.addCommunityMessage(
-      ChatLine(
-        author: CompanionRouter.authorLabel(
-          reply.companion,
-          hitl: reply.hitl,
+  Future<void> _askGuideInRoom(String text) async {
+    final session = widget.session;
+    final id = roomId;
+    if (id == null) return;
+    setState(() => guideThinking = true);
+    try {
+      final history = roomMessages
+          .where((m) => m.text.trim().isNotEmpty)
+          .toList()
+          .reversed
+          .take(6)
+          .toList()
+          .reversed
+          .map(
+            (m) => <String, String>{
+              'role': m.fromAi || m.isSystem ? 'model' : 'user',
+              'text': m.text,
+            },
+          )
+          .toList();
+
+      final reply = await rag.ask(
+        text,
+        context: RagAskContext(
+          surface: 'community',
+          corridor: session.corridor == Corridor.nigeria ? 'NG' : 'UK',
+          pathway: session.pathway?.name,
+          history: history,
+          roomId: id,
         ),
-        text: reply.hitl && reply.escalationId != null
-            ? '${reply.text}\n\nSupport ticket: ${reply.escalationId}'
-            : reply.text,
-        corridor: session.corridor,
-        at: DateTime.now(),
-        fromAi: true,
-        companion: reply.companion,
-      ),
-    );
+      );
+      if (!mounted) return;
+      setState(() {
+        lastReply = reply;
+        guideThinking = false;
+      });
+      BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
+      // Live tail / publishAiRoomMessage usually lands the AI line; if the
+      // function is stale, keep a local optimistic bubble so the UX still
+      // feels AI-first.
+      final already = roomMessages.any(
+        (m) => m.fromAi && m.text.trim() == reply.text.trim(),
+      );
+      if (!already && reply.text.trim().isNotEmpty) {
+        final optimistic = RoomMessage(
+          id: 'local-ai-${DateTime.now().millisecondsSinceEpoch}',
+          authorId: 'gudgide_ai',
+          text: reply.hitl && reply.escalationId != null
+              ? '${reply.text}\n\nSupport ticket: ${reply.escalationId}'
+              : reply.text,
+          createdAt: DateTime.now().toUtc(),
+          status: 'active',
+          clientId: 'local-ai',
+          fromAi: true,
+          nametag: AuthorNametag(
+            displayName: CompanionRouter.authorLabel(
+              reply.companion,
+              hitl: reply.hitl,
+            ),
+            trustScore: 99,
+            topBadge: 'Guide',
+          ),
+        );
+        setState(() {
+          final byId = {for (final m in roomMessages) m.id: m};
+          byId[optimistic.id] = optimistic;
+          roomMessages = sortRoomMessages(byId.values.toList());
+        });
+      }
+      _scrollToBottom();
+    } catch (e) {
+      if (mounted) {
+        setState(() => guideThinking = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Guide reply failed: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _react(RoomMessage m, String type) async {
@@ -372,19 +416,21 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: Text(
                       verifying
-                          ? 'Community chat · Registration needed'
-                          : askAi
-                              ? 'Ask AI · Guide desk'
-                              : 'Community rooms',
+                          ? 'Community · Registration needed'
+                          : 'gudgide community',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
-                  if (_useRooms)
-                    IconButton(
-                      tooltip: askAi ? 'Switch to room chat' : 'Ask AI',
-                      onPressed: () => setState(() => askAi = !askAi),
-                      icon: Icon(
-                        askAi ? Icons.forum_outlined : Icons.smart_toy_outlined,
+                  if (guideThinking)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     ),
                   if (session.profile.reputation.tier == ReputationTier.gold ||
@@ -465,7 +511,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
-            if (_useRooms && !askAi)
+            if (_useRooms)
               SizedBox(
                 height: 44,
                 child: ListView(
@@ -489,18 +535,17 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Text(
                 verifying
                     ? 'Personal registration stays on Profile — never collected in this community space.'
-                    : askAi
-                        ? 'AI answers use verified knowledge first; live search only when facts are missing or expired.'
-                        : 'Guidelines: share carefully, no contact exchange. Tap Helpful / Verified to grow community trust — never penalties for honest mistakes.',
+                    : 'AI-first community: ask a question or @gudgide and the guide answers here. It also reviews advice and corrects gently. Share carefully — no contact exchange.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
             Expanded(
-              child: _useRooms && !askAi
+              child: _useRooms
                   ? _roomList(context)
                   : _aiTranscriptList(context),
             ),
-            if (lastReply != null && askAi && !verifying) _citations(lastReply!),
+            if (lastReply != null && _useRooms && !verifying)
+              _citations(lastReply!),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Row(
@@ -513,9 +558,9 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: InputDecoration(
                         hintText: verifying
                             ? 'Complete Profile to unlock community…'
-                            : askAi
-                                ? 'Ask the AI guide…'
-                                : 'Message the community…',
+                            : guideThinking
+                                ? 'Guide is answering…'
+                                : 'Message the community or @gudgide…',
                       ),
                       onSubmitted: (_) => _send(),
                     ),
@@ -544,10 +589,13 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (roomMessages.isEmpty) {
       return Center(
-        child: Text(
-          'No messages yet — be the first to help someone in this room.',
-          style: Theme.of(context).textTheme.bodyMedium,
-          textAlign: TextAlign.center,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            'No messages yet — ask @gudgide a question or share something helpful. The AI guide stays active in this room.',
+            style: Theme.of(context).textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
@@ -747,10 +795,18 @@ class _RoomBubble extends StatelessWidget {
           InkWell(
             onTap: onOpenCard,
             customBorder: const CircleBorder(),
-            child: ProfilePhotoAvatar(
-              photoUrl: tag?.photoUrl ?? '',
-              radius: 16,
-            ),
+            child: message.fromAi || message.isSystem
+                ? BotAvatar(
+                    shape: BotShape.circle,
+                    size: 32,
+                    animate: false,
+                    mood: BotSentiment.fromText(message.text),
+                    trackGaze: false,
+                  )
+                : ProfilePhotoAvatar(
+                    photoUrl: tag?.photoUrl ?? '',
+                    radius: 16,
+                  ),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -788,7 +844,7 @@ class _RoomBubble extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
                     color: message.fromAi || message.isSystem
-                        ? scheme.secondaryContainer.withValues(alpha: 0.55)
+                        ? GudGideChatColors.of(context).aiBubble
                         : scheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
@@ -798,7 +854,7 @@ class _RoomBubble extends StatelessWidget {
                   child: message.fromAi || message.isSystem
                       ? AiMessageText(
                           message.text,
-                          color: scheme.onSecondaryContainer,
+                          color: GudGideChatColors.of(context).onAiBubble,
                         )
                       : Text(message.text),
                 ),

@@ -100,7 +100,7 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 
 ### As-built
 
-Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 users (room chips + live tail + page cache). Ask AI remains a toggle for `ragChat`. Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d). BigQuery/GCS archive still a separate board slice.
+Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 users (room chips + live tail + page cache). **AI-first community:** one shared room timeline — no Ask AI / Community toggle. Questions and `@gudgide` prompts call `ragChat` with `roomId` so the guide reply is published into the same room (Admin SDK). Async AI audit still corrects peer advice in-thread. Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d). BigQuery/GCS archive still a separate board slice.
 
 ---
 

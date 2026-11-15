@@ -128,4 +128,14 @@ void main() {
       isNot(contains('tell me how i can help')),
     );
   });
+
+  test('wantsCommunityGuideReply for questions and @gudgide', () {
+    expect(RagClient.wantsCommunityGuideReply('What is the NHS surcharge?'), isTrue);
+    expect(RagClient.wantsCommunityGuideReply('@gudgide remind me about CAS'), isTrue);
+    expect(RagClient.wantsCommunityGuideReply('@AI help with housing'), isTrue);
+    expect(
+      RagClient.wantsCommunityGuideReply('Welcome everyone to the room'),
+      isFalse,
+    );
+  });
 }

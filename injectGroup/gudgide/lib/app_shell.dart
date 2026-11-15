@@ -158,7 +158,7 @@ class _AppShellState extends State<AppShell> {
         _maybeOpenDossierDeepLink(context);
 
         // Why: IndexedStack keeps Chat (and other tabs) mounted so room
-        // scroll state and Ask AI transcript survive leave/return. Room
+        // scroll state and room transcript survive leave/return. Room
         // messages still reload from Firestore on cold start via
         // CommunityChatService.loadRecent.
         return Scaffold(

@@ -127,6 +127,90 @@ async function writeModerationFlag(uid, reason, text) {
   return ref.id;
 }
 
+/** Seed rooms — keep in sync with Flutter `kDefaultChatRooms`. */
+const ALLOWED_CHAT_ROOMS = new Set([
+  "uk_general",
+  "uk_visas",
+  "uk_housing",
+  "uk_healthcare",
+  "ng_general",
+]);
+
+const ROOM_META = {
+  uk_general: { corridor: "UK", topic: "general" },
+  uk_visas: { corridor: "UK", topic: "visas" },
+  uk_housing: { corridor: "UK", topic: "housing" },
+  uk_healthcare: { corridor: "UK", topic: "healthcare" },
+  ng_general: { corridor: "NG", topic: "general" },
+};
+
+/**
+ * Why: clients cannot create `authorId: gudgide_ai` (rules require authorId == uid).
+ * AI-first community replies must be written with Admin SDK.
+ */
+async function publishAiRoomMessage({
+  roomId,
+  text,
+  corridor,
+  topic,
+  companion,
+}) {
+  if (!ALLOWED_CHAT_ROOMS.has(roomId)) return null;
+  const body = String(text || "").trim();
+  if (!body) return null;
+  const meta = ROOM_META[roomId] || {};
+  const expireAt = Timestamp.fromDate(
+    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+  );
+  const ref = await db
+    .collection("chatRooms")
+    .doc(roomId)
+    .collection("messages")
+    .add({
+      authorId: "gudgide_ai",
+      text: body,
+      createdAt: FieldValue.serverTimestamp(),
+      expireAt,
+      status: "active",
+      clientId: `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      corridor: corridor || meta.corridor || null,
+      topic: topic || meta.topic || null,
+      fromAi: true,
+      isSystem: false,
+      skipAiAudit: true,
+      helpfulCount: 0,
+      verifiedCount: 0,
+      authorNametag: {
+        displayName: companion === "agency" ? "Agency Guide" : "gudgide AI",
+        level: 0,
+        tier: "member",
+        trustScore: 99,
+        topBadge: "Guide",
+        photoUrl: "",
+      },
+    });
+  return ref.id;
+}
+
+async function withOptionalRoomPublish(roomId, payload, { corridor, topic } = {}) {
+  if (!roomId || !payload?.text) return payload;
+  try {
+    const id = await publishAiRoomMessage({
+      roomId,
+      text: payload.text,
+      corridor,
+      topic,
+      companion: payload.companion,
+    });
+    if (id) {
+      return { ...payload, roomMessageId: id };
+    }
+  } catch (e) {
+    console.error("publish_ai_room_failed", e?.message || e);
+  }
+  return payload;
+}
+
 /**
  * Single Vertex Gemini agent for community + onboarding free-text.
  * Personas: general | agency (keyword hint required; model may override with reason).
@@ -151,6 +235,9 @@ exports.ragChat = onCall(
     if (!message) {
       throw new HttpsError("invalid-argument", "message required");
     }
+    const roomIdRaw = String(request.data?.roomId || "").trim();
+    const roomId = ALLOWED_CHAT_ROOMS.has(roomIdRaw) ? roomIdRaw : "";
+    const roomMeta = roomId ? ROOM_META[roomId] || {} : {};
     // Why: HITL/distress alerts must copy team@gudgide.com without failing chat.
     let mailPassValue = null;
     try {
@@ -190,17 +277,21 @@ exports.ragChat = onCall(
 
     if (CONTACT_LEAK.test(message) && !isOnboarding) {
       await writeModerationFlag(uid, "contact_exfiltration", message);
-      return {
-        mode: "moderation",
-        companion: "general",
-        hitl: false,
-        text:
-          "Sharing contact details or moving conversations off-platform is not allowed. This has been flagged for review.",
-        citations: GOVUK_SOURCES.slice(0, 2),
-        checklist: [],
-        extract: null,
-        toolsUsed: ["flag_moderation"],
-      };
+      return withOptionalRoomPublish(
+        roomId,
+        {
+          mode: "moderation",
+          companion: "general",
+          hitl: false,
+          text:
+            "Sharing contact details or moving conversations off-platform is not allowed. This has been flagged for review.",
+          citations: GOVUK_SOURCES.slice(0, 2),
+          checklist: [],
+          extract: null,
+          toolsUsed: ["flag_moderation"],
+        },
+        roomMeta
+      );
     }
 
     if (DISTRESS.test(message) || ADVICE_TRIGGER.test(message)) {
@@ -211,21 +302,25 @@ exports.ragChat = onCall(
         message,
         mailPassValue
       );
-      return {
-        mode: "hitl",
-        companion: "agency",
-        hitl: true,
-        escalationId,
-        text:
-          "I am an AI and cannot give personalised immigration advice. Connecting you to a human adviser. Meanwhile, review official GOV.UK guidance using the citations below.",
-        citations: GOVUK_SOURCES.slice(0, 2),
-        checklist: [
-          "Use GOV.UK for general route facts only",
-          "A human adviser will review your request",
-        ],
-        extract: null,
-        toolsUsed: ["create_escalation"],
-      };
+      return withOptionalRoomPublish(
+        roomId,
+        {
+          mode: "hitl",
+          companion: "agency",
+          hitl: true,
+          escalationId,
+          text:
+            "I am an AI and cannot give personalised immigration advice. Connecting you to a human adviser. Meanwhile, review official GOV.UK guidance using the citations below.",
+          citations: GOVUK_SOURCES.slice(0, 2),
+          checklist: [
+            "Use GOV.UK for general route facts only",
+            "A human adviser will review your request",
+          ],
+          extract: null,
+          toolsUsed: ["create_escalation"],
+        },
+        roomMeta
+      );
     }
 
     const companionHint = companionHintForMessage(message);
@@ -445,29 +540,33 @@ exports.ragChat = onCall(
           isoTier: null,
         };
 
-    return {
-      mode: agent.hitl ? "hitl" : agent.offline ? "offline" : "rag",
-      companion: agent.companion || companionHint,
-      companionOverrideReason: agent.companionOverrideReason || null,
-      text: agent.text,
-      checklist: agent.checklist || [],
-      citations,
-      verifiedBadge,
-      documentControl,
-      hitl: Boolean(agent.hitl),
-      stageComplete: Boolean(agent.stageComplete),
-      escalationId: agent.escalationId || null,
-      extract: agent.extract || null,
-      toolsUsed: agent.toolsUsed || [],
-      freshness: {
-        days: retrieved.freshnessDays,
-        anyStale: retrieved.anyStale,
-        hasTier1: Boolean(retrieved.hasTier1),
+    return withOptionalRoomPublish(
+      roomId,
+      {
+        mode: agent.hitl ? "hitl" : agent.offline ? "offline" : "rag",
+        companion: agent.companion || companionHint,
+        companionOverrideReason: agent.companionOverrideReason || null,
+        text: agent.text,
+        checklist: agent.checklist || [],
+        citations,
+        verifiedBadge,
+        documentControl,
+        hitl: Boolean(agent.hitl),
+        stageComplete: Boolean(agent.stageComplete),
+        escalationId: agent.escalationId || null,
+        extract: agent.extract || null,
+        toolsUsed: agent.toolsUsed || [],
+        freshness: {
+          days: retrieved.freshnessDays,
+          anyStale: retrieved.anyStale,
+          hasTier1: Boolean(retrieved.hasTier1),
+        },
+        model: agent.model || null,
+        // Why: surfaced only when Vertex fails so ops can see SERVICE_DISABLED / NOT_FOUND without log diving.
+        vertexError: agent.vertexError || null,
       },
-      model: agent.model || null,
-      // Why: surfaced only when Vertex fails so ops can see SERVICE_DISABLED / NOT_FOUND without log diving.
-      vertexError: agent.vertexError || null,
-    };
+      roomMeta
+    );
   }
 );
 
