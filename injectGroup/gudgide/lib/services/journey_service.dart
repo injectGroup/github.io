@@ -9,6 +9,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/services/workspace_service.dart';
 import 'package:uuid/uuid.dart';
 
 /// Persists Journey stage/task progress under `journeys/{uid}`.
@@ -200,6 +201,8 @@ class JourneyService {
       _awardBadge(progress, task.def.badgeOnVerify);
       await _saveTask(session, progress, task);
       await _maybeCompleteStage(session, progress, task.def.stageId);
+      // Why: Workspace calendar must reflect verified deliverables without a manual Refresh.
+      unawaited(_syncWorkspaceQuietly(session));
       return;
     }
 
@@ -225,7 +228,25 @@ class JourneyService {
       // Why: fire-and-forget cheap extract — never block the user on harvest.
       unawaited(_harvestInsight(session, task, backfill: false));
     }
+    // Why: verified or needsRevision both change calendar colorState / streak.
+    unawaited(_syncWorkspaceQuietly(session));
     session.applyJourneyProgress(progress);
+  }
+
+  /// Best-effort Workspace rebuild after Journey status changes (never blocks UI).
+  Future<void> _syncWorkspaceQuietly(SessionState session) async {
+    try {
+      final ws = WorkspaceService();
+      await ws.rebuildCalendar();
+      await ws.ensureMonthAndMirrorJourney(session);
+    } catch (e) {
+      debugPrint('workspace_sync_after_journey: $e');
+      try {
+        await WorkspaceService().ensureMonthAndMirrorJourney(session);
+      } catch (e2) {
+        debugPrint('workspace_mirror_after_journey: $e2');
+      }
+    }
   }
 
   /// Backfill a skipped stage task (Contribute your experience / Veteran path).
@@ -260,6 +281,7 @@ class JourneyService {
     } else {
       await _saveTask(session, progress, task);
     }
+    unawaited(_syncWorkspaceQuietly(session));
   }
 
   Future<void> _maybeResolveSkippedStage(

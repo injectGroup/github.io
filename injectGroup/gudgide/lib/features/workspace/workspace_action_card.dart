@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/rag_client.dart';
 
 /// Confirm / dismiss AI-proposed Workspace calendar or note changes.
@@ -82,74 +83,125 @@ class _WorkspaceActionCardState extends State<WorkspaceActionCard> {
       return const SizedBox.shrink();
     }
     final scheme = Theme.of(context).colorScheme;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+
+    Widget wrapMotion(Widget child, int i) {
+      if (reduce) return child;
+      return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 280 + i * 40),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, c) => Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 8),
+            child: c,
+          ),
+        ),
+        child: child,
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ...applied.map(
-            (a) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Material(
-                color: scheme.tertiaryContainer.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(12),
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.check_circle_outline),
-                  title: Text(a.summary ?? 'Workspace updated'),
-                  subtitle: Text(a.op ?? 'applied'),
-                ),
-              ),
-            ),
-          ),
-          ...pending.map((a) {
-            final id = a.actionId!;
-            final busy = _busy.contains(id);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Material(
-                color: scheme.secondaryContainer.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Workspace permission',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        a.summary ?? 'Apply this Workspace change?',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      if (a.op != null)
-                        Text(
-                          a.op!,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          FilledButton(
-                            onPressed: busy
-                                ? null
-                                : () => _apply(a, discard: false),
-                            child: Text(busy ? 'Saving…' : 'Confirm'),
-                          ),
-                          TextButton(
-                            onPressed:
-                                busy ? null : () => _apply(a, discard: true),
-                            child: const Text('Dismiss'),
-                          ),
-                        ],
-                      ),
-                    ],
+          ...applied.asMap().entries.map(
+            (e) => wrapMotion(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Material(
+                  color: GudGideColors.tertiaryContainerLight.withValues(
+                    alpha: 0.7,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(
+                      Icons.check_circle_rounded,
+                      color: scheme.tertiary,
+                    ),
+                    title: Text(e.value.summary ?? 'Workspace updated'),
+                    subtitle: Text(e.value.op ?? 'applied'),
                   ),
                 ),
               ),
+              e.key,
+            ),
+          ),
+          ...pending.asMap().entries.map((entry) {
+            final a = entry.value;
+            final id = a.actionId!;
+            final busy = _busy.contains(id);
+            return wrapMotion(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Material(
+                  color: scheme.secondaryContainer.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.edit_calendar_outlined,
+                              color: scheme.primary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Workspace permission',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          a.summary ?? 'Apply this Workspace change?',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        if (a.op != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              a.op!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            FilledButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => _apply(a, discard: false),
+                              child: Text(busy ? 'Saving…' : 'Confirm'),
+                            ),
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => _apply(a, discard: true),
+                              child: const Text('Dismiss'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              entry.key + applied.length,
             );
           }),
         ],

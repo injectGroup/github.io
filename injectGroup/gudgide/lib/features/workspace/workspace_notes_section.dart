@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_link_preview.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/workspace_service.dart';
@@ -20,12 +21,23 @@ class WorkspaceNotesSection extends StatefulWidget {
 
 class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
   final _body = TextEditingController();
+  final _focus = FocusNode();
   bool _busy = false;
+  bool _focused = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (mounted) setState(() => _focused = _focus.hasFocus);
+    });
+  }
 
   @override
   void dispose() {
     _body.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -77,66 +89,155 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _body,
-          minLines: 3,
-          maxLines: 6,
-          decoration: const InputDecoration(
-            labelText: 'Research scratchpad',
-            hintText: 'Paste housing links, course notes, bank tips…',
-            border: OutlineInputBorder(),
+        AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: _focused
+                  ? scheme.primary.withValues(alpha: 0.55)
+                  : scheme.outlineVariant.withValues(alpha: 0.45),
+              width: _focused ? 1.5 : 1,
+            ),
+            color: scheme.surfaceContainerLowest,
+            boxShadow: _focused
+                ? [
+                    BoxShadow(
+                      color: GudGideColors.accentGoldWash,
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: TextField(
+            controller: _body,
+            focusNode: _focus,
+            minLines: 3,
+            maxLines: 6,
+            decoration: const InputDecoration(
+              labelText: 'Research scratchpad',
+              hintText: 'Paste housing links, course notes, bank tips…',
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.fromLTRB(14, 12, 14, 12),
+            ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton.tonalIcon(
+            FilledButton.icon(
               onPressed: _busy ? null : _pasteAndOrganize,
-              icon: const Icon(Icons.content_paste_go),
+              icon: const Icon(Icons.content_paste_go_rounded, size: 18),
               label: const Text('Paste & Organize'),
             ),
-            FilledButton.icon(
+            FilledButton.tonalIcon(
               onPressed: _busy ? null : () => _save(organize: false),
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('Save note'),
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: const Text('Save'),
             ),
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _save(organize: true),
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Organize with AI'),
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: const Text('Organize'),
             ),
           ],
         ),
         if (_busy) ...[
-          const SizedBox(height: 8),
-          const LinearProgressIndicator(),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: const LinearProgressIndicator(minHeight: 3),
+          ),
         ],
         if (_error != null) ...[
           const SizedBox(height: 8),
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: TextStyle(color: scheme.error),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         if (widget.notes.isEmpty)
-          Text(
-            'No notes yet. Paste research from chat or the web — we tag topics and redact accidental PII before sync.',
-            style: Theme.of(context).textTheme.bodySmall,
-          )
+          _EmptyNotes(scheme: scheme)
         else
-          ...widget.notes.map((n) => _NoteCard(
+          ...widget.notes.asMap().entries.map((entry) {
+            final i = entry.key;
+            final n = entry.value;
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : Duration(milliseconds: 260 + (i * 35).clamp(0, 200)),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, child) => Opacity(
+                opacity: t,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - t) * 10),
+                  child: child,
+                ),
+              ),
+              child: _NoteCard(
                 note: n,
                 onDelete: () async {
                   await widget.service.deleteNote(n.id);
                 },
-              )),
+              ),
+            );
+          }),
       ],
+    );
+  }
+}
+
+class _EmptyNotes extends StatelessWidget {
+  const _EmptyNotes({required this.scheme});
+
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.sticky_note_2_outlined,
+            size: 34,
+            color: scheme.primary.withValues(alpha: 0.7),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your research scratchpad is empty',
+            style: Theme.of(context).textTheme.titleSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Paste from chat or the web — we tag topics and redact accidental PII before sync.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -151,28 +252,45 @@ class _NoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 4, 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: GudGideColors.goldBright,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       note.topic?.isNotEmpty == true
                           ? note.topic!
                           : 'Untitled note',
-                      style: Theme.of(context).textTheme.titleSmall,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ),
                   if (note.piiRedacted)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
+                    Tooltip(
+                      message: 'PII redacted',
                       child: Icon(
                         Icons.shield_outlined,
                         size: 18,
@@ -182,34 +300,52 @@ class _NoteCard extends StatelessWidget {
                   IconButton(
                     tooltip: 'Delete',
                     onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(Icons.delete_outline_rounded),
                   ),
                 ],
               ),
-              Text(
-                note.body,
-                style: Theme.of(context).textTheme.bodyMedium,
-                maxLines: 6,
-                overflow: TextOverflow.ellipsis,
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  note.body,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  maxLines: 6,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               if (note.tags.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
+                  runSpacing: 6,
                   children: note.tags
                       .take(6)
-                      .map((t) => Chip(
-                            label: Text(t),
-                            visualDensity: VisualDensity.compact,
-                          ))
+                      .map(
+                        (t) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.secondaryContainer.withValues(
+                              alpha: 0.65,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            t,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                        ),
+                      )
                       .toList(),
                 ),
               ],
               if (note.links.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 ...note.links.map(
                   (l) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.only(bottom: 8, right: 8),
                     child: WorkspaceLinkPreview(link: l),
                   ),
                 ),

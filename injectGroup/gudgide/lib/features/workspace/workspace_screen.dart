@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_section.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/features/workspace/workspace_motion.dart';
 import 'package:gudgide/features/workspace/workspace_notes_section.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -22,6 +24,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   final _service = WorkspaceService();
   late DateTime _month;
   bool _bootstrapped = false;
+  bool _refreshing = false;
 
   SessionState get session => widget.session;
 
@@ -55,6 +58,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   Future<void> _refreshTimeline() async {
     final messenger = ScaffoldMessenger.of(context);
+    setState(() => _refreshing = true);
     try {
       await _service.rebuildCalendar();
       await _service.ensureMonthAndMirrorJourney(session, month: _month);
@@ -71,6 +75,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           ),
         ),
       );
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
     }
   }
 
@@ -136,6 +142,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return StreamBuilder<WorkspaceMetaState>(
       stream: _service.watchMeta(),
       builder: (context, metaSnap) {
@@ -151,115 +158,140 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               stream: _service.watchNotes(),
               builder: (context, notesSnap) {
                 final notes = notesSnap.data ?? const <WorkspaceNote>[];
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                return Stack(
                   children: [
-                    Row(
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                       children: [
-                        Expanded(
-                          child: Text(
-                            'Workspace',
-                            style: Theme.of(context).textTheme.headlineSmall,
+                        WorkspaceReveal(
+                          child: _WorkspaceHeader(
+                            scheme: scheme,
+                            meta: meta,
+                            onFeedback: () => FeedbackScreen.open(
+                              context,
+                              session,
+                              'workspace',
+                            ),
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Feedback',
-                          onPressed: () => FeedbackScreen.open(
-                            context,
-                            session,
-                            'workspace',
+                        const SizedBox(height: 8),
+                        WorkspaceReveal(
+                          delay: const Duration(milliseconds: 60),
+                          child: AppSectionIntro(
+                            title: 'About this workspace',
+                            child: Text(
+                              'Deadlines and research in one place. Journey '
+                              'deliverables sync automatically; notes are '
+                              'PII-checked before they sync to Firestore.',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
                           ),
-                          icon: const Icon(Icons.feedback_outlined),
+                        ),
+                        if (meta.isFallingBehind)
+                          WorkspaceReveal(
+                            delay: const Duration(milliseconds: 90),
+                            child: AppSectionCard(
+                              title: 'Falling behind',
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: scheme.errorContainer
+                                          .withValues(alpha: 0.45),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      meta.rescueCopy ??
+                                          'You have missed critical calendar deadlines. '
+                                              'Book a short rescue call with a Gudgide Advisor '
+                                              'to adjust your timeline.',
+                                      style:
+                                          Theme.of(context).textTheme.bodyMedium,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  FilledButton.icon(
+                                    onPressed: () => PlanScreen.open(
+                                      context,
+                                      session,
+                                    ),
+                                    icon: const Icon(Icons.support_agent),
+                                    label: const Text(
+                                      'Book 15-minute rescue call',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        WorkspaceReveal(
+                          delay: const Duration(milliseconds: 120),
+                          child: AppSectionCard(
+                            title: 'Calendar',
+                            bottomPadding: 14,
+                            child: !_bootstrapped && !monthSnap.hasData
+                                ? const Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                  )
+                                : WorkspaceCalendarSection(
+                                    session: session,
+                                    month: _month,
+                                    doc: doc,
+                                    service: _service,
+                                    onPrevMonth: () {
+                                      setState(() {
+                                        _month = DateTime(
+                                          _month.year,
+                                          _month.month - 1,
+                                        );
+                                      });
+                                      _service.ensureMonthAndMirrorJourney(
+                                        session,
+                                        month: _month,
+                                      );
+                                    },
+                                    onNextMonth: () {
+                                      setState(() {
+                                        _month = DateTime(
+                                          _month.year,
+                                          _month.month + 1,
+                                        );
+                                      });
+                                      _service.ensureMonthAndMirrorJourney(
+                                        session,
+                                        month: _month,
+                                      );
+                                    },
+                                    onRefreshTimeline: _refreshTimeline,
+                                    onSetTarget: _setTarget,
+                                  ),
+                          ),
+                        ),
+                        WorkspaceReveal(
+                          delay: const Duration(milliseconds: 180),
+                          child: AppSectionCard(
+                            title: 'Notes',
+                            bottomPadding: 14,
+                            child: WorkspaceNotesSection(
+                              notes: notes,
+                              service: _service,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    if (meta.consistencyStreak > 0 || meta.streakPaused)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          meta.streakPaused
-                              ? 'Consistency streak paused · was ${meta.consistencyStreak} days'
-                              : 'Consistency streak · ${meta.consistencyStreak} days',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                    if (_refreshing)
+                      const Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        child: LinearProgressIndicator(minHeight: 2),
                       ),
-                    AppSectionIntro(
-                      title: 'About this workspace',
-                      child: Text(
-                        'Your relocation deadlines and research live here. '
-                        'Journey deliverables sync to the calendar; notes are '
-                        'PII-checked before they sync to Firestore.',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ),
-                    if (meta.isFallingBehind)
-                      AppSectionCard(
-                        title: 'Falling behind',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              meta.rescueCopy ??
-                                  'You have missed critical calendar deadlines. '
-                                      'Book a short rescue call with a Gudgide Advisor '
-                                      'to adjust your timeline.',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: 8),
-                            FilledButton.icon(
-                              onPressed: () => PlanScreen.open(
-                                context,
-                                session,
-                              ),
-                              icon: const Icon(Icons.support_agent),
-                              label: const Text('Book 15-minute rescue call'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    AppSectionCard(
-                      title: 'Calendar',
-                      bottomPadding: 14,
-                      child: !_bootstrapped && !monthSnap.hasData
-                          ? const Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Center(child: CircularProgressIndicator()),
-                            )
-                          : WorkspaceCalendarSection(
-                              session: session,
-                              month: _month,
-                              doc: doc,
-                              service: _service,
-                              onPrevMonth: () {
-                                setState(() {
-                                  _month = DateTime(_month.year, _month.month - 1);
-                                });
-                                _service.ensureMonthAndMirrorJourney(
-                                  session,
-                                  month: _month,
-                                );
-                              },
-                              onNextMonth: () {
-                                setState(() {
-                                  _month = DateTime(_month.year, _month.month + 1);
-                                });
-                                _service.ensureMonthAndMirrorJourney(
-                                  session,
-                                  month: _month,
-                                );
-                              },
-                              onRefreshTimeline: _refreshTimeline,
-                              onSetTarget: _setTarget,
-                            ),
-                    ),
-                    AppSectionCard(
-                      title: 'Notes',
-                      bottomPadding: 14,
-                      child: WorkspaceNotesSection(
-                        notes: notes,
-                        service: _service,
-                      ),
-                    ),
                   ],
                 );
               },
@@ -267,6 +299,125 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           },
         );
       },
+    );
+  }
+}
+
+class _WorkspaceHeader extends StatelessWidget {
+  const _WorkspaceHeader({
+    required this.scheme,
+    required this.meta,
+    required this.onFeedback,
+  });
+
+  final ColorScheme scheme;
+  final WorkspaceMetaState meta;
+  final VoidCallback onFeedback;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            GudGideColors.accentCream.withValues(alpha: 0.75),
+            scheme.surfaceContainerLowest,
+            scheme.primaryContainer.withValues(alpha: 0.35),
+          ],
+        ),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.calendar_view_month_rounded,
+              color: scheme.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Workspace',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Accountability calendar & smart notes',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+                if (meta.consistencyStreak > 0 || meta.streakPaused) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: meta.streakPaused
+                          ? scheme.errorContainer.withValues(alpha: 0.55)
+                          : GudGideColors.goldBright.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          meta.streakPaused
+                              ? Icons.pause_circle_outline
+                              : Icons.local_fire_department_rounded,
+                          size: 16,
+                          color: meta.streakPaused
+                              ? scheme.error
+                              : GudGideColors.goldBright,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          meta.streakPaused
+                              ? 'Streak paused · was ${meta.consistencyStreak}d'
+                              : 'Consistency streak · ${meta.consistencyStreak} days',
+                          style:
+                              Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: meta.streakPaused
+                                        ? scheme.error
+                                        : GudGideColors.primary,
+                                  ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Feedback',
+            onPressed: onFeedback,
+            icon: const Icon(Icons.feedback_outlined),
+          ),
+        ],
+      ),
     );
   }
 }
