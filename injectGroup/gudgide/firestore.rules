@@ -54,6 +54,38 @@ service cloud.firestore {
             && request.resource.data.roles.hasAny(['staff', 'partner']))
       );
       allow delete: if hasRole('superAdmin');
+
+      // Workspace calendar — owner CRUD; month docs keep event arrays small.
+      match /workspaceCalendar/{monthId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
+      // Smart notes — owner CRUD (body should already be client-masked).
+      match /workspaceNotes/{noteId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
+      // Meta: clients may set target / notes activity; streak fields are Functions-owned.
+      match /workspaceMeta/{docId} {
+        allow read: if signedIn() && (uid() == userId || isStaff());
+        allow create: if signedIn() && uid() == userId
+          && !request.resource.data.keys().hasAny([
+            'consistencyStreak',
+            'streakPaused',
+            'criticalMissCount',
+            'fallingBehindAt',
+            'rescueCopy',
+          ]);
+        allow update: if signedIn() && uid() == userId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'consistencyStreak',
+            'streakPaused',
+            'criticalMissCount',
+            'fallingBehindAt',
+            'rescueCopy',
+          ]);
+        allow delete: if signedIn() && uid() == userId;
+      }
     }
 
     // Append-only reputation ledger — Cloud Functions (Admin SDK) only.

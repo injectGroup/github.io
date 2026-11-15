@@ -1,12 +1,12 @@
 ---
-description: Keep Profile / Journey / Discover on shared AppSectionCard shells
-globs: lib/features/profile/**/*.dart,lib/features/journey/journey_screen.dart,lib/features/discover/**/*.dart,lib/widgets/app_section_card.dart
+description: Keep Profile / Journey / Discover / Workspace on shared AppSectionCard shells
+globs: lib/features/profile/**/*.dart,lib/features/journey/journey_screen.dart,lib/features/discover/**/*.dart,lib/features/workspace/**/*.dart,lib/widgets/app_section_card.dart
 alwaysApply: false
 ---
 
 # Shell section cards (gudgide)
 
-When editing Profile, Journey, or Discover tab bodies:
+When editing Profile, Journey, Discover, or Workspace tab bodies:
 
 1. Put **actionable** titled blocks in `AppSectionCard` from `lib/widgets/app_section_card.dart`.
 2. Put **non-actionable** overview/about copy in `AppSectionIntro` (page background — no card chrome). Examples: Journey Overview, Discover About this directory.

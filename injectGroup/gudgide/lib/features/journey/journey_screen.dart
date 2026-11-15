@@ -140,6 +140,42 @@ class _JourneyScreenState extends State<JourneyScreen>
                         icon: const Icon(Icons.swap_horiz),
                         label: const Text('Change guide / pathway'),
                       ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final now = DateTime.now();
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: progress.targetArrivalAt ??
+                                DateTime(now.year, now.month + 6, 1),
+                            firstDate: DateTime(now.year, now.month, now.day),
+                            lastDate: DateTime(now.year + 5),
+                            helpText: 'Target arrival / intake',
+                          );
+                          if (picked == null || !mounted) return;
+                          await _journeyService.setTargetArrival(
+                            session,
+                            arrivalAt: DateTime.utc(
+                              picked.year,
+                              picked.month,
+                              picked.day,
+                              12,
+                            ),
+                            label: progress.targetRelocationLabel ??
+                                'Relocation target',
+                          );
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Arrival target saved. Open Workspace to refresh the timeline.',
+                              ),
+                            ),
+                          );
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.event_available_outlined),
+                        label: const Text('Set arrival target'),
+                      ),
                       FilledButton.tonalIcon(
                         onPressed: () => ShareDossierSheet.open(
                           context,

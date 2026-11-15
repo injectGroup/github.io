@@ -222,6 +222,7 @@ class JourneyProgress {
     Map<String, String>? selectedTracks,
     this.arrivedAt,
     this.targetRelocationLabel,
+    this.targetArrivalAt,
     List<String>? badges,
     List<JourneyTaskState>? tasks,
     this.shareStageWinInChat = false,
@@ -239,6 +240,9 @@ class JourneyProgress {
   Map<String, String> selectedTracks;
   DateTime? arrivedAt;
   String? targetRelocationLabel;
+
+  /// Anchor date for Workspace backward scheduling (intake / arrival).
+  DateTime? targetArrivalAt;
   List<String> badges;
   List<JourneyTaskState> tasks;
   bool shareStageWinInChat;

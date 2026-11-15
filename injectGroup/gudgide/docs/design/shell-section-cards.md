@@ -1,8 +1,8 @@
-# Shell section cards (Profile · Journey · Discover)
+# Shell section cards (Profile · Journey · Discover · Workspace)
 
 **Status:** required UX contract for primary tab shells  
 **Widgets:** [`lib/widgets/app_section_card.dart`](../../lib/widgets/app_section_card.dart) (`AppSectionCard`, `AppSectionIntro`)  
-**Yuzu:** task `task-1794664802469` (section Journey & Discover like Profile); `task-1794668183839` (actionable-only cards)
+**Yuzu:** task `task-1794664802469` (section Journey & Discover like Profile); `task-1794668183839` (actionable-only cards); Workspace epic `task-1794712199708`
 
 ## Goal
 
@@ -35,6 +35,7 @@ Nested rows (Journey stages, Discover listings) may use a **lighter nested** fil
 | Profile | Profile | — | Progress · country details · App |
 | Journey | Journey (+ pathway) | Overview | Actions · Stages · Badges (when present) |
 | Discover | Discover title | About this directory | Listings · Meet & Greet · Categories |
+| Workspace | Workspace | About this workspace | Calendar · Notes · Rescue (when falling behind) |
 
 ## Anti-regression (agents & humans)
 

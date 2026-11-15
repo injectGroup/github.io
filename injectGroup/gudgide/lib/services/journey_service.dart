@@ -126,6 +126,22 @@ class JourneyService {
     return fresh;
   }
 
+  /// Sets relocation arrival/intake anchor used by Workspace backward scheduling.
+  Future<void> setTargetArrival(
+    SessionState session, {
+    required DateTime arrivalAt,
+    String? label,
+  }) async {
+    final progress = session.journey;
+    if (progress == null) return;
+    progress.targetArrivalAt = arrivalAt.toUtc();
+    if (label != null && label.isNotEmpty) {
+      progress.targetRelocationLabel = label;
+    }
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+  }
+
   Future<void> markArrived(SessionState session) async {
     final progress = session.journey ?? await ensureSeeded(session);
     progress.arrivedAt = DateTime.now();
@@ -628,6 +644,8 @@ class JourneyService {
       },
       'selectedTracks': progress.selectedTracks,
       'targetRelocationLabel': progress.targetRelocationLabel,
+      if (progress.targetArrivalAt != null)
+        'targetArrivalAt': Timestamp.fromDate(progress.targetArrivalAt!),
       'badges': progress.badges,
       'shareStageWinInChat': progress.shareStageWinInChat,
       'entryStageId': progress.entryStageId ?? session.journeyEntryStageId,
@@ -650,6 +668,7 @@ class JourneyService {
     }
     progress.activeStageId = '${data['activeStageId'] ?? progress.activeStageId}';
     progress.targetRelocationLabel = data['targetRelocationLabel'] as String?;
+    progress.targetArrivalAt = _parseTime(data['targetArrivalAt']);
     progress.shareStageWinInChat = data['shareStageWinInChat'] == true;
     progress.arrivedAt = _parseTime(data['arrivedAt']);
     if (data['badges'] is List) {

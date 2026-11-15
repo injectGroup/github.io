@@ -3,8 +3,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
+import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
 /// Gamification Center — progress ring, impact metrics, pin up to 3 badges.
@@ -156,6 +158,31 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                     style: textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
+                  ),
+                  StreamBuilder<WorkspaceMetaState>(
+                    stream: WorkspaceService().watchMeta(),
+                    builder: (context, snap) {
+                      final meta = snap.data;
+                      if (meta == null ||
+                          (meta.consistencyStreak <= 0 && !meta.streakPaused)) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          meta.streakPaused
+                              ? 'Workspace streak paused · was ${meta.consistencyStreak} days'
+                              : 'Workspace consistency streak · ${meta.consistencyStreak} days',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: meta.streakPaused
+                                ? scheme.error
+                                : GudGideColors.goldBright,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 4),
                   Text(

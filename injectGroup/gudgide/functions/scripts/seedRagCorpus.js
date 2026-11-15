@@ -118,6 +118,50 @@ const RULES = [
     sourceDomain: "gov.uk",
     isoTier: 1,
   },
+  {
+    id: "uk-student-pof-28-day",
+    country: "UK",
+    topic: "student_visa",
+    ruleKey: "proof_of_funds_28_day",
+    value: "Funds usually need to be held for 28 consecutive days before applying",
+    summary: "Deposit Proof of Funds (28-day holding rule) before student visa apply",
+    sourceUrl: "https://www.gov.uk/student-visa/money",
+    sourceDomain: "gov.uk",
+    isoTier: 1,
+    leadTimeDays: 56,
+    anchor: "arrival",
+    critical: true,
+    appliesToPathways: ["students"],
+  },
+  {
+    id: "uk-ielts-before-cas",
+    country: "UK",
+    topic: "student_visa",
+    ruleKey: "english_test_booking",
+    value: "Book English language test with time for results before CAS / visa",
+    summary: "Latest practical date to book IELTS / English test",
+    sourceUrl: "https://www.gov.uk/student-visa",
+    sourceDomain: "gov.uk",
+    isoTier: 1,
+    leadTimeDays: 90,
+    anchor: "arrival",
+    critical: true,
+    appliesToPathways: ["students"],
+  },
+  {
+    id: "uk-visa-submit-buffer",
+    country: "UK",
+    topic: "visa",
+    ruleKey: "visa_submit_latest",
+    value: "Allow processing time before intended travel / course start",
+    summary: "Latest date to submit visa application before target arrival",
+    sourceUrl: "https://www.gov.uk/student-visa",
+    sourceDomain: "gov.uk",
+    isoTier: 1,
+    leadTimeDays: 42,
+    anchor: "arrival",
+    critical: true,
+  },
 ];
 
 async function main() {
@@ -172,6 +216,14 @@ async function main() {
         updatedAt: FieldValue.serverTimestamp(),
         ...control,
         isoTier: rule.isoTier || 1,
+        ...(rule.leadTimeDays != null
+          ? {
+              leadTimeDays: rule.leadTimeDays,
+              anchor: rule.anchor || "arrival",
+              critical: rule.critical === true,
+              appliesToPathways: rule.appliesToPathways || [],
+            }
+          : {}),
       },
       { merge: true }
     );

@@ -9,6 +9,7 @@ import 'package:gudgide/features/journey/journey_screen.dart';
 import 'package:gudgide/features/launch/ai_launch_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
+import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 
@@ -127,6 +128,11 @@ class _AppShellState extends State<AppShell> {
             label: 'Journey',
           ),
           const NavigationDestination(
+            icon: Icon(Icons.calendar_view_month_outlined),
+            selectedIcon: Icon(Icons.calendar_view_month),
+            label: 'Workspace',
+          ),
+          const NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profile',
@@ -146,6 +152,7 @@ class _AppShellState extends State<AppShell> {
             session: session,
             themeController: widget.themeController,
           ),
+          WorkspaceScreen(session: session),
           ProfileScreen(
             session: session,
             themeController: widget.themeController,
