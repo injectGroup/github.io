@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
-import 'package:gudgide/features/launch/diaspora_flag_bots.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
@@ -96,33 +95,41 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                 child: SlideTransition(
                   position: slide,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Center(
                           child: _GeneralAiHero(reduceMotion: reduceMotion),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
                         Text(
                           'Your AI companion for the diaspora',
                           textAlign: TextAlign.center,
                           style: textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          GudGideLegal.aiLaunchBody,
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.45,
+                        // Why: left-aligned copy inside a centered column keeps
+                        // side margins even without a ragged centered rag.
+                        Align(
+                          alignment: Alignment.center,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: Text(
+                              GudGideLegal.aiLaunchBody,
+                              textAlign: TextAlign.left,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.45,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        // Why: remaining viewport fills with global diaspora cubes
-                        // (Nigeria first) so first-open reads as worldwide, not empty.
+                        const SizedBox(height: 14),
+                        // Why: one dense diaspora pile (static) replaces the
+                        // tiny animated cubes — premium first-open presence.
                         const Expanded(
-                          child: DiasporaBotCascade(botSize: 32, gap: 5),
+                          child: _DiasporaBotPileImage(),
                         ),
                       ],
                     ),
@@ -146,6 +153,32 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
             ),
             const LegalFooter(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DiasporaBotPileImage extends StatelessWidget {
+  const _DiasporaBotPileImage();
+
+  static const assetPath = 'assets/launch/diaspora_bot_pile.jpg';
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label:
+          'Diverse AI companion characters wearing traditional diaspora hats, '
+          'including a red Nigeria bot in a Hausa fila',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Image.asset(
+          assetPath,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          width: double.infinity,
+          height: double.infinity,
+          filterQuality: FilterQuality.medium,
         ),
       ),
     );
