@@ -256,9 +256,13 @@ class CommunityChatService {
     final top = pinned.isNotEmpty
         ? pinned.first
         : (journey.isNotEmpty ? journey.last : rep.topBadgeId);
+    final photo = p.profilePhotoUrl.trim();
+    final durablePhoto = photo.startsWith('https://') || photo.startsWith('http://')
+        ? photo
+        : '';
     return AuthorNametag(
       displayName: name,
-      photoUrl: p.profilePhotoUrl,
+      photoUrl: durablePhoto,
       level: rep.level,
       tier: rep.tier,
       trustScore: rep.trustScore,

@@ -235,7 +235,7 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                   AppSectionCard(
-                    title: 'Progress',
+                    title: 'Profile completion progress',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -632,13 +632,18 @@ class ProfileScreen extends StatelessWidget {
         label: label,
         contentType: contentType,
       );
-      if (url.isEmpty) {
+      // Why: only durable http(s) URLs survive hot restart / show in chat.
+      if (ProfilePhotoAvatar.httpUrl(url) == null) {
         throw StateError('upload_missing_url');
       }
       apply(url);
       await AuthService().persistProfile(session);
       notices.success(slotId, 'Image uploaded and saved');
     } catch (e) {
+      if (label == 'profile_photo') {
+        // Why: drop the optimistic preview so a failed upload does not look saved.
+        session.setProfilePhotoBytes(null);
+      }
       final message = e.toString().contains('image_too_large')
           ? 'Image too large — try a smaller photo'
           : e.toString().contains('not_signed_in')
@@ -716,8 +721,8 @@ class _ProfileHero extends StatelessWidget {
               ClipPath(
                 clipper: const _ProfileHeaderWaveClipper(),
                 child: ColoredBox(
-                  // Why: flat primaryContainer — never sample gradients.
-                  color: scheme.primaryContainer,
+                  // Why: neutral surface — avoid warm/orange primaryContainer wash.
+                  color: scheme.surfaceContainerHighest,
                   child: SizedBox(
                     width: double.infinity,
                     height: 120,
@@ -732,7 +737,7 @@ class _ProfileHero extends StatelessWidget {
                               onPressed: onFeedback,
                               icon: Icon(
                                 Icons.rate_review_outlined,
-                                color: scheme.onPrimaryContainer,
+                                color: scheme.onSurface,
                               ),
                             ),
                             Expanded(
@@ -742,7 +747,7 @@ class _ProfileHero extends StatelessWidget {
                                 style: textTheme.titleSmall?.copyWith(
                                   letterSpacing: 1.4,
                                   fontWeight: FontWeight.w700,
-                                  color: scheme.onPrimaryContainer,
+                                  color: scheme.onSurface,
                                 ),
                               ),
                             ),
@@ -751,7 +756,7 @@ class _ProfileHero extends StatelessWidget {
                               onPressed: onOpenSettings,
                               icon: Icon(
                                 Icons.settings_outlined,
-                                color: scheme.onPrimaryContainer,
+                                color: scheme.onSurface,
                               ),
                             ),
                           ],
@@ -769,12 +774,12 @@ class _ProfileHero extends StatelessWidget {
                   child: Stack(
                     children: [
                       InkWell(
-                        customBorder: const CircleBorder(),
+                        borderRadius: BorderRadius.circular(16),
                         onTap: onOpenPlayerCard,
                         child: Container(
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(16),
                             color: scheme.surface,
                             border: Border.all(
                               color: scheme.surface,
@@ -785,6 +790,8 @@ class _ProfileHero extends StatelessWidget {
                             photoUrl: photoUrl,
                             photoBytes: photoBytes,
                             radius: 48,
+                            shape: BoxShape.rectangle,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),
@@ -980,74 +987,72 @@ class _ProfileWorksSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('My journey', style: textTheme.titleMedium),
-              ),
-              Text(
-                'Overview',
-                style: textTheme.labelLarge?.copyWith(
-                  color: scheme.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 128,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: cards.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final card = cards[index];
-                return SizedBox(
-                  width: 148,
-                  child: Material(
-                    color: scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(16),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: card.onTap,
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              card.icon,
-                              color: scheme.onSecondaryContainer,
-                              size: 28,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              card.title,
-                              textAlign: TextAlign.center,
-                              style: textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSecondaryContainer,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              card.subtitle,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: scheme.onSecondaryContainer
-                                    .withValues(alpha: 0.85),
-                              ),
-                            ),
-                          ],
+          Text('My journey', style: textTheme.titleMedium),
+          const SizedBox(height: 10),
+          // Why: compact 2×2 grid stays in the first viewport (no wide carousel).
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: cards.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisExtent: 72,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+            ),
+            itemBuilder: (context, index) {
+              final card = cards[index];
+              return Material(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: card.onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          card.icon,
+                          color: scheme.onSecondaryContainer,
+                          size: 22,
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                card.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSecondaryContainer,
+                                ),
+                              ),
+                              Text(
+                                card.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSecondaryContainer
+                                      .withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
         ],
       ),

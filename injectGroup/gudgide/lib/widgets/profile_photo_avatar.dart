@@ -12,11 +12,17 @@ class ProfilePhotoAvatar extends StatelessWidget {
     required this.photoUrl,
     this.photoBytes,
     this.radius = 20,
+    this.shape = BoxShape.circle,
+    this.borderRadius,
   });
 
   final String photoUrl;
   final Uint8List? photoBytes;
   final double radius;
+
+  /// Circle for chat bubbles; square (with [borderRadius]) for Profile hero.
+  final BoxShape shape;
+  final BorderRadius? borderRadius;
 
   static String? httpUrl(String raw) {
     final url = raw.trim();
@@ -25,54 +31,64 @@ class ProfilePhotoAvatar extends StatelessWidget {
     return null;
   }
 
+  double get _size => radius * 2;
+
+  BorderRadius get _resolvedRadius {
+    if (shape == BoxShape.circle) return BorderRadius.circular(radius);
+    return borderRadius ?? BorderRadius.circular(12);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bytes = photoBytes;
     final hasBytes = bytes != null && bytes.isNotEmpty;
     final network = httpUrl(photoUrl);
+    final placeholder = Icon(
+      Icons.person,
+      size: radius,
+      color: scheme.onPrimaryContainer,
+    );
 
+    Widget image;
     if (hasBytes) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: scheme.primaryContainer,
-        backgroundImage: MemoryImage(bytes),
+      image = Image.memory(
+        bytes,
+        width: _size,
+        height: _size,
+        fit: BoxFit.cover,
+      );
+    } else if (network == null) {
+      image = SizedBox(
+        width: _size,
+        height: _size,
+        child: Center(child: placeholder),
+      );
+    } else {
+      // Why: errorBuilder avoids a blank tile when CORS/CDN fails after reload.
+      image = Image.network(
+        network,
+        width: _size,
+        height: _size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return SizedBox(
+            width: _size,
+            height: _size,
+            child: Center(child: placeholder),
+          );
+        },
       );
     }
 
-    if (network == null) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: scheme.primaryContainer,
-        child: Icon(
-          Icons.person,
-          size: radius,
-          color: scheme.onPrimaryContainer,
-        ),
-      );
-    }
-
-    // Why: Image.network errorBuilder avoids a blank circle when CORS/CDN fails.
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: scheme.primaryContainer,
-      child: ClipOval(
-        child: Image.network(
-          network,
-          width: radius * 2,
-          height: radius * 2,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            return SizedBox(
-              width: radius * 2,
-              height: radius * 2,
-              child: Icon(
-                Icons.person,
-                size: radius,
-                color: scheme.onPrimaryContainer,
-              ),
-            );
-          },
+    return ClipRRect(
+      borderRadius: _resolvedRadius,
+      child: ColoredBox(
+        color: scheme.primaryContainer,
+        child: SizedBox(
+          width: _size,
+          height: _size,
+          child: image,
         ),
       ),
     );

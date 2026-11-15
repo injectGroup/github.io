@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -627,11 +628,17 @@ class _ChatScreenState extends State<ChatScreen> {
         return _RoomBubble(
           message: m,
           isMine: m.authorId == uid,
+          sessionPhotoUrl: widget.session.profile.profilePhotoUrl,
+          sessionPhotoBytes: widget.session.profilePhotoBytes,
           onReactHelpful: () => _react(m, 'helpful'),
           onReactVerified: () => _react(m, 'verified'),
           onOpenCard: m.fromAi || m.isSystem
               ? null
-              : () => PlayerCardSheet.open(context, session: widget.session),
+              : () => PlayerCardSheet.open(
+                    context,
+                    session: widget.session,
+                    photoBytes: widget.session.profilePhotoBytes,
+                  ),
         );
       },
     );
@@ -740,11 +747,15 @@ class _RoomBubble extends StatelessWidget {
     required this.isMine,
     required this.onReactHelpful,
     required this.onReactVerified,
+    this.sessionPhotoUrl = '',
+    this.sessionPhotoBytes,
     this.onOpenCard,
   });
 
   final RoomMessage message;
   final bool isMine;
+  final String sessionPhotoUrl;
+  final Uint8List? sessionPhotoBytes;
   final VoidCallback onReactHelpful;
   final VoidCallback onReactVerified;
   final VoidCallback? onOpenCard;
@@ -775,6 +786,14 @@ class _RoomBubble extends StatelessWidget {
             ? chatColors.onUserBubble
             : scheme.onSurface;
 
+    // Why: mine messages prefer live session photo over stale nametag snapshot.
+    final avatarUrl = mine
+        ? (ProfilePhotoAvatar.httpUrl(sessionPhotoUrl) ??
+            tag?.photoUrl ??
+            '')
+        : (tag?.photoUrl ?? '');
+    final avatarBytes = mine ? sessionPhotoBytes : null;
+
     final avatar = InkWell(
       onTap: onOpenCard,
       customBorder: const CircleBorder(),
@@ -787,7 +806,8 @@ class _RoomBubble extends StatelessWidget {
               trackGaze: false,
             )
           : ProfilePhotoAvatar(
-              photoUrl: tag?.photoUrl ?? '',
+              photoUrl: avatarUrl,
+              photoBytes: avatarBytes,
               radius: 16,
             ),
     );

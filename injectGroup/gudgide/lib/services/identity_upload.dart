@@ -40,9 +40,8 @@ class IdentityUploadService {
 
     final uid = _auth.currentUser?.uid;
     if (uid == null) {
-      if (kDebugMode) {
-        return 'local://preview/${label}_${_uuid.v4()}';
-      }
+      // Why: never return local:// — Profile would look uploaded until hot
+      // restart, then vanish (bytes gone; NetworkImage rejects local URLs).
       throw StateError('not_signed_in');
     }
 
@@ -90,7 +89,7 @@ class IdentityUploadService {
       });
       final data = Map<String, dynamic>.from(result.data as Map);
       final url = '${data['downloadUrl'] ?? ''}'.trim();
-      if (url.isEmpty) {
+      if (!url.startsWith('https://') && !url.startsWith('http://')) {
         throw StateError('upload_missing_url');
       }
       return url;

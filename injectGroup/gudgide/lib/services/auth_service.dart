@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -395,13 +396,21 @@ class AuthService implements AccountAuthClient {
       return;
     }
     final data = snap.data()!;
-    session.applyProfile(UserProfile.fromFirestore(data, uid: user.uid));
+    var loaded = UserProfile.fromFirestore(data, uid: user.uid);
+    // Why: strip legacy local:// preview tokens so chat/Profile never keep
+    // a URL that NetworkImage cannot render after restart.
+    if (!_isHttpPhotoUrl(loaded.profilePhotoUrl) &&
+        loaded.profilePhotoUrl.trim().isNotEmpty) {
+      loaded = loaded.copyWith(profilePhotoUrl: '');
+    }
+    session.applyProfile(loaded);
     // Why: Auth is source of truth for emailVerified after restore.
     if (user.emailVerified && !session.profile.emailVerified) {
       session.applyProfile(
         session.profile.copyWith(emailVerified: true),
       );
     }
+    await _hydrateProfilePhotoBytes(session);
     final corridorName = data['corridor'] as String?;
     Corridor? corridor;
     if (corridorName == 'uk') {
@@ -463,6 +472,31 @@ class AuthService implements AccountAuthClient {
     return null;
   }
 
+  static bool _isHttpPhotoUrl(String raw) {
+    final url = raw.trim();
+    return url.startsWith('https://') || url.startsWith('http://');
+  }
+
+  /// Prefer MemoryImage after restart — web NetworkImage can still fail on CORS.
+  Future<void> _hydrateProfilePhotoBytes(SessionState session) async {
+    final url = session.profile.profilePhotoUrl.trim();
+    if (!_isHttpPhotoUrl(url)) return;
+    if (session.profilePhotoBytes != null &&
+        session.profilePhotoBytes!.isNotEmpty) {
+      return;
+    }
+    try {
+      final bytes = await FirebaseStorage.instance
+          .refFromURL(url)
+          .getData(3 * 1024 * 1024);
+      if (bytes != null && bytes.isNotEmpty) {
+        session.setProfilePhotoBytes(bytes);
+      }
+    } catch (e) {
+      debugPrint('hydrate_profile_photo_failed: $e');
+    }
+  }
+
   /// Cold-start restore: any Auth account skips launch + onboarding.
   @override
   Future<void> restoreSessionIfSignedIn(SessionState session) async {
@@ -477,6 +511,7 @@ class AuthService implements AccountAuthClient {
 
   Future<void> signOut(SessionState session) async {
     await _auth.signOut();
+    session.setProfilePhotoBytes(null);
     session.applyProfile(UserProfile());
     session.clearAdminAccess();
     session.resetForSignedOut();
