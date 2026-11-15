@@ -111,14 +111,14 @@ const toolDeclarations = [
   {
     name: "get_app_guide",
     description:
-      "Explain how gudgide works in-app (onboarding, chat, discover, journey, profile).",
+      "Explain how gudgide works in-app. Returns section ids for appActions deep links (chat, discover, journey, workspace, profile, settings, plan, help, onboarding, all).",
     parameters: {
       type: Type.OBJECT,
       properties: {
         topic: {
           type: Type.STRING,
           description:
-            "onboarding | chat | discover | journey | profile | workspace | all",
+            "onboarding | chat | discover | journey | profile | workspace | settings | plan | help | all",
         },
       },
     },
@@ -366,11 +366,19 @@ WORKSPACE CALENDAR + NOTES (community + journey surfaces only):
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
 - Do not use workspace tools during onboarding.
 
-Write "text" as clear Gemini-style chat prose: short paragraphs, optional light
-markdown only (**bold**, ## headings, - / 1. lists). The app renders that as
-themed typography — never dump raw HTML or rely on visible markdown noise.
+Write "text" as clear Gemini-style chat prose in simple British English: short
+paragraphs, optional light markdown only (**bold**, ## headings, - / 1. lists).
+The app renders that as themed typography — never dump raw HTML or rely on
+visible markdown noise.
 For community surface: keep it conversational, visually pleasant, and lightly
 emoji-accented; share resources inside the same reply (do not say “see Sources below”).
+
+APP HOW-TO + DEEP LINKS:
+- When the member asks how to use gudgide or where something lives, call get_app_guide.
+- Also fill appActions with 1–3 { "target", "label" } using catalog ids from get_app_guide
+  (e.g. profile.identity, journey.stages, workspace.notes, settings.guide, help.home).
+- appActions open the exact in-app screen — separate from citations[] (official web URLs).
+- Prefer British spelling (personalised, organiser, adviser).
 
 Respond with a single JSON object (no markdown fences around the JSON):
 {
@@ -379,6 +387,7 @@ Respond with a single JSON object (no markdown fences around the JSON):
   "text": string,
   "checklist": string[],
   "citations": [{"title": string, "url": string, "stale": boolean}],
+  "appActions": [{"target": string, "label": string}],
   "hitl": boolean,
   "stageComplete": boolean,
   "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string } | null,
@@ -713,12 +722,16 @@ async function runVertexAgent(ctx, handlers) {
         })
       : { extract: mergedExtract, stageComplete, text };
 
+  const { normalizeAppActions } = require("./siteGuide");
+  const appActions = normalizeAppActions(parsed.appActions);
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
     text: sanitized.text,
     checklist: Array.isArray(parsed.checklist) ? parsed.checklist.slice(0, 8) : [],
     citations: citations.slice(0, 10),
+    appActions,
     hitl: Boolean(parsed.hitl) || hitlForced,
     stageComplete: sanitized.stageComplete,
     extract: sanitized.extract,

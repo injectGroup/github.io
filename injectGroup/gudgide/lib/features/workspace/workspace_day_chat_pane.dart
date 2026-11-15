@@ -6,16 +6,19 @@ import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
+import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 
 class _DayChatLine {
   const _DayChatLine({
     required this.fromAi,
     required this.text,
+    this.appActions = const [],
   });
 
   final bool fromAi;
   final String text;
+  final List<Map<String, String>> appActions;
 }
 
 /// Compact day-scoped Workspace AI conversation under the calendar chrome.
@@ -130,7 +133,7 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _lines.add(_DayChatLine(fromAi: true, text: reply.text));
+        _lines.add(_DayChatLine(fromAi: true, text: reply.text, appActions: reply.appActions));
         if (reply.workspaceActions.isNotEmpty) {
           _actions = reply.workspaceActions;
         }
@@ -287,9 +290,22 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
                               ),
                             ),
                             child: line.fromAi
-                                ? AiMessageText(
-                                    line.text,
-                                    color: chat.onAiBubble,
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      AiMessageText(
+                                        line.text,
+                                        color: chat.onAiBubble,
+                                      ),
+                                      if (line.appActions.isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        AppActionChips(
+                                          actions: line.appActions,
+                                          color: chat.onAiBubble,
+                                        ),
+                                      ],
+                                    ],
                                   )
                                 : Text(
                                     line.text,

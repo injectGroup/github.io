@@ -249,6 +249,7 @@ class RoomMessage {
     this.aiNote,
     this.priority = false,
     this.citations = const [],
+    this.appActions = const [],
   });
 
   final String id;
@@ -267,6 +268,9 @@ class RoomMessage {
 
   /// Official sources shown inside the AI bubble (persisted on room docs).
   final List<Map<String, String>> citations;
+
+  /// In-app deep links (`target` / `label`) from the AI guide.
+  final List<Map<String, String>> appActions;
 
   bool get isActive => status == 'active';
 
@@ -293,6 +297,20 @@ class RoomMessage {
         citations.add({'title': title, 'url': url});
       }
     }
+    final appActions = <Map<String, String>>[];
+    final rawApp = d['appActions'];
+    if (rawApp is List) {
+      for (final a in rawApp) {
+        if (a is! Map) continue;
+        final target = a['target']?.toString().trim() ?? '';
+        if (target.isEmpty) continue;
+        final label = a['label']?.toString().trim() ?? '';
+        appActions.add({
+          'target': target,
+          if (label.isNotEmpty) 'label': label,
+        });
+      }
+    }
     return RoomMessage(
       id: doc.id,
       authorId: (d['authorId'] as String?) ?? '',
@@ -310,6 +328,7 @@ class RoomMessage {
       aiNote: d['aiNote'] as String?,
       priority: d['priority'] == true,
       citations: citations,
+      appActions: appActions,
     );
   }
 }
@@ -637,6 +656,9 @@ List<RoomMessage> mergeMessagesById(
           aiNote: message.aiNote ?? prior?.aiNote,
           priority: message.priority,
           citations: richCites,
+          appActions: message.appActions.isNotEmpty
+              ? message.appActions
+              : (prior?.appActions ?? const []),
         )
       : message;
   byId[merged.id] = merged;

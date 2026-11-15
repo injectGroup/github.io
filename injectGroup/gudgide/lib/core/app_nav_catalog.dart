@@ -1,0 +1,614 @@
+/// Shared product map for Help tutorials and AI in-app deep links.
+///
+/// Why: Help copy and `get_app_guide` must stay aligned — one id drives both
+/// the written manual and tappable `appActions` chips.
+library;
+
+/// How the shell should open this surface after switching tabs if needed.
+enum AppNavOpen {
+  /// Bottom-nav tab only (no pushed route).
+  tabOnly,
+
+  /// Profile → Settings.
+  settings,
+
+  /// Profile → Plan.
+  plan,
+
+  /// Profile → Help & Support.
+  help,
+
+  /// Player Card sheet.
+  playerCard,
+
+  /// Workspace → Notes.
+  notes,
+
+  /// Legal: Terms and Conditions.
+  legalTerms,
+
+  /// Legal: Customer Protection.
+  legalProtection,
+
+  /// Spotlight coach tour (Help → Take a tour).
+  tour,
+
+  /// Journey → Share dossier sheet.
+  shareDossier,
+}
+
+/// One tutorial / deep-link target in the member product.
+class AppNavEntry {
+  const AppNavEntry({
+    required this.id,
+    required this.menu,
+    required this.title,
+    required this.whyItExists,
+    required this.howToUse,
+    this.tip,
+    this.tabIndex,
+    this.open = AppNavOpen.tabOnly,
+  });
+
+  /// Stable id used by AI `appActions[].target` and Help rows.
+  final String id;
+
+  /// Top-level menu label shown in Help (British English).
+  final String menu;
+
+  /// Short section title.
+  final String title;
+
+  /// Why we built this surface — plain language for members.
+  final String whyItExists;
+
+  /// How to use it step by step.
+  final String howToUse;
+
+  /// Optional extra tip.
+  final String? tip;
+
+  /// Shell tab index (0 Chat … 4 Profile). Null for pure pushed routes
+  /// that still land on a tab first when [tabIndex] is set via parent.
+  final int? tabIndex;
+
+  final AppNavOpen open;
+
+  /// Label for AI / Help action chips.
+  String get actionLabel => title;
+}
+
+/// Canonical member catalog (Admin excluded).
+abstract final class AppNavCatalog {
+  static const List<AppNavEntry> all = [
+    // ——— Chat ———
+    AppNavEntry(
+      id: 'chat.home',
+      menu: 'Chat',
+      title: 'Community chat',
+      whyItExists:
+          'Chat is where you ask questions, get GOV.UK facts from the gudgide AI, '
+          'and learn from other members on the same corridor.',
+      howToUse:
+          'Open the Chat tab. Finish identity on Profile first (100%) so the room '
+          'unlocks. Type a question, or mention @gudgide / @ai when you want the '
+          'guide to reply in the room.',
+      tip: 'Keep phone numbers and WhatsApp out of chat — we escalate personalised '
+          'immigration advice to a human adviser.',
+      tabIndex: 0,
+    ),
+    AppNavEntry(
+      id: 'chat.rooms',
+      menu: 'Chat',
+      title: 'Journey chat rooms',
+      whyItExists:
+          'Rooms group people by stage of the move (launchpad, arrival, later life) '
+          'so advice stays relevant to where you are.',
+      howToUse:
+          'On Chat, tap the room picker under the header. Choose a UK or Nigeria '
+          'room that matches your Journey stage range.',
+      tabIndex: 0,
+    ),
+    AppNavEntry(
+      id: 'chat.composer',
+      menu: 'Chat',
+      title: 'Message composer',
+      whyItExists:
+          'The composer is your main way to talk to the community and the AI guide.',
+      howToUse:
+          'Type at the bottom of Chat and send. Use clear questions. Official '
+          'source links appear as numbered steps under the AI reply when available.',
+      tabIndex: 0,
+    ),
+    AppNavEntry(
+      id: 'chat.citations',
+      menu: 'Chat',
+      title: 'Official resources in replies',
+      whyItExists:
+          'We show allowlisted government and trusted links so you can check facts '
+          'yourself, not just take our word for it.',
+      howToUse:
+          'Under an AI message, open each numbered resource step. Tick them off as '
+          'you read. In-app “Open …” chips jump to the matching screen in gudgide.',
+      tabIndex: 0,
+    ),
+
+    // ——— Discover ———
+    AppNavEntry(
+      id: 'discover.home',
+      menu: 'Discover',
+      title: 'Discover directory',
+      whyItExists:
+          'Discover helps you find churches, mosques, African grocers, and community '
+          'groups near UK hubs (and Nigeria mirrors) so you are not starting from zero.',
+      howToUse:
+          'Open the Discover tab. Read “About this directory”, then browse Listings. '
+          'Contact and booking unlock when identity is 100% on Profile.',
+      tabIndex: 1,
+    ),
+    AppNavEntry(
+      id: 'discover.listings',
+      menu: 'Discover',
+      title: 'Listings',
+      whyItExists:
+          'Listings are the practical directory entries you can open for detail and intros.',
+      howToUse:
+          'In Discover → Listings, tap a row to open the detail screen. Request an '
+          'intro when your identity is complete.',
+      tabIndex: 1,
+    ),
+    AppNavEntry(
+      id: 'discover.meet_greet',
+      menu: 'Discover',
+      title: 'Meet & Greet',
+      whyItExists:
+          'Meet & Greet will offer arrival hospitality later. The waitlist captures '
+          'interest while venues are still coming soon.',
+      howToUse:
+          'In Discover → Meet & Greet, join the waitlist or send interest feedback '
+          'so we know which cities matter most.',
+      tip: 'This is not a live booking product yet.',
+      tabIndex: 1,
+    ),
+    AppNavEntry(
+      id: 'discover.categories',
+      menu: 'Discover',
+      title: 'Categories',
+      whyItExists:
+          'Categories help you scan the directory by type (faith, food, community, and more).',
+      howToUse:
+          'Scroll to Discover → Categories and use the chips to understand how listings '
+          'are grouped.',
+      tabIndex: 1,
+    ),
+
+    // ——— Journey ———
+    AppNavEntry(
+      id: 'journey.home',
+      menu: 'Journey',
+      title: 'Journey overview',
+      whyItExists:
+          'Journey is your stage-by-stage relocation curriculum — clear next steps '
+          'tied to your pathway and readiness.',
+      howToUse:
+          'Open the Journey tab. Read Overview for corridor and target status, then '
+          'work through Stages and tasks.',
+      tabIndex: 2,
+    ),
+    AppNavEntry(
+      id: 'journey.actions',
+      menu: 'Journey',
+      title: 'Journey actions',
+      whyItExists:
+          'Actions let you steer the guide (pathway, arrival target, dossier sharing) '
+          'without digging through Settings alone.',
+      howToUse:
+          'In Journey → Actions you can change guide settings, set an arrival target, '
+          'share your dossier, mark arrived, toggle stage-win sharing, or open Plan.',
+      tabIndex: 2,
+    ),
+    AppNavEntry(
+      id: 'journey.stages',
+      menu: 'Journey',
+      title: 'Stages and tasks',
+      whyItExists:
+          'Seven stages take you from route clarity through arrival and later life. '
+          'Tasks teach, collect proof, or book an adviser when needed.',
+      howToUse:
+          'Expand a stage under Journey → Stages. Tap a task to open the workspace '
+          'sheet: read “Why it matters”, use Journey Copilot, then submit or mark learn-complete.',
+      tip: 'Stages 6–7 are education-only for now (no remittance or investment product).',
+      tabIndex: 2,
+    ),
+    AppNavEntry(
+      id: 'journey.badges',
+      menu: 'Journey',
+      title: 'Journey badges',
+      whyItExists:
+          'Badges celebrate milestones you finish on the curriculum (Axis A — “I did it”).',
+      howToUse:
+          'When you earn badges, they appear under Journey → Badges. Pin favourites '
+          'later on your Player Card.',
+      tabIndex: 2,
+    ),
+    AppNavEntry(
+      id: 'journey.dossier',
+      menu: 'Journey',
+      title: 'Share relocation dossier',
+      whyItExists:
+          'A dossier packages progress so family, mentors, or advisers can review '
+          'without full account access.',
+      howToUse:
+          'From Journey → Actions choose Share dossier, or use Dossiers on Profile. '
+          'Invite people and choose what they can see.',
+      tabIndex: 2,
+      open: AppNavOpen.shareDossier,
+    ),
+    AppNavEntry(
+      id: 'journey.copilot',
+      menu: 'Journey',
+      title: 'Journey Copilot',
+      whyItExists:
+          'Copilot sits inside a task so you get short, task-aware help without leaving '
+          'the worksheet.',
+      howToUse:
+          'Open any Journey task. Use the Copilot chat in the sheet. It may draft text '
+          'you can put into the form when verified rules apply.',
+      tabIndex: 2,
+    ),
+
+    // ——— Workspace ———
+    AppNavEntry(
+      id: 'workspace.home',
+      menu: 'Workspace',
+      title: 'Workspace',
+      whyItExists:
+          'Workspace is your accountability calendar and research notes — deadlines '
+          'from Journey and rules, plus a place to capture reading.',
+      howToUse:
+          'Open the Workspace tab. Switch Day / Week / Month, review Coming up, and '
+          'mark items done. Use Refresh timeline after you change your arrival target.',
+      tabIndex: 3,
+    ),
+    AppNavEntry(
+      id: 'workspace.calendar',
+      menu: 'Workspace',
+      title: 'Calendar and streak',
+      whyItExists:
+          'The calendar mirrors Journey tasks and rule-based lead times so important '
+          'dates are hard to miss. Streaks reward consistency.',
+      howToUse:
+          'Change month with the header controls. Tap events on the selected day. '
+          'Keep a steady streak by completing due items.',
+      tabIndex: 3,
+    ),
+    AppNavEntry(
+      id: 'workspace.notes',
+      menu: 'Workspace',
+      title: 'Smart Notes',
+      whyItExists:
+          'Notes hold research, links, and scratch thoughts with privacy redaction '
+          'and paste-and-organise help.',
+      howToUse:
+          'On Workspace, open Notes. Add or paste text into the research scratchpad. '
+          'Personal details are stripped before save where the tool applies.',
+      tabIndex: 3,
+      open: AppNavOpen.notes,
+    ),
+    AppNavEntry(
+      id: 'workspace.rescue',
+      menu: 'Workspace',
+      title: 'Falling behind / rescue',
+      whyItExists:
+          'If deadlines pile up, we surface a rescue path so you can book human help '
+          'instead of silently failing the plan.',
+      howToUse:
+          'When the “Falling behind” card appears on Workspace, read the summary and '
+          'use Book rescue call — it opens Plan for adviser booking.',
+      tabIndex: 3,
+    ),
+    AppNavEntry(
+      id: 'workspace.day_chat',
+      menu: 'Workspace',
+      title: 'Day AI pane',
+      whyItExists:
+          'Day chat plans that day’s calendar and notes without bouncing back to Chat.',
+      howToUse:
+          'Select a day on Workspace and use the day AI pane. Confirm any calendar or '
+          'note changes the guide proposes before they apply.',
+      tabIndex: 3,
+    ),
+
+    // ——— Profile ———
+    AppNavEntry(
+      id: 'profile.home',
+      menu: 'Profile',
+      title: 'Profile home',
+      whyItExists:
+          'Profile is your identity hub: photo, name, completion progress, and shortcuts '
+          'into Settings, Plan, Help, and dossiers.',
+      howToUse:
+          'Open the Profile tab. Tap the photo or Player Card for gamification. Use '
+          'Shortcuts for Settings, Plan, Help, and Dossiers.',
+      tabIndex: 4,
+    ),
+    AppNavEntry(
+      id: 'profile.identity',
+      menu: 'Profile',
+      title: 'Identity documents',
+      whyItExists:
+          'Community chat and some Discover features need 100% identity so we can '
+          'reduce fraud and keep the room safer.',
+      howToUse:
+          'On Profile, complete primary UK or Nigeria details (phone, address, ID with '
+          'photos). Add secondary country details if you also live or relocate there.',
+      tip: 'UK: driving licence or passport. Nigeria: NIN and passport. Photos required.',
+      tabIndex: 4,
+    ),
+    AppNavEntry(
+      id: 'profile.completion',
+      menu: 'Profile',
+      title: 'Profile completion',
+      whyItExists:
+          'The progress bar shows how close you are to unlocking community features.',
+      howToUse:
+          'Check Profile → Profile completion progress. Use Edit corridor / guide to '
+          'fix Settings when pathway or corridor needs a change.',
+      tabIndex: 4,
+    ),
+    AppNavEntry(
+      id: 'profile.player_card',
+      menu: 'Profile',
+      title: 'Player Card',
+      whyItExists:
+          'Player Card shows level, trust, impact, and pinned badges — progress you '
+          'earn by finishing Journey work and helping others.',
+      howToUse:
+          'From Profile, tap your photo or Player Card. Review Impact, pin up to three '
+          'badges, and check tier unlocks.',
+      tabIndex: 4,
+      open: AppNavOpen.playerCard,
+    ),
+    AppNavEntry(
+      id: 'profile.shortcuts',
+      menu: 'Profile',
+      title: 'Shortcuts',
+      whyItExists:
+          'Shortcuts jump you to the screens you use most without hunting the menus.',
+      howToUse:
+          'On Profile → Shortcuts open Settings, Plan, Help, or Dossiers in one tap.',
+      tabIndex: 4,
+    ),
+
+    // ——— Settings ———
+    AppNavEntry(
+      id: 'settings.home',
+      menu: 'Settings',
+      title: 'Settings',
+      whyItExists:
+          'Settings hold guide market, pathway, Journey pin, household, appearance, '
+          'and account controls in one place.',
+      howToUse:
+          'Profile → Settings. Change nationalities, residence, corridor, pathway, '
+          'Journey pin, readiness, appearance, and notifications. Sign out or delete '
+          'account from the bottom.',
+      tabIndex: 4,
+      open: AppNavOpen.settings,
+    ),
+    AppNavEntry(
+      id: 'settings.guide',
+      menu: 'Settings',
+      title: 'Guide settings',
+      whyItExists:
+          'Corridor, pathway, pin, and readiness decide which Journey tasks and rooms '
+          'fit your situation.',
+      howToUse:
+          'In Settings → Guide, set corridor (UK or Nigeria market), pathway, Journey '
+          'pin, and readiness. Changing pathway reseeds Journey stages.',
+      tabIndex: 4,
+      open: AppNavOpen.settings,
+    ),
+    AppNavEntry(
+      id: 'settings.profile_fields',
+      menu: 'Settings',
+      title: 'Nationality and household',
+      whyItExists:
+          'Structured profile fields keep the AI honest about IELTS, TB, fees, and '
+          'family context — we trust what you declare here.',
+      howToUse:
+          'In Settings add nationalities, travel passport, residence, UK destination, '
+          'household now, and future family sponsorship if asked.',
+      tabIndex: 4,
+      open: AppNavOpen.settings,
+    ),
+    AppNavEntry(
+      id: 'settings.appearance',
+      menu: 'Settings',
+      title: 'Appearance',
+      whyItExists:
+          'Light, dark, or system theme keeps the app comfortable on your device.',
+      howToUse:
+          'Settings → Appearance cycles system, light, and dark.',
+      tabIndex: 4,
+      open: AppNavOpen.settings,
+    ),
+    AppNavEntry(
+      id: 'settings.account',
+      menu: 'Settings',
+      title: 'Account and security',
+      whyItExists:
+          'Account controls cover email status, sign-out, and GDPR-style delete with '
+          'a grace period.',
+      howToUse:
+          'Scroll to the account block in Settings. Sign out returns you to launch. '
+          'Delete account asks for password confirmation and schedules removal.',
+      tabIndex: 4,
+      open: AppNavOpen.settings,
+    ),
+
+    // ——— Plan ———
+    AppNavEntry(
+      id: 'plan.home',
+      menu: 'Plan',
+      title: 'Plan and Plus',
+      whyItExists:
+          'Plan shows Free vs gudgide Plus and adviser booking, with prices in GBP or '
+          'NGN for your corridor.',
+      howToUse:
+          'Profile → Plan (or Journey / Workspace rescue). Compare Free and Plus, then '
+          'upgrade or book an adviser session when you need a human checkpoint.',
+      tabIndex: 4,
+      open: AppNavOpen.plan,
+    ),
+    AppNavEntry(
+      id: 'plan.advisor',
+      menu: 'Plan',
+      title: 'Adviser session',
+      whyItExists:
+          'Some Journey gates and rescue moments need a human adviser — Plan is where '
+          'you book that time.',
+      howToUse:
+          'Open Plan → Adviser session and follow Book adviser. Payment follows your '
+          'billing corridor.',
+      tabIndex: 4,
+      open: AppNavOpen.plan,
+    ),
+
+    // ——— Help ———
+    AppNavEntry(
+      id: 'help.home',
+      menu: 'Help',
+      title: 'Help & Support',
+      whyItExists:
+          'Help is the written product manual, FAQ, contact paths, and legal documents.',
+      howToUse:
+          'Profile → Help. Read How gudgide works, replay Take a tour, check FAQ, or '
+          'contact support.',
+      tabIndex: 4,
+      open: AppNavOpen.help,
+    ),
+    AppNavEntry(
+      id: 'help.tour',
+      menu: 'Help',
+      title: 'Take a tour',
+      whyItExists:
+          'The spotlight tour shows each home tab once after onboarding, and you can '
+          'replay it any time.',
+      howToUse:
+          'Help → Take a tour. Follow Next / Back / Skip. Finishing or skipping stops '
+          'the automatic nag.',
+      tabIndex: 4,
+      open: AppNavOpen.tour,
+    ),
+    AppNavEntry(
+      id: 'help.faq',
+      menu: 'Help',
+      title: 'FAQ',
+      whyItExists:
+          'Short answers to the questions we hear most: identity, ID types, guide '
+          'settings, and payments.',
+      howToUse:
+          'Help → FAQ. Expand a question to read the answer.',
+      tabIndex: 4,
+      open: AppNavOpen.help,
+    ),
+    AppNavEntry(
+      id: 'help.contact',
+      menu: 'Help',
+      title: 'Contact support',
+      whyItExists:
+          'When FAQ and AI are not enough, feedback and email reach the operators.',
+      howToUse:
+          'Help → Contact: open Chat, send feedback, or email operators '
+          '(team@gudgide.com / staff dashboard).',
+      tabIndex: 4,
+      open: AppNavOpen.help,
+    ),
+    AppNavEntry(
+      id: 'help.legal_terms',
+      menu: 'Help',
+      title: 'Terms and Conditions',
+      whyItExists:
+          'Terms explain how the service operates and your agreement with Recapture.',
+      howToUse:
+          'Help → Legal → Terms and Conditions.',
+      tabIndex: 4,
+      open: AppNavOpen.legalTerms,
+    ),
+    AppNavEntry(
+      id: 'help.legal_protection',
+      menu: 'Help',
+      title: 'Customer Protection',
+      whyItExists:
+          'Customer Protection covers safeguards, complaints, and your rights in the UK '
+          'and Nigeria registrations.',
+      howToUse:
+          'Help → Legal → Customer Protection.',
+      tabIndex: 4,
+      open: AppNavOpen.legalProtection,
+    ),
+  ];
+
+  static final Map<String, AppNavEntry> _byId = {
+    for (final e in all) e.id: e,
+  };
+
+  static AppNavEntry? byId(String id) => _byId[id.trim()];
+
+  static List<String> get ids => all.map((e) => e.id).toList(growable: false);
+
+  /// Menu labels in display order.
+  static List<String> get menus {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final e in all) {
+      if (seen.add(e.menu)) out.add(e.menu);
+    }
+    return out;
+  }
+
+  static List<AppNavEntry> forMenu(String menu) =>
+      all.where((e) => e.menu == menu).toList(growable: false);
+
+  /// Compact payload for AI tools / tests (no Flutter types).
+  static List<Map<String, String>> asGuideMaps({String? menu}) {
+    final source = menu == null || menu == 'all'
+        ? all
+        : forMenu(_menuFromTopic(menu));
+    return source
+        .map(
+          (e) => {
+            'id': e.id,
+            'menu': e.menu,
+            'title': e.title,
+            'whyItExists': e.whyItExists,
+            'howToUse': e.howToUse,
+            if (e.tip != null) 'tip': e.tip!,
+          },
+        )
+        .toList(growable: false);
+  }
+
+  static String _menuFromTopic(String topic) {
+    switch (topic.toLowerCase().trim()) {
+      case 'chat':
+        return 'Chat';
+      case 'discover':
+        return 'Discover';
+      case 'journey':
+        return 'Journey';
+      case 'workspace':
+        return 'Workspace';
+      case 'profile':
+        return 'Profile';
+      case 'settings':
+        return 'Settings';
+      case 'plan':
+        return 'Plan';
+      case 'help':
+        return 'Help';
+      default:
+        return topic;
+    }
+  }
+}

@@ -16,6 +16,7 @@ import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
+import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
@@ -415,6 +416,7 @@ class _ChatScreenState extends State<ChatScreen> {
             : replyClientId,
         fromAi: true,
         citations: reply.citations,
+        appActions: reply.appActions,
         nametag: AuthorNametag(
           displayName: CompanionRouter.authorLabel(
             reply.companion,
@@ -958,6 +960,13 @@ class _RoomBubble extends StatelessWidget {
                           _AiResourceSteps(
                             messageId: message.id,
                             citations: message.citations,
+                            color: onBubble,
+                          ),
+                        ],
+                        if (isAi && message.appActions.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          AppActionChips(
+                            actions: message.appActions,
                             color: onBubble,
                           ),
                         ],

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_catalog.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
-/// Help centre: FAQ, contact paths, and Legal category.
+/// Help centre: product tutorial, FAQ, contact paths, and Legal.
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key, required this.session});
 
@@ -41,6 +43,9 @@ class HelpSupportScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
+            'This guide explains every main menu in gudgide — what it is for, '
+            'why we built it, and how to use it. The AI guide can also send you '
+            'straight to a section with an “Open in gudgide” chip.\n\n'
             'gudgide AI shares general GOV.UK facts only. For personalised '
             'immigration advice we escalate to a human adviser.',
             style: Theme.of(context).textTheme.bodyMedium,
@@ -55,9 +60,39 @@ class HelpSupportScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.tour_outlined),
                   title: const Text('Take a tour'),
-                  subtitle: const Text('See what each tab is for'),
+                  subtitle: const Text(
+                    'Quick spotlight walkthrough of each home tab',
+                  ),
                   onTap: () => startCoachTourFromHelp(context),
                 ),
+              ],
+            ),
+          ),
+          _HelpCategory(
+            title: 'How gudgide works',
+            scheme: scheme,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Tap Open to jump to that place. Expand a topic to read why '
+                  'it exists and how to use it.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                for (final menu in AppNavCatalog.menus) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 4),
+                    child: Text(
+                      menu,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: scheme.primary,
+                          ),
+                    ),
+                  ),
+                  for (final entry in AppNavCatalog.forMenu(menu))
+                    _TutorialTile(entry: entry),
+                ],
               ],
             ),
           ),
@@ -82,15 +117,15 @@ class HelpSupportScreen extends StatelessWidget {
                 _FaqTile(
                   question: 'Can I change my guide settings?',
                   answer:
-                      'Yes. Open Settings to change corridor, pathway, journey pin, '
-                      'and readiness anytime. Chat uses the AI team plus community — '
-                      'no need to pick a preferred companion.',
+                      'Yes. Open Settings to change corridor, pathway, Journey pin, '
+                      'and readiness any time. Chat uses the AI team plus community — '
+                      'you do not need to pick a preferred companion.',
                 ),
                 _FaqTile(
                   question: 'How do payments work?',
                   answer:
                       'Prices follow your corridor (UK GBP or Nigeria NGN). '
-                      'Open Profile → Plan for Plus and advisor booking.',
+                      'Open Profile → Plan for Plus and adviser booking.',
                 ),
               ],
             ),
@@ -107,7 +142,7 @@ class HelpSupportScreen extends StatelessWidget {
                   subtitle: const Text(
                     'Ask the AI team and community after Profile registration',
                   ),
-                  onTap: () => Navigator.pop(context),
+                  onTap: () => openAppNavTarget(context, 'chat.home'),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -165,6 +200,68 @@ class HelpSupportScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TutorialTile extends StatelessWidget {
+  const _TutorialTile({required this.entry});
+
+  final AppNavEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
+      title: Text(entry.title),
+      subtitle: Text(
+        entry.whyItExists,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Why it exists',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(entry.whyItExists),
+              const SizedBox(height: 12),
+              Text(
+                'How to use it',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(entry.howToUse),
+              if (entry.tip != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Tip',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(entry.tip!),
+              ],
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => openAppNavTarget(context, entry.id),
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: Text('Open ${entry.title}'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

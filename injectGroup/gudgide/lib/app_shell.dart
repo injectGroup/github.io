@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
@@ -52,16 +53,24 @@ class _AppShellState extends State<AppShell> {
   bool _dossierDeepLinkHandled = false;
 
   late final CoachTourController _coachTour;
+  late final AppNavController _appNav;
 
   @override
   void initState() {
     super.initState();
+    void selectTab(int i) {
+      if (mounted) setState(() => index = i);
+    }
+
     _coachTour = CoachTourController(
       session: widget.session,
-      onSelectTab: (i) {
-        if (mounted) setState(() => index = i);
-      },
+      onSelectTab: selectTab,
       navDestinationCount: () => widget.session.isAdmin ? 6 : 5,
+    );
+    _appNav = AppNavController(
+      session: widget.session,
+      themeController: widget.themeController,
+      onSelectTab: selectTab,
     );
     // Why: offline / widget tests have no Auth persistence — paint immediately.
     if (!widget.firebaseReady) {
@@ -74,6 +83,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _coachTour.dispose();
+    _appNav.dispose();
     super.dispose();
   }
 
@@ -201,30 +211,33 @@ class _AppShellState extends State<AppShell> {
         // scroll state and room transcript survive leave/return. Room
         // messages still reload from Firestore on cold start via
         // CommunityChatService.loadRecent.
-        return CoachTourScope(
-          controller: _coachTour,
-          child: Stack(
-            children: [
-              Scaffold(
-                body: SafeArea(
-                  child: IndexedStack(
-                    index: safeIndex,
-                    children: pages,
+        return AppNavScope(
+          controller: _appNav,
+          child: CoachTourScope(
+            controller: _coachTour,
+            child: Stack(
+              children: [
+                Scaffold(
+                  body: SafeArea(
+                    child: IndexedStack(
+                      index: safeIndex,
+                      children: pages,
+                    ),
+                  ),
+                  bottomNavigationBar: NavigationBar(
+                    key: CoachTourTargets.navBar,
+                    selectedIndex: safeIndex,
+                    onDestinationSelected: (i) => setState(() => index = i),
+                    destinations: destinations,
                   ),
                 ),
-                bottomNavigationBar: NavigationBar(
-                  key: CoachTourTargets.navBar,
-                  selectedIndex: safeIndex,
-                  onDestinationSelected: (i) => setState(() => index = i),
-                  destinations: destinations,
+                ListenableBuilder(
+                  listenable: _coachTour,
+                  builder: (context, _) =>
+                      CoachTourOverlay(controller: _coachTour),
                 ),
-              ),
-              ListenableBuilder(
-                listenable: _coachTour,
-                builder: (context, _) =>
-                    CoachTourOverlay(controller: _coachTour),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

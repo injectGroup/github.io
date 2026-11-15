@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_catalog.dart';
+import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/features/coach_marks/coach_tour.dart';
+import 'package:gudgide/features/help/help_support_screen.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/share_dossier_sheet.dart';
+import 'package:gudgide/features/legal/legal_document_screen.dart';
+import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/profile/player_card_sheet.dart';
+import 'package:gudgide/features/settings/settings_screen.dart';
+import 'package:gudgide/features/workspace/workspace_notes_screen.dart';
+import 'package:gudgide/services/workspace_service.dart';
+
+/// Shell-owned navigator for Help rows and AI `appActions` chips.
+///
+/// Why: Help is often a pushed route above the shell — expose [active] like
+/// [CoachTourController] so deep links still work without an InheritedWidget.
+class AppNavController {
+  AppNavController({
+    required this.session,
+    required this.themeController,
+    required this.onSelectTab,
+  }) {
+    active = this;
+  }
+
+  /// Latest shell controller (Help / AI chips when Scope is not an ancestor).
+  static AppNavController? active;
+
+  final SessionState session;
+  final ThemeController themeController;
+  final ValueChanged<int> onSelectTab;
+
+  void dispose() {
+    if (identical(active, this)) active = null;
+  }
+
+  /// Switch tab and/or open the pushed surface for [targetId].
+  Future<void> open(BuildContext context, String targetId) async {
+    final entry = AppNavCatalog.byId(targetId);
+    if (entry == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unknown place: $targetId')),
+        );
+      }
+      return;
+    }
+
+    // Why: Help/Settings sit above the shell — pop to root so the tab is visible.
+    final nav = Navigator.of(context, rootNavigator: false);
+    nav.popUntil((route) => route.isFirst);
+
+    if (entry.tabIndex != null) {
+      onSelectTab(entry.tabIndex!);
+    }
+
+    // Let IndexedStack paint the tab before pushing a secondary route.
+    await Future<void>.delayed(Duration.zero);
+    if (!context.mounted) return;
+
+    switch (entry.open) {
+      case AppNavOpen.tabOnly:
+        break;
+      case AppNavOpen.settings:
+        await SettingsScreen.open(
+          context,
+          session: session,
+          themeController: themeController,
+        );
+      case AppNavOpen.plan:
+        await PlanScreen.open(context, session);
+      case AppNavOpen.help:
+        await HelpSupportScreen.open(context, session);
+      case AppNavOpen.playerCard:
+        await PlayerCardSheet.open(context, session: session);
+      case AppNavOpen.notes:
+        await WorkspaceNotesScreen.open(
+          context,
+          service: WorkspaceService(),
+        );
+      case AppNavOpen.legalTerms:
+        await LegalDocumentScreen.open(context, LegalDocKind.terms);
+      case AppNavOpen.legalProtection:
+        await LegalDocumentScreen.open(
+          context,
+          LegalDocKind.customerProtection,
+        );
+      case AppNavOpen.tour:
+        startCoachTourFromHelp(context);
+      case AppNavOpen.shareDossier:
+        final progress = session.journey ??
+            JourneyProgress(
+              pathway: session.pathway,
+              corridor: session.corridor,
+              readinessStage: session.readinessStage,
+            );
+        await ShareDossierSheet.open(
+          context,
+          session: session,
+          progress: progress,
+        );
+    }
+  }
+}
+
+/// Provides [AppNavController] to the shell tree.
+class AppNavScope extends InheritedWidget {
+  const AppNavScope({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  final AppNavController controller;
+
+  static AppNavController? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AppNavScope>()?.controller;
+  }
+
+  static AppNavController of(BuildContext context) {
+    final c = maybeOf(context) ?? AppNavController.active;
+    assert(c != null, 'AppNavScope / AppNavController.active not found');
+    return c!;
+  }
+
+  @override
+  bool updateShouldNotify(AppNavScope oldWidget) =>
+      !identical(controller, oldWidget.controller);
+}
+
+/// Opens a catalog target from Help or AI chips.
+Future<void> openAppNavTarget(BuildContext context, String targetId) {
+  final nav = AppNavScope.maybeOf(context) ?? AppNavController.active;
+  if (nav == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Navigation is not ready yet.')),
+    );
+    return Future.value();
+  }
+  return nav.open(context, targetId);
+}

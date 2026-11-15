@@ -41,7 +41,7 @@ const {
   AI_CONFLICT_POINTS,
   GOLD,
 } = require("./lib/reputation");
-const { getAppGuide } = require("./lib/siteGuide");
+const { getAppGuide, normalizeAppActions } = require("./lib/siteGuide");
 const { autocompleteAddress } = require("./lib/places");
 const {
   REPORTING_EMAIL,
@@ -280,6 +280,7 @@ async function publishAiRoomMessage({
   topic,
   companion,
   citations,
+  appActions,
   clientId,
 }) {
   if (!ALLOWED_CHAT_ROOMS.has(roomId)) return null;
@@ -293,6 +294,7 @@ async function publishAiRoomMessage({
     String(clientId || "").trim() ||
     `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const cites = normalizeCitations(citations);
+  const actions = normalizeAppActions(appActions);
   const ref = await db
     .collection("chatRooms")
     .doc(roomId)
@@ -312,6 +314,7 @@ async function publishAiRoomMessage({
       helpfulCount: 0,
       verifiedCount: 0,
       citations: cites,
+      appActions: actions,
       authorNametag: {
         displayName: companion === "agency" ? "Agency Guide" : "gudgide AI",
         level: 0,
@@ -338,6 +341,7 @@ async function withOptionalRoomPublish(
       topic,
       companion: payload.companion,
       citations: payload.citations,
+      appActions: payload.appActions,
       clientId: replyClientId,
     });
     if (published?.id) {
@@ -762,6 +766,7 @@ exports.ragChat = onCall(
         text: agent.text,
         checklist: agent.checklist || [],
         citations,
+        appActions: normalizeAppActions(agent.appActions),
         verifiedBadge,
         documentControl,
         hitl: Boolean(agent.hitl),

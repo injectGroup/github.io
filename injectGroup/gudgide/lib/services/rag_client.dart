@@ -36,6 +36,7 @@ class RagReply {
     required this.citations,
     required this.companion,
     this.checklist = const [],
+    this.appActions = const [],
     this.hitl = false,
     this.escalationId,
     this.extract,
@@ -50,6 +51,9 @@ class RagReply {
 
   final String text;
   final List<Map<String, String>> citations;
+
+  /// In-app deep links: `{target, label}` matching [AppNavCatalog] ids.
+  final List<Map<String, String>> appActions;
   final List<String> checklist;
   final bool hitl;
   final String? escalationId;
@@ -348,9 +352,25 @@ class RagClient {
       }
     }
 
+    final appActions = <Map<String, String>>[];
+    final rawAppActions = data['appActions'];
+    if (rawAppActions is List) {
+      for (final item in rawAppActions) {
+        if (item is! Map) continue;
+        final target = item['target']?.toString().trim() ?? '';
+        if (target.isEmpty) continue;
+        final label = item['label']?.toString().trim() ?? '';
+        appActions.add({
+          'target': target,
+          if (label.isNotEmpty) 'label': label,
+        });
+      }
+    }
+
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       citations: citations.isEmpty ? sources : citations,
+      appActions: appActions,
       checklist: checklist,
       companion: companion,
       hitl: data['hitl'] == true,

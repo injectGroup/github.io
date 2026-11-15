@@ -1,0 +1,43 @@
+# Help manual + AI in-app deep links
+
+## Goal
+
+Members get a proper product tutorial in **Help & Support**, and the AI guide can explain a surface then open it with a tappable chip.
+
+## Source of truth
+
+| Layer | Path |
+| --- | --- |
+| Flutter catalog | `lib/core/app_nav_catalog.dart` |
+| Functions mirror | `functions/lib/siteGuide.js` (`getAppGuide`, `normalizeAppActions`) |
+| Shell navigation | `lib/core/app_nav_scope.dart` (`AppNavController`) |
+| Help UI | `lib/features/help/help_support_screen.dart` → **How gudgide works** |
+| AI chips | `lib/widgets/app_action_chips.dart` |
+
+Catalog ids are stable (`chat.home`, `profile.identity`, …). Keep Dart and JS copies aligned when you add a section.
+
+## AI contract
+
+`ragChat` JSON may include:
+
+```json
+"appActions": [{ "target": "profile.identity", "label": "Identity documents" }]
+```
+
+- Max five actions; unknown targets stripped server-side.
+- Separate from `citations[]` (external GOV.UK / allowlisted URLs).
+- Prompt: call `get_app_guide`, then emit `appActions` for how-to questions.
+- Copy: simple British English (`personalised`, `adviser`).
+
+## Navigation behaviour
+
+1. Pop routes above the shell (`popUntil` first).
+2. Switch bottom-nav tab when `tabIndex` is set.
+3. Push or present secondary surfaces (`settings`, `plan`, `notes`, `playerCard`, legal, dossier, tour).
+
+Admin is excluded from the member catalog.
+
+## Related
+
+- Coach-marks spotlight tour: Help → **Take a tour** (`task-1794736646399`).
+- Shell section cards: `docs/design/shell-section-cards.md`.

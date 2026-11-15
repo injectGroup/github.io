@@ -1,58 +1,379 @@
 /**
- * In-app knowledge the agent can cite — mirrors product IA.
+ * In-app knowledge the agent can cite — mirrors lib/core/app_nav_catalog.dart.
+ * Keep ids and British English copy aligned with the Flutter catalog.
  */
+
+const SECTIONS = [
+  {
+    id: "chat.home",
+    menu: "Chat",
+    title: "Community chat",
+    whyItExists:
+      "Chat is where you ask questions, get GOV.UK facts from the gudgide AI, and learn from other members on the same corridor.",
+    howToUse:
+      "Open the Chat tab. Finish identity on Profile first (100%) so the room unlocks. Type a question, or mention @gudgide / @ai when you want the guide to reply in the room.",
+    tip: "Keep phone numbers and WhatsApp out of chat — we escalate personalised immigration advice to a human adviser.",
+  },
+  {
+    id: "chat.rooms",
+    menu: "Chat",
+    title: "Journey chat rooms",
+    whyItExists:
+      "Rooms group people by stage of the move (launchpad, arrival, later life) so advice stays relevant to where you are.",
+    howToUse:
+      "On Chat, tap the room picker under the header. Choose a UK or Nigeria room that matches your Journey stage range.",
+  },
+  {
+    id: "chat.composer",
+    menu: "Chat",
+    title: "Message composer",
+    whyItExists:
+      "The composer is your main way to talk to the community and the AI guide.",
+    howToUse:
+      "Type at the bottom of Chat and send. Official source links appear as numbered steps under the AI reply when available.",
+  },
+  {
+    id: "chat.citations",
+    menu: "Chat",
+    title: "Official resources in replies",
+    whyItExists:
+      "We show allowlisted government and trusted links so you can check facts yourself.",
+    howToUse:
+      "Under an AI message, open each numbered resource step. In-app Open chips jump to the matching screen in gudgide.",
+  },
+  {
+    id: "discover.home",
+    menu: "Discover",
+    title: "Discover directory",
+    whyItExists:
+      "Discover helps you find churches, mosques, African grocers, and community groups near UK hubs (and Nigeria mirrors).",
+    howToUse:
+      "Open Discover. Browse Listings. Contact unlocks at 100% identity on Profile.",
+  },
+  {
+    id: "discover.listings",
+    menu: "Discover",
+    title: "Listings",
+    whyItExists: "Listings are directory entries you can open for detail and intros.",
+    howToUse: "In Discover → Listings, tap a row to open detail and request an intro when verified.",
+  },
+  {
+    id: "discover.meet_greet",
+    menu: "Discover",
+    title: "Meet & Greet",
+    whyItExists:
+      "Meet & Greet will offer arrival hospitality later. The waitlist captures interest while venues are coming soon.",
+    howToUse: "In Discover → Meet & Greet, join the waitlist or send interest feedback.",
+    tip: "This is not a live booking product yet.",
+  },
+  {
+    id: "discover.categories",
+    menu: "Discover",
+    title: "Categories",
+    whyItExists: "Categories help you scan the directory by type.",
+    howToUse: "Scroll to Discover → Categories and use the chips.",
+  },
+  {
+    id: "journey.home",
+    menu: "Journey",
+    title: "Journey overview",
+    whyItExists:
+      "Journey is your stage-by-stage relocation curriculum tied to pathway and readiness.",
+    howToUse: "Open Journey. Read Overview, then work through Stages and tasks.",
+  },
+  {
+    id: "journey.actions",
+    menu: "Journey",
+    title: "Journey actions",
+    whyItExists:
+      "Actions let you steer pathway, arrival target, and dossier sharing.",
+    howToUse:
+      "In Journey → Actions change guide settings, set arrival target, share dossier, or open Plan.",
+  },
+  {
+    id: "journey.stages",
+    menu: "Journey",
+    title: "Stages and tasks",
+    whyItExists:
+      "Seven stages from route clarity through arrival and later life. Tasks teach, collect proof, or book an adviser.",
+    howToUse:
+      "Expand a stage under Journey → Stages. Tap a task for Copilot, learn content, and submit.",
+    tip: "Stages 6–7 are education-only for now.",
+  },
+  {
+    id: "journey.badges",
+    menu: "Journey",
+    title: "Journey badges",
+    whyItExists: "Badges celebrate curriculum milestones (Axis A).",
+    howToUse: "Earned badges appear under Journey → Badges; pin favourites on Player Card.",
+  },
+  {
+    id: "journey.dossier",
+    menu: "Journey",
+    title: "Share relocation dossier",
+    whyItExists:
+      "A dossier packages progress for family, mentors, or advisers.",
+    howToUse: "From Journey → Actions choose Share dossier, or use Dossiers on Profile.",
+  },
+  {
+    id: "journey.copilot",
+    menu: "Journey",
+    title: "Journey Copilot",
+    whyItExists: "Task-aware help inside the task worksheet.",
+    howToUse: "Open any Journey task and use Copilot in the sheet.",
+  },
+  {
+    id: "workspace.home",
+    menu: "Workspace",
+    title: "Workspace",
+    whyItExists:
+      "Accountability calendar and research notes for Journey deadlines and reading.",
+    howToUse:
+      "Open Workspace. Switch Day / Week / Month, mark items done, Refresh timeline after changing arrival target.",
+  },
+  {
+    id: "workspace.calendar",
+    menu: "Workspace",
+    title: "Calendar and streak",
+    whyItExists:
+      "Calendar mirrors Journey tasks and rule-based lead times; streaks reward consistency.",
+    howToUse: "Change month in the header. Tap events on the selected day.",
+  },
+  {
+    id: "workspace.notes",
+    menu: "Workspace",
+    title: "Smart Notes",
+    whyItExists: "Research scratchpad with privacy redaction and paste-and-organise.",
+    howToUse: "On Workspace, open Notes and add or paste text into the scratchpad.",
+  },
+  {
+    id: "workspace.rescue",
+    menu: "Workspace",
+    title: "Falling behind / rescue",
+    whyItExists: "Surfaces a rescue path when deadlines pile up.",
+    howToUse: "When Falling behind appears, use Book rescue call to open Plan.",
+  },
+  {
+    id: "workspace.day_chat",
+    menu: "Workspace",
+    title: "Day AI pane",
+    whyItExists: "Plan that day’s calendar and notes without leaving Workspace.",
+    howToUse: "Select a day and use the day AI pane; confirm proposed changes.",
+  },
+  {
+    id: "profile.home",
+    menu: "Profile",
+    title: "Profile home",
+    whyItExists: "Identity hub: photo, completion, shortcuts to Settings, Plan, Help.",
+    howToUse: "Open Profile. Use Shortcuts for Settings, Plan, Help, and Dossiers.",
+  },
+  {
+    id: "profile.identity",
+    menu: "Profile",
+    title: "Identity documents",
+    whyItExists:
+      "Community chat and some Discover features need 100% identity to reduce fraud.",
+    howToUse:
+      "Complete primary UK or Nigeria details (phone, address, ID with photos).",
+    tip: "UK: driving licence or passport. Nigeria: NIN and passport.",
+  },
+  {
+    id: "profile.completion",
+    menu: "Profile",
+    title: "Profile completion",
+    whyItExists: "Shows how close you are to unlocking community features.",
+    howToUse: "Check Profile completion progress; Edit corridor / guide opens Settings.",
+  },
+  {
+    id: "profile.player_card",
+    menu: "Profile",
+    title: "Player Card",
+    whyItExists: "Level, trust, impact, and pinned badges.",
+    howToUse: "Tap photo or Player Card on Profile; pin up to three badges.",
+  },
+  {
+    id: "profile.shortcuts",
+    menu: "Profile",
+    title: "Shortcuts",
+    whyItExists: "Fast jumps to Settings, Plan, Help, and Dossiers.",
+    howToUse: "Use Profile → Shortcuts.",
+  },
+  {
+    id: "settings.home",
+    menu: "Settings",
+    title: "Settings",
+    whyItExists:
+      "Guide market, pathway, Journey pin, household, appearance, and account controls.",
+    howToUse: "Profile → Settings. Change corridor, pathway, pin, readiness, appearance; sign out or delete account at the bottom.",
+  },
+  {
+    id: "settings.guide",
+    menu: "Settings",
+    title: "Guide settings",
+    whyItExists: "Corridor, pathway, pin, and readiness drive Journey and rooms.",
+    howToUse: "Settings → Guide. Changing pathway reseeds Journey stages.",
+  },
+  {
+    id: "settings.profile_fields",
+    menu: "Settings",
+    title: "Nationality and household",
+    whyItExists: "Structured fields keep AI guidance honest about fees and family context.",
+    howToUse: "Add nationalities, passport, residence, destination, household in Settings.",
+  },
+  {
+    id: "settings.appearance",
+    menu: "Settings",
+    title: "Appearance",
+    whyItExists: "Light, dark, or system theme.",
+    howToUse: "Settings → Appearance cycles the theme.",
+  },
+  {
+    id: "settings.account",
+    menu: "Settings",
+    title: "Account and security",
+    whyItExists: "Email status, sign-out, and account deletion with a grace period.",
+    howToUse: "Use the account block at the bottom of Settings.",
+  },
+  {
+    id: "plan.home",
+    menu: "Plan",
+    title: "Plan and Plus",
+    whyItExists: "Free vs gudgide Plus and adviser booking in GBP or NGN.",
+    howToUse: "Profile → Plan. Compare tiers and upgrade or book an adviser.",
+  },
+  {
+    id: "plan.advisor",
+    menu: "Plan",
+    title: "Adviser session",
+    whyItExists: "Human adviser booking for Journey gates and rescue moments.",
+    howToUse: "Plan → Adviser session → Book adviser.",
+  },
+  {
+    id: "help.home",
+    menu: "Help",
+    title: "Help & Support",
+    whyItExists: "Written product manual, FAQ, contact paths, and legal documents.",
+    howToUse: "Profile → Help. Read How gudgide works or Take a tour.",
+  },
+  {
+    id: "help.tour",
+    menu: "Help",
+    title: "Take a tour",
+    whyItExists: "Spotlight walkthrough of each home tab; replay any time.",
+    howToUse: "Help → Take a tour.",
+  },
+  {
+    id: "help.faq",
+    menu: "Help",
+    title: "FAQ",
+    whyItExists: "Short answers on identity, ID types, guide settings, and payments.",
+    howToUse: "Help → FAQ.",
+  },
+  {
+    id: "help.contact",
+    menu: "Help",
+    title: "Contact support",
+    whyItExists: "Feedback and email when FAQ and AI are not enough.",
+    howToUse: "Help → Contact: Chat, feedback, or email operators.",
+  },
+  {
+    id: "help.legal_terms",
+    menu: "Help",
+    title: "Terms and Conditions",
+    whyItExists: "How the service operates and your agreement with Recapture.",
+    howToUse: "Help → Legal → Terms and Conditions.",
+  },
+  {
+    id: "help.legal_protection",
+    menu: "Help",
+    title: "Customer Protection",
+    whyItExists: "Safeguards, complaints, and rights in UK and Nigeria registrations.",
+    howToUse: "Help → Legal → Customer Protection.",
+  },
+];
+
+const MENU_BY_TOPIC = {
+  onboarding: null,
+  chat: "Chat",
+  discover: "Discover",
+  journey: "Journey",
+  profile: "Profile",
+  workspace: "Workspace",
+  settings: "Settings",
+  plan: "Plan",
+  help: "Help",
+  all: null,
+};
+
 function getAppGuide(topic) {
-  const t = String(topic || "").toLowerCase();
-  const guide = {
-    onboarding: {
+  const t = String(topic || "all").toLowerCase();
+  if (t === "onboarding") {
+    return {
+      topic: "onboarding",
       summary:
-        "Onboarding order: welcome → location → 18+ → no-VPN → corridor → pathway → readiness → first name → last name → email → password → email OTP → handoff. If email is already registered, Auth tries sign-in with the typed password; wrong password → AI asks for the right password or a different email; new email completes signup. Stage machine is authoritative; AI narrates Auth outcomes and extracts fields/intents.",
+        "Onboarding order: welcome → location → 18+ → no-VPN → corridor → pathway → readiness → first name → last name → email → password → email OTP → handoff. Stage machine is authoritative; AI narrates Auth outcomes and extracts fields/intents.",
       tips: [
         "Your details are secure — name, email, and password stay private",
         "Password and OTP are never sent to the AI model",
         "Use lookup_account_by_email to check whether an address already exists (no secrets returned)",
       ],
-    },
-    chat: {
-      summary:
-        "Community chat needs identityLevel 100. General guide answers everyday GOV.UK facts; Agency desk handles bookings, biometrics/TB, meet & greet logistics. Personalised immigration advice escalates to a human.",
-      tips: [
-        "Do not share phone/WhatsApp/Telegram contacts in chat",
-        "VPN must be off to use the app",
-      ],
-    },
-    discover: {
-      summary:
-        "Discover lists churches, mosques, African grocers, and community groups for UK hubs WC1, EC1, B1, M1, EH1, CF10 plus Nigeria mirror. Meet & Greet is coming soon with waitlist.",
-      tips: ["Contact/booking unlocks at 100% identity"],
-    },
-    journey: {
-      summary:
-        "Journey tracks pathway milestones and badges after onboarding pathway/readiness selection. Travel-agent (Agency) persona is the Journey hand-off guide.",
-      tips: ["Advisor paywall hooks appear on later milestones"],
-    },
-    profile: {
-      summary:
-        "Profile completes phone, address, and ID documents to raise identityLevel to 100 for community chat.",
-      tips: ["Corridor flag NG|UK stays with the account"],
-    },
-    workspace: {
-      summary:
-        "Workspace tab holds the relocation calendar (Journey tasks + rule-based deadlines) and Smart Notes. Chat/Journey Copilot can propose calendar/note changes; Confirm in the app unless the member clearly asked to apply now.",
-      tips: [
-        "Use list_workspace_summary before editing",
-        "propose_workspace_action with userExplicitlyRequested only when the user asked",
-        "Personal details are removed from notes before they are saved",
-      ],
-    },
-  };
+      appActionIds: ["help.home", "help.tour", "profile.identity"],
+    };
+  }
 
-  if (t && guide[t]) return { topic: t, ...guide[t] };
+  const menu = MENU_BY_TOPIC[t];
+  const sections =
+    menu == null ? SECTIONS : SECTIONS.filter((s) => s.menu === menu);
+
+  if (menu && sections.length === 1) {
+    return { topic: t, ...sections[0] };
+  }
+  if (menu && sections.length) {
+    return {
+      topic: t,
+      menu,
+      summary: `${menu} has ${sections.length} help topics. Use section ids in appActions.`,
+      sections,
+      appActionIds: sections.map((s) => s.id),
+    };
+  }
+
   return {
     topic: "all",
-    surfaces: Object.keys(guide),
-    sections: guide,
+    surfaces: [
+      "chat",
+      "discover",
+      "journey",
+      "workspace",
+      "profile",
+      "settings",
+      "plan",
+      "help",
+    ],
+    sections: SECTIONS,
+    appActionIds: SECTIONS.map((s) => s.id),
   };
 }
 
-module.exports = { getAppGuide };
+/** Valid targets the model may put in appActions[].target */
+function listAppActionIds() {
+  return SECTIONS.map((s) => s.id);
+}
+
+function normalizeAppActions(raw) {
+  const allowed = new Set(listAppActionIds());
+  const out = [];
+  if (!Array.isArray(raw)) return out;
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const target = String(item.target || "").trim();
+    if (!allowed.has(target)) continue;
+    const section = SECTIONS.find((s) => s.id === target);
+    const label = String(item.label || section?.title || target).trim();
+    out.push({ target, label });
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+module.exports = { getAppGuide, listAppActionIds, normalizeAppActions, SECTIONS };

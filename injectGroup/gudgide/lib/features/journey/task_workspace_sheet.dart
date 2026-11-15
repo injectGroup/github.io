@@ -6,6 +6,7 @@ import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Focused workspace for one Journey task (learn / submit / advisor + Copilot).
@@ -61,6 +62,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   bool _copilotOpen = false;
   String? _error;
   String? _copilotReply;
+  List<Map<String, String>> _copilotAppActions = const [];
   List<WorkspaceAiAction> _workspaceActions = const [];
   final _rag = RagClient();
   final _history = <Map<String, String>>[];
@@ -211,6 +213,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           const SizedBox(height: 8),
           Text(_copilotReply!, style: theme.textTheme.bodyMedium),
         ],
+        if (_copilotAppActions.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          AppActionChips(actions: _copilotAppActions),
+        ],
         if (_workspaceActions.isNotEmpty) ...[
           const SizedBox(height: 8),
           WorkspaceActionCard(
@@ -290,6 +296,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       }
       setState(() {
         _copilotReply = text;
+        _copilotAppActions = reply.appActions;
         _copilotBusy = false;
         _copilotInput.clear();
         if (reply.workspaceActions.isNotEmpty) {
