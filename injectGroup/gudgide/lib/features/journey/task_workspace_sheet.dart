@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/ai_message_format.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
@@ -9,6 +10,7 @@ import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:image_picker/image_picker.dart';
@@ -65,7 +67,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   bool _companionBusy = false;
   bool _companionOpen = false;
   String? _error;
-  String? _companionReply;
   List<Map<String, String>> _companionAppActions = const [];
   List<WorkspaceAiAction> _workspaceActions = const [];
   final _rag = RagClient();
@@ -84,19 +85,39 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     _trackChoice = def.setsTrackValue;
     // Why: proactive companion greeting without a Vertex call on every open (cost).
     _companionOpen = true;
-    _companionReply = _localGreeting();
+    _restoreCompanionHistory();
+  }
+
+  void _restoreCompanionHistory() {
+    _history.clear();
+    for (final turn in widget.task.companionHistory) {
+      _history.add({'role': turn.role, 'text': turn.text});
+    }
+    if (_history.isEmpty) {
+      _history.add({'role': 'model', 'text': _localGreeting()});
+    }
   }
 
   String _localGreeting() {
     return 'Ready when you are — ask or reply about this step.';
   }
 
+  String? get _latestModelText {
+    for (var i = _history.length - 1; i >= 0; i--) {
+      if (_history[i]['role'] == 'model') {
+        return _history[i]['text'];
+      }
+    }
+    return null;
+  }
+
   void _applyDraftToForm(String raw) {
     final draftMarker = 'Suggested draft:\n';
     final idx = raw.indexOf(draftMarker);
-    final draft = idx >= 0
+    final draftRaw = idx >= 0
         ? raw.substring(idx + draftMarker.length).trim()
         : raw.trim();
+    final draft = aiMessagePlainText(draftRaw);
     if (draft.isEmpty) return;
     _text.text = _text.text.trim().isEmpty
         ? draft
@@ -249,12 +270,41 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   }
 
   Widget _companionPanel(ThemeData theme) {
+    final scheme = theme.colorScheme;
+    final latestModel = _latestModelText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Why: one opener only — proactive `_localGreeting` (no fixed twin line).
-        if (_companionReply != null) ...[
-          Text(_companionReply!, style: theme.textTheme.bodyMedium),
+        // Why: full thread so refresh still shows progress (not only last reply).
+        for (final turn in _history) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: turn['role'] == 'user'
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: turn['role'] == 'user'
+                      ? scheme.primaryContainer.withValues(alpha: 0.55)
+                      : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: AiMessageText(
+                    turn['text'] ?? '',
+                    color: scheme.onSurface,
+                    baseStyle: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
         if (_companionAppActions.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -287,9 +337,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
               child: Text(_companionBusy ? 'Thinking…' : 'Send'),
             ),
             const SizedBox(width: 8),
-            if (_companionReply != null)
+            if (latestModel != null)
               TextButton(
-                onPressed: () => _applyDraftToForm(_companionReply!),
+                onPressed: () => _applyDraftToForm(latestModel),
                 child: const Text('Use as form draft'),
               ),
           ],
@@ -304,9 +354,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     setState(() {
       _companionBusy = true;
       _error = null;
+      _history.add({'role': 'user', 'text': msg});
+      _companionInput.clear();
     });
     try {
-      _history.add({'role': 'user', 'text': msg});
       final reply = await _rag.ask(
         msg,
         context: RagAskContext(
@@ -331,26 +382,43 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       );
       if (!mounted) return;
       final autofill = reply.extract?['autofillText']?.trim();
-      final text = autofill != null && autofill.isNotEmpty
-          ? '${reply.text}\n\n—\nSuggested draft:\n$autofill'
-          : reply.text;
-      _history.add({'role': 'model', 'text': reply.text});
+      var modelText = reply.text;
+      if (autofill != null && autofill.isNotEmpty) {
+        modelText =
+            '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
+      }
+      if (reply.offline && !modelText.contains('offline')) {
+        modelText = '$modelText\n\n(Limited connection — cached guidance.)';
+      }
+      _history.add({'role': 'model', 'text': modelText});
+      if (_history.length > kJourneyCompanionHistoryMaxTurns) {
+        _history.removeRange(
+          0,
+          _history.length - kJourneyCompanionHistoryMaxTurns,
+        );
+      }
       if (autofill != null &&
           autofill.isNotEmpty &&
           _text.text.trim().isEmpty) {
-        _text.text = autofill;
+        _text.text = aiMessagePlainText(autofill);
       }
       setState(() {
-        _companionReply = reply.offline && !text.contains('offline')
-            ? '$text\n\n(Limited connection — cached guidance.)'
-            : text;
         _companionAppActions = reply.appActions;
         _companionBusy = false;
-        _companionInput.clear();
         if (reply.workspaceActions.isNotEmpty) {
           _workspaceActions = reply.workspaceActions;
         }
       });
+      // Why: local greeting is free UI chrome — do not persist it as a chat turn.
+      final toSave = [
+        for (final t in _history)
+          if (!(t['role'] == 'model' && t['text'] == _localGreeting())) t,
+      ];
+      await widget.journeyService.saveCompanionHistory(
+        session: widget.session,
+        task: widget.task,
+        history: toSave,
+      );
     } catch (e) {
       debugPrint('journey_companion_failed: $e');
       if (!mounted) return;

@@ -170,6 +170,42 @@ class JourneyTaskDef {
   }
 }
 
+/// Cap stored companion turns per task (user+model). Keeps Vertex context cheap.
+const int kJourneyCompanionHistoryMaxTurns = 40;
+
+/// One turn in the per-task Journey companion thread.
+class JourneyCompanionTurn {
+  const JourneyCompanionTurn({
+    required this.role,
+    required this.text,
+    this.at,
+  });
+
+  /// `user` or `model`.
+  final String role;
+  final String text;
+  final DateTime? at;
+
+  Map<String, dynamic> toFirestore() => {
+        'role': role,
+        'text': text,
+        if (at != null) 'at': at!.toUtc().toIso8601String(),
+      };
+
+  static JourneyCompanionTurn? tryParse(dynamic raw) {
+    if (raw is! Map) return null;
+    final role = '${raw['role'] ?? ''}'.trim();
+    final text = '${raw['text'] ?? ''}'.trim();
+    if (text.isEmpty) return null;
+    if (role != 'user' && role != 'model') return null;
+    return JourneyCompanionTurn(
+      role: role,
+      text: text,
+      at: _parseTime(raw['at']),
+    );
+  }
+}
+
 class JourneyTaskState {
   JourneyTaskState({
     required this.id,
@@ -179,7 +215,8 @@ class JourneyTaskState {
     this.attachedFileUrl = '',
     this.aiAuditFeedback = '',
     this.completedAt,
-  });
+    List<JourneyCompanionTurn>? companionHistory,
+  }) : companionHistory = companionHistory ?? [];
 
   final String id;
   final JourneyTaskDef def;
@@ -188,6 +225,9 @@ class JourneyTaskState {
   String attachedFileUrl;
   String aiAuditFeedback;
   DateTime? completedAt;
+
+  /// Per-task companion thread (survives refresh). Cap when appending.
+  List<JourneyCompanionTurn> companionHistory;
 
   factory JourneyTaskState.fromFirestore(
     Map<String, dynamic> data,
@@ -201,6 +241,7 @@ class JourneyTaskState {
       attachedFileUrl: '${data['attachedFileUrl'] ?? ''}',
       aiAuditFeedback: '${data['aiAuditFeedback'] ?? ''}',
       completedAt: _parseTime(data['completedAt']),
+      companionHistory: _parseCompanionHistory(data['companionHistory']),
     );
   }
 
@@ -216,7 +257,20 @@ class JourneyTaskState {
         'aiAuditFeedback': aiAuditFeedback,
         if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
         'whyItMatters': def.whyItMatters,
+        'companionHistory': [
+          for (final turn in companionHistory) turn.toFirestore(),
+        ],
       };
+}
+
+List<JourneyCompanionTurn> _parseCompanionHistory(dynamic raw) {
+  if (raw is! List) return [];
+  final out = <JourneyCompanionTurn>[];
+  for (final item in raw) {
+    final turn = JourneyCompanionTurn.tryParse(item);
+    if (turn != null) out.add(turn);
+  }
+  return out;
 }
 
 class JourneyProgress {

@@ -45,4 +45,23 @@ void main() {
     expect(blocks.first.plainText, 'Hello Ada');
     expect(blocks.first.spans.any((s) => s.bold && s.text == 'Ada'), isTrue);
   });
+
+  test('unmatched bold markers are stripped from display text', () {
+    final blocks = parseAiMessage(
+      'To help tailor your sponsored search, **what specific role?',
+    );
+    expect(blocks, hasLength(1));
+    expect(
+      blocks.first.plainText,
+      'To help tailor your sponsored search, what specific role?',
+    );
+    expect(blocks.first.plainText.contains('**'), isFalse);
+  });
+
+  test('aiMessagePlainText flattens emphasis for form drafts', () {
+    expect(
+      aiMessagePlainText('Draft: **Skilled Worker** route next.'),
+      'Draft: Skilled Worker route next.',
+    );
+  });
 }

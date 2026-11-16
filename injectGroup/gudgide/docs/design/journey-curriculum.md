@@ -82,6 +82,8 @@ Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Pr
 
 Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Companion never re-asks onboarding/profile fields; it may ask task-gap questions and the member replies in the same field. **Send** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.
 
+Companion turns persist on `journeys/{uid}/tasks/{taskId}.companionHistory` (capped) so refresh keeps the thread. UI renders replies via `AiMessageText` / strips leftover markdown markers so members never see raw `**`.
+
 Community Chat merges recent `communityWisdom` / Journey harvest snippets into retrieval for bank/timeline questions.
 
 ## Insight harvest (low cost)

@@ -31,6 +31,13 @@ class AiMessageBlock {
   String get plainText => spans.map((s) => s.text).join();
 }
 
+/// Flatten AI prose to plain text (no markdown markers) for forms / drafts.
+String aiMessagePlainText(String raw) {
+  final blocks = parseAiMessage(raw);
+  if (blocks.isEmpty) return _stripLeftoverMarkers(raw.trim());
+  return blocks.map((b) => b.plainText).join('\n').trim();
+}
+
 /// Normalize model output, then split into display blocks.
 List<AiMessageBlock> parseAiMessage(String raw) {
   final cleaned = _normalizeAiProse(raw);
@@ -125,7 +132,11 @@ List<AiInlineSpanData> parseInlineSpans(String input) {
   var index = 0;
   for (final match in pattern.allMatches(source)) {
     if (match.start > index) {
-      spans.add(AiInlineSpanData(source.substring(index, match.start)));
+      spans.add(
+        AiInlineSpanData(
+          _stripLeftoverMarkers(source.substring(index, match.start)),
+        ),
+      );
     }
     final bold = match.group(1) ?? match.group(2);
     final italic = match.group(3) ?? match.group(4);
@@ -137,9 +148,16 @@ List<AiInlineSpanData> parseInlineSpans(String input) {
     index = match.end;
   }
   if (index < source.length) {
-    spans.add(AiInlineSpanData(source.substring(index)));
+    spans.add(AiInlineSpanData(_stripLeftoverMarkers(source.substring(index))));
   }
-  return spans.isEmpty ? [AiInlineSpanData(source)] : spans;
+  final cleaned = spans.where((s) => s.text.isNotEmpty).toList();
+  return cleaned.isEmpty ? [AiInlineSpanData(source)] : cleaned;
+}
+
+/// Why: truncated model JSON often leaves opening `**` with no close — hide that noise.
+/// Do not trim: mid-string gaps must keep surrounding spaces.
+String _stripLeftoverMarkers(String input) {
+  return input.replaceAll('**', '').replaceAll('__', '');
 }
 
 String _normalizeAiProse(String raw) {

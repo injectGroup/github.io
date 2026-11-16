@@ -111,7 +111,13 @@ class JourneyService {
     final verifiedById = <String, Map<String, dynamic>>{};
     for (final doc in existing.docs) {
       final d = doc.data();
-      if (d['status'] == 'verified' || d['attachedFileUrl'] != null) {
+      final history = d['companionHistory'];
+      final hasCompanion =
+          history is List && history.isNotEmpty;
+      // Why: keep vault + companion threads across pathway reseed, not only verified.
+      if (d['status'] == 'verified' ||
+          d['attachedFileUrl'] != null ||
+          hasCompanion) {
         verifiedById[doc.id] = d;
       }
     }
@@ -130,6 +136,11 @@ class JourneyService {
         task.submissionText = '${prior['submissionText'] ?? ''}';
         task.attachedFileUrl = '${prior['attachedFileUrl'] ?? ''}';
         task.aiAuditFeedback = '${prior['aiAuditFeedback'] ?? ''}';
+        task.companionHistory
+          ..clear()
+          ..addAll(
+            JourneyTaskState.fromFirestore(prior, task.def).companionHistory,
+          );
       }
       batch.set(_tasksRef(uid).doc(task.id), task.toFirestore(), SetOptions(merge: true));
     }
@@ -766,6 +777,11 @@ class JourneyService {
       task.attachedFileUrl = '${raw['attachedFileUrl'] ?? ''}';
       task.aiAuditFeedback = '${raw['aiAuditFeedback'] ?? ''}';
       task.completedAt = _parseTime(raw['completedAt']);
+      task.companionHistory
+        ..clear()
+        ..addAll(
+          JourneyTaskState.fromFirestore(raw, task.def).companionHistory,
+        );
       // Why: older seeds locked skipped stages; reopen for veteran backfill.
       final stageStatus = progress.statusFor(task.def.stageId);
       final shouldBeOpen = stageStatus == JourneyStageUiStatus.active ||
@@ -866,6 +882,48 @@ class JourneyService {
       await _persistJourneyMeta(session, progress);
     }
     session.applyJourneyProgress(progress);
+  }
+
+  /// Persist the per-task Journey companion thread (capped).
+  Future<void> saveCompanionHistory({
+    required SessionState session,
+    required JourneyTaskState task,
+    required List<Map<String, String>> history,
+  }) async {
+    final turns = <JourneyCompanionTurn>[];
+    for (final row in history) {
+      final role = (row['role'] ?? '').trim();
+      final text = (row['text'] ?? '').trim();
+      if (text.isEmpty) continue;
+      if (role != 'user' && role != 'model') continue;
+      turns.add(
+        JourneyCompanionTurn(
+          role: role,
+          text: text,
+          at: DateTime.now().toUtc(),
+        ),
+      );
+    }
+    if (turns.length > kJourneyCompanionHistoryMaxTurns) {
+      turns.removeRange(0, turns.length - kJourneyCompanionHistoryMaxTurns);
+    }
+    task.companionHistory
+      ..clear()
+      ..addAll(turns);
+
+    final progress = session.journey;
+    if (progress != null) {
+      session.applyJourneyProgress(progress);
+    }
+
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _tasksRef(uid).doc(task.id).set({
+      'companionHistory': [
+        for (final turn in task.companionHistory) turn.toFirestore(),
+      ],
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   Future<void> _persistJourneyMeta(
