@@ -42,19 +42,18 @@ void main() {
     expect(ids, isNot(contains('s1-citizen-british-passport')));
   });
 
-  test('stage 1 overview steers users to speak to the guide', () {
+  test('stage 1 overview has no stacked chat or profile CTA', () {
     final overview = JourneyCatalog.allTasks
         .firstWhere((t) => t.id == 's1-learn-overview');
     expect(overview.whyItMatters.toLowerCase(), contains('stage'));
-    expect(
-      overview.learnBody?.toLowerCase() ?? '',
-      contains('speak to your guide'),
-    );
+    final body = overview.learnBody?.toLowerCase() ?? '';
+    expect(body, contains('timeline'));
+    expect(body, isNot(contains('speak to your guide')));
+    expect(body, isNot(contains('already knows')));
     final workersAudit = JourneyCatalog.allTasks
         .firstWhere((t) => t.id == 's1-workers-credential-audit');
-    expect(
-      workersAudit.learnBody?.toLowerCase() ?? '',
-      contains('speak to your guide'),
-    );
+    final workersBody = workersAudit.learnBody?.toLowerCase() ?? '';
+    expect(workersBody, contains('qualification'));
+    expect(workersBody, isNot(contains('speak to your guide')));
   });
 }

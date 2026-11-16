@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Replace the MVP linear checklist with a **deliverable-driven Journey**: users advance by speaking to the guide in task chat, submitting proof where needed, and receiving verification.
+Replace the MVP linear checklist with a **deliverable-driven Journey**: users advance by learning, chatting in the task sheet when needed, submitting proof, and receiving verification. Catalogue copy keeps **one job per surface** (why = purpose; body = unique step content; greeting = short invite).
 
 ## Vocabulary (product language)
 
@@ -78,7 +78,7 @@ Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Pr
 
 ## Journey Copilot
 
-Task workspace opens with a **proactive task-scoped greeting** (local, zero Vertex cost) that steers the user to **speak to the guide in chat**. Catalogue copy never re-asks onboarding/profile fields. **Ask** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`; drafts can paste into the submission field.
+Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Copilot never re-asks onboarding/profile fields. **Ask** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.
 
 Community Chat merges recent `communityWisdom` / Journey harvest snippets into retrieval for bank/timeline questions.
 
