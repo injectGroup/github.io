@@ -24,10 +24,9 @@ class GudGideLegal {
 
   /// Launch-screen body under the General AI hero (no separate companion headline).
   static const aiLaunchBody =
-      'Hello! I am your AI companion for the entire diaspora journey. '
-      'From your first visa application to buying your first home in the UK, '
-      'I combine community wisdom, human experts, and verified rules to give you '
-      'clear next steps. Zero guesswork, for life.';
+      'Welcome to your diaspora companion. We turn the stress of moving abroad '
+      'into a clear, step-by-step roadmap—blending AI guidance, real community '
+      'wisdom, and human experts so you can land, settle, and thrive.';
 
   /// Legal trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria).
   static const tradingName = 'gudgide';

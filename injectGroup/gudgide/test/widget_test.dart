@@ -16,10 +16,13 @@ Future<void> _passAiLaunch(WidgetTester tester) async {
   expect(find.text(GudGideLegal.brandCaption), findsNothing);
   expect(find.text('gudgide · General AI'), findsNothing);
   expect(
-    find.textContaining('entire diaspora journey'),
+    find.textContaining('Welcome to your diaspora companion'),
     findsOneWidget,
   );
-  expect(find.textContaining('Zero guesswork, for life'), findsOneWidget);
+  expect(
+    find.textContaining('land, settle, and thrive'),
+    findsOneWidget,
+  );
   expect(find.textContaining('AI-powered guidance'), findsNothing);
   expect(find.textContaining('Nigeria UK travel'), findsNothing);
   final continueBtn = find.widgetWithText(FilledButton, 'Continue with AI guide');
