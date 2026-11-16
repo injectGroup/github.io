@@ -457,25 +457,30 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           ),
         ];
       case JourneyTaskKind.calculator:
+        // Why: a single chip is not a choice — companion + notes cover intent.
+        final trackOptions = _trackOptions();
+        final showTrackPicker = trackOptions.length > 1;
         return [
-          Text(
-            'Choose your path',
-            style: GudGideChromeText.sectionTitle(context),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: _trackOptions()
-                .map(
-                  (o) => ChoiceChip(
-                    label: Text(o.$2),
-                    selected: _trackChoice == o.$1,
-                    onSelected: (_) => setState(() => _trackChoice = o.$1),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 12),
+          if (showTrackPicker) ...[
+            Text(
+              'Choose your path',
+              style: GudGideChromeText.sectionTitle(context),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: trackOptions
+                  .map(
+                    (o) => ChoiceChip(
+                      label: Text(o.$2),
+                      selected: _trackChoice == o.$1,
+                      onSelected: (_) => setState(() => _trackChoice = o.$1),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
             controller: _text,
             minLines: 3,

@@ -130,17 +130,6 @@ class JourneyCatalog {
         'professionalBody',
       ],
     ),
-    const JourneyTaskDef(
-      id: 's1-workers-track-choice',
-      stageId: 'stage-1',
-      pathwayScope: 'workers',
-      title: 'Choose your path',
-      whyItMatters:
-          'Finding a sponsor directly or taking exams first changes time and money.',
-      kind: JourneyTaskKind.calculator,
-      setsTrackKey: 'route_track',
-      setsTrackValue: 'exam_first',
-    ),
     // Students
     const JourneyTaskDef(
       id: 's1-students-roi',

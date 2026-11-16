@@ -42,6 +42,8 @@ void main() {
     expect(ids, contains('s3-learn-visa'));
     expect(ids, contains('s3-workers-cos'));
     expect(ids, isNot(contains('s1-citizen-british-passport')));
+    // Why: single-chip exam-first picker was not a real choice; guide covers route.
+    expect(ids, isNot(contains('s1-workers-track-choice')));
   });
 
   test('stage 1 overview has no stacked chat or profile CTA', () {
