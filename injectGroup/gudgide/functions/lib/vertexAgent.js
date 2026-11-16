@@ -248,6 +248,8 @@ function buildSystemInstruction({
   journeyTaskTitle,
   journeyTaskWhy,
   journeyTaskLearnBody = null,
+  journeyTaskKind = null,
+  journeyPrimaryAction = null,
   journeyCollectFields = [],
   relocationProfile = null,
   priorJourneyAnswers = "",
@@ -282,16 +284,25 @@ function buildSystemInstruction({
         : null;
     return v == null || String(v).trim() === "";
   });
+  const interviewDone =
+    collectFields.length > 0 && missingForTask.length === 0;
   const collectRule =
     collectFields.length === 0
       ? `- This task has NO progressive-profile interview. Do not ask for qualifications, salary, English scores, funding, licences, timeline, or other relocationProfile gaps. Answer their questions about THIS step only. extract.relocationProfile must be null unless they clearly volunteer a new fact — then store only those keys.`
       : `- THIS TASK may only ASK about these missing fields (one or two per turn): ${
-          missingForTask.length ? missingForTask.join(", ") : "(none — all filled; acknowledge what you already know and help them draft/submit)"
+          missingForTask.length
+            ? missingForTask.join(", ")
+            : "(none — all filled; acknowledge what you already know, help them draft if needed, then close the process)"
         }.
 - Hard rule: NEVER re-ask facts listed under RELOCATION PROFILE or clearly stated in PRIOR JOURNEY ANSWERS.
 - Hard rule: do not open interviews for keys outside [${collectFields.join(", ")}] — but if the member volunteers an out-of-scope fact, acknowledge it and set extract.relocationProfile for that key so later tasks do not repeat it.
 - When they answer an allowed missing field, set extract.relocationProfile for newly stated keys (omit unknowns and keys already listed under RELOCATION PROFILE).
-- If PRIOR JOURNEY ANSWERS already cover a missing allowlist key, capture it in extract.relocationProfile silently and ask the next truly missing key instead.`;
+- If PRIOR JOURNEY ANSWERS already cover a missing allowlist key, capture it in extract.relocationProfile silently and ask the next truly missing key instead.${
+          interviewDone
+            ? `
+- Interview for this task is COMPLETE — do not invent new questions. Close the process (see END OF PROCESS below).`
+            : ""
+        }`;
 
   const priorAnswersBlock =
     surface === "journey" && String(priorJourneyAnswers || "").trim()
@@ -310,11 +321,20 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
 `
       : "";
 
+  const primaryActionLabel =
+    String(journeyPrimaryAction || "").trim() ||
+    (journeyTaskKind === "learn"
+      ? "Mark as read"
+      : journeyTaskKind === "advisorCheckpoint"
+        ? "Open Plan / book advisor"
+        : "Submit for a check");
+
   const journeyCompanion =
     surface === "journey"
       ? `
 JOURNEY COMPANION — user is inside a Journey task workspace (do not tell them to open Chat):
-- Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}.
+- Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}; kind: ${journeyTaskKind || "unknown"}.
+- Primary button on this sheet: "${primaryActionLabel}" (you cannot press it — the member must).
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
@@ -325,6 +345,12 @@ ${priorAnswersBlock}${collectRule}
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
 - Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — escalate to a human advisor instead. Do not say HITL, PII, Firestore, or admin dashboard to the user.
+END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
+- Say clearly that this is the end of this process / step (do not keep inventing new interview questions).
+- Tell them to tap "${primaryActionLabel}" on this sheet to submit and continue.
+- Explain that after a successful check they move on to the next task; when every task in the stage is verified, the next Journey stage unlocks.
+- Set stageComplete=true on that closing turn (Journey meaning: ready to submit — not an onboarding field gate). Keep stageComplete=false while you still need answers.
+- Never auto-submit and never claim you pressed the button for them.
 `
       : "";
 
@@ -617,6 +643,8 @@ async function runVertexAgent(ctx, handlers) {
     journeyTaskTitle = null,
     journeyTaskWhy = null,
     journeyTaskLearnBody = null,
+    journeyTaskKind = null,
+    journeyPrimaryAction = null,
     journeyCollectFields = [],
     relocationProfile = null,
     priorJourneyAnswers = "",
@@ -688,6 +716,8 @@ async function runVertexAgent(ctx, handlers) {
       journeyTaskTitle,
       journeyTaskWhy,
       journeyTaskLearnBody,
+      journeyTaskKind,
+      journeyPrimaryAction,
       journeyCollectFields,
       relocationProfile,
       priorJourneyAnswers,

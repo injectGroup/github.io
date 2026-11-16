@@ -82,6 +82,8 @@ Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Pr
 
 Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Companion never re-asks onboarding/profile fields. Every `submit_text` / `submit_file` task has a `collectFields` contract (`JourneyTaskDef` and/or `journey_collect_fields.dart`); calculators and advisor checkpoints stay empty. The companion may only ask missing keys for **that** task; the server drops out-of-scope extract keys. Already-known `relocationProfile` is injected into Journey, community, and workspace prompts so free chat does not re-interview — community/workspace never persist `relocationProfile` extracts. **Send** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.
 
+When this task’s interview/help/draft is finished, the companion must say the process for this step is over, tell the member to tap the sheet primary action (**Submit for a check** / **Mark as read** / advisor CTA), and note that submitting unlocks the next task (and a fully verified stage unlocks the next stage). Journey `stageComplete=true` means ready to submit — the client may reinforce that CTA; it never auto-submits.
+
 Companion turns persist on `journeys/{uid}/tasks/{taskId}.companionHistory` (capped) so refresh keeps the thread. UI renders replies via `AiMessageText` / strips leftover markdown markers so members never see raw `**`.
 
 Community Chat merges recent `communityWisdom` / Journey harvest snippets into retrieval for bank/timeline questions.

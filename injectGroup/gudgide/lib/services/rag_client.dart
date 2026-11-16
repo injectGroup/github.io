@@ -102,6 +102,8 @@ class RagAskContext {
     this.journeyTaskTitle,
     this.journeyTaskWhy,
     this.journeyTaskLearnBody,
+    this.journeyTaskKind,
+    this.journeyPrimaryAction,
     this.journeyCollectFields = const [],
     this.roomId,
     this.replyClientId,
@@ -132,6 +134,12 @@ class RagAskContext {
   final String? journeyTaskTitle;
   final String? journeyTaskWhy;
   final String? journeyTaskLearnBody;
+
+  /// Task kind name (`learn`, `submitText`, …) for end-of-process coaching.
+  final String? journeyTaskKind;
+
+  /// Exact primary-button label on the sheet (e.g. Submit for a check).
+  final String? journeyPrimaryAction;
 
   /// Subset of relocationProfile keys this task may ask/extract.
   final List<String> journeyCollectFields;
@@ -250,6 +258,10 @@ class RagClient {
           'journeyTaskWhy': context.journeyTaskWhy,
         if (context.journeyTaskLearnBody != null)
           'journeyTaskLearnBody': context.journeyTaskLearnBody,
+        if (context.journeyTaskKind != null)
+          'journeyTaskKind': context.journeyTaskKind,
+        if (context.journeyPrimaryAction != null)
+          'journeyPrimaryAction': context.journeyPrimaryAction,
         if (context.journeyCollectFields.isNotEmpty)
           'journeyCollectFields': context.journeyCollectFields,
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
@@ -341,6 +353,7 @@ class RagClient {
 
     // Why: web callable payloads sometimes surface non-String JSON values.
     final text = data['text']?.toString().trim();
+    // Why: explicit true wins (Journey ready-to-submit may omit extract).
     final stageComplete = data['stageComplete'] == true ||
         (data['stageComplete'] != false && extract != null);
 
@@ -387,7 +400,8 @@ class RagClient {
       hitl: data['hitl'] == true,
       escalationId: data['escalationId']?.toString(),
       extract: extract,
-      stageComplete: stageComplete && extract != null,
+      // Why: Journey end-of-process sets stageComplete without extract.
+      stageComplete: data['stageComplete'] == true ? true : stageComplete,
       offline: data['mode'] == 'offline',
       mode: data['mode']?.toString() ?? 'rag',
       documentControl: documentControl,

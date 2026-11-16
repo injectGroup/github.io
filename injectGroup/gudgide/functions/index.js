@@ -460,6 +460,12 @@ exports.ragChat = onCall(
     const journeyTaskLearnBody = request.data?.journeyTaskLearnBody
       ? String(request.data.journeyTaskLearnBody).slice(0, 2000)
       : undefined;
+    const journeyTaskKind = request.data?.journeyTaskKind
+      ? String(request.data.journeyTaskKind).slice(0, 64)
+      : undefined;
+    const journeyPrimaryAction = request.data?.journeyPrimaryAction
+      ? String(request.data.journeyPrimaryAction).slice(0, 80)
+      : undefined;
     const globalRelocationKeys = new Set([
       "highestQualification",
       "institution",
@@ -752,6 +758,8 @@ exports.ragChat = onCall(
           journeyTaskTitle,
           journeyTaskWhy,
           journeyTaskLearnBody,
+          journeyTaskKind,
+          journeyPrimaryAction,
           journeyCollectFields,
           relocationProfile,
           priorJourneyAnswers,

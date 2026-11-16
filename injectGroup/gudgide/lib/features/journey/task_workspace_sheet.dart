@@ -104,9 +104,25 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     if (def.id == 's1-workers-credential-audit') {
       return 'Ready when you are — I will use what you already shared earlier '
           'in this Journey and only ask what is still missing for qualifications '
-          'and salary.';
+          'and salary. When we finish, I will tell you to tap $_primaryLabel.';
     }
-    return 'Ready when you are — ask or reply about this step.';
+    return 'Ready when you are — ask or reply about this step. '
+        'When we reach the end, I will tell you to tap $_primaryLabel '
+        'so you can continue.';
+  }
+
+  /// Why: if the model forgets the CTA, still name the button and next step.
+  String _ensureEndOfProcessCue(String modelText) {
+    final lower = modelText.toLowerCase();
+    final mentionsAction = lower.contains(_primaryLabel.toLowerCase()) ||
+        lower.contains('submit for a check') ||
+        lower.contains('mark as read') ||
+        lower.contains('book advisor');
+    if (mentionsAction) return modelText;
+    return '$modelText\n\n'
+        'That is the end of this process. Tap $_primaryLabel on this sheet '
+        'to submit and continue to the next task. When this stage is fully '
+        'checked, the next Journey stage unlocks.';
   }
 
   @override
@@ -355,6 +371,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           journeyTaskTitle: def.title,
           journeyTaskWhy: def.whyItMatters,
           journeyTaskLearnBody: def.learnBody,
+          journeyTaskKind: def.kind.name,
+          journeyPrimaryAction: _primaryLabel,
           journeyCollectFields: resolveJourneyCollectFields(def),
         ),
       );
@@ -364,6 +382,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
+      }
+      if (reply.stageComplete) {
+        modelText = _ensureEndOfProcessCue(modelText);
       }
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
