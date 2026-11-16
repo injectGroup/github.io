@@ -198,8 +198,8 @@ class _JourneyScreenState extends State<JourneyScreen>
                       title: const Text('Share stage wins in community chat'),
                       subtitle: Text(
                         progress.journeyCredibilityReady
-                            ? 'Optional. Requires full identity for community posts.'
-                            : 'Backfill skipped stages (or earn Trailblazer) before enabling.',
+                            ? 'Optional. You need a complete identity profile to post in chat.'
+                            : 'Finish catching up on skipped stages before you can share wins in chat.',
                       ),
                       value: progress.shareStageWinInChat,
                       onChanged: (v) async {
@@ -215,8 +215,8 @@ class _JourneyScreenState extends State<JourneyScreen>
                               duration: const Duration(seconds: 7),
                               content: Text(
                                 v
-                                    ? 'Share stage wins is on. When you complete a Journey stage, a short milestone post goes to community chat (full identity required). Turn it off anytime to stop.'
-                                    : 'Share stage wins is off. Completing stages stays on your Journey only — nothing is posted to community chat.',
+                                    ? 'Sharing is on. When you finish a stage, a short note can appear in community chat (complete identity needed). Turn this off anytime.'
+                                    : 'Sharing is off. Stage progress stays on your Journey only.',
                               ),
                             ),
                           );
@@ -224,7 +224,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                           messenger.showSnackBar(
                             const SnackBar(
                               content: Text(
-                                'Contribute your skipped Journey experience first to unlock mentorship-style sharing.',
+                                'Finish catching up on skipped stages before you can share wins in chat.',
                               ),
                             ),
                           );
@@ -303,14 +303,14 @@ class _JourneyScreenState extends State<JourneyScreen>
     final status = progress.statusFor(stage.id);
     if (status == JourneyStageUiStatus.comingSoon) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This Journey stage is Coming soon.')),
+        const SnackBar(content: Text('This stage is coming soon.')),
       );
       return;
     }
     if (status == JourneyStageUiStatus.locked) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Complete the active stage to unlock this one.'),
+          content: Text('Finish the stage you are on before opening this one.'),
         ),
       );
       return;
@@ -344,14 +344,14 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
     if (!mounted) return;
     final msg = progress.hasSkippedUnverified
-        ? 'Congrats on the stage win! Take 60 seconds to log a skipped stage timeline and unlock the Trailblazer community badge.'
-        : 'Congrats — Journey stage complete.';
+        ? 'Well done. If you jumped ahead, add how long those earlier stages took so you can share wins in chat.'
+        : 'Well done — this Journey stage is complete.';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
         action: progress.hasSkippedUnverified
             ? SnackBarAction(
-                label: 'Contribute',
+                label: 'Catch up',
                 onPressed: () {
                   final skipped = JourneyCatalog.stages.firstWhere(
                     (s) =>
@@ -368,7 +368,7 @@ class _JourneyScreenState extends State<JourneyScreen>
   }
 
   Widget _header(BuildContext context, JourneyProgress progress) {
-    final pathway = session.pathway?.label ?? 'Pathway not set';
+    final pathway = session.pathway?.label ?? 'No pathway chosen yet';
     final corridor =
         session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom';
     return Row(
@@ -486,7 +486,7 @@ class _StageCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'Coming soon — this stage is not interactive yet.',
+                    'Coming soon — you cannot open this stage yet.',
                     style: textTheme.bodySmall,
                   ),
                 )
@@ -495,37 +495,64 @@ class _StageCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Text(
-                    'Education only — no remittance, brokerage, or trade marketplace in gudgide yet. Complete the learn/submit tasks to stay informed.',
+                    'This stage is for learning only. gudgide does not move money, '
+                    'invest for you, or run a trade marketplace yet. Complete the '
+                    'tasks to stay informed.',
                     style: textTheme.bodySmall,
                   ),
                 ),
               if (status == JourneyStageUiStatus.skippedUnverified) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Text(
-                    'Finish these catch-up steps to mark this stage as done. '
-                    'You’ll share roughly how long it took you, which helps others — '
-                    'and unlocks sharing Journey wins in chat.',
-                    style: textTheme.bodySmall,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Catch up on this stage',
+                        style: textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Finish these catch-up steps to mark this stage as done. '
+                        'You’ll share roughly how long it took you, which helps '
+                        'others — and unlocks sharing Journey wins in chat.',
+                        style: textTheme.bodySmall,
+                      ),
+                      if (tasks.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          'What we still need from you',
+                          style: textTheme.labelLarge,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                ...tasks.map((task) {
-                  return ListTile(
-                    dense: true,
-                    leading: AppIcon(
-                      GudgideIcon.radioOff,
-                      color: scheme.primary,
-                    ),
-                    title: Text(task.def.title),
-                    subtitle: const Text('Contribute your experience'),
-                    onTap: () => onTaskTap(task),
-                  );
-                }),
+                if (tasks.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text('Thanks — this stage is marked as caught up.'),
+                  )
+                else
+                  ...tasks.map((task) {
+                    return ListTile(
+                      dense: true,
+                      leading: AppIcon(
+                        GudgideIcon.radioOff,
+                        color: scheme.primary,
+                      ),
+                      title: Text(_catchUpLabel(task.def.kind)),
+                      subtitle: const Text('Add how long this stage took'),
+                      onTap: () => onTaskTap(task),
+                    );
+                  }),
               ] else if (status != JourneyStageUiStatus.comingSoon) ...[
                 if (tasks.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text('No tasks for your pathway and tracks yet.'),
+                    child: Text(
+                      'No tasks for your pathway yet. Check your pathway in Settings.',
+                    ),
                   )
                 else
                   ...tasks.map((task) {
@@ -535,7 +562,7 @@ class _StageCard extends StatelessWidget {
                       title: Text(task.def.title),
                       subtitle: Text(
                         stage.educationOnly
-                            ? '${_kindLabel(task.def.kind)} · education'
+                            ? '${_kindLabel(task.def.kind)} · learning'
                             : _kindLabel(task.def.kind),
                       ),
                       onTap: () => onTaskTap(task),
@@ -567,15 +594,30 @@ class _StageCard extends StatelessWidget {
   String _kindLabel(JourneyTaskKind kind) {
     switch (kind) {
       case JourneyTaskKind.learn:
-        return 'Learn';
+        return 'Read and learn';
       case JourneyTaskKind.submitText:
-        return 'Submit text';
+        return 'Write an answer';
       case JourneyTaskKind.submitFile:
-        return 'Submit file';
+        return 'Upload a file';
       case JourneyTaskKind.calculator:
-        return 'Calculator / track choice';
+        return 'Choose your path';
       case JourneyTaskKind.advisorCheckpoint:
-        return 'Advisor checkpoint';
+        return 'Book an advisor check';
+    }
+  }
+
+  String _catchUpLabel(JourneyTaskKind kind) {
+    switch (kind) {
+      case JourneyTaskKind.learn:
+        return 'Quick catch-up note';
+      case JourneyTaskKind.submitText:
+        return 'Rough timeline';
+      case JourneyTaskKind.submitFile:
+        return 'Any documents you still have';
+      case JourneyTaskKind.calculator:
+        return 'Confirm your path';
+      case JourneyTaskKind.advisorCheckpoint:
+        return 'Advisor check';
     }
   }
 }
@@ -590,12 +632,12 @@ class _StatusPill extends StatelessWidget {
     final (label, color) = switch (status) {
       JourneyStageUiStatus.completed => ('Completed', Colors.green),
       JourneyStageUiStatus.active => (
-          'Active',
+          'In progress',
           Theme.of(context).colorScheme.primary
         ),
       JourneyStageUiStatus.comingSoon => ('Coming soon', Colors.orange),
       JourneyStageUiStatus.skippedUnverified => (
-          'Skipped (Unverified)',
+          'You jumped ahead',
           Theme.of(context).colorScheme.tertiary
         ),
       JourneyStageUiStatus.locked => (

@@ -1649,7 +1649,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     });
     _pushAi(
       corridor == Corridor.uk
-          ? 'Where are you in your Journey right now? If you’re already in the UK, jump ahead — we’ll mark earlier stages as Skipped (Unverified) so you can contribute your experience later.'
+          ? 'Where are you in your Journey right now? If you are already in the UK, you can jump ahead — we will mark earlier stages as ones you skipped, and you can catch up later with a rough timeline.'
           : 'Where are you in your Journey right now? You can start at Stage 1 or jump to the stage that matches your progress.',
     );
   }

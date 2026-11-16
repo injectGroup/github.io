@@ -311,8 +311,8 @@ class _ChatScreenState extends State<ChatScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Mentorship and premium offers unlock after you backfill skipped '
-            'Journey stages (or earn Trailblazer) and finish identity.',
+            'Finish catching up on skipped Journey stages and complete your '
+            'identity profile before posting mentorship or paid offers.',
           ),
         ),
       );

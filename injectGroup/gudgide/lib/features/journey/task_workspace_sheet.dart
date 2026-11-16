@@ -116,18 +116,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   void _close() => Navigator.of(context).maybePop();
 
   String get _headerSubtitle {
-    if (widget.isBackfill) return 'Contribute your experience';
+    if (widget.isBackfill) return 'Catch up · rough timeline';
     switch (def.kind) {
       case JourneyTaskKind.learn:
-        return 'Journey · Learn';
+        return 'Journey · Read and learn';
       case JourneyTaskKind.submitText:
-        return 'Journey · Submit text';
+        return 'Journey · Write an answer';
       case JourneyTaskKind.submitFile:
-        return 'Journey · Submit file';
+        return 'Journey · Upload a file';
       case JourneyTaskKind.calculator:
-        return 'Journey · Calculator / track choice';
+        return 'Journey · Choose your path';
       case JourneyTaskKind.advisorCheckpoint:
-        return 'Journey · Advisor checkpoint';
+        return 'Journey · Book an advisor check';
     }
   }
 
@@ -141,7 +141,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppSheetHeader(
-              title: def.title,
+              title: widget.isBackfill
+                  ? 'How long did this stage take you?'
+                  : def.title,
               subtitle: _headerSubtitle,
               onBack: _close,
             ),
@@ -152,13 +154,16 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                 children: [
                   if (widget.isBackfill) ...[
                     Text(
-                      'Contribute your experience — help people a step behind you. '
-                      'Your timeline helps the community guide; personal details stay private.',
+                      'A rough answer is fine — weeks or months. You do not need '
+                      'every document again. Personal details stay private.',
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
                   ],
-                  Text('Why it matters', style: theme.textTheme.labelLarge),
+                  Text(
+                    widget.isBackfill ? 'Why we ask' : 'Why it matters',
+                    style: theme.textTheme.labelLarge,
+                  ),
                   const SizedBox(height: 4),
                   Text(def.whyItMatters, style: theme.textTheme.bodyMedium),
                   if (def.learnBody != null) ...[
@@ -342,14 +347,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   }
 
   String get _primaryLabel {
-    if (widget.isBackfill) return 'Share experience for AI verification';
+    if (widget.isBackfill) return 'Save my timeline';
     switch (def.kind) {
       case JourneyTaskKind.learn:
-        return 'Mark briefing complete';
+        return 'Mark as read';
       case JourneyTaskKind.advisorCheckpoint:
         return 'Open Plan / book advisor';
       default:
-        return 'Submit for AI verification';
+        return 'Submit for a check';
     }
   }
 
@@ -360,13 +365,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       case JourneyTaskKind.advisorCheckpoint:
         return [
           Text(
-            'This is a human advisor checkpoint. Booking opens Plan (corridor billing).',
+            'This step books a human advisor. It opens Plan for corridor billing.',
             style: theme.textTheme.bodySmall,
           ),
         ];
       case JourneyTaskKind.calculator:
         return [
-          Text('Select track outcome', style: theme.textTheme.labelLarge),
+          Text('Choose your path', style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -386,7 +391,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             minLines: 3,
             maxLines: 6,
             decoration: const InputDecoration(
-              labelText: 'Notes / calculation summary',
+              labelText: 'Notes (optional)',
               border: OutlineInputBorder(),
             ),
           ),
@@ -399,8 +404,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             maxLines: 8,
             decoration: InputDecoration(
               labelText: widget.isBackfill
-                  ? 'Your real timeline (e.g. bank + days to decision)'
-                  : 'Your submission',
+                  ? 'Rough timeline (for example: 3 months)'
+                  : 'Your answer',
               border: const OutlineInputBorder(),
             ),
           ),
