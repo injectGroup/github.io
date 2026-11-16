@@ -100,6 +100,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   }
 
   String _localGreeting() {
+    // Why: credential audits often continue facts already shared in overview.
+    if (def.id == 's1-workers-credential-audit') {
+      return 'Ready when you are — I will use what you already shared earlier '
+          'in this Journey and only ask what is still missing for qualifications '
+          'and salary.';
+    }
     return 'Ready when you are — ask or reply about this step.';
   }
 

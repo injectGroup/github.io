@@ -250,6 +250,7 @@ function buildSystemInstruction({
   journeyTaskLearnBody = null,
   journeyCollectFields = [],
   relocationProfile = null,
+  priorJourneyAnswers = "",
   isoControlBlock = "",
   hasFreshHit = false,
   enableGoogleSearch = true,
@@ -283,13 +284,22 @@ function buildSystemInstruction({
   });
   const collectRule =
     collectFields.length === 0
-      ? `- This task has NO progressive-profile interview. Do not ask for qualifications, salary, English scores, funding, licences, timeline, or other relocationProfile gaps. Answer their questions about THIS step only. extract.relocationProfile must be null.`
-      : `- THIS TASK may only ask about these missing fields (one or two per turn): ${
-          missingForTask.length ? missingForTask.join(", ") : "(none — all filled)"
+      ? `- This task has NO progressive-profile interview. Do not ask for qualifications, salary, English scores, funding, licences, timeline, or other relocationProfile gaps. Answer their questions about THIS step only. extract.relocationProfile must be null unless they clearly volunteer a new fact — then store only those keys.`
+      : `- THIS TASK may only ASK about these missing fields (one or two per turn): ${
+          missingForTask.length ? missingForTask.join(", ") : "(none — all filled; acknowledge what you already know and help them draft/submit)"
         }.
-- Hard rule: NEVER ask about fields owned by other Journey tasks. Do not interview for keys outside [${collectFields.join(", ")}].
-- When they answer an allowed missing field, set extract.relocationProfile to ONLY newly stated keys from [${collectFields.join(", ")}] (omit unknowns and keys already listed under RELOCATION PROFILE).
-- If they volunteer an out-of-scope fact, acknowledge briefly and say you will use it when that later step opens — do not open that interview now; do not put out-of-scope keys in extract.relocationProfile.`;
+- Hard rule: NEVER re-ask facts listed under RELOCATION PROFILE or clearly stated in PRIOR JOURNEY ANSWERS.
+- Hard rule: do not open interviews for keys outside [${collectFields.join(", ")}] — but if the member volunteers an out-of-scope fact, acknowledge it and set extract.relocationProfile for that key so later tasks do not repeat it.
+- When they answer an allowed missing field, set extract.relocationProfile for newly stated keys (omit unknowns and keys already listed under RELOCATION PROFILE).
+- If PRIOR JOURNEY ANSWERS already cover a missing allowlist key, capture it in extract.relocationProfile silently and ask the next truly missing key instead.`;
+
+  const priorAnswersBlock =
+    surface === "journey" && String(priorJourneyAnswers || "").trim()
+      ? `
+PRIOR JOURNEY ANSWERS from other tasks (treat as known — do not re-ask):
+${String(priorJourneyAnswers).slice(0, 6000)}
+`
+      : "";
 
   // Why: community/workspace share known gap facts so free chat never re-interviews.
   const relocationProfileBlock =
@@ -308,7 +318,7 @@ JOURNEY COMPANION — user is inside a Journey task workspace (do not tell them 
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
-${collectRule}
+${priorAnswersBlock}${collectRule}
 - Prefer conversational British English. Stay on gudgide relocation / settlement / related life admin; if they digress, briefly redirect to what you can help with for this task.
 - Invite them to speak in this chat (they may be answering your question or asking their own).
 - When verified rules apply, also set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
@@ -609,6 +619,7 @@ async function runVertexAgent(ctx, handlers) {
     journeyTaskLearnBody = null,
     journeyCollectFields = [],
     relocationProfile = null,
+    priorJourneyAnswers = "",
     isoControlBlock = "",
     hasFreshHit = false,
   } = ctx;
@@ -679,6 +690,7 @@ async function runVertexAgent(ctx, handlers) {
       journeyTaskLearnBody,
       journeyCollectFields,
       relocationProfile,
+      priorJourneyAnswers,
       isoControlBlock,
       hasFreshHit,
       enableGoogleSearch,
