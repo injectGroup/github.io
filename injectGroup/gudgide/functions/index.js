@@ -767,6 +767,51 @@ exports.ragChat = onCall(
           isoTier: null,
         };
 
+    // Why: Journey Copilot gap answers land on users/{uid}.relocationProfile for advisors.
+    if (
+      uid &&
+      surface === "journey" &&
+      agent.extract &&
+      typeof agent.extract === "object" &&
+      agent.extract.relocationProfile &&
+      typeof agent.extract.relocationProfile === "object"
+    ) {
+      try {
+        const allowedKeys = new Set([
+          "highestQualification",
+          "institution",
+          "course",
+          "grade",
+          "jobTitle",
+          "yearsExperience",
+          "salaryAmount",
+          "salaryCurrency",
+          "targetJob",
+          "englishScore",
+          "professionalBody",
+          "fundingSource",
+          "openToOtherDestinations",
+          "timelineNote",
+          "otherNote",
+        ]);
+        const patch = {};
+        for (const [k, v] of Object.entries(agent.extract.relocationProfile)) {
+          if (!allowedKeys.has(k)) continue;
+          const s = String(v ?? "").trim().slice(0, 500);
+          if (s) patch[`relocationProfile.${k}`] = s;
+        }
+        if (Object.keys(patch).length) {
+          patch["relocationProfile.updatedAt"] = FieldValue.serverTimestamp();
+          await db.collection("users").doc(uid).set(patch, { merge: true });
+        }
+      } catch (err) {
+        console.error(
+          "relocationProfile_merge_failed",
+          String(err?.message || err).slice(0, 300)
+        );
+      }
+    }
+
     return withOptionalRoomPublish(
       roomId,
       {

@@ -89,9 +89,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   String _localGreeting() {
     final pathway = widget.session.pathway?.label ?? 'your pathway';
-    return 'I see you’re working on “${def.title}” ($pathway). '
+    return 'You’re on “${def.title}” ($pathway). '
+        'Speak to me in this chat — I already have your profile basics '
+        '(name, pathway, passport, where you live, and where you are aiming). '
         '${def.whyItMatters} '
-        'Ask me about rules, timelines, or banks — or tap Ask for a draft you can paste into the form.';
+        'Tell me what is still missing for this step. If you want a short '
+        'summary for the form below, ask and I can draft one.';
   }
 
   void _applyDraftToForm(String raw) {
@@ -120,13 +123,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     if (widget.isBackfill) return 'Catch up · rough timeline';
     switch (def.kind) {
       case JourneyTaskKind.learn:
-        return 'Journey · Read and learn';
+        return 'Journey · Speak to your guide';
       case JourneyTaskKind.submitText:
-        return 'Journey · Write an answer';
+        return 'Journey · Chat, then summarise';
       case JourneyTaskKind.submitFile:
-        return 'Journey · Upload a file';
+        return 'Journey · Chat, then upload';
       case JourneyTaskKind.calculator:
-        return 'Journey · Choose your path';
+        return 'Journey · Chat, then choose';
       case JourneyTaskKind.advisorCheckpoint:
         return 'Journey · Book an advisor check';
     }

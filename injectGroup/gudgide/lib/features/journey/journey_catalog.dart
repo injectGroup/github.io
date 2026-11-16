@@ -11,38 +11,42 @@ class JourneyCatalog {
       number: 1,
       title: 'First steps to travelling and living abroad',
       summary:
-          'Learn how the journey works, check you are eligible, and choose the right path.',
+          'Confirm your starting point with your guide, then deepen the details that decide your route.',
     ),
     JourneyStageDef(
       id: 'stage-2',
       number: 2,
       title: 'Capital, funding and credentialing',
-      summary: 'Build funding plan and gather credentials / English evidence.',
+      summary:
+          'Plan money and proofs with your guide, then gather credentials and English evidence.',
     ),
     JourneyStageDef(
       id: 'stage-3',
       number: 3,
       title: 'Application, visa and pre-departure',
-      summary: 'File the application, pass the pre-visa advisor check, prepare arrival.',
+      summary:
+          'File the application, pass the pre-visa advisor check, and prepare arrival with your guide.',
     ),
     JourneyStageDef(
       id: 'stage-4',
       number: 4,
       title: 'First 90 days',
-      summary: 'Legal setup, healthcare, banking, and safe housing after arrival.',
+      summary:
+          'Legal setup, healthcare, banking, and safe housing after arrival — speak to your guide as you go.',
     ),
     JourneyStageDef(
       id: 'stage-5',
       number: 5,
       title: 'Career acceleration and income growth',
-      summary: 'Localise your CV, fix tax codes, and grow income legally.',
+      summary:
+          'Localise your CV, fix tax codes, and grow income legally with your guide.',
     ),
     JourneyStageDef(
       id: 'stage-6',
       number: 6,
       title: 'Cross-border life and family',
       summary:
-          'Education on family support, sponsorship thresholds, and settlement tracking (no remittance product).',
+          'Learn about family support, sponsorship thresholds, and settlement tracking with your guide.',
       educationOnly: true,
     ),
     JourneyStageDef(
@@ -50,7 +54,7 @@ class JourneyCatalog {
       number: 7,
       title: 'Diaspora wealth and trade',
       summary:
-          'Education on host-country wealth and careful home-country investing (no marketplace).',
+          'Learn about host-country wealth and careful home-country investing with your guide.',
       educationOnly: true,
     ),
   ];
@@ -85,10 +89,10 @@ class JourneyCatalog {
       stageId: 'stage-1',
       title: 'How this journey works',
       whyItMatters:
-          'You move forward by completing tasks. Some help you learn, others ask for secure uploads, and some use AI to check you are on the right track.',
+          'You move stage by stage. Each step adds to your profile so guidance, your calendar, and later advisor talks stay personal to you.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Before you make any big decisions, you can book an Advisor checkpoint to get a human expert to review your plans. Stages 6 and 7 are coming soon.',
+          'Open the chat and speak to your guide. It already knows your name, pathway, passport, where you live, and where you are aiming. Use the chat to confirm you understand the stages ahead, say what is still unclear, and fill only what is missing — for example how firm your timeline is, or whether you want other destinations considered if they fit better. When that short chat is done, mark this step complete.',
       badgeOnVerify: 'Journey started',
     ),
     // Workers
@@ -98,8 +102,10 @@ class JourneyCatalog {
       pathwayScope: 'workers',
       title: 'Check your qualifications and salary',
       whyItMatters:
-          'We will check if your skills and expected pay meet the Skilled Worker visa rules before you spend any money on exams or recruiters.',
+          'Your study history, job, and pay decide which routes are realistic and what exams or sponsorship you still need.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your highest qualification, school or university, course and grade, current role and experience, pay (with currency), target job if you have one, English test score if you have one, and any professional registration. Your guide will map options from there. When you are ready, submit a short summary below.',
     ),
     const JourneyTaskDef(
       id: 's1-workers-track-choice',
@@ -107,7 +113,7 @@ class JourneyCatalog {
       pathwayScope: 'workers',
       title: 'Choose your path',
       whyItMatters:
-          'Decide between finding a sponsor directly or taking exams first. Each path takes a different amount of time and money.',
+          'Finding a sponsor directly or taking exams first changes time and money. Speak to your guide about the trade-offs, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'route_track',
       setsTrackValue: 'exam_first',
@@ -119,8 +125,10 @@ class JourneyCatalog {
       pathwayScope: 'students',
       title: 'Check your course and career options',
       whyItMatters:
-          'We will help you see if your chosen course leads to good work opportunities after you graduate, making sure your tuition fees are a smart investment.',
+          'Course choice, funding, and career aim decide whether study is worth the cost and which visas follow.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your intended level and subject, any school shortlist, how you will fund study, career aim after graduation, and English score if you have one. Submit a short summary when ready.',
     ),
     const JourneyTaskDef(
       id: 's1-students-track',
@@ -128,7 +136,7 @@ class JourneyCatalog {
       pathwayScope: 'students',
       title: 'Choose your study path',
       whyItMatters:
-          'Decide if you want to focus on a high-demand career (like STEM) or research. Your choice affects how you fund your studies and your visa options.',
+          'High-demand careers and research paths fund and visa differently. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'study_track',
       setsTrackValue: 'high_demand',
@@ -140,8 +148,10 @@ class JourneyCatalog {
       pathwayScope: 'asylum',
       title: 'Check your eligibility',
       whyItMatters:
-          'We will help you document your situation safely and let you know if you need free legal advice.',
+          'A clear, safe account of your situation helps you know when free legal advice is needed.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your situation at a pace that feels safe, what evidence you already have, and whether you need a legal referral. Submit a short note when ready.',
     ),
     const JourneyTaskDef(
       id: 's1-asylum-track',
@@ -149,7 +159,7 @@ class JourneyCatalog {
       pathwayScope: 'asylum',
       title: 'Choose your claim path',
       whyItMatters:
-          'Whether you are applying from inside the country, through a resettlement scheme, or for a humanitarian visa, we will show you exactly what evidence you need.',
+          'In-country, resettlement, and humanitarian routes need different evidence. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'claim_track',
       setsTrackValue: 'in_country',
@@ -161,8 +171,10 @@ class JourneyCatalog {
       pathwayScope: 'family',
       title: 'Check income and relationship proof',
       whyItMatters:
-          'We will make sure your sponsor meets the income rules and that you have the right proof of your relationship before you apply.',
+          'Sponsor income and relationship evidence must be in place before you apply.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your sponsor’s income, the proof of your relationship you hold, and any gaps. Submit a short summary when ready.',
     ),
     const JourneyTaskDef(
       id: 's1-family-track',
@@ -170,7 +182,7 @@ class JourneyCatalog {
       pathwayScope: 'family',
       title: 'Choose your dependent path',
       whyItMatters:
-          'Spouses, children, and adult relatives all need to provide different types of documents. We will guide you through what you need.',
+          'Spouses, children, and adult relatives need different documents. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'dependent_track',
       setsTrackValue: 'spouse',
@@ -182,8 +194,10 @@ class JourneyCatalog {
       pathwayScope: 'innovator',
       title: 'Find the right endorsing body',
       whyItMatters:
-          'We will match your business profile with the right organisation to support your application before you start building your business plan.',
+          'The right endorsing body must fit your business before you build a full plan.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your business idea, stage, and any endorsing bodies you are considering. Submit a short summary when ready.',
     ),
     const JourneyTaskDef(
       id: 's1-innovator-track',
@@ -191,7 +205,7 @@ class JourneyCatalog {
       pathwayScope: 'innovator',
       title: 'Choose your talent path',
       whyItMatters:
-          'The rules and timelines for settling permanently are different for Exceptional Talent and Innovator Founder routes. We will help you pick the right one.',
+          'Exceptional Talent and Innovator Founder settle on different timelines. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'talent_track',
       setsTrackValue: 'innovator_founder',
@@ -203,8 +217,10 @@ class JourneyCatalog {
       pathwayScope: 'ancestryYms',
       title: 'Check your family tree or ballot status',
       whyItMatters:
-          'We will help you confirm you have the right birth certificates or check your ballot results before you pay any fees.',
+          'Birth certificates or ballot results must be clear before you pay fees.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your lineage documents or Youth Mobility ballot status and what is still missing. Submit a short summary when ready.',
     ),
     const JourneyTaskDef(
       id: 's1-ancestry-track',
@@ -212,7 +228,7 @@ class JourneyCatalog {
       pathwayScope: 'ancestryYms',
       title: 'Choose your mobility path',
       whyItMatters:
-          'A 2-year Youth Mobility visa requires a different plan compared to an Ancestry visa that leads to settling permanently.',
+          'A two-year Youth Mobility plan differs from Ancestry that can lead to settlement. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'mobility_track',
       setsTrackValue: 'ancestry_settlement',
@@ -225,14 +241,13 @@ class JourneyCatalog {
       title: 'Check your passport',
       whyItMatters:
           'If you hold dual nationality, you must travel on a valid British '
-          'passport (or have a Certificate of Entitlement). For example, a '
-          'Nigerian passport alone is not enough to board a flight to the UK.',
+          'passport (or have a Certificate of Entitlement).',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Ensure your British passport is valid for your whole trip. If it '
-          'has expired or you do not have one yet, start your application '
-          'before booking flights. You can ignore visa checklists — you '
-          'already have the right to live here.',
+          'Speak to your guide in the chat if your British passport is expired, '
+          'missing, or you need a Certificate of Entitlement. Start any '
+          'application before booking flights. You already have the right to '
+          'live here — skip visa checklists.',
       badgeOnVerify: 'British travel docs checked',
     ),
     const JourneyTaskDef(
@@ -241,8 +256,8 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Choose your relocation plan',
       whyItMatters:
-          'Because you do not need a visa, we will focus on sorting out your '
-          'housing, taxes, shipping, and setting up your finances.',
+          'Without a visa to file, focus on housing, taxes, shipping, and '
+          'finances. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'citizen_track',
       setsTrackValue: 'first_move',
@@ -253,11 +268,13 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'First-time movers',
       whyItMatters:
-          'We will give you a clear checklist: sort your documents, find a '
-          'place to live, arrange shipping, and then book your flights.',
+          'Documents, housing, shipping, and flights need a clear order before you leave.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'citizen_track',
       trackId: 'first_move',
+      learnBody:
+          'Speak to your guide in the chat about documents, housing search, '
+          'shipping, and when you want to fly. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's1-citizen-returning-plan',
@@ -265,12 +282,15 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Returning citizens',
       whyItMatters:
-          'If you have lived in the UK before, you might still have a National '
-          'Insurance (NI) number, a bank account, or a GP. We will help you '
-          'reactivate these before you treat this as a brand-new arrival.',
+          'If you have lived in the UK before, you may still have an NI number, '
+          'bank account, or GP to reactivate.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'citizen_track',
       trackId: 'returning',
+      learnBody:
+          'Speak to your guide in the chat about what you still have in the UK '
+          '(NI, bank, GP, address history) and what needs reactivating. Submit '
+          'a short summary when ready.',
     ),
     // Temporary religious
     const JourneyTaskDef(
@@ -279,9 +299,10 @@ class JourneyCatalog {
       pathwayScope: 'temporaryReligious',
       title: 'Check your role and sponsorship',
       whyItMatters:
-          'We will confirm that your temporary role and your sponsor\'s '
-          'certificate meet the rules for a religious worker visa.',
+          'Your temporary role and sponsor certificate must meet the religious worker rules.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your role, sponsor, and certificate status. Submit a short summary when ready.',
     ),
     // Visitors
     const JourneyTaskDef(
@@ -290,9 +311,10 @@ class JourneyCatalog {
       pathwayScope: 'visitors',
       title: 'Check your ties to home',
       whyItMatters:
-          'To visit, you need a clear reason for your trip and strong proof '
-          'that you will return home (we never advise overstaying your visa).',
+          'A clear trip purpose and strong proof you will return home are central to a visit.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about why you are visiting and the ties that show you will return home. Submit a short summary when ready.',
     ),
     const JourneyTaskDef(
       id: 's1-visitors-track',
@@ -300,8 +322,7 @@ class JourneyCatalog {
       pathwayScope: 'visitors',
       title: 'Choose your visit path',
       whyItMatters:
-          'Coming for a holiday, business, or medical reasons? Each type of '
-          'visit needs different proof.',
+          'Holiday, business, and medical visits need different proof. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'visit_track',
       setsTrackValue: 'tourism',
@@ -313,9 +334,10 @@ class JourneyCatalog {
       pathwayScope: 'other',
       title: 'Find your path',
       whyItMatters:
-          'If you do not know which route is right for you, answer a few '
-          'simple questions and we will point you in the right direction.',
+          'If your route is unclear, your guide will help point you toward the right pathway.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your goal, constraints, and what you have already tried. Submit a short summary when ready.',
     ),
   ];
 
@@ -325,17 +347,18 @@ class JourneyCatalog {
       id: 's2-learn-funding',
       stageId: 'stage-2',
       title: 'Funding and credentialing briefing',
-      whyItMatters: 'Separates self-funded fast tracks from longer capital / sponsorship plans.',
+      whyItMatters:
+          'Money and proofs come before you spend on exams or agencies.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Complete a budget or proof-of-funds plan, then choose a funding track. Credential tasks follow your pathway (English tests, regulatory pins, evidence packs).',
+          'Speak to your guide in the chat about how you will fund this move and which credentials or English steps are still open. Then complete a budget or proof-of-funds plan and choose a funding track. Credential tasks follow your pathway.',
     ),
     const JourneyTaskDef(
       id: 's2-budget-calculator',
       stageId: 'stage-2',
       title: 'Relocation budget and runway calculator',
       whyItMatters:
-          'Shows whether you can self-fund soon or need a multi-year capital / sponsorship track.',
+          'Your runway shows whether you can self-fund soon or need a longer capital plan. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'funding_track',
       setsTrackValue: 'self_funded',
@@ -344,61 +367,81 @@ class JourneyCatalog {
       id: 's2-funding-self',
       stageId: 'stage-2',
       title: 'Self-funded fast-track checklist',
-      whyItMatters: 'When runway covers most costs, prioritise exams and agency matching.',
+      whyItMatters:
+          'When runway covers most costs, prioritise exams and matching.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'funding_track',
       trackId: 'self_funded',
+      learnBody:
+          'Speak to your guide in the chat about exam dates, agency or sponsor matching, and calendar reminders you want. Submit a short checklist when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-funding-capital',
       stageId: 'stage-2',
       title: 'Capital and sponsorship plan',
       whyItMatters:
-          'When monthly savings are low, plan micro-savings, grants, and ethical recruiter support — education only; no remittance product yet.',
+          'When monthly savings are low, plan micro-savings, grants, and ethical recruiter support.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'funding_track',
       trackId: 'capital_sponsorship',
+      learnBody:
+          'Speak to your guide in the chat about savings targets, grants, and recruiter options. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-workers-english',
       stageId: 'stage-2',
       pathwayScope: 'workers',
       title: 'English test and regulatory pin plan',
-      whyItMatters: 'NMC/GMC-style pins and English scores have expiry windows.',
+      whyItMatters:
+          'English scores and regulatory pins have expiry windows — plan them with your guide.',
       kind: JourneyTaskKind.submitFile,
       badgeOnVerify: 'Credentials planned',
+      learnBody:
+          'Speak to your guide in the chat about which English test and pin you need, then upload your plan or evidence.',
     ),
     const JourneyTaskDef(
       id: 's2-students-pof',
       stageId: 'stage-2',
       pathwayScope: 'students',
       title: 'Tuition and proof-of-funds (28-day) plan',
-      whyItMatters: 'Student finance evidence must match current maintenance rules.',
+      whyItMatters:
+          'Student finance evidence must match current maintenance rules.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about tuition, living costs, and the 28-day funds rule. Submit your plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-asylum-evidence',
       stageId: 'stage-2',
       pathwayScope: 'asylum',
       title: 'Chronological evidence and personal statement',
-      whyItMatters: 'A clear timeline strengthens screening and legal referrals.',
+      whyItMatters:
+          'A clear timeline strengthens screening and legal referrals.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your timeline and statement draft. Submit a short version when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-family-maintenance',
       stageId: 'stage-2',
       pathwayScope: 'family',
       title: 'Co-habitation and financial maintenance vault',
-      whyItMatters: 'Stores proof the sponsor can maintain the family unit.',
+      whyItMatters:
+          'Keep proof that your sponsor can maintain the family unit in one place.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about which co-habitation and finance proofs you have, then upload them.',
     ),
     const JourneyTaskDef(
       id: 's2-innovator-deck',
       stageId: 'stage-2',
       pathwayScope: 'innovator',
       title: 'Pitch deck, business plan, and recommendation letters',
-      whyItMatters: 'Endorsement packs need a coherent story and third-party letters.',
+      whyItMatters:
+          'Endorsement packs need a coherent story and third-party letters.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about your deck and letters, then upload the pack.',
     ),
     const JourneyTaskDef(
       id: 's2-citizen-tax-housing',
@@ -407,8 +450,11 @@ class JourneyCatalog {
       title: 'UK tax residency and housing runway plan',
       whyItMatters:
           'Citizens still need a clear plan for tax residency days, NI, and '
-          'first months of rent — immigration fees do not apply.',
+          'first months of rent.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about tax residency days, NI, and '
+          'housing runway. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-citizen-shipping',
@@ -417,8 +463,11 @@ class JourneyCatalog {
       title: 'Shipping belongings and customs plan',
       whyItMatters:
           'Sea freight, air freight, and what you leave behind change cost '
-          'and arrival week stress more than any visa fee.',
+          'and arrival-week stress.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about shipping options and customs. '
+          'Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-citizen-credit-transfer',
@@ -426,41 +475,56 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Credit history transfer and UK banking prep',
       whyItMatters:
-          'Dual nationals often start UK credit from zero — plan Experian '
-          'Boost / rental reporting and which bank you will open first.',
+          'Dual nationals often start UK credit from zero — plan reporting and '
+          'which bank you will open first.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about credit build and first UK bank. '
+          'Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-ancestry-funds',
       stageId: 'stage-2',
       pathwayScope: 'ancestryYms',
       title: 'Maintenance funds and sponsorship certificate check',
-      whyItMatters: 'Entry clearance needs funds and, where required, a sponsor certificate.',
+      whyItMatters:
+          'Entry clearance needs funds and, where required, a sponsor certificate.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about maintenance funds and any sponsor certificate. Submit a short check when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-religious-funds',
       stageId: 'stage-2',
       pathwayScope: 'temporaryReligious',
       title: 'Maintenance and sponsor support plan',
-      whyItMatters: 'Temporary / religious roles still need living-cost clarity.',
+      whyItMatters:
+          'Temporary religious roles still need living-cost clarity.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about living costs and sponsor support. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's2-visitors-bank',
       stageId: 'stage-2',
       pathwayScope: 'visitors',
       title: 'Bank statement audit (lump-sum flags)',
-      whyItMatters: 'Unexplained deposits are a common refusal reason for visitors.',
+      whyItMatters:
+          'Unexplained deposits often cause visitor refusals — review them with your guide.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about recent large deposits, then upload statements for review.',
     ),
     const JourneyTaskDef(
       id: 's2-other-funds',
       stageId: 'stage-2',
       pathwayScope: 'other',
       title: 'Open funding and document plan',
-      whyItMatters: 'Capture what you can fund and what documents you already hold.',
+      whyItMatters:
+          'Capture what you can fund and which documents you already hold.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about funding and documents. Submit a short plan when ready.',
     ),
   ];
 
@@ -470,10 +534,11 @@ class JourneyCatalog {
       id: 's3-learn-visa',
       stageId: 'stage-3',
       title: 'Visa filing and pre-departure briefing',
-      whyItMatters: 'Errors at this stage waste non-refundable fees.',
+      whyItMatters:
+          'Mistakes at this stage waste non-refundable fees.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Assemble your dossier, book the pre-visa advisor checkpoint, then plan TB tests, flights, and first-90-days cash.',
+          'Speak to your guide in the chat about your dossier gaps, biometrics timing, and travel plan. Assemble your file, book the pre-visa advisor checkpoint, then plan TB tests, flights, and first-90-days cash. If processing or appointments slip for reasons outside your control, ask your guide to move calendar dates.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -482,13 +547,12 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Citizen repatriation pre-departure briefing',
       whyItMatters:
-          'You are not filing a visa — focus on British travel docs, shipping, '
-          'flights, and first-90-days cash.',
+          'Focus on British travel docs, shipping, flights, and first-90-days cash.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Confirm British passport / Certificate of Entitlement validity for '
-          '2026 border rules, finalise shipping, book flights, and land with '
-          'enough cash before UK banking is fully set up. Skip CoS/CAS/IHS '
+          'Speak to your guide in the chat about passport validity, shipping, '
+          'flights, and landing cash. Confirm British passport or Certificate '
+          'of Entitlement for current border rules. Skip CoS, CAS, and IHS '
           'checklists — Right of Abode already covers entry.',
     ),
     const JourneyTaskDef(
@@ -496,48 +560,66 @@ class JourneyCatalog {
       stageId: 'stage-3',
       pathwayScope: 'workers',
       title: 'CoS verification and visa dossier',
-      whyItMatters: 'Mismatched CoS details cause refusals.',
+      whyItMatters:
+          'CoS details must match your visa file before you submit.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about CoS fields that need checking, then upload your dossier.',
     ),
     const JourneyTaskDef(
       id: 's3-students-cas',
       stageId: 'stage-3',
       pathwayScope: 'students',
       title: 'CAS shield and credibility interview prep',
-      whyItMatters: 'Credibility interviews test consistency with your CAS and funds.',
+      whyItMatters:
+          'Credibility interviews test consistency with your CAS and funds.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about CAS details and practice answers. Submit a short prep note when ready.',
     ),
     const JourneyTaskDef(
       id: 's3-asylum-interview',
       stageId: 'stage-3',
       pathwayScope: 'asylum',
       title: 'Screening interview prep and arrival rights briefing',
-      whyItMatters: 'Know your rights pack before screening.',
+      whyItMatters:
+          'Know your rights pack before screening.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about screening prep and rights. Submit a short note when ready.',
     ),
     const JourneyTaskDef(
       id: 's3-family-ihs',
       stageId: 'stage-3',
       pathwayScope: 'family',
       title: 'IHS and biometrics submission pack',
-      whyItMatters: 'Health surcharge and biometrics must match the application.',
+      whyItMatters:
+          'Health surcharge and biometrics must match the application.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about IHS and biometrics timing, then upload your pack.',
     ),
     const JourneyTaskDef(
       id: 's3-innovator-file',
       stageId: 'stage-3',
       pathwayScope: 'innovator',
       title: 'Endorsement application and visa filing',
-      whyItMatters: 'Endorsement and visa steps must stay aligned.',
+      whyItMatters:
+          'Endorsement and visa steps must stay aligned.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about filing order, then upload your application pack.',
     ),
     const JourneyTaskDef(
       id: 's3-ancestry-entry',
       stageId: 'stage-3',
       pathwayScope: 'ancestryYms',
       title: 'Entry clearance and switching strategy',
-      whyItMatters: 'Plan the next visa before the current leave expires.',
+      whyItMatters:
+          'Plan the next visa before the current leave expires.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about entry clearance and any switch plan. Submit a short strategy when ready.',
     ),
     const JourneyTaskDef(
       id: 's3-citizen-travel-pack',
@@ -548,6 +630,9 @@ class JourneyCatalog {
           'Board with the correct British travel document, ship belongings, '
           'and land with enough cash before banking is fully set up.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about passport, shipping, and cash, '
+          'then upload your travel pack.',
     ),
     const JourneyTaskDef(
       id: 's3-citizen-advisor-logistics',
@@ -555,8 +640,9 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Advisor checkpoint: citizen logistics audit',
       whyItMatters:
-          'Human review of passport, tax residency plan, and housing runway '
-          'before you book non-refundable freight or long leases.',
+          'Book a human review of passport, tax residency plan, and housing '
+          'runway before non-refundable freight or long leases. Speak to your '
+          'guide if you need help preparing.',
       kind: JourneyTaskKind.advisorCheckpoint,
       badgeOnVerify: 'Citizen logistics advisor booked',
     ),
@@ -565,8 +651,11 @@ class JourneyCatalog {
       stageId: 'stage-3',
       pathwayScope: 'temporaryReligious',
       title: 'Entry clearance pack',
-      whyItMatters: 'Temporary roles still need a clean clearance file.',
+      whyItMatters:
+          'Temporary roles still need a clean clearance file.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about clearance documents, then upload your pack.',
     ),
     const JourneyTaskDef(
       id: 's3-visitors-border',
@@ -574,23 +663,28 @@ class JourneyCatalog {
       pathwayScope: 'visitors',
       title: 'Biometrics and border officer Q&A prep',
       whyItMatters:
-          'Practice answers that match your itinerary. Never work illegally on a visitor visa.',
+          'Practice answers that match your itinerary before you travel.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about biometrics and border questions. Submit a short prep note when ready.',
     ),
     const JourneyTaskDef(
       id: 's3-other-dossier',
       stageId: 'stage-3',
       pathwayScope: 'other',
       title: 'Application dossier stub',
-      whyItMatters: 'Keep every document you will show an advisor or officer in one vault.',
+      whyItMatters:
+          'Keep every document you will show an advisor or officer in one vault.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about what belongs in the dossier, then upload files.',
     ),
     const JourneyTaskDef(
       id: 's3-advisor-previsa',
       stageId: 'stage-3',
       title: 'Advisor checkpoint: pre-visa audit',
       whyItMatters:
-          'Human review before you pay non-refundable visa fees. Opens Plan or advisor booking.',
+          'Book a human review before you pay non-refundable visa fees. Speak to your guide if you need help preparing the file.',
       kind: JourneyTaskKind.advisorCheckpoint,
       badgeOnVerify: 'Pre-visa advisor booked',
       excludedPathways: ['britishCitizen'],
@@ -599,10 +693,13 @@ class JourneyCatalog {
       id: 's3-landing-plan',
       stageId: 'stage-3',
       title: 'Flight, TB test, and 90-day landing cash plan',
-      whyItMatters: 'Arrival week fails when cash, TB, or flights are left late.',
+      whyItMatters:
+          'Arrival week fails when cash, TB, or flights are left late.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Pre-departure ready',
       excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Speak to your guide in the chat about flights, TB timing, and landing cash. Ask for calendar reminders. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's3-citizen-landing-plan',
@@ -610,10 +707,12 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Flight and 90-day landing cash plan',
       whyItMatters:
-          'Citizen arrivals still fail when flights or cash buffer are left late '
-          '— TB/visa steps usually do not apply.',
+          'Citizen arrivals still fail when flights or cash buffer are left late.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Citizen pre-departure ready',
+      learnBody:
+          'Speak to your guide in the chat about flights and landing cash. '
+          'Submit a short plan when ready.',
     ),
   ];
 
@@ -623,10 +722,11 @@ class JourneyCatalog {
       id: 's4-learn-arrival',
       stageId: 'stage-4',
       title: 'First 90 days briefing',
-      whyItMatters: 'Legal ID, healthcare, banking, and housing come before optimisation.',
+      whyItMatters:
+          'Legal ID, healthcare, banking, and housing come before optimisation.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Mark yourself as arrived to unlock this stage. Complete digital status, GP, bank/tax ID, and a lease review. Book the lease/contract advisor checkpoint for high-stakes documents.',
+          'Speak to your guide in the chat as you settle. Mark yourself as arrived to unlock this stage. Complete digital status, GP, bank and tax ID, and a lease review. Book the lease or contract advisor checkpoint for high-stakes documents. If landlords or the NHS delay you, ask your guide to move calendar dates.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -638,16 +738,18 @@ class JourneyCatalog {
           'Citizens skip eVisa setup — focus on NI, GP, bank, tax, and a safe lease.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Mark yourself as arrived. Reclaim or confirm your National Insurance '
-          'number, register with a GP (no IHS), open a UK bank account, and '
-          'review any lease before you sign. Book the lease advisor checkpoint '
-          'for high-stakes contracts.',
+          'Speak to your guide in the chat as you settle. Mark yourself as '
+          'arrived. Reclaim or confirm your National Insurance number, '
+          'register with a GP, open a UK bank account, and review any lease '
+          'before you sign. Book the lease advisor checkpoint for high-stakes '
+          'contracts.',
     ),
     const JourneyTaskDef(
       id: 's4-arrival-track',
       stageId: 'stage-4',
       title: 'Choose arrival track: solo vs family',
-      whyItMatters: 'Family arrivals need school and childcare steps solo arrivals do not.',
+      whyItMatters:
+          'Family arrivals need school and childcare steps solo arrivals do not. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'arrival_track',
       setsTrackValue: 'solo',
@@ -656,9 +758,12 @@ class JourneyCatalog {
       id: 's4-digital-status',
       stageId: 'stage-4',
       title: 'Digital status and ID setup',
-      whyItMatters: 'eVisa / share code mistakes block work and rent.',
+      whyItMatters:
+          'eVisa and share code mistakes block work and rent.',
       kind: JourneyTaskKind.submitText,
       excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Speak to your guide in the chat about eVisa and share code setup. Submit a short status note when ready.',
     ),
     const JourneyTaskDef(
       id: 's4-citizen-ni-id',
@@ -669,20 +774,29 @@ class JourneyCatalog {
           'Payroll and tax need a valid NI number — reclaim or apply early if '
           'you never worked in the UK.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about reclaiming or applying for NI. '
+          'Submit a short status note when ready.',
     ),
     const JourneyTaskDef(
       id: 's4-healthcare',
       stageId: 'stage-4',
       title: 'Primary healthcare registration',
-      whyItMatters: 'GP and insurance registration protect you in the first weeks.',
+      whyItMatters:
+          'GP and insurance registration protect you in the first weeks.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about GP registration and any insurance. Submit a short status note when ready.',
     ),
     const JourneyTaskDef(
       id: 's4-financial-rails',
       stageId: 'stage-4',
       title: 'Financial rails: bank account and tax ID',
-      whyItMatters: 'Without a local account and tax ID, payroll and rent stall.',
+      whyItMatters:
+          'Without a local account and tax ID, payroll and rent stall.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about bank and tax ID progress. Submit a short status note when ready.',
     ),
     const JourneyTaskDef(
       id: 's4-citizen-electoral-roll',
@@ -693,28 +807,38 @@ class JourneyCatalog {
           'Electoral roll registration strengthens credit build and proves '
           'address for landlords and banks.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about electoral roll and proof of '
+          'address. Submit a short status note when ready.',
     ),
     const JourneyTaskDef(
       id: 's4-housing',
       stageId: 'stage-4',
       title: 'Scam-free housing and lease review',
-      whyItMatters: 'AI can flag illegal clauses; advisors review high-stakes leases.',
+      whyItMatters:
+          'Your guide can flag risky clauses; advisors review high-stakes leases.',
       kind: JourneyTaskKind.submitFile,
+      learnBody:
+          'Speak to your guide in the chat about the lease, then upload it for review.',
     ),
     const JourneyTaskDef(
       id: 's4-family-school',
       stageId: 'stage-4',
       title: 'School placement and childcare accounts',
-      whyItMatters: 'Family arrivals need council school steps early.',
+      whyItMatters:
+          'Family arrivals need council school steps early.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'arrival_track',
       trackId: 'family',
+      learnBody:
+          'Speak to your guide in the chat about school and childcare. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's4-advisor-lease',
       stageId: 'stage-4',
       title: 'Advisor checkpoint: lease or job contract review',
-      whyItMatters: 'Human review before you sign irreversible contracts.',
+      whyItMatters:
+          'Book a human review before you sign irreversible contracts. Speak to your guide if you need help preparing.',
       kind: JourneyTaskKind.advisorCheckpoint,
     ),
   ];
@@ -725,10 +849,11 @@ class JourneyCatalog {
       id: 's5-learn-career',
       stageId: 'stage-5',
       title: 'Career acceleration briefing',
-      whyItMatters: 'Local CV norms, tax codes, and visa-legal side income differ from home.',
+      whyItMatters:
+          'Local CV norms, tax codes, and visa-legal side income differ from home.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Localise your CV, complete license conversion where needed, build credit carefully, and fix emergency tax codes. Side hustles must stay within visa rules.',
+          'Speak to your guide in the chat about job search, tax codes, and income plans. Localise your CV, complete licence conversion where needed, build credit carefully, and fix emergency tax codes. Side hustles must stay within visa rules.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -741,15 +866,17 @@ class JourneyCatalog {
           'codes, and credit before optimising income.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Localise your CV for UK recruiters, complete any license conversion, '
-          'build credit (electoral roll + on-time bills), and fix emergency tax '
-          'codes. Self-employment is allowed — still keep clean records for HMRC.',
+          'Speak to your guide in the chat about job search, tax, and credit. '
+          'Localise your CV for UK recruiters, complete any licence conversion, '
+          'build credit, and fix emergency tax codes. Self-employment is '
+          'allowed — keep clean records for HMRC.',
     ),
     const JourneyTaskDef(
       id: 's5-career-track',
       stageId: 'stage-5',
       title: 'Choose career track',
-      whyItMatters: 'Corporate/clinical vs contracting change tax and visa constraints.',
+      whyItMatters:
+          'Corporate or clinical work versus contracting changes tax and visa rules. Speak to your guide, then choose below.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'career_track',
       setsTrackValue: 'corporate_clinical',
@@ -758,40 +885,55 @@ class JourneyCatalog {
       id: 's5-cv',
       stageId: 'stage-5',
       title: 'Local CV and LinkedIn localisation',
-      whyItMatters: 'Home-country CVs often undersell experience in UK metrics.',
+      whyItMatters:
+          'Home-country CVs often undersell experience in UK metrics.',
       kind: JourneyTaskKind.submitFile,
       badgeOnVerify: 'CV localised',
+      learnBody:
+          'Speak to your guide in the chat about CV and LinkedIn changes, then upload your updated CV.',
     ),
     const JourneyTaskDef(
       id: 's5-license',
       stageId: 'stage-5',
       title: 'License conversion and onboarding plan',
-      whyItMatters: 'Trainee vs full salary hinges on completing conversion steps.',
+      whyItMatters:
+          'Trainee versus full salary often hinges on completing conversion steps.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about licence conversion steps and dates. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's5-credit',
       stageId: 'stage-5',
       title: 'Credit score engine checklist',
-      whyItMatters: 'Electoral roll and rental reporting accelerate credit history.',
+      whyItMatters:
+          'Electoral roll and rental reporting accelerate credit history.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about credit-building steps. Submit a short checklist when ready.',
     ),
     const JourneyTaskDef(
       id: 's5-tax-code',
       stageId: 'stage-5',
       title: 'Workplace rights and tax code audit',
-      whyItMatters: 'Emergency tax codes quietly cut take-home pay.',
+      whyItMatters:
+          'Emergency tax codes quietly cut take-home pay.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about your tax code and payslips. Submit a short audit note when ready.',
     ),
     const JourneyTaskDef(
       id: 's5-side-hustle',
       stageId: 'stage-5',
       title: 'Visa-legal contracting / side-hustle plan',
-      whyItMatters: 'Some visas restrict self-employment — check before you trade.',
+      whyItMatters:
+          'Some visas restrict self-employment — check with your guide before you trade.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'career_track',
       trackId: 'side_hustle',
       excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Speak to your guide in the chat about side income rules for your visa. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's5-citizen-self-employment',
@@ -804,6 +946,9 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       trackKey: 'career_track',
       trackId: 'side_hustle',
+      learnBody:
+          'Speak to your guide in the chat about HMRC registration and '
+          'contracting. Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's5-citizen-dual-tax',
@@ -811,16 +956,19 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Dual-country tax residency worksheet',
       whyItMatters:
-          'Days in the UK vs abroad decide UK tax residency — capture a simple '
-          'day-count before year-end surprises.',
+          'Days in the UK versus abroad decide UK tax residency — capture a '
+          'simple day-count before year-end surprises.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about day-counts and residency. '
+          'Submit a short worksheet when ready.',
     ),
     const JourneyTaskDef(
       id: 's5-advisor-tax',
       stageId: 'stage-5',
       title: 'Advisor checkpoint: tax structuring',
       whyItMatters:
-          'Cross-border tax advice needs a human advisor. Book a session before restructuring income across corridors.',
+          'Cross-border tax advice needs a human advisor. Speak to your guide if you need help preparing, then book a session before restructuring income across corridors.',
       kind: JourneyTaskKind.advisorCheckpoint,
     ),
   ];
@@ -832,10 +980,10 @@ class JourneyCatalog {
       stageId: 'stage-6',
       title: 'Regulated remittance education',
       whyItMatters:
-          'Sending money home safely starts with regulated corridors — not informal agents. gudgide does not run a remittance wallet yet.',
+          'Sending money home safely starts with regulated corridors.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Use FCA/CBN-regulated providers, compare total fees (FX + transfer), and keep receipts. Avoid black-market cash swaps that can freeze bank accounts. When a remittance product ships later, it will sit behind this education.',
+          'Speak to your guide in the chat about how you send money today. Use regulated providers, compare total fees, and keep receipts. Avoid informal cash swaps that can freeze bank accounts.',
       badgeOnVerify: 'Remittance aware',
     ),
     const JourneyTaskDef(
@@ -843,18 +991,22 @@ class JourneyCatalog {
       stageId: 'stage-6',
       title: 'Family sponsorship threshold worksheet',
       whyItMatters:
-          'Sponsor income rules change. Capture your current salary and dependents so you know when reunification is realistic.',
+          'Sponsor income rules change — know when reunification is realistic.',
       kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Speak to your guide in the chat about current salary and dependents. Submit a short worksheet when ready.',
     ),
     const JourneyTaskDef(
       id: 's6-ilr-tracker',
       stageId: 'stage-6',
       title: 'ILR / citizenship absence log',
       whyItMatters:
-          'Exceeding absence limits can reset settlement clocks. Log trips outside the country now so you are not guessing later.',
+          'Exceeding absence limits can reset settlement clocks.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Settlement tracker started',
       excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Speak to your guide in the chat about trips outside the country. Submit a short log when ready.',
     ),
     const JourneyTaskDef(
       id: 's6-citizen-sponsor-family',
@@ -866,16 +1018,19 @@ class JourneyCatalog {
           'differ from your own Right of Abode.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Citizen sponsor plan started',
+      learnBody:
+          'Speak to your guide in the chat about sponsor income and evidence. '
+          'Submit a short plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's6-learn-family',
       stageId: 'stage-6',
       title: 'Cross-border family briefing',
       whyItMatters:
-          'Supporting parents at home and bringing a spouse use different money and visa rules — keep them separate in your plan.',
+          'Supporting parents at home and bringing a spouse use different money and visa rules.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Track: (1) monthly support you can sustain after UK bills, (2) sponsor thresholds for dependents, (3) absence days for ILR. Education only — book an advisor for personalised strategy.',
+          'Speak to your guide in the chat about family support and sponsorship. Track monthly support after UK bills, sponsor thresholds, and absence days for ILR. Book an advisor for personalised strategy.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -885,13 +1040,13 @@ class JourneyCatalog {
       title: 'Citizen cross-border family briefing',
       whyItMatters:
           'Supporting relatives abroad and sponsoring a partner use different '
-          'money and Home Office rules — keep them separate.',
+          'money and Home Office rules.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Track: (1) monthly support you can sustain after UK bills, '
-          '(2) Appendix FM / sponsor income thresholds, (3) evidence of '
-          'genuine relationship and adequate accommodation. Education only — '
-          'book an advisor for personalised strategy.',
+          'Speak to your guide in the chat about family support and '
+          'sponsorship. Track monthly support after UK bills, sponsor income '
+          'thresholds, and evidence of relationship and accommodation. Book an '
+          'advisor for personalised strategy.',
     ),
   ];
 
@@ -901,10 +1056,10 @@ class JourneyCatalog {
       stageId: 'stage-7',
       title: 'Host-country wealth building education',
       whyItMatters:
-          'ISAs, pensions, and first-home readiness beat high-fee products. No brokerage is sold inside gudgide.',
+          'ISAs, pensions, and first-home readiness beat high-fee products.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Learn the difference between cash ISA, stocks & shares ISA, and workplace pension. Emergency fund first, then long-term wrappers. Verify any adviser is FCA-registered.',
+          'Speak to your guide in the chat about your wealth goals. Learn the difference between cash ISA, stocks and shares ISA, and workplace pension. Emergency fund first, then long-term wrappers. Verify any adviser is FCA-registered.',
       badgeOnVerify: 'Wealth basics',
     ),
     const JourneyTaskDef(
@@ -912,20 +1067,20 @@ class JourneyCatalog {
       stageId: 'stage-7',
       title: 'Safe home-country investing education',
       whyItMatters:
-          'Informal “build for me” deals with relatives are a top diaspora loss. Learn escrow and verified channels before sending capital.',
+          'Informal “build for me” deals with relatives are a top diaspora loss.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Prefer regulated instruments (treasury bills, licensed funds) over cash to a cousin. If buying land/property, use escrow lawyers and titled documentation — never WhatsApp-only deals.',
+          'Speak to your guide in the chat about home-country plans. Prefer regulated instruments over cash to a relative. If buying land or property, use escrow lawyers and titled documentation.',
     ),
     const JourneyTaskDef(
       id: 's7-trade',
       stageId: 'stage-7',
       title: 'Import / export awareness',
       whyItMatters:
-          'Cross-border trade needs customs compliance. gudgide does not run a freight marketplace in this release.',
+          'Cross-border trade needs customs compliance.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Map HS codes, partner with licensed freight forwarders, and keep invoices. Visa rules may restrict trading activity — check your leave conditions before starting.',
+          'Speak to your guide in the chat about any trade plans. Map HS codes, partner with licensed freight forwarders, and keep invoices. Check your leave conditions before starting.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -938,18 +1093,20 @@ class JourneyCatalog {
           'licensed freight still matter.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Map HS codes, partner with licensed freight forwarders, and keep '
-          'invoices. Prefer regulated corridors over informal cash deals when '
-          'moving goods between Nigeria and the UK.',
+          'Speak to your guide in the chat about trade plans. Map HS codes, '
+          'partner with licensed freight forwarders, and keep invoices. Prefer '
+          'regulated corridors when moving goods between Nigeria and the UK.',
     ),
     const JourneyTaskDef(
       id: 's7-wealth-plan',
       stageId: 'stage-7',
       title: 'Personal wealth education plan',
       whyItMatters:
-          'Write a one-page plan: emergency fund target, ISA/pension next step, and what you will not fund informally at home.',
+          'Write a one-page plan: emergency fund, ISA or pension next step, and what you will fund carefully at home.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Wealth plan drafted',
+      learnBody:
+          'Speak to your guide in the chat about your wealth goals and risk comfort. Submit a one-page plan when ready.',
     ),
     const JourneyTaskDef(
       id: 's7-citizen-wealth-plan',
@@ -957,10 +1114,13 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Returning-citizen wealth education plan',
       whyItMatters:
-          'Capture ISA/pension steps plus any Nigeria assets you will keep '
-          'or exit — avoid informal “build for me” traps.',
+          'Capture ISA and pension steps plus any Nigeria assets you will keep '
+          'or exit.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Citizen wealth plan drafted',
+      learnBody:
+          'Speak to your guide in the chat about ISA, pension, and home-country '
+          'assets. Submit a one-page plan when ready.',
     ),
   ];
 }

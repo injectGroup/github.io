@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
+import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
 
@@ -95,6 +96,8 @@ class _AdminScreenState extends State<AdminScreen> {
         ],
         const SizedBox(height: 24),
         const KeywordAnalyticsPanel(),
+        const SizedBox(height: 24),
+        const RelocationProfilesPanel(),
         const SizedBox(height: 24),
         Text('Moderation flags', style: Theme.of(context).textTheme.labelLarge),
         if (s.flags.isEmpty) const Text('No flags yet'),

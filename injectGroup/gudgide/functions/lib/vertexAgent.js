@@ -215,6 +215,11 @@ const toolDeclarations = [
         monthId: { type: Type.STRING, description: "yyyy-MM optional" },
         topic: { type: Type.STRING },
         critical: { type: Type.BOOLEAN },
+        delayCause: {
+          type: Type.STRING,
+          description:
+            'external | user — use external when rescheduling for delays outside the member’s control',
+        },
       },
       required: ["op", "summary"],
     },
@@ -257,10 +262,12 @@ function buildSystemInstruction({
 JOURNEY COPILOT — user is inside a Journey task workspace (do not tell them to open Chat):
 - Current task: ${journeyTaskTitle || "unknown"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
-- Greet with task-aware help (e.g. proof of funds / 28-day rule) — do not ask them to restate the whole situation.
-- Keep answers short and actionable micro-tasks. Prefer official .gov.uk facts + corridor tips.
-- Strip conversational fluff. When verified rules apply, set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
-- Still NEVER give personalised “will I get the visa” advice — escalate to a human advisor instead. Do not say HITL, PII, or Firestore to the user.
+- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+- Progressive profiling: ask only gaps for THIS task. Prefer one or two short questions per turn, conversational British English. Stay on gudgide relocation / settlement / related life admin; if they digress, briefly redirect to what you can help with for this task.
+- Invite them to speak in this chat. When they share new gap facts (qualifications, salary, English scores, funding, licences, etc.), set extract.relocationProfile to ONLY newly stated keys (omit unknowns and fields already in MEMBER PROFILE). Allowed keys: highestQualification, institution, course, grade, jobTitle, yearsExperience, salaryAmount, salaryCurrency, targetJob, englishScore, professionalBody, fundingSource, openToOtherDestinations, timelineNote, otherNote.
+- When verified rules apply, also set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
+- Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
+- Still NEVER give personalised “will I get the visa” advice — escalate to a human advisor instead. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 `
       : "";
 
@@ -359,10 +366,11 @@ ${knowledgeGate}
 ${onboarding}
 ${journeyCopilot}
 
-WORKSPACE CALENDAR + NOTES (community + journey surfaces only):
+WORKSPACE CALENDAR + NOTES (community, journey, and workspace surfaces):
 - You may call list_workspace_summary and propose_workspace_action to help the member keep deadlines and research current.
 - If YOU decide a calendar/note change would help: call propose_workspace_action with userExplicitlyRequested=false, explain the change, and ask them to Confirm in the app (or say yes). Never claim it is saved yet.
 - If the USER clearly asked you to add/edit/delete a calendar item or note this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
+- When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
 - Do not use workspace tools during onboarding.
 
@@ -390,7 +398,7 @@ Respond with a single JSON object (no markdown fences around the JSON):
   "appActions": [{"target": string, "label": string}],
   "hitl": boolean,
   "stageComplete": boolean,
-  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string } | null,
+  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string } } | null,
   "toolsUsed": string[]
 }`;
 }

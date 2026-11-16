@@ -184,10 +184,17 @@ async function rebuildWorkspaceCalendar(db, uid) {
   }
 
   // Momentum: critical misses + streak pause + falling behind.
+  // Why: external delays (Home Office, employer, etc.) must not punish streak.
   let criticalMissCount = 0;
   for (const events of eventsByMonth.values()) {
     for (const ev of events) {
-      if (ev.critical && ev.status === "missed") criticalMissCount += 1;
+      if (
+        ev.critical &&
+        ev.status === "missed" &&
+        String(ev.delayCause || "").toLowerCase() !== "external"
+      ) {
+        criticalMissCount += 1;
+      }
     }
   }
   const metaRef = db
@@ -453,6 +460,13 @@ async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
   const summary =
     String(args.summary || args.reason || "").trim().slice(0, 280) ||
     `Workspace ${op.replace(/_/g, " ")}`;
+  const delayCauseRaw = String(args.delayCause || "")
+    .trim()
+    .toLowerCase();
+  const delayCause =
+    delayCauseRaw === "external" || delayCauseRaw === "user"
+      ? delayCauseRaw
+      : undefined;
   const payload = {
     title: args.title != null ? String(args.title).slice(0, 200) : undefined,
     body:
@@ -469,6 +483,7 @@ async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
     tags: Array.isArray(args.tags)
       ? args.tags.map((t) => String(t).slice(0, 40)).slice(0, 8)
       : undefined,
+    delayCause,
   };
 
   const actionId = randomUUID();
@@ -546,7 +561,7 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
 
       if (op === "add_event") {
         const id = payload.eventId || `manual_${randomUUID().slice(0, 8)}`;
-        events.push({
+        const event = {
           id,
           title: payload.title || "Workspace deadline",
           dueAt: due.toISOString(),
@@ -554,7 +569,9 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
           status: "pending",
           critical: Boolean(payload.critical),
           colorState: "normal",
-        });
+        };
+        if (payload.delayCause) event.delayCause = payload.delayCause;
+        events.push(event);
         await ref.set(
           {
             events,
@@ -571,7 +588,7 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
         if (!id) return { ok: false, error: "eventId_required" };
         const idx = events.findIndex((e) => e && e.id === id);
         if (idx < 0) return { ok: false, error: "event_not_found" };
-        events[idx] = {
+        const next = {
           ...events[idx],
           ...(payload.title ? { title: payload.title } : {}),
           ...(payload.dueAt
@@ -580,7 +597,14 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
           ...(payload.critical != null
             ? { critical: Boolean(payload.critical) }
             : {}),
+          ...(payload.delayCause ? { delayCause: payload.delayCause } : {}),
         };
+        // Why: moving a deadline for an external delay clears a prior miss.
+        if (payload.dueAt && payload.delayCause === "external") {
+          next.status = "pending";
+          next.colorState = "normal";
+        }
+        events[idx] = next;
         await ref.set(
           { events, updatedAt: FieldValue.serverTimestamp() },
           { merge: true }

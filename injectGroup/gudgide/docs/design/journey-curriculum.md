@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Replace the MVP linear checklist with a **deliverable-driven Journey**: users advance by learning, submitting proof, and receiving AI verification.
+Replace the MVP linear checklist with a **deliverable-driven Journey**: users advance by speaking to the guide in task chat, submitting proof where needed, and receiving verification.
 
 ## Vocabulary (product language)
 
@@ -78,7 +78,7 @@ Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Pr
 
 ## Journey Copilot
 
-Task workspace opens with a **proactive task-scoped greeting** (local, zero Vertex cost), then **Ask AI** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText`; **Use as form draft** pastes into the submission field.
+Task workspace opens with a **proactive task-scoped greeting** (local, zero Vertex cost) that steers the user to **speak to the guide in chat**. Catalogue copy never re-asks onboarding/profile fields. **Ask** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`; drafts can paste into the submission field.
 
 Community Chat merges recent `communityWisdom` / Journey harvest snippets into retrieval for bank/timeline questions.
 

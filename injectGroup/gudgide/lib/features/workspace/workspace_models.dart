@@ -16,6 +16,7 @@ class WorkspaceCalendarEvent {
     this.status = WorkspaceEventStatus.pending,
     this.critical = false,
     this.colorState = 'normal',
+    this.delayCause,
   });
 
   final String id;
@@ -27,6 +28,9 @@ class WorkspaceCalendarEvent {
   final WorkspaceEventStatus status;
   final bool critical;
   final String colorState;
+
+  /// `external` | `user` — external delays do not pause Workspace streak.
+  final String? delayCause;
 
   bool get isMissed =>
       status == WorkspaceEventStatus.missed || colorState == 'missed';
@@ -45,6 +49,8 @@ class WorkspaceCalendarEvent {
         'status': status.name,
         'critical': critical,
         'colorState': colorState,
+        if (delayCause != null && delayCause!.isNotEmpty)
+          'delayCause': delayCause,
       };
 
   static WorkspaceCalendarEvent fromMap(Map<String, dynamic> data) {
@@ -58,6 +64,9 @@ class WorkspaceCalendarEvent {
       status: _parseStatus('${data['status']}'),
       critical: data['critical'] == true,
       colorState: '${data['colorState'] ?? 'normal'}',
+      delayCause: data['delayCause'] == null
+          ? null
+          : '${data['delayCause']}'.trim(),
     );
   }
 }
