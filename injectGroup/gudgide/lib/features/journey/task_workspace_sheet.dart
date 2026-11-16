@@ -237,13 +237,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'I see you’re working on “${def.title}”. Ask about rules, timelines, '
-          'or banks — I can draft text for the form below.',
-          style: theme.textTheme.bodySmall,
-        ),
+        // Why: one opener only — proactive `_localGreeting` (no fixed twin line).
         if (_copilotReply != null) ...[
-          const SizedBox(height: 8),
           Text(_copilotReply!, style: theme.textTheme.bodyMedium),
         ],
         if (_copilotAppActions.isNotEmpty) ...[
