@@ -1,0 +1,100 @@
+import 'package:gudgide/features/journey/journey_catalog.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
+
+/// Returns true when [progress] was mutated.
+///
+/// Why: `_unlockPostArrival` used to stamp stages 1–3 as Completed whenever
+/// `arrivedAt` was set, even with locked / unfinished tasks. That left pills
+/// saying Completed while tasks stayed locked. Repair fake Completed and clear
+/// stale arrival flags for members still on the pre-arrival curriculum.
+bool repairJourneyStageStatuses(JourneyProgress progress) {
+  var mutated = false;
+
+  bool allTasksVerified(String stageId) {
+    final tasks = progress.tasksForStage(stageId);
+    return tasks.isNotEmpty &&
+        tasks.every((t) => t.status == JourneyTaskStatus.verified);
+  }
+
+  void reopenLockedTasks(String stageId) {
+    for (final task in progress.tasksForStage(stageId)) {
+      if (task.status == JourneyTaskStatus.locked) {
+        task.status = JourneyTaskStatus.available;
+        mutated = true;
+      }
+    }
+  }
+
+  final activeNum = JourneyCatalog.stageById(progress.activeStageId).number;
+  final entryNum = JourneyCatalog.stageById(
+    progress.entryStageId ?? progress.activeStageId,
+  ).number;
+
+  for (final stage in JourneyCatalog.stages) {
+    if (stage.comingSoon) continue;
+    if (progress.statusFor(stage.id) != JourneyStageUiStatus.completed) {
+      continue;
+    }
+    if (allTasksVerified(stage.id)) continue;
+
+    // Fake Completed — restore a truthful pill.
+    mutated = true;
+    if (stage.id == progress.activeStageId || stage.number == entryNum) {
+      progress.stageStatus[stage.id] = JourneyStageUiStatus.active;
+      reopenLockedTasks(stage.id);
+    } else if (stage.number < activeNum || stage.number < entryNum) {
+      progress.stageStatus[stage.id] = JourneyStageUiStatus.skippedUnverified;
+      reopenLockedTasks(stage.id);
+    } else {
+      progress.stageStatus[stage.id] = JourneyStageUiStatus.locked;
+    }
+  }
+
+  final preArrivalIncomplete = JourneyCatalog.stages.any((stage) {
+    if (stage.comingSoon || stage.number >= 4) return false;
+    final status = progress.statusFor(stage.id);
+    if (status == JourneyStageUiStatus.skippedUnverified) return false;
+    if (status == JourneyStageUiStatus.completed && allTasksVerified(stage.id)) {
+      return false;
+    }
+    return true;
+  });
+
+  // Why: leftover arrivedAt (e.g. prior pin merge) must not keep unlocking Stage 4
+  // or re-faking Completed while the member is still on Stages 1–3.
+  if (progress.arrivedAt != null && entryNum < 4 && preArrivalIncomplete) {
+    progress.arrivedAt = null;
+    mutated = true;
+  }
+
+  if (progress.arrivedAt == null) return mutated;
+
+  // Genuine arrival: catch-up unfinished pre-arrival stages — never fake Completed.
+  for (final stage in JourneyCatalog.stages) {
+    if (stage.comingSoon || stage.number >= 4) continue;
+    final current = progress.statusFor(stage.id);
+    if (current == JourneyStageUiStatus.skippedUnverified) continue;
+    if (current == JourneyStageUiStatus.completed) {
+      if (!allTasksVerified(stage.id)) {
+        progress.stageStatus[stage.id] = JourneyStageUiStatus.skippedUnverified;
+        reopenLockedTasks(stage.id);
+        mutated = true;
+      }
+      continue;
+    }
+    if (current == JourneyStageUiStatus.locked) {
+      progress.stageStatus[stage.id] = JourneyStageUiStatus.skippedUnverified;
+      reopenLockedTasks(stage.id);
+      mutated = true;
+    }
+  }
+
+  if (progress.statusFor('stage-4') == JourneyStageUiStatus.locked) {
+    progress.stageStatus['stage-4'] = JourneyStageUiStatus.active;
+    progress.activeStageId = 'stage-4';
+    reopenLockedTasks('stage-4');
+    mutated = true;
+  }
+
+  return mutated;
+}

@@ -76,6 +76,8 @@ See architecture: `journeys/{uid}` + `journeys/{uid}/tasks/{taskId}`.
 
 Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Prior stages are **Skipped (Unverified)** — not locked forever. Users backfill via “Contribute your experience” to earn **Visa Veteran** / **Trailblazer** and unlock mentorship-style community stage-win sharing.
 
+**Completed** is only for stages whose tasks are all verified. Marking arrived (or a leftover `arrivedAt`) must not stamp Stages 1–3 Completed while tasks stay locked — `repairJourneyStageStatuses` demotes fake Completed and clears stale arrival when the member is still on the pre-arrival curriculum.
+
 ## Journey companion
 
 Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Companion never re-asks onboarding/profile fields; it may ask task-gap questions and the member replies in the same field. **Send** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.

@@ -1,0 +1,151 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/features/journey/journey_catalog.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_progress_repair.dart';
+
+void main() {
+  test('demotes fake Completed stages when tasks are still locked', () {
+    final stage1Tasks = JourneyCatalog.tasksFor(pathway: null)
+        .where((t) => t.stageId == 'stage-1')
+        .take(2)
+        .toList();
+    final stage2Def = JourneyCatalog.tasksFor(pathway: null)
+        .firstWhere((t) => t.stageId == 'stage-2');
+    final stage3Def = JourneyCatalog.tasksFor(pathway: null)
+        .firstWhere((t) => t.stageId == 'stage-3');
+
+    final progress = JourneyProgress(
+      activeStageId: 'stage-1',
+      entryStageId: 'stage-1',
+      arrivedAt: DateTime.now(),
+      stageStatus: {
+        'stage-1': JourneyStageUiStatus.completed,
+        'stage-2': JourneyStageUiStatus.completed,
+        'stage-3': JourneyStageUiStatus.completed,
+        'stage-4': JourneyStageUiStatus.locked,
+      },
+      tasks: [
+        JourneyTaskState(
+          id: stage1Tasks[0].id,
+          def: stage1Tasks[0],
+          status: JourneyTaskStatus.verified,
+        ),
+        JourneyTaskState(
+          id: stage1Tasks[1].id,
+          def: stage1Tasks[1],
+          status: JourneyTaskStatus.locked,
+        ),
+        JourneyTaskState(
+          id: stage2Def.id,
+          def: stage2Def,
+          status: JourneyTaskStatus.locked,
+        ),
+        JourneyTaskState(
+          id: stage3Def.id,
+          def: stage3Def,
+          status: JourneyTaskStatus.locked,
+        ),
+      ],
+    );
+
+    final mutated = repairJourneyStageStatuses(progress);
+
+    expect(mutated, isTrue);
+    expect(progress.arrivedAt, isNull);
+    expect(progress.statusFor('stage-1'), JourneyStageUiStatus.active);
+    expect(progress.statusFor('stage-2'), JourneyStageUiStatus.locked);
+    expect(progress.statusFor('stage-3'), JourneyStageUiStatus.locked);
+    expect(
+      progress
+          .tasksForStage('stage-1')
+          .any((t) => t.status == JourneyTaskStatus.available),
+      isTrue,
+    );
+  });
+
+  test('keeps genuinely completed stages after arrival', () {
+    final defs = JourneyCatalog.tasksFor(pathway: null)
+        .where(
+          (t) =>
+              t.stageId == 'stage-1' ||
+              t.stageId == 'stage-2' ||
+              t.stageId == 'stage-3',
+        )
+        .toList();
+    final stage4Def = JourneyCatalog.tasksFor(pathway: null)
+        .firstWhere((t) => t.stageId == 'stage-4');
+
+    final progress = JourneyProgress(
+      activeStageId: 'stage-4',
+      entryStageId: 'stage-1',
+      arrivedAt: DateTime.now(),
+      stageStatus: {
+        'stage-1': JourneyStageUiStatus.completed,
+        'stage-2': JourneyStageUiStatus.completed,
+        'stage-3': JourneyStageUiStatus.completed,
+        'stage-4': JourneyStageUiStatus.locked,
+      },
+      tasks: [
+        for (final def in defs)
+          JourneyTaskState(
+            id: def.id,
+            def: def,
+            status: JourneyTaskStatus.verified,
+          ),
+        JourneyTaskState(
+          id: stage4Def.id,
+          def: stage4Def,
+          status: JourneyTaskStatus.locked,
+        ),
+      ],
+    );
+
+    final mutated = repairJourneyStageStatuses(progress);
+
+    expect(mutated, isTrue); // unlocks stage-4
+    expect(progress.arrivedAt, isNotNull);
+    expect(progress.statusFor('stage-1'), JourneyStageUiStatus.completed);
+    expect(progress.statusFor('stage-2'), JourneyStageUiStatus.completed);
+    expect(progress.statusFor('stage-3'), JourneyStageUiStatus.completed);
+    expect(progress.statusFor('stage-4'), JourneyStageUiStatus.active);
+  });
+
+  test('veteran skipped stages stay skipped after arrival', () {
+    final stage4Def = JourneyCatalog.tasksFor(pathway: null)
+        .firstWhere((t) => t.stageId == 'stage-4');
+    final progress = JourneyProgress(
+      activeStageId: 'stage-4',
+      entryStageId: 'stage-4',
+      arrivedAt: DateTime.now(),
+      stageStatus: {
+        'stage-1': JourneyStageUiStatus.skippedUnverified,
+        'stage-2': JourneyStageUiStatus.skippedUnverified,
+        'stage-3': JourneyStageUiStatus.skippedUnverified,
+        'stage-4': JourneyStageUiStatus.locked,
+      },
+      tasks: [
+        JourneyTaskState(
+          id: stage4Def.id,
+          def: stage4Def,
+          status: JourneyTaskStatus.locked,
+        ),
+      ],
+    );
+
+    repairJourneyStageStatuses(progress);
+
+    expect(
+      progress.statusFor('stage-1'),
+      JourneyStageUiStatus.skippedUnverified,
+    );
+    expect(
+      progress.statusFor('stage-2'),
+      JourneyStageUiStatus.skippedUnverified,
+    );
+    expect(
+      progress.statusFor('stage-3'),
+      JourneyStageUiStatus.skippedUnverified,
+    );
+    expect(progress.statusFor('stage-4'), JourneyStageUiStatus.active);
+  });
+}

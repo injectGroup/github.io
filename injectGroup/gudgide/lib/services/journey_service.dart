@@ -9,6 +9,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_progress_repair.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:uuid/uuid.dart';
 
@@ -162,7 +163,7 @@ class JourneyService {
   Future<void> markArrived(SessionState session) async {
     final progress = session.journey ?? await ensureSeeded(session);
     progress.arrivedAt = DateTime.now();
-    _unlockPostArrival(progress);
+    repairJourneyStageStatuses(progress);
     await _persistJourneyMeta(session, progress);
     session.applyJourneyProgress(progress);
   }
@@ -687,8 +688,10 @@ class JourneyService {
       'badges': progress.badges,
       'shareStageWinInChat': progress.shareStageWinInChat,
       'entryStageId': progress.entryStageId ?? session.journeyEntryStageId,
-      if (progress.arrivedAt != null)
-        'arrivedAt': Timestamp.fromDate(progress.arrivedAt!),
+      // Why: merge must clear stale arrivedAt when repair nulls it (leftover pin).
+      'arrivedAt': progress.arrivedAt != null
+          ? Timestamp.fromDate(progress.arrivedAt!)
+          : FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -772,8 +775,39 @@ class JourneyService {
       }
     }
 
-    if (progress.arrivedAt != null) {
-      _unlockPostArrival(progress);
+    // Why: demote fake Completed pills (and clear stale arrivedAt) before UI paints.
+    final wasLocked = {
+      for (final task in progress.tasks)
+        if (task.status == JourneyTaskStatus.locked) task.id,
+    };
+    if (repairJourneyStageStatuses(progress)) {
+      await _journeyRef(uid).set(
+        {
+          'stageStatus': {
+            for (final e in progress.stageStatus.entries)
+              e.key: journeyStageStatusFirestore(e.value),
+          },
+          'activeStageId': progress.activeStageId,
+          'arrivedAt': progress.arrivedAt != null
+              ? Timestamp.fromDate(progress.arrivedAt!)
+              : FieldValue.delete(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      final batch = _db.batch();
+      var writes = 0;
+      for (final task in progress.tasks) {
+        if (!wasLocked.contains(task.id)) continue;
+        if (task.status != JourneyTaskStatus.available) continue;
+        batch.set(
+          _tasksRef(uid).doc(task.id),
+          {'status': journeyTaskStatusFirestore(task.status)},
+          SetOptions(merge: true),
+        );
+        writes++;
+      }
+      if (writes > 0) await batch.commit();
     }
     return progress;
   }
@@ -844,32 +878,6 @@ class JourneyService {
       _journeyDocMap(session, progress),
       SetOptions(merge: true),
     );
-  }
-
-  void _unlockPostArrival(JourneyProgress progress) {
-    for (final stage in JourneyCatalog.stages) {
-      if (stage.comingSoon) {
-        progress.stageStatus[stage.id] = JourneyStageUiStatus.comingSoon;
-        continue;
-      }
-      if (stage.number < 4) {
-        final current = progress.stageStatus[stage.id];
-        // Why: veterans keep Skipped (Unverified) for backfill — do not auto-complete.
-        if (current == JourneyStageUiStatus.skippedUnverified) continue;
-        if (current != JourneyStageUiStatus.completed) {
-          progress.stageStatus[stage.id] = JourneyStageUiStatus.completed;
-        }
-      }
-    }
-    if (progress.statusFor('stage-4') == JourneyStageUiStatus.locked) {
-      progress.stageStatus['stage-4'] = JourneyStageUiStatus.active;
-      progress.activeStageId = 'stage-4';
-      for (final t in progress.tasksForStage('stage-4')) {
-        if (t.status == JourneyTaskStatus.locked) {
-          t.status = JourneyTaskStatus.available;
-        }
-      }
-    }
   }
 
   Future<void> _maybeCompleteStage(
