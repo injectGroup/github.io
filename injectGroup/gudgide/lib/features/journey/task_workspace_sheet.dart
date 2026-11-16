@@ -238,7 +238,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
               Expanded(
                 child: Text(
                   _companionOpen
-                      ? 'Journey companion (same AI brain as Chat)'
+                      ? 'Journey companion'
                       : 'Talk with your Journey companion — stay here',
                   style: theme.textTheme.bodyMedium,
                 ),
