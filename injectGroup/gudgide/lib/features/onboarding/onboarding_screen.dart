@@ -2494,6 +2494,8 @@ class _ChatBubble extends StatelessWidget {
             for (final link in turn.links)
               TextButton(
                 style: TextButton.styleFrom(
+                  // Why: default primary gold matches the AI bubble — links vanish.
+                  foregroundColor: color,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(0, 36),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -2503,7 +2505,14 @@ class _ChatBubble extends StatelessWidget {
                   if (uri == null) return;
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 },
-                child: Text(link.label),
+                child: Text(
+                  link.label,
+                  style: TextStyle(
+                    color: color,
+                    decoration: TextDecoration.underline,
+                    decorationColor: color,
+                  ),
+                ),
               ),
           ],
         ),

@@ -233,6 +233,10 @@ function buildRegistrationConfirmationEmail(opts) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>${escapeHtml(subject)}</title>
+  <style type="text/css">
+    /* Why: many clients force default blue links on dark gold/ink panels. */
+    .gg-hl a, .gg-ft a { color: #ffffff !important; text-decoration: underline !important; }
+  </style>
 </head>
 <body style="margin:0;padding:0;background:${GOLD.cream};color:${GOLD.ink};font-family:Georgia,'Times New Roman',serif;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
@@ -274,7 +278,7 @@ function buildRegistrationConfirmationEmail(opts) {
             <td style="padding:20px 28px 8px 28px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GOLD.primary};border-radius:18px;">
                 <tr>
-                  <td style="padding:22px 20px;text-align:center;">
+                  <td class="gg-hl" style="padding:22px 20px;text-align:center;">
                     <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:${GOLD.creamDeep};font-weight:700;">
                       Confirmation number
                     </p>
@@ -340,7 +344,7 @@ function buildRegistrationConfirmationEmail(opts) {
             </td>
           </tr>
           <tr>
-            <td style="padding:24px 28px;background:${GOLD.ink};text-align:center;">
+            <td class="gg-ft" style="padding:24px 28px;background:${GOLD.ink};text-align:center;">
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;color:#ffffff;">
                 gudgide
               </p>
@@ -348,12 +352,12 @@ function buildRegistrationConfirmationEmail(opts) {
                 AI and community powered support for the diaspora.<br>
                 You're protected by UK law and our policies.
               </p>
-              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#EDE4D6;">
-                <a href="${APP_URL}" style="color:${GOLD.creamDeep};text-decoration:none;">App</a>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#ffffff;">
+                <a href="${APP_URL}" style="color:#ffffff;text-decoration:underline;"><span style="color:#ffffff;text-decoration:underline;">App</span></a>
                 &nbsp;·&nbsp;
-                <a href="${SITE_URL}" style="color:${GOLD.creamDeep};text-decoration:none;">gudgide.com</a>
+                <a href="${SITE_URL}" style="color:#ffffff;text-decoration:underline;"><span style="color:#ffffff;text-decoration:underline;">gudgide.com</span></a>
                 &nbsp;·&nbsp;
-                <a href="mailto:${SUPPORT_EMAIL}" style="color:${GOLD.creamDeep};text-decoration:none;">${SUPPORT_EMAIL}</a>
+                <a href="mailto:${SUPPORT_EMAIL}" style="color:#ffffff;text-decoration:underline;"><span style="color:#ffffff;text-decoration:underline;">${SUPPORT_EMAIL}</span></a>
               </p>
               <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9A9184;">
                 You received this because someone started a gudgide account with this address.
