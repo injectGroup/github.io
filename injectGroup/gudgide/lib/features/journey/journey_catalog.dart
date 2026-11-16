@@ -97,6 +97,8 @@ class JourneyCatalog {
           'Confirm you understand the stages ahead. Say what is still unclear — '
           'for example how firm your timeline is, or whether other destinations '
           'should be considered if they fit better.',
+      // Why: overview must not open the credential/salary interview.
+      collectFields: ['timelineNote', 'openToOtherDestinations'],
       badgeOnVerify: 'Journey started',
     ),
     // Workers
@@ -114,6 +116,19 @@ class JourneyCatalog {
           'grade, current role and experience, pay (with currency), target job '
           'if you have one, English test score if you have one, and any '
           'professional registration.',
+      collectFields: [
+        'highestQualification',
+        'institution',
+        'course',
+        'grade',
+        'jobTitle',
+        'yearsExperience',
+        'salaryAmount',
+        'salaryCurrency',
+        'targetJob',
+        'englishScore',
+        'professionalBody',
+      ],
     ),
     const JourneyTaskDef(
       id: 's1-workers-track-choice',
@@ -140,6 +155,14 @@ class JourneyCatalog {
           'Cover your intended level and subject, any school shortlist, how you '
           'will fund study, career aim after graduation, and English score if '
           'you have one.',
+      collectFields: [
+        'highestQualification',
+        'course',
+        'institution',
+        'fundingSource',
+        'targetJob',
+        'englishScore',
+      ],
     ),
     const JourneyTaskDef(
       id: 's1-students-track',
@@ -165,6 +188,7 @@ class JourneyCatalog {
       learnBody:
           'Share your situation at a pace that feels safe, what evidence you '
           'already have, and whether you need a legal referral.',
+      collectFields: ['otherNote', 'timelineNote'],
     ),
     const JourneyTaskDef(
       id: 's1-asylum-track',
@@ -189,6 +213,11 @@ class JourneyCatalog {
       learnBody:
           'Cover your sponsor’s income, the proof of your relationship you hold, '
           'and any gaps.',
+      collectFields: [
+        'salaryAmount',
+        'salaryCurrency',
+        'otherNote',
+      ],
     ),
     const JourneyTaskDef(
       id: 's1-family-track',
@@ -212,6 +241,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody:
           'Cover your business idea, stage, and any endorsing bodies you are considering.',
+      collectFields: ['otherNote', 'fundingSource', 'professionalBody'],
     ),
     const JourneyTaskDef(
       id: 's1-innovator-track',
@@ -236,6 +266,7 @@ class JourneyCatalog {
       learnBody:
           'Cover your lineage documents or Youth Mobility ballot status and '
           'what is still missing.',
+      collectFields: ['otherNote', 'timelineNote'],
     ),
     const JourneyTaskDef(
       id: 's1-ancestry-track',
@@ -313,6 +344,7 @@ class JourneyCatalog {
           'Your temporary role and sponsor certificate must meet the religious worker rules.',
       kind: JourneyTaskKind.submitText,
       learnBody: 'Cover your role, sponsor, and certificate status.',
+      collectFields: ['jobTitle', 'professionalBody', 'otherNote'],
     ),
     // Visitors
     const JourneyTaskDef(

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
 
 void main() {
   test('britishCitizen pack spans stages 1–7 and hides visa dossiers', () {
@@ -55,5 +56,24 @@ void main() {
     final workersBody = workersAudit.learnBody?.toLowerCase() ?? '';
     expect(workersBody, contains('qualification'));
     expect(workersBody, isNot(contains('speak to your guide')));
+  });
+
+  test('stage 1 overview and credential audit collectFields do not overlap', () {
+    final overview = JourneyCatalog.allTasks
+        .firstWhere((t) => t.id == 's1-learn-overview');
+    final workersAudit = JourneyCatalog.allTasks
+        .firstWhere((t) => t.id == 's1-workers-credential-audit');
+    expect(overview.collectFields, containsAll(['timelineNote', 'openToOtherDestinations']));
+    expect(overview.collectFields, isNot(contains('salaryAmount')));
+    expect(overview.collectFields, isNot(contains('highestQualification')));
+    expect(workersAudit.collectFields, contains('highestQualification'));
+    expect(workersAudit.collectFields, contains('salaryAmount'));
+    expect(
+      overview.collectFields.toSet().intersection(workersAudit.collectFields.toSet()),
+      isEmpty,
+    );
+    for (final key in [...overview.collectFields, ...workersAudit.collectFields]) {
+      expect(kRelocationProfileKeys.contains(key), isTrue, reason: key);
+    }
   });
 }

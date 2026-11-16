@@ -450,6 +450,39 @@ exports.ragChat = onCall(
     const journeyTaskWhy = request.data?.journeyTaskWhy
       ? String(request.data.journeyTaskWhy)
       : undefined;
+    const journeyTaskId = request.data?.journeyTaskId
+      ? String(request.data.journeyTaskId)
+      : undefined;
+    const journeyTaskLearnBody = request.data?.journeyTaskLearnBody
+      ? String(request.data.journeyTaskLearnBody).slice(0, 2000)
+      : undefined;
+    const globalRelocationKeys = new Set([
+      "highestQualification",
+      "institution",
+      "course",
+      "grade",
+      "jobTitle",
+      "yearsExperience",
+      "salaryAmount",
+      "salaryCurrency",
+      "targetJob",
+      "englishScore",
+      "professionalBody",
+      "fundingSource",
+      "openToOtherDestinations",
+      "timelineNote",
+      "otherNote",
+    ]);
+    // Why: hard-scope extract to this task so overview cannot persist salary/etc.
+    const journeyCollectFields = Array.isArray(request.data?.journeyCollectFields)
+      ? [
+          ...new Set(
+            request.data.journeyCollectFields
+              .map((k) => String(k))
+              .filter((k) => globalRelocationKeys.has(k))
+          ),
+        ]
+      : [];
     const history = Array.isArray(request.data?.history)
       ? request.data.history
       : [];
@@ -463,6 +496,27 @@ exports.ragChat = onCall(
           )
         : null;
     const uid = request.auth?.uid;
+
+    let relocationProfile = null;
+    if (uid && surface === "journey") {
+      try {
+        const userSnap = await db.collection("users").doc(uid).get();
+        const raw = userSnap.exists ? userSnap.data()?.relocationProfile : null;
+        if (raw && typeof raw === "object") {
+          relocationProfile = {};
+          for (const [k, v] of Object.entries(raw)) {
+            if (!globalRelocationKeys.has(k)) continue;
+            const s = String(v ?? "").trim().slice(0, 500);
+            if (s) relocationProfile[k] = s;
+          }
+        }
+      } catch (err) {
+        console.error(
+          "relocationProfile_read_failed",
+          String(err?.message || err).slice(0, 300)
+        );
+      }
+    }
 
     if (roomId && !isOnboarding && uid) {
       await assertCanWriteChatRoom(uid, roomId);
@@ -655,8 +709,12 @@ exports.ragChat = onCall(
           history,
           seedChunks,
           authEvent,
+          journeyTaskId,
           journeyTaskTitle,
           journeyTaskWhy,
+          journeyTaskLearnBody,
+          journeyCollectFields,
+          relocationProfile,
           enableGoogleSearch,
           isoControlBlock: retrieved.isoControlBlock || "",
           hasFreshHit: Boolean(retrieved.hasFreshHit),
@@ -768,6 +826,7 @@ exports.ragChat = onCall(
         };
 
     // Why: Journey companion gap answers land on users/{uid}.relocationProfile for advisors.
+    // Hard-filter to this task's collectFields so steps cannot overwrite each other's scope.
     if (
       uid &&
       surface === "journey" &&
@@ -777,32 +836,24 @@ exports.ragChat = onCall(
       typeof agent.extract.relocationProfile === "object"
     ) {
       try {
-        const allowedKeys = new Set([
-          "highestQualification",
-          "institution",
-          "course",
-          "grade",
-          "jobTitle",
-          "yearsExperience",
-          "salaryAmount",
-          "salaryCurrency",
-          "targetJob",
-          "englishScore",
-          "professionalBody",
-          "fundingSource",
-          "openToOtherDestinations",
-          "timelineNote",
-          "otherNote",
-        ]);
+        const taskKeys = new Set(journeyCollectFields);
         const patch = {};
-        for (const [k, v] of Object.entries(agent.extract.relocationProfile)) {
-          if (!allowedKeys.has(k)) continue;
-          const s = String(v ?? "").trim().slice(0, 500);
-          if (s) patch[`relocationProfile.${k}`] = s;
+        if (taskKeys.size > 0) {
+          for (const [k, v] of Object.entries(agent.extract.relocationProfile)) {
+            if (!taskKeys.has(k)) continue;
+            const s = String(v ?? "").trim().slice(0, 500);
+            if (s) patch[`relocationProfile.${k}`] = s;
+          }
         }
         if (Object.keys(patch).length) {
           patch["relocationProfile.updatedAt"] = FieldValue.serverTimestamp();
           await db.collection("users").doc(uid).set(patch, { merge: true });
+        } else if (
+          agent.extract.relocationProfile &&
+          Object.keys(agent.extract.relocationProfile).length
+        ) {
+          // Why: drop out-of-scope extract so clients do not treat it as accepted.
+          agent.extract = { ...agent.extract, relocationProfile: null };
         }
       } catch (err) {
         console.error(

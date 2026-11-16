@@ -244,8 +244,12 @@ function buildSystemInstruction({
   locationContextNote,
   roomContext = null,
   authEvent,
+  journeyTaskId = null,
   journeyTaskTitle,
   journeyTaskWhy,
+  journeyTaskLearnBody = null,
+  journeyCollectFields = [],
+  relocationProfile = null,
   isoControlBlock = "",
   hasFreshHit = false,
   enableGoogleSearch = true,
@@ -256,15 +260,50 @@ function buildSystemInstruction({
       ? `\nAUTH EVENT (client already ran Auth — narrate this honestly; never invent Auth outcomes):\n${JSON.stringify(authEvent)}\n`
       : "";
 
+  const collectFields = Array.isArray(journeyCollectFields)
+    ? journeyCollectFields.map((k) => String(k)).filter(Boolean)
+    : [];
+  const profileKnown =
+    relocationProfile && typeof relocationProfile === "object"
+      ? Object.entries(relocationProfile)
+          .filter(
+            ([k, v]) =>
+              k !== "updatedAt" &&
+              v != null &&
+              String(v).trim() !== ""
+          )
+          .map(([k, v]) => `- ${k}: ${String(v).trim().slice(0, 200)}`)
+      : [];
+  const missingForTask = collectFields.filter((k) => {
+    const v =
+      relocationProfile && typeof relocationProfile === "object"
+        ? relocationProfile[k]
+        : null;
+    return v == null || String(v).trim() === "";
+  });
+  const collectRule =
+    collectFields.length === 0
+      ? `- This task has NO progressive-profile interview. Do not ask for qualifications, salary, English scores, funding, licences, timeline, or other relocationProfile gaps. Answer their questions about THIS step only. extract.relocationProfile must be null.`
+      : `- THIS TASK may only ask about these missing fields (one or two per turn): ${
+          missingForTask.length ? missingForTask.join(", ") : "(none — all filled)"
+        }.
+- Hard rule: NEVER ask about fields owned by other Journey tasks. Do not interview for keys outside [${collectFields.join(", ")}].
+- When they answer an allowed missing field, set extract.relocationProfile to ONLY newly stated keys from [${collectFields.join(", ")}] (omit unknowns and keys already listed under RELOCATION PROFILE).
+- If they volunteer an out-of-scope fact, acknowledge briefly and say you will use it when that later step opens — do not open that interview now; do not put out-of-scope keys in extract.relocationProfile.`;
+
   const journeyCompanion =
     surface === "journey"
       ? `
 JOURNEY COMPANION — user is inside a Journey task workspace (do not tell them to open Chat):
-- Current task: ${journeyTaskTitle || "unknown"}.
+- Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
+- Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
-- Progressive profiling: ask only gaps for THIS task. Prefer one or two short questions per turn, conversational British English. Stay on gudgide relocation / settlement / related life admin; if they digress, briefly redirect to what you can help with for this task.
-- Invite them to speak in this chat (they may be answering your question or asking their own). When they share new gap facts (qualifications, salary, English scores, funding, licences, etc.), set extract.relocationProfile to ONLY newly stated keys (omit unknowns and fields already in MEMBER PROFILE). Allowed keys: highestQualification, institution, course, grade, jobTitle, yearsExperience, salaryAmount, salaryCurrency, targetJob, englishScore, professionalBody, fundingSource, openToOtherDestinations, timelineNote, otherNote.
+RELOCATION PROFILE already on file (do not re-ask these):
+${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
+${collectRule}
+- Prefer conversational British English. Stay on gudgide relocation / settlement / related life admin; if they digress, briefly redirect to what you can help with for this task.
+- Invite them to speak in this chat (they may be answering your question or asking their own).
 - When verified rules apply, also set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
 - Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
@@ -543,8 +582,12 @@ async function runVertexAgent(ctx, handlers) {
     history = [],
     seedChunks = [],
     authEvent = null,
+    journeyTaskId = null,
     journeyTaskTitle = null,
     journeyTaskWhy = null,
+    journeyTaskLearnBody = null,
+    journeyCollectFields = [],
+    relocationProfile = null,
     isoControlBlock = "",
     hasFreshHit = false,
   } = ctx;
@@ -609,8 +652,12 @@ async function runVertexAgent(ctx, handlers) {
       locationContextNote,
       roomContext,
       authEvent,
+      journeyTaskId,
       journeyTaskTitle,
       journeyTaskWhy,
+      journeyTaskLearnBody,
+      journeyCollectFields,
+      relocationProfile,
       isoControlBlock,
       hasFreshHit,
       enableGoogleSearch,

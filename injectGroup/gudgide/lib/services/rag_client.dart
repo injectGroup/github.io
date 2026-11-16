@@ -101,6 +101,8 @@ class RagAskContext {
     this.journeyTaskId,
     this.journeyTaskTitle,
     this.journeyTaskWhy,
+    this.journeyTaskLearnBody,
+    this.journeyCollectFields = const [],
     this.roomId,
     this.replyClientId,
   });
@@ -129,6 +131,10 @@ class RagAskContext {
   final String? journeyTaskId;
   final String? journeyTaskTitle;
   final String? journeyTaskWhy;
+  final String? journeyTaskLearnBody;
+
+  /// Subset of relocationProfile keys this task may ask/extract.
+  final List<String> journeyCollectFields;
 
   /// When set, `ragChat` also publishes the AI reply into this Tier 1 room.
   final String? roomId;
@@ -242,6 +248,10 @@ class RagClient {
           'journeyTaskTitle': context.journeyTaskTitle,
         if (context.journeyTaskWhy != null)
           'journeyTaskWhy': context.journeyTaskWhy,
+        if (context.journeyTaskLearnBody != null)
+          'journeyTaskLearnBody': context.journeyTaskLearnBody,
+        if (context.journeyCollectFields.isNotEmpty)
+          'journeyCollectFields': context.journeyCollectFields,
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
           'authEvent': context.authEvent,
         if (context.roomId != null && context.roomId!.trim().isNotEmpty)

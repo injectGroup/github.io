@@ -115,6 +115,28 @@ class JourneyStageDef {
   final bool educationOnly;
 }
 
+/// Keys stored on `users/{uid}.relocationProfile` from Journey companion turns.
+///
+/// Why: each task declares a subset via [JourneyTaskDef.collectFields] so the
+/// companion cannot interview the same gaps on every step.
+const kRelocationProfileKeys = <String>{
+  'highestQualification',
+  'institution',
+  'course',
+  'grade',
+  'jobTitle',
+  'yearsExperience',
+  'salaryAmount',
+  'salaryCurrency',
+  'targetJob',
+  'englishScore',
+  'professionalBody',
+  'fundingSource',
+  'openToOtherDestinations',
+  'timelineNote',
+  'otherNote',
+};
+
 class JourneyTaskDef {
   const JourneyTaskDef({
     required this.id,
@@ -129,6 +151,7 @@ class JourneyTaskDef {
     this.setsTrackKey,
     this.setsTrackValue,
     this.learnBody,
+    this.collectFields = const [],
     this.badgeOnVerify,
   });
 
@@ -153,6 +176,11 @@ class JourneyTaskDef {
   final String? setsTrackValue;
 
   final String? learnBody;
+
+  /// Relocation-profile keys this task may ask or extract (subset of
+  /// [kRelocationProfileKeys]). Empty = no progressive-profile interview.
+  final List<String> collectFields;
+
   final String? badgeOnVerify;
 
   bool matchesPathway(MigrationPathway? pathway) {

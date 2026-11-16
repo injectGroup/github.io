@@ -347,6 +347,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           journeyTaskId: widget.task.id,
           journeyTaskTitle: def.title,
           journeyTaskWhy: def.whyItMatters,
+          journeyTaskLearnBody: def.learnBody,
+          journeyCollectFields: def.collectFields,
         ),
       );
       if (!mounted) return;
