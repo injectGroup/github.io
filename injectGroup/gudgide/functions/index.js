@@ -520,10 +520,10 @@ exports.ragChat = onCall(
     const retrieved = await retrieveSources(db, { query: message });
     let seedChunks = retrieved.chunks;
     // Why: two-speed — live Search only on miss / expired volatility TTL.
+    // Journey used to always enable Search; with JSON mime that often hit
+    // MAX_TOKENS and returned an empty Copilot reply.
     const enableGoogleSearch =
-      surface === "onboarding" ||
-      surface === "journey" ||
-      Boolean(retrieved.needsLiveVerify);
+      surface === "onboarding" || Boolean(retrieved.needsLiveVerify);
     // Why: merge harvested Journey wisdom for community + journey Copilot (cheap).
     if (surface === "community" || surface === "journey") {
       try {

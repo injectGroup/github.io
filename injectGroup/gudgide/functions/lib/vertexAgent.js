@@ -395,6 +395,68 @@ Respond with a single JSON object (no markdown fences around the JSON):
 }`;
 }
 
+/**
+ * Why: Journey + Google Search often hits MAX_TOKENS mid-JSON. Recover the
+ * `text` field so Copilot still answers instead of the hollow fallback.
+ */
+function salvagePartialAgentJson(raw) {
+  const src = String(raw || "");
+  const keyIdx = src.indexOf('"text"');
+  if (keyIdx < 0) return null;
+  let i = src.indexOf(":", keyIdx + 6);
+  if (i < 0) return null;
+  i += 1;
+  while (i < src.length && /\s/.test(src[i])) i += 1;
+  if (src[i] !== '"') return null;
+  i += 1;
+  let body = "";
+  let escaped = false;
+  let closed = false;
+  for (; i < src.length; i += 1) {
+    const ch = src[i];
+    if (escaped) {
+      body += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      body += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      closed = true;
+      break;
+    }
+    body += ch;
+  }
+  let text;
+  try {
+    text = JSON.parse(`"${body}"`);
+  } catch (_) {
+    text = body
+      .replace(/\\n/g, "\n")
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, "\\");
+  }
+  text = String(text || "").trim();
+  if (!text) return null;
+  if (!closed) text = `${text}…`;
+  const companion = /"companion"\s*:\s*"agency"/.test(src)
+    ? "agency"
+    : "general";
+  return {
+    text,
+    companion,
+    citations: [],
+    checklist: [],
+    hitl: false,
+    extract: null,
+    appActions: [],
+    stageComplete: false,
+  };
+}
+
 function parseJsonLoose(text) {
   const raw = String(text || "").trim();
   if (!raw) return null;
@@ -407,10 +469,10 @@ function parseJsonLoose(text) {
       try {
         return JSON.parse(raw.slice(start, end + 1));
       } catch (__) {
-        return null;
+        /* fall through to salvage */
       }
     }
-    return null;
+    return salvagePartialAgentJson(raw);
   }
 }
 
@@ -546,7 +608,8 @@ async function runVertexAgent(ctx, handlers) {
     }),
     tools,
     temperature: isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
-    maxOutputTokens: isJourney ? 1024 : 2048,
+    // Why: 1024 + Google Search JSON often truncated (MAX_TOKENS) → empty Copilot.
+    maxOutputTokens: isJourney ? (enableGoogleSearch ? 3072 : 2048) : 2048,
     responseMimeType: "application/json",
   };
 
@@ -664,9 +727,17 @@ async function runVertexAgent(ctx, handlers) {
     rounds += 1;
   }
 
-  const finalParts = response?.candidates?.[0]?.content?.parts || [];
+  const finalCandidate = response?.candidates?.[0] || {};
+  const finalParts = finalCandidate.content?.parts || [];
   const textPart = finalParts.find((p) => p.text)?.text || "";
-  const parsed = parseJsonLoose(textPart) || {};
+  const finishReason = String(
+    finalCandidate.finishReason || finalCandidate.finish_reason || ""
+  ).toUpperCase();
+  let parsed = parseJsonLoose(textPart) || {};
+  // Why: if salvage still missed text, keep a readable stub instead of hollow copy.
+  if (!parsed.text && textPart && finishReason.includes("MAX")) {
+    parsed = salvagePartialAgentJson(textPart) || parsed;
+  }
   const groundingCitations = citationsFromGrounding(response);
 
   const companion =
@@ -1024,6 +1095,8 @@ module.exports = {
   runVertexAgent,
   offlineAgentReply,
   extractEmailCandidate,
+  parseJsonLoose,
+  salvagePartialAgentJson,
   MODEL,
   LOCATION,
   PROJECT,

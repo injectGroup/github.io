@@ -329,7 +329,8 @@ class RagClient {
       if (extract.isEmpty) extract = null;
     }
 
-    final text = (data['text'] as String?)?.trim();
+    // Why: web callable payloads sometimes surface non-String JSON values.
+    final text = data['text']?.toString().trim();
     final stageComplete = data['stageComplete'] == true ||
         (data['stageComplete'] != false && extract != null);
 

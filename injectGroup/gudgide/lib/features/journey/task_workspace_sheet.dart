@@ -329,6 +329,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           journeyTaskWhy: def.whyItMatters,
         ),
       );
+      if (!mounted) return;
       final autofill = reply.extract?['autofillText']?.trim();
       final text = autofill != null && autofill.isNotEmpty
           ? '${reply.text}\n\n—\nSuggested draft:\n$autofill'
@@ -340,7 +341,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         _text.text = autofill;
       }
       setState(() {
-        _copilotReply = text;
+        _copilotReply = reply.offline && !text.contains('offline')
+            ? '$text\n\n(Limited connection — cached guidance.)'
+            : text;
         _copilotAppActions = reply.appActions;
         _copilotBusy = false;
         _copilotInput.clear();
@@ -349,11 +352,17 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         }
       });
     } catch (e) {
+      debugPrint('journey_copilot_failed: $e');
+      if (!mounted) return;
       setState(() {
         _copilotBusy = false;
         _error = 'Copilot unavailable right now. Try again in a moment.';
       });
-      debugPrint('journey_copilot_failed: $e');
+    } finally {
+      // Why: never leave Ask stuck on Thinking… after network/auth hangs.
+      if (mounted && _copilotBusy) {
+        setState(() => _copilotBusy = false);
+      }
     }
   }
 
