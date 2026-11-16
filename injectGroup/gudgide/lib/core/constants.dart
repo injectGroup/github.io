@@ -38,6 +38,10 @@ class GudGideLegal {
   static const ukAddress =
       'Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE';
 
+  /// Public Companies House filing for [ukCompanyNumber].
+  static const ukCompaniesHouseUrl =
+      'https://find-and-update.company-information.service.gov.uk/company/$ukCompanyNumber';
+
   /// Nigeria registration / CAC (same Recapture company).
   static const ngCompanyName = 'RECAPTURE LTD';
   static const ngDisplayName = 'Recapture Ltd (Nigeria)';
@@ -45,11 +49,41 @@ class GudGideLegal {
   static const ngRegisteredAddress =
       '24, Moleye Street, Yaba, Lagos State, Nigeria';
 
+  /// Official CAC public search portal — verify RC [ngRcNumber] there.
+  static const ngCacPortalUrl = 'https://search.cac.gov.ng/';
+
+  /// Onboarding trust beat — protected copy + dual registration numbers.
+  static const onboardingTrustMessage =
+      'You are protected. We are registered in Nigeria and the UK — '
+      '$ukCompanyName (UK Company No. $ukCompanyNumber) and $ngCompanyName '
+      '(Nigeria RC $ngRcNumber). Here are the links so you can verify us on '
+      'Companies House and CAC.';
+
+  /// Tappable registry verify links shown under the onboarding trust beat.
+  static const registryVerifyLinks = <GudGideRegistryLink>[
+    GudGideRegistryLink(
+      label: 'Companies House (UK)',
+      url: ukCompaniesHouseUrl,
+    ),
+    GudGideRegistryLink(
+      label: 'CAC (Nigeria)',
+      url: ngCacPortalUrl,
+    ),
+  ];
+
   static const currentSic = ['70229', '79110', '82190'];
   static const plannedSic = ['85609', '78109', '78300'];
 
   /// Legacy alias used by existing widgets.
   static const address = ukAddress;
+}
+
+/// Public registry verify link for trust surfaces (onboarding chat).
+class GudGideRegistryLink {
+  const GudGideRegistryLink({required this.label, required this.url});
+
+  final String label;
+  final String url;
 }
 
 class UkHubs {

@@ -49,6 +49,31 @@ void main() {
     expect(protection, contains(GudGideLegal.tradingName));
   });
 
+  test('onboarding trust copy exposes dual registry numbers and links', () {
+    expect(
+      GudGideLegal.onboardingTrustMessage,
+      contains('You are protected'),
+    );
+    expect(
+      GudGideLegal.onboardingTrustMessage,
+      contains(GudGideLegal.ukCompanyNumber),
+    );
+    expect(
+      GudGideLegal.onboardingTrustMessage,
+      contains(GudGideLegal.ngRcNumber),
+    );
+    expect(
+      GudGideLegal.ukCompaniesHouseUrl,
+      contains(GudGideLegal.ukCompanyNumber),
+    );
+    expect(GudGideLegal.ngCacPortalUrl, contains('cac.gov.ng'));
+    expect(GudGideLegal.registryVerifyLinks, hasLength(2));
+    expect(
+      GudGideLegal.registryVerifyLinks.map((l) => l.label).toList(),
+      containsAll(['Companies House (UK)', 'CAC (Nigeria)']),
+    );
+  });
+
   test('legal docs exclude email and non-essential filings', () {
     final terms = _flatten(LegalDocuments.termsAndConditions);
     final protection = _flatten(LegalDocuments.customerProtection);

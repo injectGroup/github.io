@@ -131,6 +131,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('step-by-step Journey'), findsOneWidget);
+    expect(find.textContaining('You are protected'), findsOneWidget);
+    expect(
+      find.textContaining(GudGideLegal.ukCompanyNumber),
+      findsOneWidget,
+    );
+    expect(find.textContaining(GudGideLegal.ngRcNumber), findsOneWidget);
+    expect(find.text('Companies House (UK)'), findsOneWidget);
+    expect(find.text('CAC (Nigeria)'), findsOneWidget);
     expect(find.textContaining('We noticed'), findsNothing);
   });
 

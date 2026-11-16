@@ -24,6 +24,7 @@ import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 enum _RevealPhase { typing, text, image }
 
@@ -60,12 +61,14 @@ class _ChatTurn {
     required this.fromAi,
     required this.text,
     this.imageAsset,
+    this.links = const [],
     this.phase = _RevealPhase.text,
   });
 
   final bool fromAi;
   final String text;
   final String? imageAsset;
+  final List<GudGideRegistryLink> links;
   final _RevealPhase phase;
 
   _ChatTurn copyWith({_RevealPhase? phase}) {
@@ -73,16 +76,22 @@ class _ChatTurn {
       fromAi: fromAi,
       text: text,
       imageAsset: imageAsset,
+      links: links,
       phase: phase ?? this.phase,
     );
   }
 }
 
 class _WelcomeBeat {
-  const _WelcomeBeat({required this.text, this.imageAsset});
+  const _WelcomeBeat({
+    required this.text,
+    this.imageAsset,
+    this.links = const [],
+  });
 
   final String text;
   final String? imageAsset;
+  final List<GudGideRegistryLink> links;
 }
 
 class OnboardingScreen extends StatefulWidget {
@@ -132,6 +141,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       text:
           'Follow a clear step-by-step Journey — from planning your move to settling in and thriving abroad.',
       imageAsset: 'assets/onboarding/welcome_journey_steps.jpg',
+    ),
+    // Why: trust signal before location/age/VPN — company numbers + registry links.
+    _WelcomeBeat(
+      text: GudGideLegal.onboardingTrustMessage,
+      links: GudGideLegal.registryVerifyLinks,
     ),
   ];
 
@@ -323,6 +337,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           fromAi: true,
           text: beat.text,
           imageAsset: beat.imageAsset,
+          links: beat.links,
           // Why: typing first; image shares then caption under the photo.
           phase: _reduceMotion ? _RevealPhase.text : _RevealPhase.typing,
         ),
@@ -1163,7 +1178,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         step = 3;
         _gateStage = _AccessGateStage.corridor;
       });
-      _pushAi('$text ${_aiPromptForStep}');
+      _pushAi('$text $_aiPromptForStep');
       return;
     }
 
@@ -1237,7 +1252,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       step = 3;
       _gateStage = _AccessGateStage.corridor;
     });
-    _pushAi('$text ${_aiPromptForStep}');
+    _pushAi('$text $_aiPromptForStep');
   }
 
   bool _looksLikeEmail(String value) =>
@@ -2445,10 +2460,7 @@ class _ChatBubble extends StatelessWidget {
                       chat: chat,
                       scheme: scheme,
                       isAi: true,
-                      child: AiMessageText(
-                        turn.text,
-                        color: chat.onAiBubble,
-                      ),
+                      child: _aiBubbleBody(turn, chat.onAiBubble),
                     ),
                   ],
                 ] else if (showCaption)
@@ -2457,16 +2469,45 @@ class _ChatBubble extends StatelessWidget {
                     chat: chat,
                     scheme: scheme,
                     isAi: true,
-                    child: AiMessageText(
-                      turn.text,
-                      color: chat.onAiBubble,
-                    ),
+                    child: _aiBubbleBody(turn, chat.onAiBubble),
                   ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _aiBubbleBody(_ChatTurn turn, Color color) {
+    final text = AiMessageText(turn.text, color: color);
+    if (turn.links.isEmpty) return text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        text,
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 4,
+          runSpacing: 0,
+          children: [
+            for (final link in turn.links)
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () async {
+                  final uri = Uri.tryParse(link.url);
+                  if (uri == null) return;
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                },
+                child: Text(link.label),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
