@@ -3,6 +3,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
@@ -156,26 +157,36 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                     Text(
                       'A rough answer is fine — weeks or months. You do not need '
                       'every document again. Personal details stay private.',
-                      style: theme.textTheme.bodySmall,
+                      style: GudGideChromeText.body(context),
                     ),
                     const SizedBox(height: 8),
                   ],
+                  // Why: info chrome like Chat guidelines — form + actions stay full contrast.
                   Text(
                     widget.isBackfill ? 'Why we ask' : 'Why it matters',
-                    style: theme.textTheme.labelLarge,
+                    style: GudGideChromeText.sectionTitle(context),
                   ),
                   const SizedBox(height: 4),
-                  Text(def.whyItMatters, style: theme.textTheme.bodyMedium),
+                  Text(
+                    def.whyItMatters,
+                    style: GudGideChromeText.body(context),
+                  ),
                   if (def.learnBody != null) ...[
                     const SizedBox(height: 12),
-                    Text(def.learnBody!, style: theme.textTheme.bodyMedium),
+                    Text(
+                      def.learnBody!,
+                      style: GudGideChromeText.body(context),
+                    ),
                   ],
                   if (widget.task.aiAuditFeedback.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    Text('AI verification', style: theme.textTheme.labelLarge),
+                    Text(
+                      'AI verification',
+                      style: GudGideChromeText.sectionTitle(context),
+                    ),
                     Text(
                       widget.task.aiAuditFeedback,
-                      style: theme.textTheme.bodySmall,
+                      style: GudGideChromeText.description(context),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -366,12 +377,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         return [
           Text(
             'This step books a human advisor. It opens Plan for corridor billing.',
-            style: theme.textTheme.bodySmall,
+            style: GudGideChromeText.body(context),
           ),
         ];
       case JourneyTaskKind.calculator:
         return [
-          Text('Choose your path', style: theme.textTheme.labelLarge),
+          Text(
+            'Choose your path',
+            style: GudGideChromeText.sectionTitle(context),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,

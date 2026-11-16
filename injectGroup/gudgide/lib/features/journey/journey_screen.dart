@@ -452,19 +452,20 @@ class _StageCard extends StatelessWidget {
                           expanded
                               ? GudgideIcon.collapse
                               : GudgideIcon.expand,
+                          color: GudGideChromeText.color(context),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           expandLabel,
-                          style: textTheme.labelLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                          style: GudGideChromeText.description(context)
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         const Spacer(),
                         _StatusPill(status: status),
                       ],
                     ),
                     const SizedBox(height: 8),
+                    // Why: stage title stays full-contrast — this is what members act on.
                     Text(
                       stageTitle,
                       style: textTheme.titleMedium,
@@ -472,9 +473,7 @@ class _StageCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       stage.summary,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      style: GudGideChromeText.description(context),
                     ),
                   ],
                 ),
@@ -487,7 +486,7 @@ class _StageCard extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     'Coming soon — you cannot open this stage yet.',
-                    style: textTheme.bodySmall,
+                    style: GudGideChromeText.body(context),
                   ),
                 )
               else if (stage.educationOnly &&
@@ -498,7 +497,7 @@ class _StageCard extends StatelessWidget {
                     'This stage is for learning only. gudgide does not move money, '
                     'invest for you, or run a trade marketplace yet. Complete the '
                     'tasks to stay informed.',
-                    style: textTheme.bodySmall,
+                    style: GudGideChromeText.body(context),
                   ),
                 ),
               if (status == JourneyStageUiStatus.skippedUnverified) ...[
@@ -509,29 +508,33 @@ class _StageCard extends StatelessWidget {
                     children: [
                       Text(
                         'Catch up on this stage',
-                        style: textTheme.titleSmall,
+                        style: GudGideChromeText.sectionTitle(context),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Finish these catch-up steps to mark this stage as done. '
                         'You’ll share roughly how long it took you, which helps '
                         'others — and unlocks sharing Journey wins in chat.',
-                        style: textTheme.bodySmall,
+                        style: GudGideChromeText.body(context),
                       ),
                       if (tasks.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         Text(
                           'What we still need from you',
-                          style: textTheme.labelLarge,
+                          style: GudGideChromeText.description(context)
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ],
                     ],
                   ),
                 ),
                 if (tasks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text('Thanks — this stage is marked as caught up.'),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      'Thanks — this stage is marked as caught up.',
+                      style: GudGideChromeText.body(context),
+                    ),
                   )
                 else
                   ...tasks.map((task) {
@@ -548,10 +551,11 @@ class _StageCard extends StatelessWidget {
                   }),
               ] else if (status != JourneyStageUiStatus.comingSoon) ...[
                 if (tasks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(16),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Text(
                       'No tasks for your pathway yet. Check your pathway in Settings.',
+                      style: GudGideChromeText.body(context),
                     ),
                   )
                 else
