@@ -102,29 +102,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     return 'Ready when you are — ask or reply about this step.';
   }
 
-  String? get _latestModelText {
-    for (var i = _history.length - 1; i >= 0; i--) {
-      if (_history[i]['role'] == 'model') {
-        return _history[i]['text'];
-      }
-    }
-    return null;
-  }
-
-  void _applyDraftToForm(String raw) {
-    final draftMarker = 'Suggested draft:\n';
-    final idx = raw.indexOf(draftMarker);
-    final draftRaw = idx >= 0
-        ? raw.substring(idx + draftMarker.length).trim()
-        : raw.trim();
-    final draft = aiMessagePlainText(draftRaw);
-    if (draft.isEmpty) return;
-    _text.text = _text.text.trim().isEmpty
-        ? draft
-        : '${_text.text.trim()}\n\n$draft';
-    setState(() {});
-  }
-
   @override
   void dispose() {
     _text.dispose();
@@ -271,7 +248,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   Widget _companionPanel(ThemeData theme) {
     final scheme = theme.colorScheme;
-    final latestModel = _latestModelText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -330,19 +306,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           onSubmitted: (_) => _sendCompanionMessage(),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            FilledButton.tonal(
-              onPressed: _companionBusy ? null : _sendCompanionMessage,
-              child: Text(_companionBusy ? 'Thinking…' : 'Send'),
-            ),
-            const SizedBox(width: 8),
-            if (latestModel != null)
-              TextButton(
-                onPressed: () => _applyDraftToForm(latestModel),
-                child: const Text('Use as form draft'),
-              ),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonal(
+            onPressed: _companionBusy ? null : _sendCompanionMessage,
+            child: Text(_companionBusy ? 'Thinking…' : 'Send'),
+          ),
         ),
       ],
     );
