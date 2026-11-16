@@ -338,7 +338,7 @@ async function lookupDirectory(db, opts = {}) {
 }
 
 /**
- * Cheap Journey harvest retrieval for Chat / Copilot (Firestore only).
+ * Cheap Journey harvest retrieval for Chat / companion (Firestore only).
  * Why: avoid AlloyDB — recent communityWisdom + journeyInsights text snippets.
  * @param {FirebaseFirestore.Firestore} db
  * @param {{ query?: string, limit?: number }} opts

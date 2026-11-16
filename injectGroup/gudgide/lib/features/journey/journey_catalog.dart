@@ -6,7 +6,7 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// Copy contract (one job per surface — say each point once):
 /// - [JourneyStageDef.summary] / [JourneyTaskDef.whyItMatters]: purpose only
 /// - [JourneyTaskDef.learnBody]: unique step content only (no chat/profile CTA)
-/// - Chat invite lives in the task-sheet greeting / Copilot, not repeated here
+/// - Chat invite lives in the task-sheet greeting / companion, not repeated here
 class JourneyCatalog {
   JourneyCatalog._();
 

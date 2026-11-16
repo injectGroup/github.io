@@ -216,7 +216,7 @@ abstract final class AppNavCatalog {
           'Tasks teach, collect proof, or book an adviser when needed.',
       howToUse:
           'Expand a stage under Journey → Stages. Tap a task to open the workspace '
-          'sheet: read “Why it matters”, use Journey Copilot, then submit or mark learn-complete.',
+          'sheet: read “Why it matters”, talk with Journey companion, then submit or mark learn-complete.',
       tip: 'Stages 6–7 are education-only for now (no remittance or investment product).',
       tabIndex: 2,
     ),
@@ -245,15 +245,15 @@ abstract final class AppNavCatalog {
       open: AppNavOpen.shareDossier,
     ),
     AppNavEntry(
-      id: 'journey.copilot',
+      id: 'journey.companion',
       menu: 'Journey',
-      title: 'Journey Copilot',
+      title: 'Journey companion',
       whyItExists:
-          'Copilot sits inside a task so you get short, task-aware help without leaving '
-          'the worksheet.',
+          'Companion sits inside a task so you get short, task-aware help without leaving '
+          'the worksheet — it may ask you questions as well as answer yours.',
       howToUse:
-          'Open any Journey task. Use the Copilot chat in the sheet. It may draft text '
-          'you can put into the form when verified rules apply.',
+          'Open any Journey task. Message the companion in the sheet (ask or reply). '
+          'It may draft text you can put into the form when verified rules apply.',
       tabIndex: 2,
     ),
 

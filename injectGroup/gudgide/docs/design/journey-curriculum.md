@@ -70,15 +70,15 @@ See architecture: `journeys/{uid}` + `journeys/{uid}/tasks/{taskId}`.
 - Overview intro: active stage title only; optional target relocation label when set (no readiness dump or phase strip)
 - Full-bleed expandable stage rows (heading on scaffold): Expand/Collapse stacked above the stage title; status pills: Completed / Active / Locked / Skipped (Unverified) / Coming soon
 - Only the active stage expanded by default; veteran / Trailblazer CTA stays on skipped stage rows
-- Task workspace: Why it matters → Journey Copilot → input → Submit for AI verification
+- Task workspace: Why it matters → Journey companion → message / Send → Submit for AI verification
 
 ## Flexible entry (Veteran fast-track)
 
 Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Prior stages are **Skipped (Unverified)** — not locked forever. Users backfill via “Contribute your experience” to earn **Visa Veteran** / **Trailblazer** and unlock mentorship-style community stage-win sharing.
 
-## Journey Copilot
+## Journey companion
 
-Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Copilot never re-asks onboarding/profile fields. **Ask** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.
+Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Companion never re-asks onboarding/profile fields; it may ask task-gap questions and the member replies in the same field. **Send** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.
 
 Community Chat merges recent `communityWisdom` / Journey harvest snippets into retrieval for bank/timeline questions.
 

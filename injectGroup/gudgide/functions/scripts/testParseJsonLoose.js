@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smoke: truncated Journey Copilot JSON (MAX_TOKENS) still yields text.
+ * Smoke: truncated Journey companion JSON (MAX_TOKENS) still yields text.
  */
 const assert = require("assert");
 const {

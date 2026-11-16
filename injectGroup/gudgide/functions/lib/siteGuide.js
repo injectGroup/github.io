@@ -97,7 +97,7 @@ const SECTIONS = [
     whyItExists:
       "Seven stages from route clarity through arrival and later life. Tasks teach, collect proof, or book an adviser.",
     howToUse:
-      "Expand a stage under Journey → Stages. Tap a task for Copilot, learn content, and submit.",
+      "Expand a stage under Journey → Stages. Tap a task for companion help, learn content, and submit.",
     tip: "Stages 6–7 are education-only for now.",
   },
   {
@@ -116,11 +116,13 @@ const SECTIONS = [
     howToUse: "From Journey → Actions choose Share dossier, or use Dossiers on Profile.",
   },
   {
-    id: "journey.copilot",
+    id: "journey.companion",
     menu: "Journey",
-    title: "Journey Copilot",
-    whyItExists: "Task-aware help inside the task worksheet.",
-    howToUse: "Open any Journey task and use Copilot in the sheet.",
+    title: "Journey companion",
+    whyItExists:
+      "Task-aware help inside the worksheet — companion may ask or answer.",
+    howToUse:
+      "Open any Journey task and message the companion in the sheet (ask or reply).",
   },
   {
     id: "workspace.home",

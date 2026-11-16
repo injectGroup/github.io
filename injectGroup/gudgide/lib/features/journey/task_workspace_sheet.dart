@@ -13,7 +13,7 @@ import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Focused workspace for one Journey task (learn / submit / advisor + Copilot).
+/// Focused workspace for one Journey task (learn / submit / advisor + companion).
 class TaskWorkspaceSheet extends StatefulWidget {
   const TaskWorkspaceSheet({
     super.key,
@@ -58,15 +58,15 @@ class TaskWorkspaceSheet extends StatefulWidget {
 
 class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   late final TextEditingController _text;
-  late final TextEditingController _copilotInput;
+  late final TextEditingController _companionInput;
   String? _fileUrl;
   String? _trackChoice;
   bool _busy = false;
-  bool _copilotBusy = false;
-  bool _copilotOpen = false;
+  bool _companionBusy = false;
+  bool _companionOpen = false;
   String? _error;
-  String? _copilotReply;
-  List<Map<String, String>> _copilotAppActions = const [];
+  String? _companionReply;
+  List<Map<String, String>> _companionAppActions = const [];
   List<WorkspaceAiAction> _workspaceActions = const [];
   final _rag = RagClient();
   final _history = <Map<String, String>>[];
@@ -77,18 +77,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   void initState() {
     super.initState();
     _text = TextEditingController(text: widget.task.submissionText);
-    _copilotInput = TextEditingController();
+    _companionInput = TextEditingController();
     _fileUrl = widget.task.attachedFileUrl.isEmpty
         ? null
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
-    // Why: proactive Copilot greeting without a Vertex call on every open (cost).
-    _copilotOpen = true;
-    _copilotReply = _localGreeting();
+    // Why: proactive companion greeting without a Vertex call on every open (cost).
+    _companionOpen = true;
+    _companionReply = _localGreeting();
   }
 
   String _localGreeting() {
-    return 'Ready when you are — ask about this step.';
+    return 'Ready when you are — ask or reply about this step.';
   }
 
   void _applyDraftToForm(String raw) {
@@ -107,7 +107,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   @override
   void dispose() {
     _text.dispose();
-    _copilotInput.dispose();
+    _companionInput.dispose();
     super.dispose();
   }
 
@@ -187,10 +187,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  _copilotBanner(theme),
-                  if (_copilotOpen) ...[
+                  _companionBanner(theme),
+                  if (_companionOpen) ...[
                     const SizedBox(height: 8),
-                    _copilotPanel(theme),
+                    _companionPanel(theme),
                   ],
                   const SizedBox(height: 16),
                   ..._inputSection(theme),
@@ -217,13 +217,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     );
   }
 
-  Widget _copilotBanner(ThemeData theme) {
+  Widget _companionBanner(ThemeData theme) {
     return Material(
       color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: () => setState(() => _copilotOpen = !_copilotOpen),
+        onTap: () => setState(() => _companionOpen = !_companionOpen),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
@@ -232,13 +232,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  _copilotOpen
-                      ? 'Journey Copilot (same AI brain as Chat)'
-                      : 'Ask AI about this task — stay here, no tab switch',
+                  _companionOpen
+                      ? 'Journey companion (same AI brain as Chat)'
+                      : 'Talk with your Journey companion — stay here',
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
-              AppIcon(_copilotOpen ? GudgideIcon.collapse : GudgideIcon.expand),
+              AppIcon(
+                _companionOpen ? GudgideIcon.collapse : GudgideIcon.expand,
+              ),
             ],
           ),
         ),
@@ -246,17 +248,17 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     );
   }
 
-  Widget _copilotPanel(ThemeData theme) {
+  Widget _companionPanel(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Why: one opener only — proactive `_localGreeting` (no fixed twin line).
-        if (_copilotReply != null) ...[
-          Text(_copilotReply!, style: theme.textTheme.bodyMedium),
+        if (_companionReply != null) ...[
+          Text(_companionReply!, style: theme.textTheme.bodyMedium),
         ],
-        if (_copilotAppActions.isNotEmpty) ...[
+        if (_companionAppActions.isNotEmpty) ...[
           const SizedBox(height: 8),
-          AppActionChips(actions: _copilotAppActions),
+          AppActionChips(actions: _companionAppActions),
         ],
         if (_workspaceActions.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -267,26 +269,27 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         ],
         const SizedBox(height: 8),
         TextField(
-          controller: _copilotInput,
+          controller: _companionInput,
           minLines: 1,
           maxLines: 3,
           decoration: const InputDecoration(
-            labelText: 'Ask Journey Copilot',
+            // Why: companion may ask first — copy covers ask and reply turns.
+            labelText: 'Message Journey companion',
             border: OutlineInputBorder(),
           ),
-          onSubmitted: (_) => _askCopilot(),
+          onSubmitted: (_) => _sendCompanionMessage(),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
             FilledButton.tonal(
-              onPressed: _copilotBusy ? null : _askCopilot,
-              child: Text(_copilotBusy ? 'Thinking…' : 'Ask'),
+              onPressed: _companionBusy ? null : _sendCompanionMessage,
+              child: Text(_companionBusy ? 'Thinking…' : 'Send'),
             ),
             const SizedBox(width: 8),
-            if (_copilotReply != null)
+            if (_companionReply != null)
               TextButton(
-                onPressed: () => _applyDraftToForm(_copilotReply!),
+                onPressed: () => _applyDraftToForm(_companionReply!),
                 child: const Text('Use as form draft'),
               ),
           ],
@@ -295,11 +298,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     );
   }
 
-  Future<void> _askCopilot() async {
-    final msg = _copilotInput.text.trim();
-    if (msg.isEmpty || _copilotBusy) return;
+  Future<void> _sendCompanionMessage() async {
+    final msg = _companionInput.text.trim();
+    if (msg.isEmpty || _companionBusy) return;
     setState(() {
-      _copilotBusy = true;
+      _companionBusy = true;
       _error = null;
     });
     try {
@@ -338,27 +341,27 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         _text.text = autofill;
       }
       setState(() {
-        _copilotReply = reply.offline && !text.contains('offline')
+        _companionReply = reply.offline && !text.contains('offline')
             ? '$text\n\n(Limited connection — cached guidance.)'
             : text;
-        _copilotAppActions = reply.appActions;
-        _copilotBusy = false;
-        _copilotInput.clear();
+        _companionAppActions = reply.appActions;
+        _companionBusy = false;
+        _companionInput.clear();
         if (reply.workspaceActions.isNotEmpty) {
           _workspaceActions = reply.workspaceActions;
         }
       });
     } catch (e) {
-      debugPrint('journey_copilot_failed: $e');
+      debugPrint('journey_companion_failed: $e');
       if (!mounted) return;
       setState(() {
-        _copilotBusy = false;
-        _error = 'Copilot unavailable right now. Try again in a moment.';
+        _companionBusy = false;
+        _error = 'Companion unavailable right now. Try again in a moment.';
       });
     } finally {
-      // Why: never leave Ask stuck on Thinking… after network/auth hangs.
-      if (mounted && _copilotBusy) {
-        setState(() => _copilotBusy = false);
+      // Why: never leave Send stuck on Thinking… after network/auth hangs.
+      if (mounted && _companionBusy) {
+        setState(() => _companionBusy = false);
       }
     }
   }

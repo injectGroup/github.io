@@ -103,7 +103,7 @@ flowchart LR
 | --- | --- |
 | `community` + General | Answer from retrieved docs; Tier 1 appends ISO disclaimer (“According to {domain} rules verified on {date}…”). |
 | `community` + Agency | Prefer Tier 2 partner facts + logistical steps + verified partner links. |
-| `journey` Copilot | Same facts; format as actionable micro-task; set `extract.autofillText` for the open Journey form (no fluff). |
+| `journey` companion | Same facts; format as actionable micro-task; set `extract.autofillText` for the open Journey form (no fluff). |
 
 ### Step 3 — Hallucination guardrail
 

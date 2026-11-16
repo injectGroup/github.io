@@ -521,10 +521,10 @@ exports.ragChat = onCall(
     let seedChunks = retrieved.chunks;
     // Why: two-speed — live Search only on miss / expired volatility TTL.
     // Journey used to always enable Search; with JSON mime that often hit
-    // MAX_TOKENS and returned an empty Copilot reply.
+    // MAX_TOKENS and returned an empty companion reply.
     const enableGoogleSearch =
       surface === "onboarding" || Boolean(retrieved.needsLiveVerify);
-    // Why: merge harvested Journey wisdom for community + journey Copilot (cheap).
+    // Why: merge harvested Journey wisdom for community + journey companion (cheap).
     if (surface === "community" || surface === "journey") {
       try {
         const wisdom = await retrieveCommunityWisdom(db, {
@@ -767,7 +767,7 @@ exports.ragChat = onCall(
           isoTier: null,
         };
 
-    // Why: Journey Copilot gap answers land on users/{uid}.relocationProfile for advisors.
+    // Why: Journey companion gap answers land on users/{uid}.relocationProfile for advisors.
     if (
       uid &&
       surface === "journey" &&

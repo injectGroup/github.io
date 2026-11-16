@@ -256,15 +256,15 @@ function buildSystemInstruction({
       ? `\nAUTH EVENT (client already ran Auth — narrate this honestly; never invent Auth outcomes):\n${JSON.stringify(authEvent)}\n`
       : "";
 
-  const journeyCopilot =
+  const journeyCompanion =
     surface === "journey"
       ? `
-JOURNEY COPILOT — user is inside a Journey task workspace (do not tell them to open Chat):
+JOURNEY COMPANION — user is inside a Journey task workspace (do not tell them to open Chat):
 - Current task: ${journeyTaskTitle || "unknown"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 - Progressive profiling: ask only gaps for THIS task. Prefer one or two short questions per turn, conversational British English. Stay on gudgide relocation / settlement / related life admin; if they digress, briefly redirect to what you can help with for this task.
-- Invite them to speak in this chat. When they share new gap facts (qualifications, salary, English scores, funding, licences, etc.), set extract.relocationProfile to ONLY newly stated keys (omit unknowns and fields already in MEMBER PROFILE). Allowed keys: highestQualification, institution, course, grade, jobTitle, yearsExperience, salaryAmount, salaryCurrency, targetJob, englishScore, professionalBody, fundingSource, openToOtherDestinations, timelineNote, otherNote.
+- Invite them to speak in this chat (they may be answering your question or asking their own). When they share new gap facts (qualifications, salary, English scores, funding, licences, etc.), set extract.relocationProfile to ONLY newly stated keys (omit unknowns and fields already in MEMBER PROFILE). Allowed keys: highestQualification, institution, course, grade, jobTitle, yearsExperience, salaryAmount, salaryCurrency, targetJob, englishScore, professionalBody, fundingSource, openToOtherDestinations, timelineNote, otherNote.
 - When verified rules apply, also set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
 - Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — escalate to a human advisor instead. Do not say HITL, PII, Firestore, or admin dashboard to the user.
@@ -364,7 +364,7 @@ Use this profile for IELTS/English exemptions, TB testing, visa costs, and IHS f
 If nationalities include GB (British citizen / dual national): do NOT push skilled-worker/student visa checklists unless pathway is explicitly a visa route. Warn that from Feb 2026 British dual nationals must travel on a valid British passport or Certificate of Entitlement — not another passport alone.
 ${knowledgeGate}
 ${onboarding}
-${journeyCopilot}
+${journeyCompanion}
 
 WORKSPACE CALENDAR + NOTES (community, journey, and workspace surfaces):
 - You may call list_workspace_summary and propose_workspace_action to help the member keep deadlines and research current.
@@ -405,7 +405,7 @@ Respond with a single JSON object (no markdown fences around the JSON):
 
 /**
  * Why: Journey + Google Search often hits MAX_TOKENS mid-JSON. Recover the
- * `text` field so Copilot still answers instead of the hollow fallback.
+ * `text` field so companion still answers instead of the hollow fallback.
  */
 function salvagePartialAgentJson(raw) {
   const src = String(raw || "");
@@ -558,7 +558,7 @@ async function runVertexAgent(ctx, handlers) {
     location: LOCATION,
   });
 
-  // Why: Journey Copilot trims tools (cost); community skips Search on fresh hit.
+  // Why: Journey companion trims tools (cost); community skips Search on fresh hit.
   // Workspace mutate tools available on journey + community (not onboarding).
   const functionTool = isJourney
     ? {
@@ -616,7 +616,7 @@ async function runVertexAgent(ctx, handlers) {
     }),
     tools,
     temperature: isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
-    // Why: 1024 + Google Search JSON often truncated (MAX_TOKENS) → empty Copilot.
+    // Why: 1024 + Google Search JSON often truncated (MAX_TOKENS) → empty companion.
     maxOutputTokens: isJourney ? (enableGoogleSearch ? 3072 : 2048) : 2048,
     responseMimeType: "application/json",
   };

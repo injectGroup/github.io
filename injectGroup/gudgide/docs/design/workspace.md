@@ -12,7 +12,7 @@ Give members a dedicated **Workspace** tab: a live, month-keyed relocation calen
 
 - FCM / paid push for routine reminders
 - Writing into the device Apple/Google Calendar app
-- Replacing Journey `TaskWorkspaceSheet` (per-task Copilot sheet stays)
+- Replacing Journey `TaskWorkspaceSheet` (per-task companion sheet stays)
 - Inventing legal cutoffs without `verifiedRules` lead-time fields
 - AlloyDB / Vector Search / new cloud vendors
 
@@ -79,7 +79,7 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 | `organizeWorkspaceNote` | Flash: topic, tags, PII redact, link list; write/return sanitized note |
 | `applyWorkspaceAction` | Confirm or discard a pending AI Workspace proposal |
 
-### Chat / Journey Copilot tools
+### Chat / Journey companion tools
 
 | Tool | Behaviour |
 | --- | --- |

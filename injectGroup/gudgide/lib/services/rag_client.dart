@@ -76,7 +76,7 @@ class RagReply {
   /// Calendar/note proposals from propose_workspace_action.
   final List<WorkspaceAiAction> workspaceActions;
 
-  /// Journey Copilot autofill payload when present on extract.
+  /// Journey companion autofill payload when present on extract.
   String? get autofillText => extract?['autofillText'];
 }
 
@@ -125,7 +125,7 @@ class RagAskContext {
   /// e.g. `{outcome: signed_in|wrong_password|registered|…, email: …}`.
   final Map<String, String>? authEvent;
 
-  /// Journey Copilot: scoped to the open task workspace.
+  /// Journey companion: scoped to the open task workspace.
   final String? journeyTaskId;
   final String? journeyTaskTitle;
   final String? journeyTaskWhy;
