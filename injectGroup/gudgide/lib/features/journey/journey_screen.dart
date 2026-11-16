@@ -503,8 +503,9 @@ class _StageCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Text(
-                    'Claim your Visa Veteran badge — how long did this stage really take? '
-                    'Share your timeline to help thousands of juniors behind you.',
+                    'Finish these catch-up steps to mark this stage as done. '
+                    'You’ll share roughly how long it took you, which helps others — '
+                    'and unlocks sharing Journey wins in chat.',
                     style: textTheme.bodySmall,
                   ),
                 ),
