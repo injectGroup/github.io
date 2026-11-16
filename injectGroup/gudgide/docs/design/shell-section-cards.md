@@ -27,14 +27,16 @@ Primary tabs should read as **titled foreground cards for actionable sections on
 | Outer gap | 16px below each card |
 | ListTile ink | Use `Material` (not `DecoratedBox` over ListTiles) |
 
-Nested rows (Journey stages, Discover listings) may use a **lighter nested** fill (`surfaceContainerHighest` ~35% + 12px radius) **inside** an `AppSectionCard`. They must not replace the outer section card.
+Nested Discover listings may use a **lighter nested** fill (`surfaceContainerHighest` ~35% + 12px radius) **inside** an `AppSectionCard`. They must not replace the outer section card.
+
+**Journey Stages exception:** the Stages section title sits on the scaffold background (same title style as card headers). Each stage row is **full-bleed** (edge-to-edge, no outer `AppSectionCard`) with a stacked expand header (Expand/Collapse top-left, stage title below) so narrow widths do not squeeze the title. Actions and Badges stay in `AppSectionCard`.
 
 ## Screen map
 
 | Screen | Page title (outside cards) | Background intro (`AppSectionIntro`) | Actionable sections (`AppSectionCard`) |
 | --- | --- | --- | --- |
 | Profile | Profile hero (curved header · avatar · stats · journey carousel · shortcuts on scaffold) | — | Progress · country details · App |
-| Journey | Journey (+ pathway · corridor) | Overview (active stage · optional target) | Actions · Stages · Badges (when present) |
+| Journey | Journey (+ pathway · corridor) | Overview (active stage · optional target); **Stages** title + full-bleed stage rows (exception) | Actions · Badges (when present) |
 | Discover | Discover title | About this directory | Listings · Meet & Greet · Categories |
 | Workspace | Calendar chrome on scaffold background (day/week/month) | — | Rescue (when falling behind); Notes live on pushed `WorkspaceNotesScreen` |
 

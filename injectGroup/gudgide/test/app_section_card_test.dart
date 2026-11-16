@@ -79,7 +79,12 @@ void main() {
     expect(journey.contains('AppSectionIntro'), isTrue);
     expect(journey.contains("title: 'Overview'"), isTrue);
     expect(journey.contains("title: 'Actions'"), isTrue);
-    expect(journey.contains("title: 'Stages'"), isTrue);
+    // Stages is a full-bleed shell exception — title on background, not AppSectionCard.
+    expect(journey.contains("'Stages'"), isTrue);
+    expect(
+      RegExp(r"AppSectionCard\(\s*title:\s*'Stages'").hasMatch(journey),
+      isFalse,
+    );
     expect(
       RegExp(r"AppSectionCard\(\s*title:\s*'Overview'").hasMatch(journey),
       isFalse,

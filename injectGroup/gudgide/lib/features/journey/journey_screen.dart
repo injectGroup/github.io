@@ -92,177 +92,190 @@ class _JourneyScreenState extends State<JourneyScreen>
     return Stack(
       children: [
         ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          // Why: Stages rows are full-bleed; other sections keep the 16px inset.
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
           children: [
-            _header(context, progress),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _header(context, progress),
+            ),
             const SizedBox(height: 12),
-            AppSectionIntro(
-              title: 'Overview',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Stage ${activeStage.number} · ${activeStage.title}',
-                  ),
-                  if (hasTarget) Text('Target: $targetLabel'),
-                ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AppSectionIntro(
+                title: 'Overview',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Stage ${activeStage.number} · ${activeStage.title}',
+                    ),
+                    if (hasTarget) Text('Target: $targetLabel'),
+                  ],
+                ),
               ),
             ),
-            AppSectionCard(
-              title: 'Actions',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: widget.themeController == null
-                            ? null
-                            : () => SettingsScreen.open(
-                                  context,
-                                  session: session,
-                                  themeController: widget.themeController!,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AppSectionCard(
+                title: 'Actions',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: widget.themeController == null
+                              ? null
+                              : () => SettingsScreen.open(
+                                    context,
+                                    session: session,
+                                    themeController: widget.themeController!,
+                                  ),
+                          icon: const AppIcon(GudgideIcon.swap),
+                          label: const Text('Change guide / pathway'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final now = DateTime.now();
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: progress.targetArrivalAt ??
+                                  DateTime(now.year, now.month + 6, 1),
+                              firstDate: DateTime(now.year, now.month, now.day),
+                              lastDate: DateTime(now.year + 5),
+                              helpText: 'Target arrival / intake',
+                            );
+                            if (picked == null || !mounted) return;
+                            await _journeyService.setTargetArrival(
+                              session,
+                              arrivalAt: DateTime.utc(
+                                picked.year,
+                                picked.month,
+                                picked.day,
+                                12,
+                              ),
+                              label: progress.targetRelocationLabel ??
+                                  'Relocation target',
+                            );
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Arrival target saved. Open Workspace to refresh the timeline.',
                                 ),
-                        icon: const AppIcon(GudgideIcon.swap),
-                        label: const Text('Change guide / pathway'),
+                              ),
+                            );
+                            setState(() {});
+                          },
+                          icon: const AppIcon(GudgideIcon.event),
+                          label: const Text('Set arrival target'),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: () => ShareDossierSheet.open(
+                            context,
+                            session: session,
+                            progress: progress,
+                          ),
+                          icon: const AppIcon(GudgideIcon.share),
+                          label: const Text('Share dossier'),
+                        ),
+                        if (progress.arrivedAt == null &&
+                            progress.statusFor('stage-3') ==
+                                JourneyStageUiStatus.completed)
+                          FilledButton.tonal(
+                            onPressed: () async {
+                              await _journeyService.markArrived(session);
+                            },
+                            child: const Text('Mark arrived'),
+                          ),
+                      ],
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Share stage wins in community chat'),
+                      subtitle: Text(
+                        progress.journeyCredibilityReady
+                            ? 'Optional. Requires full identity for community posts.'
+                            : 'Backfill skipped stages (or earn Trailblazer) before enabling.',
                       ),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final now = DateTime.now();
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: progress.targetArrivalAt ??
-                                DateTime(now.year, now.month + 6, 1),
-                            firstDate: DateTime(now.year, now.month, now.day),
-                            lastDate: DateTime(now.year + 5),
-                            helpText: 'Target arrival / intake',
-                          );
-                          if (picked == null || !mounted) return;
-                          await _journeyService.setTargetArrival(
+                      value: progress.shareStageWinInChat,
+                      onChanged: (v) async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        try {
+                          await _journeyService.setShareStageWinInChat(
                             session,
-                            arrivalAt: DateTime.utc(
-                              picked.year,
-                              picked.month,
-                              picked.day,
-                              12,
-                            ),
-                            label: progress.targetRelocationLabel ??
-                                'Relocation target',
+                            v,
                           );
                           if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                          messenger.showSnackBar(
+                            SnackBar(
+                              duration: const Duration(seconds: 7),
                               content: Text(
-                                'Arrival target saved. Open Workspace to refresh the timeline.',
+                                v
+                                    ? 'Share stage wins is on. When you complete a Journey stage, a short milestone post goes to community chat (full identity required). Turn it off anytime to stop.'
+                                    : 'Share stage wins is off. Completing stages stays on your Journey only — nothing is posted to community chat.',
                               ),
                             ),
                           );
-                          setState(() {});
-                        },
-                        icon: const AppIcon(GudgideIcon.event),
-                        label: const Text('Set arrival target'),
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: () => ShareDossierSheet.open(
-                          context,
-                          session: session,
-                          progress: progress,
-                        ),
-                        icon: const AppIcon(GudgideIcon.share),
-                        label: const Text('Share dossier'),
-                      ),
-                      if (progress.arrivedAt == null &&
-                          progress.statusFor('stage-3') ==
-                              JourneyStageUiStatus.completed)
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            await _journeyService.markArrived(session);
-                          },
-                          child: const Text('Mark arrived'),
-                        ),
-                    ],
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Share stage wins in community chat'),
-                    subtitle: Text(
-                      progress.journeyCredibilityReady
-                          ? 'Optional. Requires full identity for community posts.'
-                          : 'Backfill skipped stages (or earn Trailblazer) before enabling.',
-                    ),
-                    value: progress.shareStageWinInChat,
-                    onChanged: (v) async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      try {
-                        await _journeyService.setShareStageWinInChat(
-                          session,
-                          v,
-                        );
-                        if (!mounted) return;
-                        messenger.showSnackBar(
-                          SnackBar(
-                            duration: const Duration(seconds: 7),
-                            content: Text(
-                              v
-                                  ? 'Share stage wins is on. When you complete a Journey stage, a short milestone post goes to community chat (full identity required). Turn it off anytime to stop.'
-                                  : 'Share stage wins is off. Completing stages stays on your Journey only — nothing is posted to community chat.',
+                        } catch (_) {
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Contribute your skipped Journey experience first to unlock mentorship-style sharing.',
+                              ),
                             ),
-                          ),
-                        );
-                      } catch (_) {
-                        messenger.showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Contribute your skipped Journey experience first to unlock mentorship-style sharing.',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => PlanScreen.open(context, session),
-                      child: const Text('View Plan & Plus billing'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            AppSectionCard(
-              title: 'Stages',
-              bottomPadding: 8,
-              child: Column(
-                children: [
-                  for (final stage in JourneyCatalog.stages)
-                    _StageCard(
-                      stage: stage,
-                      progress: progress,
-                      expanded: _expandedStageId == stage.id,
-                      onToggle: () {
-                        setState(() {
-                          _expandedStageId =
-                              _expandedStageId == stage.id ? null : stage.id;
-                        });
+                          );
+                        }
                       },
-                      onTaskTap: (task) => _openTask(stage, task, progress),
                     ),
-                ],
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => PlanScreen.open(context, session),
+                        child: const Text('View Plan & Plus billing'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+            // Why: Stages heading on scaffold; rows edge-to-edge (shell exception).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Stages',
+                style: GudGideChromeText.sectionTitle(context),
+              ),
+            ),
+            for (final stage in JourneyCatalog.stages)
+              _StageCard(
+                stage: stage,
+                progress: progress,
+                expanded: _expandedStageId == stage.id,
+                onToggle: () {
+                  setState(() {
+                    _expandedStageId =
+                        _expandedStageId == stage.id ? null : stage.id;
+                  });
+                },
+                onTaskTap: (task) => _openTask(stage, task, progress),
+              ),
             if (session.badges.isNotEmpty)
-              AppSectionCard(
-                title: 'Badges',
-                bottomPadding: 14,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: session.badges
-                      .map((b) => Chip(label: Text(b)))
-                      .toList(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: AppSectionCard(
+                  title: 'Badges',
+                  bottomPadding: 14,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: session.badges
+                        .map((b) => Chip(label: Text(b)))
+                        .toList(),
+                  ),
                 ),
               ),
           ],
@@ -407,31 +420,64 @@ class _StageCard extends StatelessWidget {
     final status = progress.statusFor(stage.id);
     final tasks = progress.tasksForStage(stage.id);
     final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final expandLabel = expanded ? 'Collapse' : 'Expand';
+    final stageTitle = 'Stage ${stage.number} · ${stage.title}';
 
-    // Nested stage rows sit inside AppSectionCard — lighter fill so sections stay primary.
+    // Why: full-bleed stage rows; stacked header so titles are not squeezed by trailing controls.
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.zero,
           side: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.35),
           ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(
+            InkWell(
               onTap: onToggle,
-              title: Text('Stage ${stage.number} · ${stage.title}'),
-              subtitle: Text(stage.summary),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _StatusPill(status: status),
-                  AppIcon(expanded ? GudgideIcon.collapse : GudgideIcon.expand),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        AppIcon(
+                          expanded
+                              ? GudgideIcon.collapse
+                              : GudgideIcon.expand,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          expandLabel,
+                          style: textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const Spacer(),
+                        _StatusPill(status: status),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      stageTitle,
+                      style: textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      stage.summary,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (expanded) ...[
@@ -441,7 +487,7 @@ class _StageCard extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     'Coming soon — this stage is not interactive yet.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: textTheme.bodySmall,
                   ),
                 )
               else if (stage.educationOnly &&
@@ -450,7 +496,7 @@ class _StageCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Text(
                     'Education only — no remittance, brokerage, or trade marketplace in gudgide yet. Complete the learn/submit tasks to stay informed.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: textTheme.bodySmall,
                   ),
                 ),
               if (status == JourneyStageUiStatus.skippedUnverified) ...[
@@ -459,13 +505,15 @@ class _StageCard extends StatelessWidget {
                   child: Text(
                     'Claim your Visa Veteran badge — how long did this stage really take? '
                     'Share your timeline to help thousands of juniors behind you.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: textTheme.bodySmall,
                   ),
                 ),
                 ...tasks.map((task) {
                   return ListTile(
                     dense: true,
-                    leading: AppIcon(GudgideIcon.radioOff, color: Theme.of(context).colorScheme.primary,
+                    leading: AppIcon(
+                      GudgideIcon.radioOff,
+                      color: scheme.primary,
                     ),
                     title: Text(task.def.title),
                     subtitle: const Text('Contribute your experience'),
