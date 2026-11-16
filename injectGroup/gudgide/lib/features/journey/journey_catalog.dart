@@ -9,7 +9,7 @@ class JourneyCatalog {
     JourneyStageDef(
       id: 'stage-1',
       number: 1,
-      title: 'Diagnostic and route clarity',
+      title: 'First steps to travelling and living abroad',
       summary: 'Confirm eligibility, route, and the right track for your pathway.',
     ),
     JourneyStageDef(

@@ -29,7 +29,7 @@ def ac(*items: str) -> str:
 STAGES = [
     {
         "n": 1,
-        "title": "Diagnostic and route clarity",
+        "title": "First steps to travelling and living abroad",
         "tasks": [
             "Credential / eligibility audit (pathway-specific)",
             "Route clarity briefing (learn)",

@@ -26,7 +26,7 @@ Do **not** use external program branding or borrowed lifecycle jargon in UI, cod
 
 | Id | Title | Notes |
 | --- | --- | --- |
-| `stage-1` | Diagnostic and route clarity | Pathway-specific |
+| `stage-1` | First steps to travelling and living abroad | Pathway-specific |
 | `stage-2` | Capital, funding and credentialing | Pathway-specific; funding **tracks** |
 | `stage-3` | Application, visa and pre-departure | Includes **Advisor checkpoint: pre-visa** |
 | `stage-4` | First 90 days | Unlocks after `arrivedAt`; shared settlement |
