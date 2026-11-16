@@ -10,7 +10,8 @@ class JourneyCatalog {
       id: 'stage-1',
       number: 1,
       title: 'First steps to travelling and living abroad',
-      summary: 'Confirm eligibility, route, and the right track for your pathway.',
+      summary:
+          'Learn how the journey works, check you are eligible, and choose the right path.',
     ),
     JourneyStageDef(
       id: 'stage-2',
@@ -82,12 +83,12 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's1-learn-overview',
       stageId: 'stage-1',
-      title: 'Journey briefing: how stages and tasks work',
+      title: 'How this journey works',
       whyItMatters:
-          'You advance by completing real tasks — learning, submitting proof, and AI verification.',
+          'You move forward by completing tasks. Some help you learn, others ask for secure uploads, and some use AI to check you are on the right track.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Each Journey stage contains tasks. Learn tasks unlock context. Submit tasks need text or files in your Relocation vault. Advisor checkpoints book a human review before high-stakes steps. Stages 6–7 are Coming soon.',
+          'Before you make any big decisions, you can book an Advisor checkpoint to get a human expert to review your plans. Stages 6 and 7 are coming soon.',
       badgeOnVerify: 'Journey started',
     ),
     // Workers
@@ -95,18 +96,18 @@ class JourneyCatalog {
       id: 's1-workers-credential-audit',
       stageId: 'stage-1',
       pathwayScope: 'workers',
-      title: 'Credential and salary threshold audit',
+      title: 'Check your qualifications and salary',
       whyItMatters:
-          'Confirms whether your qualifications and expected salary meet the skilled worker route before you spend on exams or recruiters.',
+          'We will check if your skills and expected pay meet the Skilled Worker visa rules before you spend any money on exams or recruiters.',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's1-workers-track-choice',
       stageId: 'stage-1',
       pathwayScope: 'workers',
-      title: 'Choose route track: sponsorship vs exam-first',
+      title: 'Choose your path',
       whyItMatters:
-          'Direct sponsorship and exam-first paths need different budgets and timelines.',
+          'Decide between finding a sponsor directly or taking exams first. Each path takes a different amount of time and money.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'route_track',
       setsTrackValue: 'exam_first',
@@ -116,17 +117,18 @@ class JourneyCatalog {
       id: 's1-students-roi',
       stageId: 'stage-1',
       pathwayScope: 'students',
-      title: 'Course ROI and Graduate Route audit',
+      title: 'Check your course and career options',
       whyItMatters:
-          'Links course choice to post-study work options so tuition spend matches your goals.',
+          'We will help you see if your chosen course leads to good work opportunities after you graduate, making sure your tuition fees are a smart investment.',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's1-students-track',
       stageId: 'stage-1',
       pathwayScope: 'students',
-      title: 'Choose study track: high-demand career vs research',
-      whyItMatters: 'STEM / high-demand vs research paths change funding and visa strategy.',
+      title: 'Choose your study path',
+      whyItMatters:
+          'Decide if you want to focus on a high-demand career (like STEM) or research. Your choice affects how you fund your studies and your visa options.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'study_track',
       setsTrackValue: 'high_demand',
@@ -136,17 +138,18 @@ class JourneyCatalog {
       id: 's1-asylum-eligibility',
       stageId: 'stage-1',
       pathwayScope: 'asylum',
-      title: 'Legal eligibility and safe corridor assessment',
+      title: 'Check your eligibility',
       whyItMatters:
-          'Documents the corridor you are using and flags when you need pro-bono legal support.',
+          'We will help you document your situation safely and let you know if you need free legal advice.',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's1-asylum-track',
       stageId: 'stage-1',
       pathwayScope: 'asylum',
-      title: 'Choose claim track',
-      whyItMatters: 'In-country, resettlement, and humanitarian visas use different evidence packs.',
+      title: 'Choose your claim path',
+      whyItMatters:
+          'Whether you are applying from inside the country, through a resettlement scheme, or for a humanitarian visa, we will show you exactly what evidence you need.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'claim_track',
       setsTrackValue: 'in_country',
@@ -156,16 +159,18 @@ class JourneyCatalog {
       id: 's1-family-threshold',
       stageId: 'stage-1',
       pathwayScope: 'family',
-      title: 'Relationship and sponsor income threshold check',
-      whyItMatters: 'Avoids filing when the sponsor income or relationship evidence is incomplete.',
+      title: 'Check income and relationship proof',
+      whyItMatters:
+          'We will make sure your sponsor meets the income rules and that you have the right proof of your relationship before you apply.',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's1-family-track',
       stageId: 'stage-1',
       pathwayScope: 'family',
-      title: 'Choose dependent track',
-      whyItMatters: 'Spouse, child, and adult dependent relative routes have different proof sets.',
+      title: 'Choose your dependent path',
+      whyItMatters:
+          'Spouses, children, and adult relatives all need to provide different types of documents. We will guide you through what you need.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'dependent_track',
       setsTrackValue: 'spouse',
@@ -175,16 +180,18 @@ class JourneyCatalog {
       id: 's1-innovator-endorsement',
       stageId: 'stage-1',
       pathwayScope: 'innovator',
-      title: 'Endorsement body fit audit',
-      whyItMatters: 'Matches your profile to the right endorsing body before building the pack.',
+      title: 'Find the right endorsing body',
+      whyItMatters:
+          'We will match your business profile with the right organisation to support your application before you start building your business plan.',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's1-innovator-track',
       stageId: 'stage-1',
       pathwayScope: 'innovator',
-      title: 'Choose talent track',
-      whyItMatters: 'Exceptional talent vs Innovator Founder change evidence and ILR timelines.',
+      title: 'Choose your talent path',
+      whyItMatters:
+          'The rules and timelines for settling permanently are different for Exceptional Talent and Innovator Founder routes. We will help you pick the right one.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'talent_track',
       setsTrackValue: 'innovator_founder',
@@ -194,16 +201,18 @@ class JourneyCatalog {
       id: 's1-ancestry-lineage',
       stageId: 'stage-1',
       pathwayScope: 'ancestryYms',
-      title: 'Birth / lineage audit or YMS ballot tracker',
-      whyItMatters: 'Confirms documentary chain or ballot status before paying fees.',
+      title: 'Check your family tree or ballot status',
+      whyItMatters:
+          'We will help you confirm you have the right birth certificates or check your ballot results before you pay any fees.',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's1-ancestry-track',
       stageId: 'stage-1',
       pathwayScope: 'ancestryYms',
-      title: 'Choose mobility track',
-      whyItMatters: '2-year Youth Mobility vs Ancestry-to-settlement need different planning.',
+      title: 'Choose your mobility path',
+      whyItMatters:
+          'A 2-year Youth Mobility visa requires a different plan compared to an Ancestry visa that leads to settling permanently.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'mobility_track',
       setsTrackValue: 'ancestry_settlement',
@@ -213,28 +222,27 @@ class JourneyCatalog {
       id: 's1-citizen-british-passport',
       stageId: 'stage-1',
       pathwayScope: 'britishCitizen',
-      title: 'Check British passport validity (or Certificate of Entitlement)',
+      title: 'Check your passport',
       whyItMatters:
-          'From February 2026, British dual nationals must travel on a valid '
-          'British passport (or Certificate of Entitlement) — a Nigerian '
-          'passport alone is not enough to board for the UK.',
+          'If you hold dual nationality, you must travel on a valid British '
+          'passport (or have a Certificate of Entitlement). For example, a '
+          'Nigerian passport alone is not enough to board a flight to the UK.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'If you hold British citizenship and another nationality, plan travel '
-          'on your British passport. Check expiry covers your whole trip plus '
-          'buffer. If the passport is expired or you have never held one, start '
-          'renewal or a Certificate of Entitlement before booking flights. '
-          'Do not rely on visa-route checklists — you already have Right of Abode.',
+          'Ensure your British passport is valid for your whole trip. If it '
+          'has expired or you do not have one yet, start your application '
+          'before booking flights. You can ignore visa checklists — you '
+          'already have the right to live here.',
       badgeOnVerify: 'British travel docs checked',
     ),
     const JourneyTaskDef(
       id: 's1-citizen-relocation-priorities',
       stageId: 'stage-1',
       pathwayScope: 'britishCitizen',
-      title: 'Choose citizen relocation focus',
+      title: 'Choose your relocation plan',
       whyItMatters:
-          'Citizens skip immigration filings — priorities are housing, tax '
-          'residency, shipping, and credit/finance setup.',
+          'Because you do not need a visa, we will focus on sorting out your '
+          'housing, taxes, shipping, and setting up your finances.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'citizen_track',
       setsTrackValue: 'first_move',
@@ -243,10 +251,10 @@ class JourneyCatalog {
       id: 's1-citizen-first-move-plan',
       stageId: 'stage-1',
       pathwayScope: 'britishCitizen',
-      title: 'First-move logistics checklist',
+      title: 'First-time movers',
       whyItMatters:
-          'First-time relocators need a clear order: docs, housing runway, '
-          'shipping, then flights — not visa fees.',
+          'We will give you a clear checklist: sort your documents, find a '
+          'place to live, arrange shipping, and then book your flights.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'citizen_track',
       trackId: 'first_move',
@@ -255,10 +263,11 @@ class JourneyCatalog {
       id: 's1-citizen-returning-plan',
       stageId: 'stage-1',
       pathwayScope: 'britishCitizen',
-      title: 'Returning-citizen reactivation checklist',
+      title: 'Returning citizens',
       whyItMatters:
-          'Returners often still hold NI, bank, or GP history — reactivate '
-          'before treating this like a first arrival.',
+          'If you have lived in the UK before, you might still have a National '
+          'Insurance (NI) number, a bank account, or a GP. We will help you '
+          'reactivate these before you treat this as a brand-new arrival.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'citizen_track',
       trackId: 'returning',
@@ -268,8 +277,10 @@ class JourneyCatalog {
       id: 's1-religious-role',
       stageId: 'stage-1',
       pathwayScope: 'temporaryReligious',
-      title: 'Role and sponsor certificate check',
-      whyItMatters: 'Confirms the religious worker / temporary role fits the visa category.',
+      title: 'Check your role and sponsorship',
+      whyItMatters:
+          'We will confirm that your temporary role and your sponsor\'s '
+          'certificate meet the rules for a religious worker visa.',
       kind: JourneyTaskKind.submitText,
     ),
     // Visitors
@@ -277,17 +288,20 @@ class JourneyCatalog {
       id: 's1-visitors-purpose',
       stageId: 'stage-1',
       pathwayScope: 'visitors',
-      title: 'Purpose of visit and ties-to-home score',
+      title: 'Check your ties to home',
       whyItMatters:
-          'Visitor routes need a clear purpose and strong ties home — overstaying is never advised.',
+          'To visit, you need a clear reason for your trip and strong proof '
+          'that you will return home (we never advise overstaying your visa).',
       kind: JourneyTaskKind.submitText,
     ),
     const JourneyTaskDef(
       id: 's1-visitors-track',
       stageId: 'stage-1',
       pathwayScope: 'visitors',
-      title: 'Choose visit track',
-      whyItMatters: 'Tourism, business, and medical visits need different evidence.',
+      title: 'Choose your visit path',
+      whyItMatters:
+          'Coming for a holiday, business, or medical reasons? Each type of '
+          'visit needs different proof.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'visit_track',
       setsTrackValue: 'tourism',
@@ -297,8 +311,10 @@ class JourneyCatalog {
       id: 's1-other-diagnostic',
       stageId: 'stage-1',
       pathwayScope: 'other',
-      title: 'Open diagnostic: clarify your pathway',
-      whyItMatters: 'If you are unsure, capture facts so we can point you to a named pathway.',
+      title: 'Find your path',
+      whyItMatters:
+          'If you do not know which route is right for you, answer a few '
+          'simple questions and we will point you in the right direction.',
       kind: JourneyTaskKind.submitText,
     ),
   ];
