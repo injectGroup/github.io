@@ -85,6 +85,9 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
 
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final activeStage = JourneyCatalog.stageById(progress.activeStageId);
+    final targetLabel = progress.targetRelocationLabel?.trim();
+    final hasTarget = targetLabel != null && targetLabel.isNotEmpty;
 
     return Stack(
       children: [
@@ -99,48 +102,9 @@ class _JourneyScreenState extends State<JourneyScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Stage progress · ${session.readinessStage ?? 'Readiness not set'}',
+                    'Stage ${activeStage.number} · ${activeStage.title}',
                   ),
-                  Text(
-                    'Corridor: ${session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'}',
-                  ),
-                  if (progress.targetRelocationLabel != null &&
-                      progress.targetRelocationLabel!.isNotEmpty)
-                    Text(
-                      'Target: ${progress.targetRelocationLabel}',
-                    ),
-                  if (progress.hasSkippedUnverified) ...[
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Veteran fast-track: earlier stages are Skipped (Unverified). '
-                      'Contribute your experience to unlock the Trailblazer badge and mentorship-style chat sharing.',
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            AppSectionCard(
-              title: 'Journey phases',
-              bottomPadding: 14,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: const [
-                  _PhaseBrandMark(
-                    icon: GudgideBrandIcon.phasePrepare,
-                    label: 'Prepare',
-                  ),
-                  _PhaseBrandMark(
-                    icon: GudgideBrandIcon.phaseTravel,
-                    label: 'Travel',
-                  ),
-                  _PhaseBrandMark(
-                    icon: GudgideBrandIcon.phaseSettle,
-                    label: 'Settle',
-                  ),
-                  _PhaseBrandMark(
-                    icon: GudgideBrandIcon.phaseThrive,
-                    label: 'Thrive',
-                  ),
+                  if (hasTarget) Text('Target: $targetLabel'),
                 ],
               ),
             ),
@@ -391,6 +355,9 @@ class _JourneyScreenState extends State<JourneyScreen>
   }
 
   Widget _header(BuildContext context, JourneyProgress progress) {
+    final pathway = session.pathway?.label ?? 'Pathway not set';
+    final corridor =
+        session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom';
     return Row(
       children: [
         const BotAvatar(shape: BotShape.circle, size: 40),
@@ -404,7 +371,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                 style: GudGideChromeText.pageTitle(context),
               ),
               Text(
-                session.pathway?.label ?? 'Pathway not set',
+                '$pathway · $corridor',
                 style: GudGideChromeText.description(context),
               ),
             ],
@@ -593,28 +560,6 @@ class _StatusPill extends StatelessWidget {
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
-    );
-  }
-}
-
-class _PhaseBrandMark extends StatelessWidget {
-  const _PhaseBrandMark({required this.icon, required this.label});
-
-  final GudgideBrandIcon icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppBrandIcon(icon, size: 44, semanticLabel: label),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
-      ],
     );
   }
 }

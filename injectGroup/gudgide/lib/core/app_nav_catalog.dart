@@ -189,10 +189,10 @@ abstract final class AppNavCatalog {
       title: 'Journey overview',
       whyItExists:
           'Journey is your stage-by-stage relocation curriculum — clear next steps '
-          'tied to your pathway and readiness.',
+          'tied to your pathway.',
       howToUse:
-          'Open the Journey tab. Read Overview for corridor and target status, then '
-          'work through Stages and tasks.',
+          'Open the Journey tab. Overview shows your active stage (and target when set); '
+          'then work through Stages and tasks.',
       tabIndex: 2,
     ),
     AppNavEntry(

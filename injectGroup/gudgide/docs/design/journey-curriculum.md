@@ -66,9 +66,10 @@ See architecture: `journeys/{uid}` + `journeys/{uid}/tasks/{taskId}`.
 
 ## UI IA
 
-- Header: pathway badge, corridor, target relocation label, **Share dossier** (invite + link primary; Markdown export secondary)
+- Header: pathway · corridor; **Share dossier** lives under Actions (invite + link primary; Markdown export secondary)
+- Overview intro: active stage title only; optional target relocation label when set (no readiness dump or phase strip)
 - Expandable stage cards with status pills: Completed / Active / Locked / Skipped (Unverified) / Coming soon
-- Only the active stage expanded by default
+- Only the active stage expanded by default; veteran / Trailblazer CTA stays on skipped stage rows
 - Task workspace: Why it matters → Journey Copilot → input → Submit for AI verification
 
 ## Flexible entry (Veteran fast-track)

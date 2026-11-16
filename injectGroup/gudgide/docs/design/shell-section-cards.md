@@ -34,7 +34,7 @@ Nested rows (Journey stages, Discover listings) may use a **lighter nested** fil
 | Screen | Page title (outside cards) | Background intro (`AppSectionIntro`) | Actionable sections (`AppSectionCard`) |
 | --- | --- | --- | --- |
 | Profile | Profile hero (curved header · avatar · stats · journey carousel · shortcuts on scaffold) | — | Progress · country details · App |
-| Journey | Journey (+ pathway) | Overview | Actions · Stages · Badges (when present) |
+| Journey | Journey (+ pathway · corridor) | Overview (active stage · optional target) | Actions · Stages · Badges (when present) |
 | Discover | Discover title | About this directory | Listings · Meet & Greet · Categories |
 | Workspace | Calendar chrome on scaffold background (day/week/month) | — | Rescue (when falling behind); Notes live on pushed `WorkspaceNotesScreen` |
 
