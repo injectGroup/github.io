@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Replace the MVP linear checklist with a **deliverable-driven Journey**: users advance by learning, submitting proof, and receiving AI verification — not by tapping “Complete”.
+Replace the MVP linear checklist with a **deliverable-driven Journey**: users advance by learning, submitting proof, and receiving AI verification.
 
 ## Vocabulary (product language)
 

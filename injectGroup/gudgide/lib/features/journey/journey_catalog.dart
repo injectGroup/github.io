@@ -84,7 +84,7 @@ class JourneyCatalog {
       stageId: 'stage-1',
       title: 'Journey briefing: how stages and tasks work',
       whyItMatters:
-          'You advance by completing real tasks — learning, submitting proof, and AI verification — not by ticking boxes.',
+          'You advance by completing real tasks — learning, submitting proof, and AI verification.',
       kind: JourneyTaskKind.learn,
       learnBody:
           'Each Journey stage contains tasks. Learn tasks unlock context. Submit tasks need text or files in your Relocation vault. Advisor checkpoints book a human review before high-stakes steps. Stages 6–7 are Coming soon.',
