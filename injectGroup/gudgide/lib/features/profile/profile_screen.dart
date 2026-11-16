@@ -191,48 +191,6 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  _ProfileQuickLinks(
-                    links: [
-                      _QuickLinkData(
-                        icon: GudgideIcon.settings,
-                        label: 'Settings',
-                        onTap: () => SettingsScreen.open(
-                          context,
-                          session: session,
-                          themeController: themeController,
-                        ),
-                      ),
-                      _QuickLinkData(
-                        icon: GudgideIcon.premium,
-                        label: 'Plan · $planLabel',
-                        onTap: () => PlanScreen.open(context, session),
-                      ),
-                      _QuickLinkData(
-                        key: CoachTourTargets.profileHelp,
-                        icon: GudgideIcon.supportAgent,
-                        label: 'Help',
-                        onTap: () =>
-                            HelpSupportScreen.open(context, session),
-                      ),
-                      _QuickLinkData(
-                        icon: GudgideIcon.share,
-                        label: 'Dossiers',
-                        onTap: () {
-                          final progress = session.journey ??
-                              JourneyProgress(
-                                pathway: session.pathway,
-                                corridor: session.corridor,
-                                readinessStage: session.readinessStage,
-                              );
-                          ShareDossierSheet.open(
-                            context,
-                            session: session,
-                            progress: progress,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
                   AppSectionCard(
                     title: 'Profile completion progress',
                     child: Column(
@@ -359,6 +317,48 @@ class ProfileScreen extends StatelessWidget {
                           _ukDetails(context),
                       ],
                     ),
+                  ),
+                  _ProfileQuickLinks(
+                    links: [
+                      _QuickLinkData(
+                        icon: GudgideIcon.settings,
+                        label: 'Settings',
+                        onTap: () => SettingsScreen.open(
+                          context,
+                          session: session,
+                          themeController: themeController,
+                        ),
+                      ),
+                      _QuickLinkData(
+                        icon: GudgideIcon.premium,
+                        label: 'Plan · $planLabel',
+                        onTap: () => PlanScreen.open(context, session),
+                      ),
+                      _QuickLinkData(
+                        key: CoachTourTargets.profileHelp,
+                        icon: GudgideIcon.supportAgent,
+                        label: 'Help',
+                        onTap: () =>
+                            HelpSupportScreen.open(context, session),
+                      ),
+                      _QuickLinkData(
+                        icon: GudgideIcon.share,
+                        label: 'Dossiers',
+                        onTap: () {
+                          final progress = session.journey ??
+                              JourneyProgress(
+                                pathway: session.pathway,
+                                corridor: session.corridor,
+                                readinessStage: session.readinessStage,
+                              );
+                          ShareDossierSheet.open(
+                            context,
+                            session: session,
+                            progress: progress,
+                          );
+                        },
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   _TrustStrip(scheme: scheme),
