@@ -1863,6 +1863,8 @@ exports.extractJourneyInsight = onCall(
   {
     timeoutSeconds: 30,
     memory: "256MiB",
+    // Why: Gen2 Cloud Run blocks OPTIONS without public invoker → CORS fails from Flutter web localhost.
+    invoker: "public",
   },
   async (request) => {
     if (!request.auth?.uid) {
