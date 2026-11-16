@@ -80,7 +80,7 @@ Onboarding asks **Where are you in your Journey?** (`stage-1` … `stage-5`). Pr
 
 ## Journey companion
 
-Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Companion never re-asks onboarding/profile fields. Each task declares `collectFields` (subset of `relocationProfile` keys); the companion may only ask missing keys for **that** task, and the server drops out-of-scope extract keys. Already-known `relocationProfile` values are injected into the prompt so later tasks do not repeat. **Send** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.
+Task workspace opens with a **short proactive greeting** (local, zero Vertex cost). Catalogue why/body do not repeat chat or profile CTAs. Companion never re-asks onboarding/profile fields. Every `submit_text` / `submit_file` task has a `collectFields` contract (`JourneyTaskDef` and/or `journey_collect_fields.dart`); calculators and advisor checkpoints stay empty. The companion may only ask missing keys for **that** task; the server drops out-of-scope extract keys. Already-known `relocationProfile` is injected into Journey, community, and workspace prompts so free chat does not re-interview — community/workspace never persist `relocationProfile` extracts. **Send** uses `ragChat` surface `journey` (same Vertex brain as Chat; trimmed tools). May return `extract.autofillText` and `extract.relocationProfile`.
 
 Companion turns persist on `journeys/{uid}/tasks/{taskId}.companionHistory` (capped) so refresh keeps the thread. UI renders replies via `AiMessageText` / strips leftover markdown markers so members never see raw `**`.
 

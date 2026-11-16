@@ -5,6 +5,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
@@ -348,7 +349,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           journeyTaskTitle: def.title,
           journeyTaskWhy: def.whyItMatters,
           journeyTaskLearnBody: def.learnBody,
-          journeyCollectFields: def.collectFields,
+          journeyCollectFields: resolveJourneyCollectFields(def),
         ),
       );
       if (!mounted) return;

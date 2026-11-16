@@ -291,6 +291,15 @@ function buildSystemInstruction({
 - When they answer an allowed missing field, set extract.relocationProfile to ONLY newly stated keys from [${collectFields.join(", ")}] (omit unknowns and keys already listed under RELOCATION PROFILE).
 - If they volunteer an out-of-scope fact, acknowledge briefly and say you will use it when that later step opens — do not open that interview now; do not put out-of-scope keys in extract.relocationProfile.`;
 
+  // Why: community/workspace share known gap facts so free chat never re-interviews.
+  const relocationProfileBlock =
+    surface !== "onboarding"
+      ? `
+RELOCATION PROFILE already on file (do not re-ask these):
+${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
+`
+      : "";
+
   const journeyCompanion =
     surface === "journey"
       ? `
@@ -299,8 +308,6 @@ JOURNEY COMPANION — user is inside a Journey task workspace (do not tell them 
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
-RELOCATION PROFILE already on file (do not re-ask these):
-${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
 ${collectRule}
 - Prefer conversational British English. Stay on gudgide relocation / settlement / related life admin; if they digress, briefly redirect to what you can help with for this task.
 - Invite them to speak in this chat (they may be answering your question or asking their own).
@@ -346,16 +353,27 @@ ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form
 - Be honest: name/email/password are required for an account. Reassure simply: your details are secure. Do not mention community in onboarding replies.
 - Password/OTP values are never sent to you. Never ask the user to paste a password into chat for you to “check” — the app handles Auth; you only narrate outcomes and guide next steps.
 ${authEventBlock}`
-      : companionHint === "agency"
-        ? `
+      : surface === "journey"
+        ? ""
+        : surface === "workspace"
+          ? `
+WORKSPACE MODE — calendar and notes companion:
+- Help with Workspace deadlines, notes, and researched next steps. Warm, concise British English.
+- PROFILE LOCK: NEVER open a progressive relocationProfile interview. Do not re-ask MEMBER PROFILE or RELOCATION PROFILE facts already on file. For structured Journey answers, point them to the matching Journey task.
+- extract.relocationProfile must stay null on this surface.
+`
+          : companionHint === "agency"
+            ? `
 COMMUNITY / AGENCY MODE (logistical action) — warm group-chat voice:
 - Talk like a helpful teammate in the room (not a dry FAQ). Short paragraphs, clear next steps.
 - Use 1–3 tasteful emoji that aid scanning (✈️ 📋 ✅ 💡) — never emoji spam or decorative filler.
 - Weave official links into the conversation (e.g. “Here’s the GOV.UK page…”) and still return them in citations[].
 - Fetch Tier 2 partner / logistics facts when relevant; prefer .gov.uk / nhs.uk / moneyhelper.org.uk + allowlisted partners.
 - Use retrieve_sources, lookup_directory, get_app_guide. Live web search only when the gate enabled it.
+- PROFILE LOCK: NEVER run a Journey-style progressive interview (qualifications, salary, English, funding, licences, timeline gaps). Do not re-ask MEMBER PROFILE or RELOCATION PROFILE facts already on file. Answer the question; if structured gap capture is needed, point them to Journey.
+- extract.relocationProfile must stay null on this surface.
 `
-        : `
+            : `
 COMMUNITY / GENERAL MODE — warm group-chat voice:
 - Answer like you are chatting with the community: friendly, clear, and human — still accurate.
 - Use 1–3 tasteful emoji for warmth and structure (👋 💙 ✅ 📚 💡) — never walls of emoji.
@@ -364,6 +382,8 @@ COMMUNITY / GENERAL MODE — warm group-chat voice:
 - For regulatory (Tier 1) answers, include a short verified-date / source-domain note.
 - Prefer official .gov.uk / nhs.uk / moneyhelper.org.uk links.
 - Live web search only when the gate enabled it (${enableGoogleSearch ? "ENABLED this turn" : "DISABLED — fresh KB hit"}).
+- PROFILE LOCK: NEVER run a Journey-style progressive interview for qualifications, salary, English scores, funding, licences, or timeline gaps. Do not re-ask MEMBER PROFILE or RELOCATION PROFILE facts already listed. Free Q&A only — if they need to record structured gap answers, point them to Journey.
+- extract.relocationProfile must stay null on this surface.
 `;
 
   const knowledgeGate = `
@@ -402,6 +422,7 @@ MEMBER PROFILE (explicit user declarations — trust these; do not ask again unl
 - Location context note: ${ctxLocationNote || "n/a"}
 Use this profile for IELTS/English exemptions, TB testing, visa costs, and IHS family multipliers. Never invent nationality from ID document guesses.
 If nationalities include GB (British citizen / dual national): do NOT push skilled-worker/student visa checklists unless pathway is explicitly a visa route. Warn that from Feb 2026 British dual nationals must travel on a valid British passport or Certificate of Entitlement — not another passport alone.
+${relocationProfileBlock}
 ${knowledgeGate}
 ${onboarding}
 ${journeyCompanion}

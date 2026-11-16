@@ -498,7 +498,8 @@ exports.ragChat = onCall(
     const uid = request.auth?.uid;
 
     let relocationProfile = null;
-    if (uid && surface === "journey") {
+    // Why: Journey + community + workspace all need known gaps so they never re-interview.
+    if (uid && (surface === "journey" || surface === "community" || surface === "workspace")) {
       try {
         const userSnap = await db.collection("users").doc(uid).get();
         const raw = userSnap.exists ? userSnap.data()?.relocationProfile : null;
@@ -824,6 +825,16 @@ exports.ragChat = onCall(
           liveSearch: Boolean(enableGoogleSearch),
           isoTier: null,
         };
+
+    // Why: only Journey may persist gap extracts; community/workspace stay read-only on profile.
+    if (
+      agent.extract &&
+      typeof agent.extract === "object" &&
+      agent.extract.relocationProfile &&
+      (surface === "community" || surface === "workspace")
+    ) {
+      agent.extract = { ...agent.extract, relocationProfile: null };
+    }
 
     // Why: Journey companion gap answers land on users/{uid}.relocationProfile for advisors.
     // Hard-filter to this task's collectFields so steps cannot overwrite each other's scope.

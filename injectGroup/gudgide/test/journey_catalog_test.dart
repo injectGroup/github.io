@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
+import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
 void main() {
@@ -63,17 +64,43 @@ void main() {
         .firstWhere((t) => t.id == 's1-learn-overview');
     final workersAudit = JourneyCatalog.allTasks
         .firstWhere((t) => t.id == 's1-workers-credential-audit');
-    expect(overview.collectFields, containsAll(['timelineNote', 'openToOtherDestinations']));
-    expect(overview.collectFields, isNot(contains('salaryAmount')));
-    expect(overview.collectFields, isNot(contains('highestQualification')));
-    expect(workersAudit.collectFields, contains('highestQualification'));
-    expect(workersAudit.collectFields, contains('salaryAmount'));
-    expect(
-      overview.collectFields.toSet().intersection(workersAudit.collectFields.toSet()),
-      isEmpty,
-    );
-    for (final key in [...overview.collectFields, ...workersAudit.collectFields]) {
+    final overviewFields = resolveJourneyCollectFields(overview);
+    final auditFields = resolveJourneyCollectFields(workersAudit);
+    expect(overviewFields, containsAll(['timelineNote', 'openToOtherDestinations']));
+    expect(overviewFields, isNot(contains('salaryAmount')));
+    expect(overviewFields, isNot(contains('highestQualification')));
+    expect(auditFields, contains('highestQualification'));
+    expect(auditFields, contains('salaryAmount'));
+    expect(overviewFields.toSet().intersection(auditFields.toSet()), isEmpty);
+    for (final key in [...overviewFields, ...auditFields]) {
       expect(kRelocationProfileKeys.contains(key), isTrue, reason: key);
+    }
+  });
+
+  test('every submit_text and submit_file task has a collectFields contract', () {
+    for (final task in JourneyCatalog.allTasks) {
+      final fields = resolveJourneyCollectFields(task);
+      for (final key in fields) {
+        expect(kRelocationProfileKeys.contains(key), isTrue, reason: '${task.id}:$key');
+      }
+      switch (task.kind) {
+        case JourneyTaskKind.submitText:
+        case JourneyTaskKind.submitFile:
+          expect(
+            fields,
+            isNotEmpty,
+            reason: '${task.id} (${task.kind.name}) needs collectFields',
+          );
+        case JourneyTaskKind.calculator:
+        case JourneyTaskKind.advisorCheckpoint:
+          expect(
+            fields,
+            isEmpty,
+            reason: '${task.id} (${task.kind.name}) must not interview',
+          );
+        case JourneyTaskKind.learn:
+          break;
+      }
     }
   });
 }
