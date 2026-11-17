@@ -4,6 +4,9 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>gudgide needs your location to route Nigeria and UK guidance correctly. We cannot continue without it, and VPN use is not allowed.</string>
+	<!-- Why: geolocator links Always APIs Apple scans for; app only requests WhenInUse, but ITMS-90683 still requires this purpose string. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>gudgide needs your location to route Nigeria and UK guidance correctly during onboarding. We only use location while you use the app; VPN use is not allowed.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>gudgide uses the camera so you can attach photos to your profile and journey workspace tasks.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
