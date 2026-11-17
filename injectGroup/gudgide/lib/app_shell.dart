@@ -174,40 +174,27 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: keep Gudgide clay AppIcons + brand colors; Liquid Glass is only
-        // the bar background (not SF Symbol / native UITabBar replacement).
-        final destinations = <NavigationDestination>[
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navChat, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navChat, size: 30),
-            label: 'Chat',
-          ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navDiscover, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navDiscover, size: 30),
-            label: 'Discover',
-          ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navJourney, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navJourney, size: 30),
-            label: 'Journey',
-          ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navWorkspace, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navWorkspace, size: 30),
-            label: 'Workspace',
-          ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navProfile, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navProfile, size: 30),
-            label: 'Profile',
-          ),
-          if (session.isAdmin)
-            const NavigationDestination(
-              icon: AppIcon(GudgideIcon.navAdmin, size: 28),
-              selectedIcon: AppIcon(GudgideIcon.navAdmin, size: 30),
-              label: 'Admin',
+        // Why: LiquidGlassBottomNav (not Material NavigationBar, not native
+        // UITabBar) keeps clay AppIcons, a real glass capsule, and the
+        // sliding glass selection indicator. Prefer liquid lens when Impeller
+        // is available; otherwise native UIGlassEffect / plain frost.
+        LiquidGlassNavItem clayTab(String label, GudgideIcon icon) {
+          return LiquidGlassNavItem.custom(
+            label: label,
+            iconBuilder: (context, glyph) => AppIcon(
+              icon,
+              size: glyph.size,
             ),
+          );
+        }
+
+        final navItems = <LiquidGlassNavItem>[
+          clayTab('Chat', GudgideIcon.navChat),
+          clayTab('Discover', GudgideIcon.navDiscover),
+          clayTab('Journey', GudgideIcon.navJourney),
+          clayTab('Workspace', GudgideIcon.navWorkspace),
+          clayTab('Profile', GudgideIcon.navProfile),
+          if (session.isAdmin) clayTab('Admin', GudgideIcon.navAdmin),
         ];
 
         final pages = <Widget>[
@@ -226,7 +213,23 @@ class _AppShellState extends State<AppShell> {
         ];
 
         final safeIndex = index.clamp(0, pages.length - 1);
-        final scheme = Theme.of(context).colorScheme;
+        final glassTheme = LiquidGlassTheme.of(context).copyWith(
+          activeColor: GudGideColors.primary,
+          inactiveColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          labelFontSize: 10,
+          iconSize: 26,
+          // Why: Material NavigationBar was taller than the icons; keep the
+          // glass capsule tight to the icon + label cluster.
+          barHeight: 64,
+          liquidBarContentHeight: 52,
+          activeIndicatorHeight: 48,
+          barOuterPaddingBottom: 8,
+          barOuterPaddingTop: 4,
+        );
+        final bottomClearance = LiquidGlassBottomNav.contentBottomClearance(
+          context,
+          theme: glassTheme,
+        );
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
@@ -236,54 +239,41 @@ class _AppShellState extends State<AppShell> {
           child: CoachTourScope(
             controller: _coachTour,
             child: Stack(
+              fit: StackFit.expand,
               children: [
                 Scaffold(
                   extendBody: true,
                   body: SafeArea(
                     bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 88),
+                    child: MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        padding: MediaQuery.of(context).padding.copyWith(
+                              bottom: bottomClearance,
+                            ),
+                      ),
                       child: IndexedStack(
                         index: safeIndex,
                         children: pages,
                       ),
                     ),
                   ),
-                  bottomNavigationBar: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                    child: LiquidGlassMaterial(
-                      borderRadius: 28,
+                ),
+                // Why: glass bar must stack over page content so native /
+                // Impeller glass can sample pixels beneath the capsule.
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: KeyedSubtree(
+                    key: CoachTourTargets.navBar,
+                    child: LiquidGlassBottomNav(
+                      items: navItems,
+                      currentIndex: safeIndex,
+                      onIndexChanged: (i) => setState(() => index = i),
+                      theme: glassTheme,
                       style: const LiquidGlassStyle(
                         nativeInterfaceStyle: LiquidGlassInterfaceStyle.theme,
                       ),
-                      child: NavigationBar(
-                        key: CoachTourTargets.navBar,
-                        backgroundColor: Colors.transparent,
-                        surfaceTintColor: Colors.transparent,
-                        elevation: 0,
-                        shadowColor: Colors.transparent,
-                        indicatorColor:
-                            GudGideColors.primary.withValues(alpha: 0.16),
-                        selectedIndex: safeIndex,
-                        onDestinationSelected: (i) =>
-                            setState(() => index = i),
-                        destinations: destinations,
-                        labelTextStyle: WidgetStateProperty.resolveWith(
-                          (states) {
-                            final selected =
-                                states.contains(WidgetState.selected);
-                            return TextStyle(
-                              fontSize: 12,
-                              fontWeight: selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: selected
-                                  ? GudGideColors.primary
-                                  : scheme.onSurfaceVariant,
-                            );
-                          },
-                        ),
-                      ),
+                      preferLiquid: true,
+                      hideLabels: false,
                     ),
                   ),
                 ),
