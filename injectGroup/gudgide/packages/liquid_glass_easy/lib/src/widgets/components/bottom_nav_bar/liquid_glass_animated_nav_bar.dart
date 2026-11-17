@@ -625,8 +625,9 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
 
     // 5) Keep the refractive glass pill on the selected tab at rest.
     // Why (gudgide override): stock liquid_glass_easy cross-fades glass→static
-    // after travel (flash-then-vanish). Persistent glass keeps the morph
-    // lens at rest; icons are painted above the capture so they stay sharp.
+    // after travel; the static rest pill has no magnification, so selection
+    // looked like a flash-then-vanish. Persistent glass keeps water-style
+    // lens magnification over custom icons (Apple Liquid Glass guidance).
     final bool arrived = !_travelActive && !_tabDragging && _glassAppear >= 1.0;
     if (arrived && _pillGlassActive) {
       _fadingOutGlass = false;
@@ -778,16 +779,17 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
       final double effExtraH = (pillExtraH + jellyDeltaH) * _glassAppear;
 
       final bool glassOn = _pillGlassVisible && widget.showSelectionPill;
+      // Why (gudgide): clip icon highlight to the rest cell, not the grown
+      // glass oval — matching grow made selected glyphs look magnified.
       final double? hlFrac = glassOn ? pillFrac : null;
-      final double? hlW = glassOn ? layout.pillWidth + effExtraW : null;
-      final double? hlH = glassOn ? layout.cellHeight + effExtraH : null;
+      final double? hlW = glassOn ? layout.pillWidth : null;
+      final double? hlH = glassOn ? layout.cellHeight : null;
 
       return Stack(
         fit: StackFit.expand,
         children: [
-          // OUTER view: captures body + bar capsule only, then the morph
-          // glass pill. Icons stay OUT of this capture (gudgide) so liquid
-          // refraction/blur never smear glyphs — shell is painted above.
+          // OUTER view: captures the inner stack and composites the
+          // moving glass pill + the developer's outer lenses on top.
           LiquidGlassView.withPositionedLenses(
             controller: _outerViewController,
             pixelRatio: widget.pixelRatio,
@@ -795,7 +797,12 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
             realTimeCapture: true,
             refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
             useImpellerBackdrop: widget.useImpellerBackdrop,
-            backgroundWidget: _buildInner(layout: layout),
+            backgroundWidget: _buildInner(
+              layout: layout,
+              pillFrac: hlFrac,
+              pillW: hlW,
+              pillH: hlH,
+            ),
             // Outer slots (app bar, side action) live in the view's
             // `child:` subtree as lens-anywhere widgets (declared after
             // `children:` to satisfy sort_child_properties_last).
@@ -862,24 +869,6 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
                 ),
               ),
             ),
-          // Sharp icon/label shell ABOVE the liquid pill (not in the
-          // backdrop capture). Dual-layer highlight still tracks the pill.
-          IgnorePointer(
-            child: Material(
-              type: MaterialType.transparency,
-              child: LiquidGlassAnimatedBottomNavBarShell(
-                items: widget.items,
-                selectedIndex: _tabIndexCommitted,
-                itemStyle: widget.itemStyle,
-                layout: layout,
-                left: _barLeft,
-                bottom: _effBottomMargin,
-                highlightFrac: hlFrac,
-                highlightWidth: hlW,
-                highlightHeight: hlH,
-              ),
-            ),
-          ),
           // Unified gesture overlay: a quick tap on any cell selects it;
           // a press-and-hold on the *selected* pill lifts it to drag.
           // Both recognizers share one arena — tap wins a quick release,
@@ -918,31 +907,60 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
     });
   }
 
-  /// Backdrop the outer view captures: page body + bar capsule only.
-  /// Icon shell is painted above the outer view so liquid optics do not
-  /// warp glyphs (gudgide).
+  /// Inner stack the outer view captures: wallpaper/body + bar capsule
+  /// lens, with the icon shell drawn on top. The shell does the iOS-26
+  /// dual-layer "icon highlights through the moving pill" reveal when
+  /// [pillFrac]/[pillW]/[pillH] are supplied.
   Widget _buildInner({
     required LiquidGlassBottomNavBarLayout layout,
+    double? pillFrac,
+    double? pillW,
+    double? pillH,
   }) {
     final Widget background = widget.backgroundColor == null
         ? widget.body
         : ColoredBox(color: widget.backgroundColor!, child: widget.body);
 
-    return LiquidGlassView.withPositionedLenses(
-      controller: _innerViewController,
-      pixelRatio: widget.pixelRatio,
-      useSync: widget.useSync,
-      realTimeCapture: widget.realTimeCapture,
-      refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
-      useImpellerBackdrop: widget.useImpellerBackdrop,
-      backgroundWidget: background,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        buildLiquidGlassBottomNavCapsule(
-          layout: layout,
-          position: widget.barPosition,
-          shape: widget.barShape,
-          refraction: widget.barRefraction,
-          appearance: widget.barAppearance,
+        LiquidGlassView.withPositionedLenses(
+          controller: _innerViewController,
+          pixelRatio: widget.pixelRatio,
+          useSync: widget.useSync,
+          realTimeCapture: widget.realTimeCapture,
+          refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
+          useImpellerBackdrop: widget.useImpellerBackdrop,
+          backgroundWidget: background,
+          children: [
+            buildLiquidGlassBottomNavCapsule(
+              layout: layout,
+              position: widget.barPosition,
+              shape: widget.barShape,
+              refraction: widget.barRefraction,
+              appearance: widget.barAppearance,
+            ),
+          ],
+        ),
+        // Cosmetic only — taps are owned by the outer gesture overlay.
+        // Wrapped in a transparent Material so the shell's labels get a
+        // DefaultTextStyle (otherwise they render with the debug yellow
+        // underline).
+        IgnorePointer(
+          child: Material(
+            type: MaterialType.transparency,
+            child: LiquidGlassAnimatedBottomNavBarShell(
+              items: widget.items,
+              selectedIndex: _tabIndexCommitted,
+              itemStyle: widget.itemStyle,
+              layout: layout,
+              left: _barLeft,
+              bottom: _effBottomMargin,
+              highlightFrac: pillFrac,
+              highlightWidth: pillW,
+              highlightHeight: pillH,
+            ),
+          ),
         ),
       ],
     );
