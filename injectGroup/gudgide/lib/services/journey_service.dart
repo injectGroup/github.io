@@ -669,7 +669,13 @@ class JourneyService {
     JourneyProgress progress,
   ) async {
     final batch = _db.batch();
-    batch.set(_journeyRef(uid), _journeyDocMap(session, progress));
+    // Why: _journeyDocMap may emit FieldValue.delete() for arrivedAt; that
+    // sentinel is only legal on update/merge set — plain set aborts on iOS.
+    batch.set(
+      _journeyRef(uid),
+      _journeyDocMap(session, progress),
+      SetOptions(merge: true),
+    );
     for (final task in progress.tasks) {
       batch.set(_tasksRef(uid).doc(task.id), {
         ...task.toFirestore(),
