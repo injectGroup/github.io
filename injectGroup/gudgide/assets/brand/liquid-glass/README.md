@@ -2,26 +2,23 @@
 
 ## Intent
 
-- **Glass** = system plate / Clear / Tinted material (background)
-- **Mark** = Gudgide handshake glyph (dark on light, white on dark) — not a flat opaque black tile
+- **Glass** = system / Clear / Tinted plate (`GlassPlate.svg` + system fills)
+- **Mark** = clay 3D handshake (`gg_launcher_handshake_clay_3d.png`) — matte cream/peach, transparent background
 
 ## Files
 
 | File | Role |
 | --- | --- |
-| `layer_foreground.png` / `.svg` | Transparent handshake source |
-| `layer_foreground_black.svg` | Black mark reference |
+| `gg_launcher_handshake_clay_3d.png` | Clay 3D handshake master (transparent) |
+| `gg_launcher_handshake_clay_3d@1024.png` | Same @1024 |
+| `layer_foreground.png` / `.svg` | Legacy flat outline sources |
 | `previews/appicon_*_preview.png` | Design previews |
-| `ios/Runner/AppIcon.icon` | Active launcher: `GlassPlate.svg` + `Handshake.png` |
+| `ios/Runner/AppIcon.icon` | `GlassPlate.svg` + `Handshake.png` (clay) |
 
 ## Appearances
 
-`icon.json` uses `system-light` / `system-dark` document fills (not solid black) plus a glass disc layer and handshake with light/dark/tinted fill-specializations.
+Document fills: `system-light` / `system-dark`. Handshake layer uses `fill: none` so clay colors are preserved (not recolored black/white).
 
-## In-app
+## Verify
 
-Glass is **background chrome only** (`LiquidGlassMaterial` behind Material `NavigationBar` / sheet header). Gudgide clay `AppIcon`s and brand colors stay.
-
-## Verify Home Screen
-
-Delete app → reinstall on iOS 26+. Customise wallpaper → Clear/Tinted. Hot reload does not refresh the launcher icon.
+Delete app → reinstall on iOS 26+. Hot reload does not refresh the launcher icon.
