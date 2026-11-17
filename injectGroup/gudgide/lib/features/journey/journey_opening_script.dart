@@ -22,29 +22,70 @@ List<String> buildJourneyOpeningBeats({
 String _scopeBeat(JourneyTaskDef def) {
   final why = def.whyItMatters.trim();
   final body = def.learnBody?.trim() ?? '';
-  final buffer = StringBuffer('In this step we will ');
+  // Why: catalogue whyItMatters is already a full sentence ("Your runway
+  // shows…"). Do not force "In this step we will " + lowercased lead — that
+  // produced broken chat like "we will your runway shows…".
   if (why.isEmpty && body.isEmpty) {
-    buffer.write('work through what you need for this Journey process.');
-    return buffer.toString();
+    return 'In this step we will work through what you need for this '
+        'Journey process.';
   }
+  final buffer = StringBuffer();
   if (why.isNotEmpty) {
-    // Why: lead with purpose; keep catalogue wording intact after the stem.
-    final lead = why[0].toLowerCase() + why.substring(1);
-    buffer.write(lead);
-    if (!why.endsWith('.') && !why.endsWith('!') && !why.endsWith('?')) {
+    buffer.write(why);
+    if (!_endsWithSentencePunctuation(why)) {
       buffer.write('.');
     }
   } else {
-    buffer.write('cover the details for this process.');
+    buffer.write('In this step we will cover the details for this process.');
   }
   if (body.isNotEmpty) {
     buffer.write(' ');
     buffer.write(body);
-    if (!body.endsWith('.') && !body.endsWith('!') && !body.endsWith('?')) {
+    if (!_endsWithSentencePunctuation(body)) {
       buffer.write('.');
     }
   }
   return buffer.toString();
+}
+
+bool _endsWithSentencePunctuation(String text) =>
+    text.endsWith('.') || text.endsWith('!') || text.endsWith('?');
+
+/// True when [scope] is the old forced-stem join of [whyItMatters].
+///
+/// Used to heal persisted companionHistory written before the grammar fix.
+bool isLegacyForcedStemScopeBeat(String scope, String whyItMatters) {
+  final why = whyItMatters.trim();
+  if (why.isEmpty) return false;
+  if (!scope.startsWith('In this step we will ')) return false;
+  final mangled = why[0].toLowerCase() + why.substring(1);
+  final mangledCore = mangled.replaceFirst(RegExp(r'[.!?]$'), '');
+  return scope.contains(mangledCore);
+}
+
+/// Rewrites a legacy mangled opening scope turn in place when present.
+///
+/// Returns a new list when healed; otherwise returns [history] unchanged.
+List<Map<String, String>> healLegacyJourneyOpeningScope({
+  required List<Map<String, String>> history,
+  required JourneyTaskDef def,
+  required bool isBackfill,
+}) {
+  if (history.length < 2) return history;
+  final second = history[1];
+  if (second['role'] != 'model') return history;
+  final scope = second['text'] ?? '';
+  if (!isLegacyForcedStemScopeBeat(scope, def.whyItMatters)) {
+    return history;
+  }
+  final beats = buildJourneyOpeningBeats(def: def, isBackfill: isBackfill);
+  return [
+    for (var i = 0; i < history.length; i++)
+      if (i == 1)
+        {'role': 'model', 'text': beats[1]}
+      else
+        Map<String, String>.from(history[i]),
+  ];
 }
 
 String _replyTrigger({

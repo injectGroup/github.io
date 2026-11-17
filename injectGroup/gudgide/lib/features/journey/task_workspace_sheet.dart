@@ -118,8 +118,21 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   void _restoreCompanionHistory() {
     _history.clear();
-    for (final turn in widget.task.companionHistory) {
-      _history.add({'role': turn.role, 'text': turn.text});
+    final restored = <Map<String, String>>[
+      for (final turn in widget.task.companionHistory)
+        {'role': turn.role, 'text': turn.text},
+    ];
+    // Why: older opens forced "In this step we will " onto full-sentence why
+    // copy; rewrite that scope turn so reopen is readable without clearing chat.
+    final healed = healLegacyJourneyOpeningScope(
+      history: restored,
+      def: def,
+      isBackfill: widget.isBackfill,
+    );
+    _history.addAll(healed);
+    // Why: persist healed scope so the next reopen does not re-detect legacy.
+    if (!identical(healed, restored)) {
+      unawaited(_persistCompanionHistory());
     }
   }
 
