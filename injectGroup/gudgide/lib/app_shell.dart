@@ -18,6 +18,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -172,82 +173,91 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        final destinations = <NavigationDestination>[
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navChat, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navChat, size: 30),
-            label: 'Chat',
+        // Why: LiquidGlassTabScaffold keeps an IndexedStack of pages (chat
+        // state survives leave/return) and uses native UITabBar on iOS 26+.
+        final destinations = <LiquidGlassTabDestination>[
+          LiquidGlassTabDestination(
+            title: 'Chat',
+            systemImage: 'bubble.left.and.bubble.right',
+            selectedSystemImage: 'bubble.left.and.bubble.right.fill',
+            icon: const AppIcon(GudgideIcon.navChat, size: 28),
+            selectedIcon: const AppIcon(GudgideIcon.navChat, size: 30),
+            page: ChatScreen(session: session),
           ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navDiscover, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navDiscover, size: 30),
-            label: 'Discover',
+          LiquidGlassTabDestination(
+            title: 'Discover',
+            systemImage: 'safari',
+            selectedSystemImage: 'safari.fill',
+            icon: const AppIcon(GudgideIcon.navDiscover, size: 28),
+            selectedIcon: const AppIcon(GudgideIcon.navDiscover, size: 30),
+            page: DiscoverScreen(session: session),
           ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navJourney, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navJourney, size: 30),
-            label: 'Journey',
+          LiquidGlassTabDestination(
+            title: 'Journey',
+            systemImage: 'flag',
+            selectedSystemImage: 'flag.fill',
+            icon: const AppIcon(GudgideIcon.navJourney, size: 28),
+            selectedIcon: const AppIcon(GudgideIcon.navJourney, size: 30),
+            page: JourneyScreen(
+              session: session,
+              themeController: widget.themeController,
+            ),
           ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navWorkspace, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navWorkspace, size: 30),
-            label: 'Workspace',
+          LiquidGlassTabDestination(
+            title: 'Workspace',
+            systemImage: 'calendar',
+            selectedSystemImage: 'calendar',
+            icon: const AppIcon(GudgideIcon.navWorkspace, size: 28),
+            selectedIcon: const AppIcon(GudgideIcon.navWorkspace, size: 30),
+            page: WorkspaceScreen(session: session),
           ),
-          const NavigationDestination(
-            icon: AppIcon(GudgideIcon.navProfile, size: 28),
-            selectedIcon: AppIcon(GudgideIcon.navProfile, size: 30),
-            label: 'Profile',
+          LiquidGlassTabDestination(
+            title: 'Profile',
+            systemImage: 'person',
+            selectedSystemImage: 'person.fill',
+            icon: const AppIcon(GudgideIcon.navProfile, size: 28),
+            selectedIcon: const AppIcon(GudgideIcon.navProfile, size: 30),
+            page: ProfileScreen(
+              session: session,
+              themeController: widget.themeController,
+            ),
           ),
           if (session.isAdmin)
-            const NavigationDestination(
-              icon: AppIcon(GudgideIcon.navAdmin, size: 28),
-              selectedIcon: AppIcon(GudgideIcon.navAdmin, size: 30),
-              label: 'Admin',
+            LiquidGlassTabDestination(
+              title: 'Admin',
+              systemImage: 'shield',
+              selectedSystemImage: 'shield.fill',
+              icon: const AppIcon(GudgideIcon.navAdmin, size: 28),
+              selectedIcon: const AppIcon(GudgideIcon.navAdmin, size: 30),
+              page: AdminScreen(session: session),
             ),
         ];
 
-        final pages = <Widget>[
-          ChatScreen(session: session),
-          DiscoverScreen(session: session),
-          JourneyScreen(
-            session: session,
-            themeController: widget.themeController,
-          ),
-          WorkspaceScreen(session: session),
-          ProfileScreen(
-            session: session,
-            themeController: widget.themeController,
-          ),
-          if (session.isAdmin) AdminScreen(session: session),
-        ];
-
-        final safeIndex = index.clamp(0, pages.length - 1);
+        final safeIndex = index.clamp(0, destinations.length - 1);
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
 
-        // Why: IndexedStack keeps Chat (and other tabs) mounted so room
-        // scroll state and room transcript survive leave/return. Room
-        // messages still reload from Firestore on cold start via
-        // CommunityChatService.loadRecent.
         return AppNavScope(
           controller: _appNav,
           child: CoachTourScope(
             controller: _coachTour,
             child: Stack(
               children: [
-                Scaffold(
-                  body: SafeArea(
-                    child: IndexedStack(
-                      index: safeIndex,
-                      children: pages,
-                    ),
-                  ),
-                  bottomNavigationBar: NavigationBar(
+                LiquidGlassTabScaffold(
+                  currentIndex: safeIndex,
+                  onIndexChanged: (i) => setState(() => index = i),
+                  themeBuilder: LiquidGlassTheme.adaptive,
+                  destinations: destinations,
+                ),
+                // Why: native UITabBar is not a Flutter widget; keep a bottom
+                // geometry target so coach-tour nav holes still resolve.
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SizedBox(
                     key: CoachTourTargets.navBar,
-                    selectedIndex: safeIndex,
-                    onDestinationSelected: (i) => setState(() => index = i),
-                    destinations: destinations,
+                    height: 72,
+                    width: double.infinity,
                   ),
                 ),
                 ListenableBuilder(

@@ -24,6 +24,11 @@
 		<string>App-Prefs</string>
 		<string>Prefs</string>
 	</array>
+	<!-- Why: ios_liquid_glass native UIGlassEffect + Impeller liquid-lens tier. -->
+	<key>io.flutter.embedded_views_preview</key>
+	<true/>
+	<key>FLTEnableImpeller</key>
+	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

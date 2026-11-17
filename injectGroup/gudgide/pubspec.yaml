@@ -1,7 +1,7 @@
 name: gudgide
 description: gudgide Community — migration, settlement, and cultural integration for the African/Nigerian diaspora in the UK.
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: ^3.13.1
@@ -23,6 +23,7 @@ dependencies:
   image_picker: ^1.2.4
   flutter_local_notifications: ^23.0.2
   timezone: ^0.11.2
+  ios_liquid_glass: ^0.10.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -45,6 +46,8 @@ flutter:
     - assets/brand/gudgide_logo_black_preview.png
     - assets/brand/gudgide_app_icon_1024.png
     - assets/brand/gudgide_play_icon_512.png
+    - assets/brand/liquid-glass/
+    - assets/brand/liquid-glass/previews/
     - assets/launch/diaspora_bot_pile.jpg
     - assets/onboarding/welcome_journey_sunset.jpg
     - assets/onboarding/welcome_community_chat.jpg

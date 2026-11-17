@@ -11,6 +11,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
+import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -73,47 +74,57 @@ class _GudGideAppState extends State<GudGideApp> {
       child: ListenableBuilder(
         listenable: widget.themeController,
         builder: (context, _) {
-          return MaterialApp(
-            title: GudGideLegal.brand,
-            debugShowCheckedModeBanner: false,
-            theme: GudGideTheme.light(),
-            darkTheme: GudGideTheme.dark(),
-            themeMode: widget.themeController.mode,
-            home: AppShell(
-              session: widget.session,
-              themeController: widget.themeController,
-              locationGate: widget.locationGate,
-              vpnRiskClient: widget.vpnRiskClient,
-              accountAuth: widget.accountAuth,
-              firebaseReady: widget.firebaseReady,
+          return LiquidGlassThemeScope(
+            theme: const LiquidGlassTheme(
+              fallbackTintLight: Color(0x59FFFFFF),
+              fallbackTintDark: Color(0x66000000),
             ),
-            builder: (context, child) {
-              final content = child ?? const SizedBox.shrink();
-              // Why: translucent listener so taps anywhere steer AI gaze without
-              // stealing button hits (child still receives the pointer).
-              // Why: Grok-like follow — thumb drag / hover continuously steers
-              // the companion turn, not only the initial tap.
-              final gazed = Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (event) {
-                  widget.botPresence.lookAtGlobal(event.position);
-                },
-                onPointerMove: (event) {
-                  widget.botPresence.lookAtGlobal(event.position);
-                },
-                onPointerHover: (event) {
-                  widget.botPresence.lookAtGlobal(event.position);
-                },
-                child: content,
-              );
-              if (widget.firebaseReady) return gazed;
-              return Banner(
-                message: 'offline mode',
-                location: BannerLocation.topEnd,
-                color: GudGideColors.primary,
-                child: gazed,
-              );
-            },
+            child: MaterialApp(
+              title: GudGideLegal.brand,
+              debugShowCheckedModeBanner: false,
+              theme: GudGideTheme.light(),
+              darkTheme: GudGideTheme.dark(),
+              themeMode: widget.themeController.mode,
+              // Why: hides native UITabBar on pushed routes without per-route wiring.
+              navigatorObservers: [
+                LiquidGlassNavigatorObserver.instance,
+              ],
+              home: AppShell(
+                session: widget.session,
+                themeController: widget.themeController,
+                locationGate: widget.locationGate,
+                vpnRiskClient: widget.vpnRiskClient,
+                accountAuth: widget.accountAuth,
+                firebaseReady: widget.firebaseReady,
+              ),
+              builder: (context, child) {
+                final content = child ?? const SizedBox.shrink();
+                // Why: translucent listener so taps anywhere steer AI gaze without
+                // stealing button hits (child still receives the pointer).
+                // Why: Grok-like follow — thumb drag / hover continuously steers
+                // the companion turn, not only the initial tap.
+                final gazed = Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (event) {
+                    widget.botPresence.lookAtGlobal(event.position);
+                  },
+                  onPointerMove: (event) {
+                    widget.botPresence.lookAtGlobal(event.position);
+                  },
+                  onPointerHover: (event) {
+                    widget.botPresence.lookAtGlobal(event.position);
+                  },
+                  child: content,
+                );
+                if (widget.firebaseReady) return gazed;
+                return Banner(
+                  message: 'offline mode',
+                  location: BannerLocation.topEnd,
+                  color: GudGideColors.primary,
+                  child: gazed,
+                );
+              },
+            ),
           );
         },
       ),

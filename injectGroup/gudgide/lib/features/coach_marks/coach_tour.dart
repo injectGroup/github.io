@@ -7,7 +7,8 @@ import 'package:gudgide/services/auth_service.dart';
 
 /// GlobalKeys for spotlight targets — owned once, used by shell + tab bodies.
 abstract final class CoachTourTargets {
-  /// Whole [NavigationBar] — destination holes are sliced by index.
+  /// Bottom nav geometry — Material bar or Liquid Glass placeholder strip;
+  /// destination holes are sliced by index.
   static final navBar = GlobalKey(debugLabel: 'coach-nav-bar');
   static final chatComposer = GlobalKey(debugLabel: 'coach-chat-composer');
   static final profileHelp = GlobalKey(debugLabel: 'coach-profile-help');

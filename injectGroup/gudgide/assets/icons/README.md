@@ -37,6 +37,7 @@ AppIcon.brand(GudgideBrandIcon.phasePrepare, size: 48);
 - UI raster: `ui/png/24|48|72`
 - Flat brand vectors: `brand/svg/`
 
-## iOS Liquid Glass launcher icon
+## iOS Liquid Glass
 
-Home-screen launcher only — **not** in-app Flutter chrome (nav, tab bar, chat). Verify on an iOS 26+ Home Screen after delete+reinstall; use wallpaper **Customise → Clear/Tinted** to see glass clearly. Layer sources and reopen notes: [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md). Active bundle: `ios/Runner/AppIcon.icon`.
+- **Launcher:** [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md) + `ios/Runner/AppIcon.icon` (appearance fill-specializations + previews)
+- **In-app:** `ios_liquid_glass` — native tab shell + glass sheet headers on iOS 26+; frosted fallback elsewhere. `AppSectionCard` stays Material (ListTile/clip rules).

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 
 /// Explicit Back/Close row for modal bottom sheets.
 ///
 /// Why: drag handles alone are easy to miss on phone and web — members need a
 /// clear control that pops back to Journey, Workspace, or Profile.
+/// Glass icon buttons use native UIGlassEffect on iOS 26+ (frosted elsewhere).
 class AppSheetHeader extends StatelessWidget {
   const AppSheetHeader({
     super.key,
@@ -20,6 +22,10 @@ class AppSheetHeader extends StatelessWidget {
   /// Defaults to [Navigator.maybePop] when omitted.
   final VoidCallback? onBack;
 
+  static const _glass = LiquidGlassStyle(
+    nativeInterfaceStyle: LiquidGlassInterfaceStyle.theme,
+  );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -27,14 +33,18 @@ class AppSheetHeader extends StatelessWidget {
     final dismiss = onBack ?? () => Navigator.of(context).maybePop();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 8, 4),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Back',
+          LiquidGlassIconButton(
+            size: 40,
+            iconSize: 20,
+            style: _glass,
+            semanticLabel: 'Back',
             onPressed: dismiss,
-            icon: const AppIcon(GudgideIcon.back),
+            icon: AppIcon(GudgideIcon.back, color: scheme.onSurface),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,10 +65,14 @@ class AppSheetHeader extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Close',
+          const SizedBox(width: 8),
+          LiquidGlassIconButton(
+            size: 40,
+            iconSize: 20,
+            style: _glass,
+            semanticLabel: 'Close',
             onPressed: dismiss,
-            icon: const AppIcon(GudgideIcon.close),
+            icon: AppIcon(GudgideIcon.close, color: scheme.onSurface),
           ),
         ],
       ),

@@ -536,6 +536,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.2"
+  ios_liquid_glass:
+    dependency: "direct main"
+    description:
+      name: ios_liquid_glass
+      sha256: "54102f9afa9a7caced79768e7b763b974c9b974058edbfb21cce629695e75d2e"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.10.0"
   jni:
     dependency: transitive
     description:
@@ -592,6 +600,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
+  liquid_glass_easy:
+    dependency: transitive
+    description:
+      name: liquid_glass_easy
+      sha256: "7b5980233a8502bc655225c666ae7bebed1b2e0217460167f8a4ab32f78fb69f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.5.0"
   logging:
     dependency: transitive
     description:
