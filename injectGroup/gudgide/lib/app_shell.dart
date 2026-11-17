@@ -10,6 +10,7 @@ import 'package:gudgide/features/discover/discover_screen.dart';
 import 'package:gudgide/features/journey/dossier_viewer_screen.dart';
 import 'package:gudgide/features/journey/journey_screen.dart';
 import 'package:gudgide/features/launch/ai_launch_screen.dart';
+import 'package:gudgide/features/launch/brand_cold_start_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
@@ -50,6 +51,12 @@ class _AppShellState extends State<AppShell> {
 
   /// False until Auth restore finishes (or is skipped when Firebase is offline).
   bool _authRestoreDone = false;
+
+  /// False until the cold-start hands + wordmark beat finishes.
+  bool _brandSplashDone = false;
+
+  /// Why: hung Auth must not trap users on the brand splash forever.
+  static const _authRestoreTimeout = Duration(seconds: 8);
 
   /// Consumed once so `?dossier=` deep links open after onboarding.
   bool _dossierDeepLinkHandled = false;
@@ -114,12 +121,19 @@ class _AppShellState extends State<AppShell> {
   Future<void> _restoreSignedInSession() async {
     final auth = widget.accountAuth ?? AuthService();
     try {
-      await auth.restoreSessionIfSignedIn(widget.session);
+      await auth
+          .restoreSessionIfSignedIn(widget.session)
+          .timeout(_authRestoreTimeout);
     } catch (e, st) {
       // Why: never block first paint on a restore failure — fall through to onboarding.
       debugPrint('Auth session restore failed: $e\n$st');
     }
     if (mounted) setState(() => _authRestoreDone = true);
+  }
+
+  void _onBrandSplashComplete() {
+    if (!mounted || _brandSplashDone) return;
+    setState(() => _brandSplashDone = true);
   }
 
   @override
@@ -128,9 +142,12 @@ class _AppShellState extends State<AppShell> {
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
-        if (!_authRestoreDone) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+        // Why: every cold start keeps a branded surface through auth restore
+        // instead of an unbranded spinner; dismiss when both gates pass.
+        if (!_authRestoreDone || !_brandSplashDone) {
+          return BrandColdStartScreen(
+            key: const ValueKey('gudgide-brand-cold-start'),
+            onComplete: _onBrandSplashComplete,
           );
         }
         if (!session.onboardingComplete) {

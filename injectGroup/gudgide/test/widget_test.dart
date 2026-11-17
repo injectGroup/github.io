@@ -11,6 +11,15 @@ import 'package:gudgide/services/location_gate.dart'
     show FakeLocationGate, LocationFix;
 import 'package:gudgide/services/vpn_risk_client.dart';
 
+/// Cold-start brand splash (~1400ms) before AI launch / shell.
+Future<void> _passColdStart(WidgetTester tester) async {
+  await tester.pump();
+  // Why: BrandColdStartScreen holds until the hands + wordmark controller
+  // completes; advance past duration so AppShell can route onward.
+  await tester.pump(const Duration(milliseconds: 1500));
+  await tester.pump();
+}
+
 Future<void> _passAiLaunch(WidgetTester tester) async {
   expect(find.text('Your AI companion for the diaspora'), findsNothing);
   expect(find.text(GudGideLegal.brandCaption), findsNothing);
@@ -110,7 +119,7 @@ void main() {
         accountAuth: FakeAccountAuth(),
       ),
     );
-    await tester.pump();
+    await _passColdStart(tester);
     await _passAiLaunch(tester);
     expect(find.text('gudgide'), findsWidgets);
     expect(find.text(GudGideLegal.brandCaption), findsNothing);
@@ -154,7 +163,7 @@ void main() {
         accountAuth: FakeAccountAuth(),
       ),
     );
-    await tester.pump();
+    await _passColdStart(tester);
     await _passAiLaunch(tester);
     await _passWelcomeIntro(tester);
     await tester.tap(find.text('Share my location'));
@@ -198,7 +207,7 @@ void main() {
         accountAuth: FakeAccountAuth(),
       ),
     );
-    await tester.pump();
+    await _passColdStart(tester);
     await _passAiLaunch(tester);
     await _passWelcomeIntro(tester);
     await _completeAccessGate(tester);
@@ -243,7 +252,7 @@ void main() {
         accountAuth: FakeAccountAuth(),
       ),
     );
-    await tester.pump();
+    await _passColdStart(tester);
     await _passAiLaunch(tester);
     await _passWelcomeIntro(tester);
     await tester.tap(find.text('Share my location'));
@@ -267,7 +276,7 @@ void main() {
         accountAuth: FakeAccountAuth(),
       ),
     );
-    await tester.pump();
+    await _passColdStart(tester);
     await _passAiLaunch(tester);
     await _passWelcomeIntro(tester);
     await tester.tap(find.text('Share my location'));
@@ -291,7 +300,7 @@ void main() {
         accountAuth: FakeAccountAuth(),
       ),
     );
-    await tester.pump();
+    await _passColdStart(tester);
     await _passAiLaunch(tester);
     await _passWelcomeIntro(tester);
     await tester.tap(find.text('Share my location'));
@@ -404,7 +413,7 @@ void main() {
         accountAuth: FakeAccountAuth(),
       ),
     );
-    await tester.pump();
+    await _passColdStart(tester);
     expect(
       find.text('You can skip the intro on the next screen.'),
       findsNothing,

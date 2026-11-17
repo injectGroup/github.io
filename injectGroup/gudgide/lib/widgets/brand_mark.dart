@@ -126,8 +126,8 @@ class GudGideBrandMark extends StatelessWidget {
   }
 }
 
-/// Launch-only brand beat: left/right hands slide into the clasp, then
-/// **gudgide** fades in at medium weight.
+/// Brand beat: left/right hands slide into the clasp, then **gudgide** fades
+/// in at medium weight.
 ///
 /// Why: cold start should read as companionship forming — not a static drop-in.
 /// Halves are clipped from the same filled logo so the settle frame matches
@@ -136,9 +136,29 @@ class GudGideAnimatedLaunchBrandMark extends StatefulWidget {
   const GudGideAnimatedLaunchBrandMark({
     super.key,
     this.logoSize = 56,
+    this.forceWhite = false,
+    this.centered = false,
+    this.wordmarkColor,
+    this.wordmarkFontSize = 22,
+    this.onComplete,
   });
 
   final double logoSize;
+
+  /// Why: black cold-start field needs the white fill regardless of theme.
+  final bool forceWhite;
+
+  /// Stack the mark and wordmark on the horizontal center (boot splash).
+  final bool centered;
+
+  /// Defaults to theme [ColorScheme.onSurface] when null.
+  final Color? wordmarkColor;
+
+  final double wordmarkFontSize;
+
+  /// Fired once when the sequence reaches the end (or immediately if
+  /// reduced-motion jumps to the final frame).
+  final VoidCallback? onComplete;
 
   @override
   State<GudGideAnimatedLaunchBrandMark> createState() =>
@@ -150,6 +170,7 @@ class _GudGideAnimatedLaunchBrandMarkState
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   bool _motionBound = false;
+  bool _completedNotified = false;
 
   @override
   void initState() {
@@ -157,7 +178,21 @@ class _GudGideAnimatedLaunchBrandMarkState
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    );
+    )..addStatusListener(_onStatus);
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || _completedNotified) return;
+    _completedNotified = true;
+    widget.onComplete?.call();
+  }
+
+  void _notifyCompleteIfSettled() {
+    if (_completedNotified || _controller.status != AnimationStatus.completed) {
+      return;
+    }
+    _completedNotified = true;
+    widget.onComplete?.call();
   }
 
   @override
@@ -167,6 +202,11 @@ class _GudGideAnimatedLaunchBrandMarkState
     _motionBound = true;
     if (MediaQuery.disableAnimationsOf(context)) {
       _controller.value = 1;
+      // Why: status listener may not re-fire when jumping to 1 after listen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _notifyCompleteIfSettled();
+      });
     } else {
       _controller.forward();
     }
@@ -174,7 +214,9 @@ class _GudGideAnimatedLaunchBrandMarkState
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller
+      ..removeStatusListener(_onStatus)
+      ..dispose();
     super.dispose();
   }
 
@@ -183,9 +225,13 @@ class _GudGideAnimatedLaunchBrandMarkState
     final scheme = Theme.of(context).colorScheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final logoPath =
-        isDark ? GudGideLegal.logoAssetWhite : GudGideLegal.logoAssetBlack;
+    final logoPath = widget.forceWhite
+        ? GudGideLegal.logoAssetWhite
+        : (isDark
+            ? GudGideLegal.logoAssetWhite
+            : GudGideLegal.logoAssetBlack);
     final size = widget.logoSize;
+    final wordmarkColor = widget.wordmarkColor ?? scheme.onSurface;
 
     // Why: arms enter from the top corners in the art — approach on a slight
     // diagonal so the clasp feels intentional, then hold while the name lands.
@@ -242,7 +288,9 @@ class _GudGideAnimatedLaunchBrandMarkState
       label: GudGideLegal.brand,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: widget.centered
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         children: [
           SizedBox(
             width: size,
@@ -266,7 +314,7 @@ class _GudGideAnimatedLaunchBrandMarkState
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           FadeTransition(
             opacity: wordmarkCurve,
             child: SlideTransition(
@@ -276,12 +324,14 @@ class _GudGideAnimatedLaunchBrandMarkState
               ).animate(wordmarkCurve),
               child: Text(
                 GudGideLegal.brand,
+                textAlign:
+                    widget.centered ? TextAlign.center : TextAlign.start,
                 style: GudGideTypography.display(
-                  fontSize: 22,
+                  fontSize: widget.wordmarkFontSize,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.6,
                   height: 1.1,
-                  color: scheme.onSurface,
+                  color: wordmarkColor,
                 ),
               ),
             ),

@@ -82,14 +82,14 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
       body: SafeArea(
         child: Column(
           children: [
-            // Why: launch-only beat — hands slide into the clasp, then medium
-            // **gudgide** wordmark; onboarding keeps the compact static row.
+            // Why: hands-meet lives on BrandColdStartScreen; AI launch keeps the
+            // compact static row (same as onboarding) so the beat is not doubled.
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: GudGideAnimatedLaunchBrandMark(
-                  logoSize: 56,
+                child: GudGideBrandMark(
+                  logoSize: 40,
                 ),
               ),
             ),
