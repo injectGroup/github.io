@@ -40,9 +40,9 @@ class AppIcon extends StatelessWidget {
     GudgideIcon.aiSparkle,
   };
 
-  String? get _clayPath {
+  String? _clayFileName() {
     if (forceSvg || !_clayPng.contains(icon)) return null;
-    final file = switch (icon) {
+    return switch (icon) {
       GudgideIcon.navChat => 'gg_nav_chat',
       GudgideIcon.navDiscover => 'gg_nav_discover',
       GudgideIcon.navJourney => 'gg_nav_journey',
@@ -55,23 +55,33 @@ class AppIcon extends StatelessWidget {
       GudgideIcon.aiSparkle => 'gg_ai_sparkle',
       _ => null,
     };
+  }
+
+  String? _clayPath(BuildContext context) {
+    final file = _clayFileName();
     if (file == null) return null;
     // ai_sparkle lives in brand pack
     if (icon == GudgideIcon.aiSparkle) {
       return 'assets/icons/brand/png/2x/$file.png';
     }
-    return 'assets/icons/ui3d/png/2x/$file.png';
+    // Why: always-2x looked soft on 3x phones (Pro Max); pick by DPR.
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final folder = dpr >= 2.75 ? '3x' : dpr >= 1.5 ? '2x' : '1x';
+    return 'assets/icons/ui3d/png/$folder/$file.png';
   }
 
   @override
   Widget build(BuildContext context) {
-    final clay = _clayPath;
+    final clay = _clayPath(context);
     if (clay != null) {
       // Why: 3D clay assets are pre-colored; do not ColorFilter-tint them.
+      final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
       return Image.asset(
         clay,
         width: size,
         height: size,
+        cacheWidth: px,
+        cacheHeight: px,
         filterQuality: FilterQuality.high,
         semanticLabel: semanticLabel,
         errorBuilder: (context, error, stackTrace) => _svg(context),

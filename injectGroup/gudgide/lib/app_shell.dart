@@ -177,8 +177,8 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: GudgideLiquidBottomNav Impeller jelly morph; clay icons paint
-        // sharp in OverlayPortal above the lens.
+        // Why: Impeller jelly morph refracts under-lens icons; OverlayPortal
+        // paints a sharp copy on top (magnification 1.0 so nothing peeks).
         LiquidGlassNavItem clayTab(
           String label,
           GudgideIcon icon, {
@@ -309,10 +309,10 @@ class _AppShellState extends State<AppShell> {
                     theme: glassTheme,
                     hideLabels: false,
                     pillGrowHeight: pillGrowHeight,
-                    // Liquid jelly morph; sharp OverlayPortal icons/labels.
-                    magnification: 1.05,
-                    distortion: 0.10,
-                    distortionWidth: 16,
+                    // Liquid morph under sharp Overlay (mag 1.0 = no peek).
+                    magnification: 1.0,
+                    distortion: 0.12,
+                    distortionWidth: 18,
                     chromaticAberration: 0,
                   ),
                 ),

@@ -657,7 +657,7 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
     return OverlayPortal(
       controller: _sharpIconsPortal,
       overlayChildBuilder: (context) {
-        // Sharp glyphs above Impeller — not in the liquid capture.
+        // Sharp glyphs above Impeller; under-lens copy feeds liquid morph.
         return IgnorePointer(
           key: const ValueKey('lg-animated-nav-sharp-icons'),
           child: Material(
@@ -803,12 +803,17 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
       final double effExtraH = (pillExtraH + jellyDeltaH) * _glassAppear;
 
       final bool glassOn = _pillGlassVisible && widget.showSelectionPill;
+      // Under-lens icons feed liquid refraction; OverlayPortal covers warp.
+      // Use rest cell size (not grown) so mag 1.0 capture aligns with overlay.
+      final double? hlFrac = glassOn ? pillFrac : null;
+      final double? hlW = glassOn ? layout.pillWidth : null;
+      final double? hlH = glassOn ? layout.cellHeight : null;
 
       return Stack(
         fit: StackFit.expand,
         children: [
-          // OUTER view: body + bar capsule + morph pill. Icons are in
-          // OverlayPortal (gudgide) so liquid never smears glyphs.
+          // OUTER view: body + bar + icons under the morph pill (liquid
+          // content). Sharp OverlayPortal copy sits above Impeller.
           LiquidGlassView.withPositionedLenses(
             controller: _outerViewController,
             pixelRatio: widget.pixelRatio,
@@ -816,7 +821,12 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
             realTimeCapture: true,
             refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
             useImpellerBackdrop: widget.useImpellerBackdrop,
-            backgroundWidget: _buildInner(layout: layout),
+            backgroundWidget: _buildInner(
+              layout: layout,
+              pillFrac: hlFrac,
+              pillW: hlW,
+              pillH: hlH,
+            ),
             // Outer slots (app bar, side action) live in the view's
             // `child:` subtree as lens-anywhere widgets (declared after
             // `children:` to satisfy sort_child_properties_last).
@@ -922,29 +932,54 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
     );
   }
 
-  /// Backdrop capture: empty body + bar capsule only (gudgide).
+  /// Capture stack: body + bar capsule + icons (liquid needs glyphs to
+  /// refract). Sharp OverlayPortal copy covers warp (gudgide).
   Widget _buildInner({
     required LiquidGlassBottomNavBarLayout layout,
+    double? pillFrac,
+    double? pillW,
+    double? pillH,
   }) {
     final Widget background = widget.backgroundColor == null
         ? widget.body
         : ColoredBox(color: widget.backgroundColor!, child: widget.body);
 
-    return LiquidGlassView.withPositionedLenses(
-      controller: _innerViewController,
-      pixelRatio: widget.pixelRatio,
-      useSync: widget.useSync,
-      realTimeCapture: widget.realTimeCapture,
-      refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
-      useImpellerBackdrop: widget.useImpellerBackdrop,
-      backgroundWidget: background,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        buildLiquidGlassBottomNavCapsule(
-          layout: layout,
-          position: widget.barPosition,
-          shape: widget.barShape,
-          refraction: widget.barRefraction,
-          appearance: widget.barAppearance,
+        LiquidGlassView.withPositionedLenses(
+          controller: _innerViewController,
+          pixelRatio: widget.pixelRatio,
+          useSync: widget.useSync,
+          realTimeCapture: widget.realTimeCapture,
+          refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
+          useImpellerBackdrop: widget.useImpellerBackdrop,
+          backgroundWidget: background,
+          children: [
+            buildLiquidGlassBottomNavCapsule(
+              layout: layout,
+              position: widget.barPosition,
+              shape: widget.barShape,
+              refraction: widget.barRefraction,
+              appearance: widget.barAppearance,
+            ),
+          ],
+        ),
+        IgnorePointer(
+          child: Material(
+            type: MaterialType.transparency,
+            child: LiquidGlassAnimatedBottomNavBarShell(
+              items: widget.items,
+              selectedIndex: _tabIndexCommitted,
+              itemStyle: widget.itemStyle,
+              layout: layout,
+              left: _barLeft,
+              bottom: _effBottomMargin,
+              highlightFrac: pillFrac,
+              highlightWidth: pillW,
+              highlightHeight: pillH,
+            ),
+          ),
         ),
       ],
     );
