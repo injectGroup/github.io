@@ -312,11 +312,11 @@ class _AppShellState extends State<AppShell> {
                       theme: glassTheme,
                       hideLabels: false,
                       pillGrowHeight: pillGrowHeight,
-                      // Morph + liquid glass without icon/label zoom.
+                      // Morph + glass tint; no warp/blur of icons under the lens.
                       magnification: 1.0,
-                      distortion: 0.10,
-                      distortionWidth: 16,
-                      chromaticAberration: 0.02,
+                      distortion: 0,
+                      distortionWidth: 0,
+                      chromaticAberration: 0,
                     ),
                   ),
                 ),
