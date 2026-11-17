@@ -676,7 +676,6 @@ class _ProfileHero extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     // Why: flush with scaffold — no page title; avatar/name carry identity.
     final pageBg = Theme.of(context).scaffoldBackgroundColor;
-    final chrome = GudGideChromeText.color(context);
 
     return Column(
       children: [
@@ -713,9 +712,10 @@ class _ProfileHero extends StatelessWidget {
                                       unread > 99 ? '99+' : '$unread',
                                       style: const TextStyle(fontSize: 10),
                                     ),
-                                    child: AppIcon(
+                                    // Why: actionable chrome — default IconTheme color, not muted GudGideChromeText.
+                                    child: const AppIcon(
                                       GudgideIcon.notifications,
-                                      color: chrome,
+                                      size: 28,
                                     ),
                                   ),
                                 );
@@ -725,10 +725,8 @@ class _ProfileHero extends StatelessWidget {
                             IconButton(
                               tooltip: 'Feedback',
                               onPressed: onFeedback,
-                              icon: AppIcon(
-                                GudgideIcon.feedback,
-                                color: chrome,
-                              ),
+                              // Why: match Discover/Chat feedback — actionable, not near-background chrome tint.
+                              icon: const AppIcon(GudgideIcon.feedback),
                             ),
                           ],
                         ),
