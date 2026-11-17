@@ -3,7 +3,7 @@
 ## Intent
 
 - **Glass** = full-bleed **black** plate (`GlassPlate.svg`) with light translucency/specular so Liquid Glass still applies. SpringBoard applies the squircle mask. **Never** use a circle for the plate.
-- **Mark** = **maximum-weight thick outline** handshake in **pure white**, baked onto a black plate layer (`fill: none`, no glass on the mark). Icon Composer glass fills were washing white→gray, so the composited PNG is the source of truth for color.
+- **Mark** = **medium-thin outline** handshake in **pure white** (skeleton + light dilate; thinner than archived max-thick), baked onto a black plate layer (`fill: none`, no glass on the mark). Icon Composer glass fills were washing white→gray, so the composited PNG is the source of truth for color.
 
 ## Active files
 
@@ -22,6 +22,7 @@ Prior versions are kept under `archive/` so we can restore without git archaeolo
 | Folder | Variant |
 | --- | --- |
 | `archive/2026-11-17-dark-outline-on-light/` | Dark thick outline on light glass plate (pre white-on-black) |
+| `archive/2026-11-17-max-thick-white-on-black/` | Max-thick white outline on black (lines too heavy) |
 
 See that folder’s `ARCHIVE_NOTES.md` for restore steps.
 
