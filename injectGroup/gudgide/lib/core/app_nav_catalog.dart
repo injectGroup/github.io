@@ -35,6 +35,9 @@ enum AppNavOpen {
 
   /// Journey → Share dossier sheet.
   shareDossier,
+
+  /// Profile → Notifications inbox.
+  notifications,
 }
 
 /// One tutorial / deep-link target in the member product.
@@ -378,6 +381,21 @@ abstract final class AppNavCatalog {
       howToUse:
           'On Profile → Shortcuts open Settings, Plan, Help, or Dossiers in one tap.',
       tabIndex: 4,
+    ),
+    AppNavEntry(
+      id: 'profile.notifications',
+      menu: 'Profile',
+      title: 'Notifications',
+      whyItExists:
+          'The notification centre keeps Journey, Workspace, dossier, and trust '
+          'updates in one durable inbox — without a new bottom-nav tab.',
+      howToUse:
+          'Open the Profile tab and tap the bell at the top left. Read items, mark '
+          'all as read, or tap a row to jump to the related screen. Turn delivery '
+          'on or off in Settings → Notifications.',
+      tip: 'OS push (FCM) is not used yet — this inbox is in-app only.',
+      tabIndex: 4,
+      open: AppNavOpen.notifications,
     ),
 
     // ——— Settings ———

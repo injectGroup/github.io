@@ -1,0 +1,54 @@
+# Notification center (in-app v1)
+
+**Status:** design lock (implementation)  
+**Stack:** Flutter + Cloud Firestore + Cloud Functions  
+**Shell:** Profile hero bell (no new bottom-nav tab)
+
+## Goal
+
+Give every signed-in member a durable **in-app inbox** of cross-feature events (Journey, dossier, Workspace accountability, reputation, HITL) with an unread badge on Profile.
+
+## Non-goals (v1)
+
+- FCM / OS push banners (deferred; Workspace already uses `flutter_local_notifications` for mobile deadline reminders)
+- New bottom-nav destination
+- Replacing SnackBars / `InlineNotice` for ephemeral form feedback
+- Replacing Admin feedback inbox or ops email (`notifyImportantAlert`)
+
+## Information architecture
+
+- **Entry:** Profile hero **top-left** bell (`GudgideIcon.notifications`) + unread badge  
+- **Screen:** pushed `NotificationsScreen` — newest first, mark one / mark all read, empty state  
+- **Deep links:** `deepLink` field uses [`AppNavCatalog`](../../lib/core/app_nav_catalog.dart) ids (e.g. `workspace.rescue`, `journey.home`)  
+- **Settings:** existing `notificationsEnabled` gates **new** inbox writes (and existing Workspace local reminders)
+
+## Firestore
+
+Owner-scoped under `users/{uid}`:
+
+| Path | Shape |
+| --- | --- |
+| `notifications/{id}` | `type`, `title`, `body`, `createdAt`, `readAt`, `deepLink?`, `sourceId?`, `schemaVersion` |
+| `notificationMeta/state` | `unreadCount` (Functions-maintained) |
+
+### Notification types (v1)
+
+`journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation`
+
+## Security
+
+- Read: owner only  
+- Create / delete: Admin SDK (Functions) only  
+- Update: owner may set `readAt` only **or** use callable `markNotificationsRead` (preferred for safe unread decrement)
+
+## Cloud Functions
+
+| Surface | Role |
+| --- | --- |
+| `createUserNotification` | Shared helper — honour `notificationsEnabled`, idempotent `type+sourceId`, bump meta |
+| `markNotificationsRead` | Callable — mark ids or all; decrement `unreadCount` |
+| Emitters | Journey audit, dossier invite create, Workspace rebuild (missed / falling behind), peer reputation, HITL open |
+
+## FCM (later)
+
+Push can mirror the same inbox documents so unread state stays single-source. Not in v1.

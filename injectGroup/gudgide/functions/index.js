@@ -79,6 +79,10 @@ const {
   discardPendingWorkspaceAction,
 } = require("./lib/workspace");
 const {
+  createUserNotification,
+  markNotificationsRead,
+} = require("./lib/notifications");
+const {
   scheduleAccountDeletion,
   cancelAccountDeletion,
   processScheduledAccountDeletions,
@@ -171,6 +175,20 @@ async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) 
     changeSummary,
     whatYouCanDo,
   });
+  // Why: member sees HITL open in-app; staff still get ops email above.
+  if (uid && uid !== "anonymous") {
+    await createUserNotification(db, {
+      uid,
+      type: "hitl_status",
+      title: "Advisor support opened",
+      body:
+        "We opened a human support ticket for your request. An adviser will follow up.",
+      deepLink: "help.home",
+      sourceId: `escalation_${ref.id}`,
+    }).catch((err) =>
+      console.warn("notif_hitl_failed", err?.message || String(err))
+    );
+  }
   return ref.id;
 }
 
@@ -1104,6 +1122,17 @@ exports.moderateMessage = onCall(
         uid: request.auth.uid,
         snippet: text,
       });
+      await createUserNotification(db, {
+        uid: request.auth.uid,
+        type: "moderation",
+        title: "Message flagged for review",
+        body:
+          "Sharing contact details off-platform is not allowed. This has been flagged for review.",
+        deepLink: "chat.home",
+        sourceId: `moderation_contact_${roomId}_${request.auth.uid}`,
+      }).catch((err) =>
+        console.warn("notif_moderation_failed", err?.message || String(err))
+      );
     }
     return {
       allowed: !flagged,
@@ -1111,6 +1140,59 @@ exports.moderateMessage = onCall(
         ? "Sharing contact details off-platform is not allowed. This has been flagged for review."
         : null,
     };
+  }
+);
+
+/**
+ * Mark in-app notifications read (owner only). Safe unreadCount decrement.
+ */
+exports.markNotificationsRead = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const ids = Array.isArray(request.data?.ids) ? request.data.ids : [];
+  const all = Boolean(request.data?.all);
+  try {
+    return await markNotificationsRead(db, request.auth.uid, { ids, all });
+  } catch (err) {
+    console.error("mark_notifications_read_failed", err?.message || String(err));
+    throw new HttpsError("internal", err?.message || "mark_read_failed");
+  }
+});
+
+/**
+ * Notify invitee when a dossier share invite is created (client writes invite docs).
+ */
+exports.onDossierInviteCreated = onDocumentCreated(
+  "dossierInvites/{shareId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    const email = String(data.inviteeEmail || "")
+      .trim()
+      .toLowerCase();
+    if (!email) return;
+    const ownerLabel = String(data.ownerLabel || "A gudgide member").trim();
+    const shareId = event.params.shareId;
+    let inviteeUid = null;
+    try {
+      const user = await getAuth().getUserByEmail(email);
+      inviteeUid = user.uid;
+    } catch (_) {
+      // Invitee may not have an account yet — skip inbox until they register.
+      return;
+    }
+    await createUserNotification(db, {
+      uid: inviteeUid,
+      type: "dossier_invite",
+      title: "Dossier invite",
+      body: `${ownerLabel} shared a relocation dossier with you.`,
+      deepLink: "journey.dossier",
+      sourceId: `dossier_invite_${shareId}`,
+    }).catch((err) =>
+      console.warn("notif_dossier_invite_failed", err?.message || String(err))
+    );
   }
 );
 
@@ -1818,7 +1900,23 @@ exports.auditJourneyTask = onCall(
       /\b(my case|my visa|will i get|guarantee|tell me what to file)\b/i.test(
         submissionText,
       );
+    const taskKey =
+      String(request.data?.taskId || title || "task")
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, "_")
+        .slice(0, 80) || "task";
     if (personalised) {
+      await createUserNotification(db, {
+        uid: request.auth.uid,
+        type: "journey_task",
+        title: "Journey task needs an adviser",
+        body:
+          "Automation paused on personalised immigration advice. Open Help or Plan to book a checkpoint.",
+        deepLink: "plan.advisor",
+        sourceId: `journey_freeze_${taskKey}`,
+      }).catch((err) =>
+        console.warn("notif_journey_freeze_failed", err?.message || String(err))
+      );
       return {
         verified: false,
         freeze: true,
@@ -1835,6 +1933,17 @@ exports.auditJourneyTask = onCall(
       submissionText.length < 12 &&
       !attachedFileUrl;
     if (thin) {
+      await createUserNotification(db, {
+        uid: request.auth.uid,
+        type: "journey_task",
+        title: "Journey task needs revision",
+        body:
+          "Add more detail or an attachment, then submit again for verification.",
+        deepLink: "journey.actions",
+        sourceId: `journey_revise_${taskKey}`,
+      }).catch((err) =>
+        console.warn("notif_journey_revise_failed", err?.message || String(err))
+      );
       return {
         verified: false,
         feedback:
@@ -1849,6 +1958,17 @@ exports.auditJourneyTask = onCall(
       "Re-check live GOV.UK / partner rules before irreversible payments. " +
       (attachedFileUrl ? "Attachment recorded in your Relocation vault. " : "") +
       "If rules change, re-open this task for a fresh audit.";
+
+    await createUserNotification(db, {
+      uid: request.auth.uid,
+      type: "journey_task",
+      title: "Journey task verified",
+      body: `“${title || "Your task"}” passed verification. Keep going on your Journey.`,
+      deepLink: "journey.actions",
+      sourceId: `journey_verified_${taskKey}`,
+    }).catch((err) =>
+      console.warn("notif_journey_verified_failed", err?.message || String(err))
+    );
 
     return { verified: true, freeze: false, feedback };
   },
@@ -2235,8 +2355,31 @@ exports.reactToMessage = onCall(async (request) => {
       actorUid: uid,
       createdAt: FieldValue.serverTimestamp(),
     });
-    return { ok: true, already: false, points: next.points, tier: next.tier };
+    return {
+      ok: true,
+      already: false,
+      points: next.points,
+      tier: next.tier,
+      authorId,
+      type,
+    };
   });
+
+  if (result.ok && !result.already && result.authorId) {
+    await createUserNotification(db, {
+      uid: result.authorId,
+      type: "reputation",
+      title: "Community recognition",
+      body:
+        result.type === "verified"
+          ? "A member marked your reply as Verified. +1 trust point."
+          : "A member marked your reply as Helpful. +1 trust point.",
+      deepLink: "profile.player_card",
+      sourceId: `peer_${roomId}_${messageId}_${uid}`,
+    }).catch((err) =>
+      console.warn("notif_reputation_failed", err?.message || String(err))
+    );
+  }
 
   return result;
 });
@@ -2373,6 +2516,18 @@ exports.onChatMessageCreated = onDocumentCreated(
           createdAt: FieldValue.serverTimestamp(),
         });
       });
+      if (delta > 0) {
+        await createUserNotification(db, {
+          uid: authorId,
+          type: "reputation",
+          title: "AI verified your reply",
+          body: `Your community answer earned +${delta} trust points.`,
+          deepLink: "profile.player_card",
+          sourceId: `ai_audit_${roomId}_${messageId}`,
+        }).catch((err) =>
+          console.warn("notif_ai_rep_failed", err?.message || String(err))
+        );
+      }
     }
 
     if (note) {
@@ -2711,7 +2866,36 @@ exports.rebuildWorkspaceCalendar = onCall(
       throw new HttpsError("unauthenticated", "Sign in required");
     }
     try {
-      return await rebuildWorkspaceCalendar(db, request.auth.uid);
+      const result = await rebuildWorkspaceCalendar(db, request.auth.uid);
+      const uid = request.auth.uid;
+      const dayKey = new Date().toISOString().slice(0, 10);
+      if (result.fallingBehind) {
+        await createUserNotification(db, {
+          uid,
+          type: "falling_behind",
+          title: "Workspace: falling behind",
+          body:
+            result.criticalMissCount > 0
+              ? `You have ${result.criticalMissCount} critical missed deadlines. Open Workspace for a rescue plan.`
+              : "Critical deadlines are slipping. Open Workspace for a rescue plan.",
+          deepLink: "workspace.rescue",
+          sourceId: `falling_behind_${dayKey}`,
+        }).catch((err) =>
+          console.warn("notif_falling_behind_failed", err?.message || String(err))
+        );
+      } else if (result.criticalMissCount > 0) {
+        await createUserNotification(db, {
+          uid,
+          type: "workspace_missed",
+          title: "Workspace: missed deadline",
+          body: "A critical Workspace deadline was marked missed. Review your calendar.",
+          deepLink: "workspace.calendar",
+          sourceId: `workspace_missed_${dayKey}`,
+        }).catch((err) =>
+          console.warn("notif_workspace_missed_failed", err?.message || String(err))
+        );
+      }
+      return result;
     } catch (err) {
       console.error(
         "rebuild_workspace_calendar_failed",

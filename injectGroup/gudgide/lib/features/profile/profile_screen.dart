@@ -13,13 +13,16 @@ import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
+import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
+import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/payments.dart';
+import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/widgets/address_finder_screen.dart';
 import 'package:gudgide/widgets/digit_code_edit_screen.dart';
 import 'package:gudgide/widgets/edit_text_screen.dart';
@@ -91,6 +94,7 @@ class ProfileScreen extends StatelessWidget {
               identityPercent: session.identityLevel,
               level: p.reputation.level,
               trustPercent: p.reputation.trustScore.round(),
+              onNotifications: () => NotificationsScreen.open(context),
               onFeedback: () =>
                   showMenuFeedback(context, session, 'Profile'),
               onOpenPlayerCard: () => PlayerCardSheet.open(
@@ -642,6 +646,7 @@ class _ProfileHero extends StatelessWidget {
     required this.identityPercent,
     required this.level,
     required this.trustPercent,
+    required this.onNotifications,
     required this.onFeedback,
     required this.onOpenPlayerCard,
     required this.onEditName,
@@ -658,6 +663,7 @@ class _ProfileHero extends StatelessWidget {
   final int identityPercent;
   final int level;
   final int trustPercent;
+  final VoidCallback onNotifications;
   final VoidCallback onFeedback;
   final VoidCallback onOpenPlayerCard;
   final VoidCallback onEditName;
@@ -670,6 +676,7 @@ class _ProfileHero extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     // Why: flush with scaffold — no page title; avatar/name carry identity.
     final pageBg = Theme.of(context).scaffoldBackgroundColor;
+    final chrome = GudGideChromeText.color(context);
 
     return Column(
       children: [
@@ -687,13 +694,43 @@ class _ProfileHero extends StatelessWidget {
                     height: 120,
                     child: SafeArea(
                       bottom: false,
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: IconButton(
-                          tooltip: 'Feedback',
-                          onPressed: onFeedback,
-                          icon: AppIcon(GudgideIcon.feedback, color: GudGideChromeText.color(context),
-                          ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Row(
+                          children: [
+                            StreamBuilder<NotificationMeta>(
+                              stream: NotificationService().watchMeta(),
+                              builder: (context, snap) {
+                                final unread = snap.data?.unreadCount ?? 0;
+                                return IconButton(
+                                  tooltip: unread > 0
+                                      ? 'Notifications ($unread unread)'
+                                      : 'Notifications',
+                                  onPressed: onNotifications,
+                                  icon: Badge(
+                                    isLabelVisible: unread > 0,
+                                    label: Text(
+                                      unread > 99 ? '99+' : '$unread',
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                    child: AppIcon(
+                                      GudgideIcon.notifications,
+                                      color: chrome,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Feedback',
+                              onPressed: onFeedback,
+                              icon: AppIcon(
+                                GudgideIcon.feedback,
+                                color: chrome,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

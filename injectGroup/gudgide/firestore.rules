@@ -129,6 +129,22 @@ service cloud.firestore {
           ]);
         allow delete: if signedIn() && uid() == userId;
       }
+
+      // In-app notification inbox — Functions create; owner read / mark-read only.
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && uid() == userId;
+        allow create, delete: if false;
+        allow update: if signedIn() && uid() == userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['readAt'])
+          && request.resource.data.readAt is timestamp;
+      }
+
+      // Unread badge counter — Functions-owned; owner/staff read.
+      match /notificationMeta/{docId} {
+        allow read: if signedIn() && (uid() == userId || isStaff());
+        allow write: if false;
+      }
     }
 
     // Append-only reputation ledger — Cloud Functions (Admin SDK) only.

@@ -7,6 +7,7 @@ import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
+import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
@@ -102,6 +103,8 @@ class AppNavController {
           session: session,
           progress: progress,
         );
+      case AppNavOpen.notifications:
+        await NotificationsScreen.open(context);
     }
   }
 }

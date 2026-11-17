@@ -67,6 +67,8 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `users/{uid}/workspaceCalendar/{yyyy-MM}` | month event arrays for Workspace calendar (owner-only) |
 | `users/{uid}/workspaceNotes/{noteId}` | Smart Notes docs (owner-only; PII-redacted body) |
 | `users/{uid}/workspaceMeta/state` | Workspace target sync + Functions-owned streak / miss / fallingBehind |
+| `users/{uid}/notifications/{id}` | In-app notification inbox rows (Functions create; owner read / mark-read) — [design/notification-center.md](./design/notification-center.md) |
+| `users/{uid}/notificationMeta/state` | Functions-owned `unreadCount` for Profile bell badge |
 | `communityWisdom/{id}` | Tier 3 distilled advice (Firestore vector later); not raw chat history |
 | `knowledgeVersions/{id}` | immutable prior approved snapshots of corpus/rules (ISO audit ledger; streamed to BigQuery `gudgide_iso.knowledge_versions` + nightly GCS export) |
 | `config/aiAllowlist` | grounding/citation domain allowlist + partner hosts |

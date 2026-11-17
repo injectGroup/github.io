@@ -7,6 +7,7 @@ import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/journey_service.dart';
@@ -240,9 +241,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               SwitchListTile(
                 title: const Text('Notifications'),
-                subtitle: const Text('Journey reminders and advisor updates'),
+                subtitle: const Text(
+                  'In-app inbox plus Workspace reminders (Profile bell)',
+                ),
                 value: session.profile.notificationsEnabled,
                 onChanged: session.setNotificationsEnabled,
+              ),
+              ListTile(
+                leading: const AppIcon(GudgideIcon.notifications),
+                title: const Text('Open notifications'),
+                subtitle: const Text('Journey, Workspace, dossier, and trust updates'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => NotificationsScreen.open(context),
               ),
               SwitchListTile(
                 title: const Text('Simulate VPN lock'),

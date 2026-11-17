@@ -23,6 +23,7 @@ void main() {
       'journey.stages',
       'workspace.notes',
       'profile.identity',
+      'profile.notifications',
       'settings.guide',
       'plan.advisor',
       'help.home',
