@@ -161,7 +161,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     final beats = buildJourneyOpeningBeats(
       def: def,
       isBackfill: widget.isBackfill,
-      primaryLabel: _primaryLabel,
     );
     _playBeats(beats, index: 0);
   }
@@ -451,8 +450,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           maxLines: 3,
           enabled: !_companionBusy && _revealingIndex < 0,
           decoration: const InputDecoration(
-            // Why: companion may ask first — copy covers ask and reply turns.
-            labelText: 'Message Journey companion',
+            // Why: short prompt; companion may ask first or member replies.
+            labelText: 'Reply here',
             border: OutlineInputBorder(),
           ),
           onSubmitted: (_) => _sendCompanionMessage(),

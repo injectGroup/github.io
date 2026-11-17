@@ -11,7 +11,7 @@ When editing the Journey task workspace sheet or opening script:
 1. **No static why/learn chrome** — do not render `whyItMatters` or `learnBody` as page `Text` above the companion. Those fields are companion script + RAG fuel only.
 2. **Progress only** in the former why slot (stage verified/total). Backfill privacy note and AI verification feedback may stay.
 3. **Agency bot only** — hardcode `BotShape.circle` and agency bubble colors. Do not use `preferredCompanion` or the General square bot on Journey surfaces.
-4. **Opening script** — first open (empty `companionHistory`) plays welcome → scope → reply-trigger via `buildJourneyOpeningBeats`, with onboarding-style typing reveal; persist the beats so reopen does not re-play.
+4. **Opening script** — first open (empty `companionHistory`) plays welcome → scope → short reply-trigger (process question/request only; no sheet CTA copy) via `buildJourneyOpeningBeats`, with onboarding-style typing reveal; persist the beats so reopen does not re-play. Companion field label: **Reply here**.
 5. Regression: `test/journey_task_workspace_chrome_test.dart` must keep passing.
 
 Canonical design: `docs/design/journey-curriculum.md` (Journey companion section).

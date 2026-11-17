@@ -4,11 +4,10 @@ import 'package:gudgide/features/journey/journey_models.dart';
 ///
 /// Why: catalogue [JourneyTaskDef.whyItMatters] / [JourneyTaskDef.learnBody] are
 /// script + RAG fuel — never sheet chrome. Structure is always:
-/// welcome → scope → reply trigger.
+/// welcome → scope → reply trigger (short question/request only; sheet owns CTA).
 List<String> buildJourneyOpeningBeats({
   required JourneyTaskDef def,
   required bool isBackfill,
-  required String primaryLabel,
 }) {
   final title = isBackfill ? 'catching up on this stage' : def.title.trim();
   final welcome = title.isEmpty
@@ -16,11 +15,7 @@ List<String> buildJourneyOpeningBeats({
       : 'Welcome to $title.';
 
   final scope = _scopeBeat(def);
-  final trigger = _replyTrigger(
-    def: def,
-    isBackfill: isBackfill,
-    primaryLabel: primaryLabel,
-  );
+  final trigger = _replyTrigger(def: def, isBackfill: isBackfill);
   return [welcome, scope, trigger];
 }
 
@@ -55,34 +50,29 @@ String _scopeBeat(JourneyTaskDef def) {
 String _replyTrigger({
   required JourneyTaskDef def,
   required bool isBackfill,
-  required String primaryLabel,
 }) {
+  // Why: sheet primary button already shows Mark as read / Submit — chat only
+  // needs a short process-relevant question or request.
   if (isBackfill) {
-    return 'About how long did this stage take you — weeks or months is fine? '
-        'Reply here, then tap $primaryLabel when you are ready.';
+    return 'About how long did this stage take you — weeks or months is fine?';
   }
   // Why: credential audits continue facts already shared in overview.
   if (def.id == 's1-workers-credential-audit') {
-    return 'I will use what you already shared earlier in this Journey and only '
-        'ask what is still missing for qualifications and salary. '
-        'What is your highest qualification, and roughly what salary are you '
-        'targeting? Reply here to begin.';
+    return 'What is your highest qualification, and roughly what salary are you '
+        'targeting?';
   }
   switch (def.kind) {
     case JourneyTaskKind.learn:
       return 'Do you have any questions about this step, or are you ready to '
-          'continue? Reply here — when you are done, tap $primaryLabel.';
+          'continue?';
     case JourneyTaskKind.submitText:
-      return 'What is your answer for this step? Reply here with the details, '
-          'then tap $primaryLabel when you are ready for a check.';
+      return 'What is your answer for this step?';
     case JourneyTaskKind.submitFile:
-      return 'Please upload the file for this step (or describe what you will '
-          'attach), and reply here with any notes. Then tap $primaryLabel.';
+      return 'Please upload the file for this step, or describe what you will '
+          'attach.';
     case JourneyTaskKind.calculator:
-      return 'Which option fits you best for this step, and do you want to add '
-          'any notes? Reply here, then tap $primaryLabel when you are ready.';
+      return 'Which option fits you best for this step?';
     case JourneyTaskKind.advisorCheckpoint:
-      return 'Are you ready to book a human advisor for this checkpoint? '
-          'Reply here, then tap $primaryLabel when you want to continue.';
+      return 'Are you ready to book a human advisor for this checkpoint?';
   }
 }
