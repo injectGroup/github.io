@@ -80,6 +80,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   bool _companionOpen = false;
   /// Why: learn auto-complete + Finish briefing must not double-submit.
   bool _learnCompleting = false;
+  /// Why: submit/advisor/calculator CTA stays gray until companion finishes
+  /// (stageComplete / draft) — including “already done” early unlocks.
+  bool _companionProcessReady = false;
   String? _error;
   List<Map<String, String>> _companionAppActions = const [];
   List<WorkspaceAiAction> _workspaceActions = const [];
@@ -103,6 +106,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         ? null
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
+    // Why: reopen with a prior draft/file means the process was already ready.
+    _companionProcessReady = widget.task.submissionText.trim().isNotEmpty ||
+        widget.task.attachedFileUrl.trim().isNotEmpty;
     // Why: companion opens immediately with structured welcome beats.
     _companionOpen = true;
     _restoreCompanionHistory();
@@ -382,20 +388,21 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     );
   }
 
-  /// Learn: confirm-gated escape only. Other kinds keep the filled primary CTA.
+  /// Learn: confirm-gated escape only. Other kinds: filled CTA until companion ready.
   Widget _primaryActionButton() {
     final learnEscape =
         def.kind == JourneyTaskKind.learn && !widget.isBackfill;
-    final blocked = _busy || _learnCompleting;
+    final busy = _busy || _learnCompleting;
     if (learnEscape) {
       return OutlinedButton(
-        onPressed: blocked ? null : _confirmFinishBriefing,
-        child: Text(blocked ? 'Working…' : 'Finish briefing'),
+        onPressed: busy ? null : _confirmFinishBriefing,
+        child: Text(busy ? 'Working…' : 'Finish briefing'),
       );
     }
+    final blocked = busy || !_companionProcessReady;
     return FilledButton(
       onPressed: blocked ? null : _onPrimary,
-      child: Text(blocked ? 'Working…' : _primaryLabel),
+      child: Text(busy ? 'Working…' : _primaryLabel),
     );
   }
 
@@ -655,9 +662,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           _text.text.trim().isEmpty) {
         _text.text = aiMessagePlainText(autofill);
       }
+      // Why: stageComplete = process done (incl. “already passed”); draft also unlocks.
+      final processReady = reply.stageComplete ||
+          (autofill != null && autofill.isNotEmpty);
       setState(() {
         _companionAppActions = reply.appActions;
         _companionBusy = false;
+        if (processReady) {
+          _companionProcessReady = true;
+        }
         if (reply.workspaceActions.isNotEmpty) {
           _workspaceActions = reply.workspaceActions;
         }

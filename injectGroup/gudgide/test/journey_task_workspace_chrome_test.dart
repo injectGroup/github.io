@@ -86,5 +86,15 @@ void main() {
       isTrue,
       reason: 'Learn auto-complete must key off companion stageComplete',
     );
+    expect(
+      source.contains('_companionProcessReady'),
+      isTrue,
+      reason: 'Submit CTA must track companion process readiness',
+    );
+    expect(
+      source.contains('!_companionProcessReady'),
+      isTrue,
+      reason: 'Filled primary CTA must stay disabled until companion ready',
+    );
   });
 }
