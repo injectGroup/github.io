@@ -24,6 +24,17 @@ dependencies:
   flutter_local_notifications: ^23.0.2
   timezone: ^0.11.2
   ios_liquid_glass: ^0.10.0
+  # Why: Impeller liquid lens API used by GudgideLiquidBottomNav; path
+  # override below keeps the morph glass mounted at rest.
+  liquid_glass_easy:
+    path: packages/liquid_glass_easy
+
+# Why: ios_liquid_glass also depends on liquid_glass_easy — pin the same
+# vendored build so selection glass does not fade after travel.
+dependency_overrides:
+  liquid_glass_easy:
+    path: packages/liquid_glass_easy
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

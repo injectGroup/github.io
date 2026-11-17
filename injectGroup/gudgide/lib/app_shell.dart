@@ -21,6 +21,7 @@ import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/gudgide_liquid_bottom_nav.dart';
 import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 
 class AppShell extends StatefulWidget {
@@ -176,11 +177,9 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: LiquidGlassBottomNav (not Material NavigationBar, not native
-        // UITabBar) keeps clay AppIcons, a real glass capsule, and a
-        // sliding selection indicator. Prefer native UIGlassEffect over the
-        // Impeller morph droplet — that path fades the glass after travel
-        // and leaves a near-invisible rest pill (flash-then-gone).
+        // Why: GudgideLiquidBottomNav keeps clay AppIcons under an Impeller
+        // liquid morph lens (water magnification) that stays on the selected
+        // tab — Apple Liquid Glass over custom views, without flash-then-gone.
         LiquidGlassNavItem clayTab(
           String label,
           GudgideIcon icon, {
@@ -245,10 +244,11 @@ class _AppShellState extends State<AppShell> {
         ];
 
         final safeIndex = index.clamp(0, pages.length - 1);
-        // Why: native/plain BottomNavShell adds MediaQuery.padding.bottom on
-        // top of barOuterPaddingBottom. Full home-indicator padding left a
-        // dead band under the capsule; keep a tight gap instead.
+        // Why: Impeller nav would add MediaQuery.padding.bottom on top of
+        // barOuterPaddingBottom; we zero padding for the overlay and keep a
+        // tight intentional gap instead of the full home-indicator band.
         final homeIndicator = MediaQuery.viewPaddingOf(context).bottom;
+        const pillGrowHeight = 22.0;
         final barBottomGap = homeIndicator > 0 ? 10.0 : 12.0;
         final glassTheme = LiquidGlassTheme.of(context).copyWith(
           activeColor: GudGideColors.primary,
@@ -262,16 +262,11 @@ class _AppShellState extends State<AppShell> {
           activeIndicatorHeight: 48,
           barOuterPaddingBottom: barBottomGap,
           barOuterPaddingTop: 0,
-          // Why: native sliding pill must read clearly on the frosted
-          // capsule at rest (defaults were too faint on light glass).
-          activeIndicatorFillStartOpacity: 0.14,
-          activeIndicatorFillMidOpacity: 0.55,
-          activeIndicatorFillEndOpacity: 0.32,
-          activeIndicatorShadowOpacity: 0.28,
         );
-        // Why: native capsule has no Impeller droplet grow — clearance is
-        // bar height + intentional bottom gap (+ small shadow buffer).
-        final bottomClearance = glassTheme.barHeight + barBottomGap + 8;
+        // Why: match painted liquid capsule (gap + bar + droplet grow).
+        // Safe-area is already folded into barBottomGap via removePadding.
+        final bottomClearance =
+            glassTheme.barHeight + pillGrowHeight + barBottomGap;
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
@@ -302,31 +297,25 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                 ),
-                // Why: zero bottom padding so BottomNavShell SafeArea does
-                // not stack the full home-indicator inset again. Align pins
-                // the native/plain capsule (not a full-screen Impeller overlay).
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: MediaQuery(
-                    data: MediaQuery.of(context).removePadding(
-                      removeBottom: true,
-                    ),
-                    child: KeyedSubtree(
-                      key: CoachTourTargets.navBar,
-                      child: LiquidGlassBottomNav(
-                        items: navItems,
-                        currentIndex: safeIndex,
-                        onIndexChanged: (i) => setState(() => index = i),
-                        theme: glassTheme,
-                        style: const LiquidGlassStyle(
-                          nativeInterfaceStyle:
-                              LiquidGlassInterfaceStyle.theme,
-                        ),
-                        // Why: Impeller morph glass fades after travel; native
-                        // keeps BottomNavActiveIndicator visible and sliding.
-                        preferLiquid: false,
-                        hideLabels: false,
-                      ),
+                // Why: withImpeller is a full-screen overlay; zero bottom
+                // padding so the package does not restack the home-indicator.
+                MediaQuery(
+                  data: MediaQuery.of(context).removePadding(
+                    removeBottom: true,
+                  ),
+                  child: KeyedSubtree(
+                    key: CoachTourTargets.navBar,
+                    child: GudgideLiquidBottomNav(
+                      items: navItems,
+                      currentIndex: safeIndex,
+                      onIndexChanged: (i) => setState(() => index = i),
+                      theme: glassTheme,
+                      hideLabels: false,
+                      pillGrowHeight: pillGrowHeight,
+                      // Water-style lens over clay icons (Apple Liquid Glass).
+                      magnification: 1.22,
+                      distortion: 0.14,
+                      chromaticAberration: 0.035,
                     ),
                   ),
                 ),
