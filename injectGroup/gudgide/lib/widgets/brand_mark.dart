@@ -38,14 +38,19 @@ class GudGideBrandMark extends StatelessWidget {
         isDark ? GudGideLegal.logoAssetWhite : GudGideLegal.logoAssetBlack;
     // Why: when the wordmark text is visible, the glyph is decorative —
     // avoid a redundant "gudgide logo" announcement next to the name.
-    final logo = Image.asset(
-      logoPath,
+    // SizedBox clamps the 1096² asset so CanvasKit cannot expand past logoSize.
+    final logo = SizedBox(
       width: logoSize,
       height: logoSize,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
-      excludeFromSemantics: showWordmark,
-      semanticLabel: showWordmark ? null : '${GudGideLegal.brand} logo',
+      child: Image.asset(
+        logoPath,
+        width: logoSize,
+        height: logoSize,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        excludeFromSemantics: showWordmark,
+        semanticLabel: showWordmark ? null : '${GudGideLegal.brand} logo',
+      ),
     );
 
     if (!showWordmark) return logo;
@@ -87,13 +92,15 @@ class GudGideBrandMark extends StatelessWidget {
     }
 
     if (subtitle == null) {
+      // Why: no Flexible — mainAxisSize.min + Flexible was letting the mark
+      // expand and the wordmark drop under on Flutter web (looked “stacked”).
       return Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           logo,
           SizedBox(width: compact ? 8 : 10),
-          Flexible(child: wordmark),
+          wordmark,
         ],
       );
     }
@@ -115,6 +122,172 @@ class GudGideBrandMark extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Launch-only brand beat: left/right hands slide into the clasp, then
+/// **gudgide** fades in at medium weight.
+///
+/// Why: cold start should read as companionship forming — not a static drop-in.
+/// Halves are clipped from the same filled logo so the settle frame matches
+/// [GudGideBrandMark] exactly (no separate hand art).
+class GudGideAnimatedLaunchBrandMark extends StatefulWidget {
+  const GudGideAnimatedLaunchBrandMark({
+    super.key,
+    this.logoSize = 56,
+  });
+
+  final double logoSize;
+
+  @override
+  State<GudGideAnimatedLaunchBrandMark> createState() =>
+      _GudGideAnimatedLaunchBrandMarkState();
+}
+
+class _GudGideAnimatedLaunchBrandMarkState
+    extends State<GudGideAnimatedLaunchBrandMark>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _motionBound = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_motionBound) return;
+    _motionBound = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final logoPath =
+        isDark ? GudGideLegal.logoAssetWhite : GudGideLegal.logoAssetBlack;
+    final size = widget.logoSize;
+
+    // Why: arms enter from the top corners in the art — approach on a slight
+    // diagonal so the clasp feels intentional, then hold while the name lands.
+    final handsCurve = CurvedAnimation(
+      parent: _controller,
+      curve: reduceMotion
+          ? Curves.linear
+          : const Interval(0, 0.58, curve: Curves.easeOutCubic),
+    );
+    final wordmarkCurve = CurvedAnimation(
+      parent: _controller,
+      curve: reduceMotion
+          ? Curves.linear
+          : const Interval(0.55, 1, curve: Curves.easeOutCubic),
+    );
+
+    final leftSlide = Tween<Offset>(
+      begin: reduceMotion ? Offset.zero : const Offset(-0.72, -0.28),
+      end: Offset.zero,
+    ).animate(handsCurve);
+    final rightSlide = Tween<Offset>(
+      begin: reduceMotion ? Offset.zero : const Offset(0.72, -0.28),
+      end: Offset.zero,
+    ).animate(handsCurve);
+
+    Widget handHalf({
+      required Alignment alignment,
+      required Animation<Offset> slide,
+    }) {
+      return SlideTransition(
+        position: slide,
+        child: ClipRect(
+          child: Align(
+            alignment: alignment,
+            widthFactor: 0.5,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Image.asset(
+                logoPath,
+                width: size,
+                height: size,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      label: GudGideLegal.brand,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: size,
+            height: size,
+            child: OverflowBox(
+              maxWidth: size * 2.2,
+              maxHeight: size * 1.6,
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  handHalf(
+                    alignment: Alignment.centerLeft,
+                    slide: leftSlide,
+                  ),
+                  handHalf(
+                    alignment: Alignment.centerRight,
+                    slide: rightSlide,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          FadeTransition(
+            opacity: wordmarkCurve,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: reduceMotion ? Offset.zero : const Offset(0, 0.18),
+                end: Offset.zero,
+              ).animate(wordmarkCurve),
+              child: Text(
+                GudGideLegal.brand,
+                style: GudGideTypography.display(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.6,
+                  height: 1.1,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
