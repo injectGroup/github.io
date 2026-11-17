@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
@@ -173,67 +174,59 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: LiquidGlassTabScaffold keeps an IndexedStack of pages (chat
-        // state survives leave/return) and uses native UITabBar on iOS 26+.
-        final destinations = <LiquidGlassTabDestination>[
-          LiquidGlassTabDestination(
-            title: 'Chat',
-            systemImage: 'bubble.left.and.bubble.right',
-            selectedSystemImage: 'bubble.left.and.bubble.right.fill',
-            icon: const AppIcon(GudgideIcon.navChat, size: 28),
-            selectedIcon: const AppIcon(GudgideIcon.navChat, size: 30),
-            page: ChatScreen(session: session),
+        // Why: keep Gudgide clay AppIcons + brand colors; Liquid Glass is only
+        // the bar background (not SF Symbol / native UITabBar replacement).
+        final destinations = <NavigationDestination>[
+          const NavigationDestination(
+            icon: AppIcon(GudgideIcon.navChat, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navChat, size: 30),
+            label: 'Chat',
           ),
-          LiquidGlassTabDestination(
-            title: 'Discover',
-            systemImage: 'safari',
-            selectedSystemImage: 'safari.fill',
-            icon: const AppIcon(GudgideIcon.navDiscover, size: 28),
-            selectedIcon: const AppIcon(GudgideIcon.navDiscover, size: 30),
-            page: DiscoverScreen(session: session),
+          const NavigationDestination(
+            icon: AppIcon(GudgideIcon.navDiscover, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navDiscover, size: 30),
+            label: 'Discover',
           ),
-          LiquidGlassTabDestination(
-            title: 'Journey',
-            systemImage: 'flag',
-            selectedSystemImage: 'flag.fill',
-            icon: const AppIcon(GudgideIcon.navJourney, size: 28),
-            selectedIcon: const AppIcon(GudgideIcon.navJourney, size: 30),
-            page: JourneyScreen(
-              session: session,
-              themeController: widget.themeController,
-            ),
+          const NavigationDestination(
+            icon: AppIcon(GudgideIcon.navJourney, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navJourney, size: 30),
+            label: 'Journey',
           ),
-          LiquidGlassTabDestination(
-            title: 'Workspace',
-            systemImage: 'calendar',
-            selectedSystemImage: 'calendar',
-            icon: const AppIcon(GudgideIcon.navWorkspace, size: 28),
-            selectedIcon: const AppIcon(GudgideIcon.navWorkspace, size: 30),
-            page: WorkspaceScreen(session: session),
+          const NavigationDestination(
+            icon: AppIcon(GudgideIcon.navWorkspace, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navWorkspace, size: 30),
+            label: 'Workspace',
           ),
-          LiquidGlassTabDestination(
-            title: 'Profile',
-            systemImage: 'person',
-            selectedSystemImage: 'person.fill',
-            icon: const AppIcon(GudgideIcon.navProfile, size: 28),
-            selectedIcon: const AppIcon(GudgideIcon.navProfile, size: 30),
-            page: ProfileScreen(
-              session: session,
-              themeController: widget.themeController,
-            ),
+          const NavigationDestination(
+            icon: AppIcon(GudgideIcon.navProfile, size: 28),
+            selectedIcon: AppIcon(GudgideIcon.navProfile, size: 30),
+            label: 'Profile',
           ),
           if (session.isAdmin)
-            LiquidGlassTabDestination(
-              title: 'Admin',
-              systemImage: 'shield',
-              selectedSystemImage: 'shield.fill',
-              icon: const AppIcon(GudgideIcon.navAdmin, size: 28),
-              selectedIcon: const AppIcon(GudgideIcon.navAdmin, size: 30),
-              page: AdminScreen(session: session),
+            const NavigationDestination(
+              icon: AppIcon(GudgideIcon.navAdmin, size: 28),
+              selectedIcon: AppIcon(GudgideIcon.navAdmin, size: 30),
+              label: 'Admin',
             ),
         ];
 
-        final safeIndex = index.clamp(0, destinations.length - 1);
+        final pages = <Widget>[
+          ChatScreen(session: session),
+          DiscoverScreen(session: session),
+          JourneyScreen(
+            session: session,
+            themeController: widget.themeController,
+          ),
+          WorkspaceScreen(session: session),
+          ProfileScreen(
+            session: session,
+            themeController: widget.themeController,
+          ),
+          if (session.isAdmin) AdminScreen(session: session),
+        ];
+
+        final safeIndex = index.clamp(0, pages.length - 1);
+        final scheme = Theme.of(context).colorScheme;
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
@@ -244,20 +237,54 @@ class _AppShellState extends State<AppShell> {
             controller: _coachTour,
             child: Stack(
               children: [
-                LiquidGlassTabScaffold(
-                  currentIndex: safeIndex,
-                  onIndexChanged: (i) => setState(() => index = i),
-                  themeBuilder: LiquidGlassTheme.adaptive,
-                  destinations: destinations,
-                ),
-                // Why: native UITabBar is not a Flutter widget; keep a bottom
-                // geometry target so coach-tour nav holes still resolve.
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: SizedBox(
-                    key: CoachTourTargets.navBar,
-                    height: 72,
-                    width: double.infinity,
+                Scaffold(
+                  extendBody: true,
+                  body: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 88),
+                      child: IndexedStack(
+                        index: safeIndex,
+                        children: pages,
+                      ),
+                    ),
+                  ),
+                  bottomNavigationBar: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    child: LiquidGlassMaterial(
+                      borderRadius: 28,
+                      style: const LiquidGlassStyle(
+                        nativeInterfaceStyle: LiquidGlassInterfaceStyle.theme,
+                      ),
+                      child: NavigationBar(
+                        key: CoachTourTargets.navBar,
+                        backgroundColor: Colors.transparent,
+                        surfaceTintColor: Colors.transparent,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        indicatorColor:
+                            GudGideColors.primary.withValues(alpha: 0.16),
+                        selectedIndex: safeIndex,
+                        onDestinationSelected: (i) =>
+                            setState(() => index = i),
+                        destinations: destinations,
+                        labelTextStyle: WidgetStateProperty.resolveWith(
+                          (states) {
+                            final selected =
+                                states.contains(WidgetState.selected);
+                            return TextStyle(
+                              fontSize: 12,
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: selected
+                                  ? GudGideColors.primary
+                                  : scheme.onSurfaceVariant,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 ListenableBuilder(

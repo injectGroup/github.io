@@ -75,7 +75,10 @@ class _GudGideAppState extends State<GudGideApp> {
         listenable: widget.themeController,
         builder: (context, _) {
           return LiquidGlassThemeScope(
+            // Why: glass chrome should tint with Gudgide brand, not package blue.
             theme: const LiquidGlassTheme(
+              activeColor: GudGideColors.primary,
+              inactiveColor: Color(0xFF6B6B6B),
               fallbackTintLight: Color(0x59FFFFFF),
               fallbackTintDark: Color(0x66000000),
             ),

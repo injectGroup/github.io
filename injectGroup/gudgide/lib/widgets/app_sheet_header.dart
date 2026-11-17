@@ -7,7 +7,7 @@ import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 ///
 /// Why: drag handles alone are easy to miss on phone and web — members need a
 /// clear control that pops back to Journey, Workspace, or Profile.
-/// Glass icon buttons use native UIGlassEffect on iOS 26+ (frosted elsewhere).
+/// Glass is only the background strip; Gudgide [AppIcon]s stay as the glyphs.
 class AppSheetHeader extends StatelessWidget {
   const AppSheetHeader({
     super.key,
@@ -22,10 +22,6 @@ class AppSheetHeader extends StatelessWidget {
   /// Defaults to [Navigator.maybePop] when omitted.
   final VoidCallback? onBack;
 
-  static const _glass = LiquidGlassStyle(
-    nativeInterfaceStyle: LiquidGlassInterfaceStyle.theme,
-  );
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -34,47 +30,46 @@ class AppSheetHeader extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-      child: Row(
-        children: [
-          LiquidGlassIconButton(
-            size: 40,
-            iconSize: 20,
-            style: _glass,
-            semanticLabel: 'Back',
-            onPressed: dismiss,
-            icon: AppIcon(GudgideIcon.back, color: scheme.onSurface),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (subtitle != null && subtitle!.trim().isNotEmpty)
+      child: LiquidGlassMaterial(
+        borderRadius: 20,
+        style: const LiquidGlassStyle(
+          nativeInterfaceStyle: LiquidGlassInterfaceStyle.theme,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Back',
+              onPressed: dismiss,
+              icon: AppIcon(GudgideIcon.back, color: scheme.onSurface),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    subtitle!,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    title,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-              ],
+                  if (subtitle != null && subtitle!.trim().isNotEmpty)
+                    Text(
+                      subtitle!,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          LiquidGlassIconButton(
-            size: 40,
-            iconSize: 20,
-            style: _glass,
-            semanticLabel: 'Close',
-            onPressed: dismiss,
-            icon: AppIcon(GudgideIcon.close, color: scheme.onSurface),
-          ),
-        ],
+            IconButton(
+              tooltip: 'Close',
+              onPressed: dismiss,
+              icon: AppIcon(GudgideIcon.close, color: scheme.onSurface),
+            ),
+          ],
+        ),
       ),
     );
   }

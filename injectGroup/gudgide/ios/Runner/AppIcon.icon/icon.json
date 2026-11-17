@@ -1,15 +1,11 @@
 {
   "fill-specializations" : [
     {
-      "value" : {
-        "solid" : "srgb:0.00000,0.00000,0.00000,1.00000"
-      }
+      "value" : "system-light"
     },
     {
       "appearance" : "dark",
-      "value" : {
-        "solid" : "srgb:0.11000,0.11000,0.11800,1.00000"
-      }
+      "value" : "system-dark"
     }
   ],
   "groups" : [
@@ -17,13 +13,33 @@
       "layers" : [
         {
           "glass" : true,
-          "image-name" : "Handshake.svg",
+          "image-name" : "GlassPlate.svg",
+          "name" : "GlassPlate",
+          "opacity" : 0.85
+        }
+      ],
+      "lighting" : "combined",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.25
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.65
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "Handshake.png",
           "name" : "Handshake",
           "opacity" : 1,
           "fill-specializations" : [
             {
               "value" : {
-                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+                "solid" : "srgb:0.12000,0.12000,0.13000,1.00000"
               }
             },
             {
@@ -44,12 +60,12 @@
       "lighting" : "individual",
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.5
+        "opacity" : 0.45
       },
       "specular" : true,
       "translucency" : {
         "enabled" : true,
-        "value" : 0.4
+        "value" : 0.35
       }
     }
   ],

@@ -39,5 +39,5 @@ AppIcon.brand(GudgideBrandIcon.phasePrepare, size: 48);
 
 ## iOS Liquid Glass
 
-- **Launcher:** [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md) + `ios/Runner/AppIcon.icon` (appearance fill-specializations + previews)
-- **In-app:** `ios_liquid_glass` — native tab shell + glass sheet headers on iOS 26+; frosted fallback elsewhere. `AppSectionCard` stays Material (ListTile/clip rules).
+- **Launcher:** [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md) + `ios/Runner/AppIcon.icon` (glass plate + handshake; not opaque black)
+- **In-app:** glass is **background only** (`LiquidGlassMaterial` behind Material nav / sheet header). Gudgide clay `AppIcon`s and brand colors stay. `AppSectionCard` stays Material.
