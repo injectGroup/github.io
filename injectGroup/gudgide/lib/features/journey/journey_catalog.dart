@@ -6,7 +6,9 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// Copy contract (one job per surface — say each point once):
 /// - [JourneyStageDef.summary]: stage overview on Journey list only
 /// - [JourneyTaskDef.whyItMatters] / [JourneyTaskDef.learnBody]: companion
-///   opening script + RAG fuel only — **never** task-sheet page chrome
+///   opening scope + RAG fuel only — **never** task-sheet page chrome
+/// - [JourneyTaskDef.openingAsk]: preferred local reply-trigger (process
+///   question/request); kind fallbacks when null — never sheet CTA copy
 /// - Opening chat structure: welcome → scope → reply trigger
 ///   (`buildJourneyOpeningBeats`); sheet shows Progress above companion
 class JourneyCatalog {
@@ -99,6 +101,9 @@ class JourneyCatalog {
           'Confirm you understand the stages ahead. Say what is still unclear — '
           'for example how firm your timeline is, or whether other destinations '
           'should be considered if they fit better.',
+      openingAsk:
+          'How firm is your timeline, and should we also consider other '
+          'destinations if they fit better?',
       // Why: overview must not open the credential/salary interview.
       collectFields: ['timelineNote', 'openToOtherDestinations'],
       badgeOnVerify: 'Journey started',
@@ -118,6 +123,9 @@ class JourneyCatalog {
           'grade, current role and experience, pay (with currency), target job '
           'if you have one, English test score if you have one, and any '
           'professional registration.',
+      openingAsk:
+          'What is your highest qualification, and roughly what salary are you '
+          'targeting?',
       collectFields: [
         'highestQualification',
         'institution',
@@ -146,6 +154,8 @@ class JourneyCatalog {
           'Cover your intended level and subject, any school shortlist, how you '
           'will fund study, career aim after graduation, and English score if '
           'you have one.',
+      openingAsk:
+          'What level and subject are you aiming for, and how will you fund study?',
       collectFields: [
         'highestQualification',
         'course',
@@ -165,6 +175,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'study_track',
       setsTrackValue: 'high_demand',
+      openingAsk: 'Which study path fits you best right now?',
     ),
     // Asylum
     const JourneyTaskDef(
@@ -179,6 +190,9 @@ class JourneyCatalog {
       learnBody:
           'Share your situation at a pace that feels safe, what evidence you '
           'already have, and whether you need a legal referral.',
+      openingAsk:
+          'What feels safe to share about your situation, and do you need a '
+          'legal referral?',
       collectFields: ['otherNote', 'timelineNote'],
     ),
     const JourneyTaskDef(
@@ -191,6 +205,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'claim_track',
       setsTrackValue: 'in_country',
+      openingAsk: 'Which claim path fits your situation best?',
     ),
     // Family
     const JourneyTaskDef(
@@ -204,6 +219,8 @@ class JourneyCatalog {
       learnBody:
           'Cover your sponsor’s income, the proof of your relationship you hold, '
           'and any gaps.',
+      openingAsk:
+          'What sponsor income and relationship proof do you already have?',
       collectFields: [
         'salaryAmount',
         'salaryCurrency',
@@ -220,6 +237,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'dependent_track',
       setsTrackValue: 'spouse',
+      openingAsk: 'Which dependent path fits your family?',
     ),
     // Innovator
     const JourneyTaskDef(
@@ -232,6 +250,8 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody:
           'Cover your business idea, stage, and any endorsing bodies you are considering.',
+      openingAsk:
+          'What is your business idea, and which endorsing bodies are you considering?',
       collectFields: ['otherNote', 'fundingSource', 'professionalBody'],
     ),
     const JourneyTaskDef(
@@ -244,6 +264,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'talent_track',
       setsTrackValue: 'innovator_founder',
+      openingAsk: 'Which talent path fits you best?',
     ),
     // Ancestry / YMS
     const JourneyTaskDef(
@@ -257,6 +278,9 @@ class JourneyCatalog {
       learnBody:
           'Cover your lineage documents or Youth Mobility ballot status and '
           'what is still missing.',
+      openingAsk:
+          'Which lineage documents or Youth Mobility ballot results do you have, '
+          'and what is still missing?',
       collectFields: ['otherNote', 'timelineNote'],
     ),
     const JourneyTaskDef(
@@ -269,6 +293,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'mobility_track',
       setsTrackValue: 'ancestry_settlement',
+      openingAsk: 'Which mobility path are you following?',
     ),
     // British citizen / repatriation
     const JourneyTaskDef(
@@ -284,6 +309,9 @@ class JourneyCatalog {
           'If your British passport is expired or missing, or you need a '
           'Certificate of Entitlement, start that before booking flights. '
           'You already have the right to live here — skip visa checklists.',
+      openingAsk:
+          'Is your British passport valid, or do you still need a Certificate '
+          'of Entitlement?',
       badgeOnVerify: 'British travel docs checked',
     ),
     const JourneyTaskDef(
@@ -296,6 +324,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'citizen_track',
       setsTrackValue: 'first_move',
+      openingAsk: 'Are you moving to the UK for the first time, or returning?',
     ),
     const JourneyTaskDef(
       id: 's1-citizen-first-move-plan',
@@ -309,6 +338,8 @@ class JourneyCatalog {
       trackId: 'first_move',
       learnBody:
           'Cover documents, housing search, shipping, and when you want to fly.',
+      openingAsk:
+          'In what order will you handle documents, housing, shipping, and flights?',
     ),
     const JourneyTaskDef(
       id: 's1-citizen-returning-plan',
@@ -324,6 +355,9 @@ class JourneyCatalog {
       learnBody:
           'Cover what you still have in the UK (NI, bank, GP, address history) '
           'and what needs reactivating.',
+      openingAsk:
+          'What UK accounts or records do you still have, and what needs '
+          'reactivating?',
     ),
     // Temporary religious
     const JourneyTaskDef(
@@ -335,6 +369,9 @@ class JourneyCatalog {
           'Your temporary role and sponsor certificate must meet the religious worker rules.',
       kind: JourneyTaskKind.submitText,
       learnBody: 'Cover your role, sponsor, and certificate status.',
+      openingAsk:
+          'What is your role, who is sponsoring you, and what is the '
+          'certificate status?',
       collectFields: ['jobTitle', 'professionalBody', 'otherNote'],
     ),
     // Visitors
@@ -348,6 +385,8 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody:
           'Cover why you are visiting and the ties that show you will return home.',
+      openingAsk:
+          'Why are you visiting, and what ties show you will return home?',
     ),
     const JourneyTaskDef(
       id: 's1-visitors-track',
@@ -359,6 +398,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'visit_track',
       setsTrackValue: 'tourism',
+      openingAsk: 'Is this visit for holiday, business, or medical care?',
     ),
     // Other
     const JourneyTaskDef(
@@ -371,6 +411,8 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody:
           'Cover your goal, constraints, and what you have already tried.',
+      openingAsk:
+          'What is your goal, what limits you, and what have you already tried?',
     ),
   ];
 
@@ -379,90 +421,123 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's2-learn-funding',
       stageId: 'stage-2',
-      title: 'Funding and credentialing briefing',
+      title: 'Funding and credentials briefing',
       whyItMatters:
-          'Money and proofs come before you spend on exams or agencies.',
+          'Sort money and proofs before you pay for exams or agencies.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Decide how you will fund this move and which credentials or English '
-          'steps are still open. Then complete a budget or proof-of-funds plan '
-          'and choose a funding track. Credential tasks follow your pathway.',
+          'Decide how you will pay for this move, and which English tests or '
+          'professional papers you still need. Then make a budget or '
+          'proof-of-funds plan and choose whether you can pay your own way or '
+          'need longer savings and sponsorship help. Credential tasks follow '
+          'your pathway.',
+      openingAsk:
+          'Do you have any questions about funding or credentials for this '
+          'stage, or are you ready to continue?',
     ),
     const JourneyTaskDef(
       id: 's2-budget-calculator',
       stageId: 'stage-2',
-      title: 'Relocation budget and runway calculator',
+      title: 'Relocation budget and savings calculator',
       whyItMatters:
-          'Your runway shows whether you can self-fund soon or need a longer capital plan.',
+          'Your savings timeline shows whether you can pay your own way soon, '
+          'or need a longer savings and sponsorship plan.',
       kind: JourneyTaskKind.calculator,
       setsTrackKey: 'funding_track',
       setsTrackValue: 'self_funded',
+      openingAsk: 'Which funding option fits you best right now?',
     ),
     const JourneyTaskDef(
       id: 's2-funding-self',
       stageId: 'stage-2',
-      title: 'Self-funded fast-track checklist',
+      title: 'Self-funded next steps checklist',
       whyItMatters:
-          'When runway covers most costs, prioritise exams and matching.',
+          'If your savings cover most of the costs, focus next on exams and '
+          'finding a job, agency, or sponsor.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'funding_track',
       trackId: 'self_funded',
       learnBody:
-          'Cover exam dates, agency or sponsor matching, and any deadline reminders you need.',
+          'Write down the exam dates you need, how you will find a job, '
+          'agency, or sponsor, and any deadlines you must not miss.',
+      openingAsk:
+          'What exams, job or sponsor steps, and deadlines will you take next '
+          '— add dates where you have them?',
     ),
     const JourneyTaskDef(
       id: 's2-funding-capital',
       stageId: 'stage-2',
-      title: 'Capital and sponsorship plan',
+      title: 'Savings and sponsorship plan',
       whyItMatters:
-          'When monthly savings are low, plan micro-savings, grants, and ethical recruiter support.',
+          'If monthly savings are low, plan small regular savings, grants, and '
+          'fair recruiter help.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'funding_track',
       trackId: 'capital_sponsorship',
-      learnBody: 'Cover savings targets, grants, and recruiter options.',
+      learnBody:
+          'Write your savings targets, any grants you will apply for, and '
+          'recruiter options you trust.',
+      openingAsk:
+          'What savings target, grants, and recruiter options are you planning?',
     ),
     const JourneyTaskDef(
       id: 's2-workers-english',
       stageId: 'stage-2',
       pathwayScope: 'workers',
-      title: 'English test and regulatory pin plan',
+      title: 'English test and registration plan',
       whyItMatters:
-          'English scores and regulatory pins have expiry windows.',
+          'English test scores and professional registration can expire — plan '
+          'them early.',
       kind: JourneyTaskKind.submitFile,
       badgeOnVerify: 'Credentials planned',
       learnBody:
-          'Name which English test and pin you need, then upload your plan or evidence.',
+          'Say which English test and registration you need, then upload your '
+          'plan or proof.',
+      openingAsk:
+          'Which English test and registration do you need, and can you upload '
+          'your plan or proof?',
     ),
     const JourneyTaskDef(
       id: 's2-students-pof',
       stageId: 'stage-2',
       pathwayScope: 'students',
-      title: 'Tuition and proof-of-funds (28-day) plan',
+      title: 'Tuition and proof-of-funds plan',
       whyItMatters:
-          'Student finance evidence must match current maintenance rules.',
+          'Student money evidence must match the current living-cost rules, '
+          'including the 28-day funds rule.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover tuition, living costs, and the 28-day funds rule.',
+      learnBody:
+          'Cover tuition, living costs, and how your funds meet the 28-day rule.',
+      openingAsk:
+          'How will you cover tuition and living costs under the 28-day funds '
+          'rule?',
     ),
     const JourneyTaskDef(
       id: 's2-asylum-evidence',
       stageId: 'stage-2',
       pathwayScope: 'asylum',
-      title: 'Chronological evidence and personal statement',
+      title: 'Evidence timeline and personal statement',
       whyItMatters:
           'A clear timeline strengthens screening and legal referrals.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover your timeline and statement draft.',
+      learnBody: 'Write your timeline and a draft of your personal statement.',
+      openingAsk:
+          'Can you share your timeline and a draft of your personal statement?',
     ),
     const JourneyTaskDef(
       id: 's2-family-maintenance',
       stageId: 'stage-2',
       pathwayScope: 'family',
-      title: 'Co-habitation and financial maintenance vault',
+      title: 'Living-together and money proof pack',
       whyItMatters:
-          'Keep proof that your sponsor can maintain the family unit in one place.',
+          'Keep proof that your sponsor can support the family in one place.',
       kind: JourneyTaskKind.submitFile,
       learnBody:
-          'List which co-habitation and finance proofs you have, then upload them.',
+          'List which living-together and money proofs you have, then upload '
+          'them.',
+      openingAsk:
+          'Which living-together and money proofs do you have — can you upload '
+          'them?',
     ),
     const JourneyTaskDef(
       id: 's2-innovator-deck',
@@ -470,20 +545,27 @@ class JourneyCatalog {
       pathwayScope: 'innovator',
       title: 'Pitch deck, business plan, and recommendation letters',
       whyItMatters:
-          'Endorsement packs need a coherent story and third-party letters.',
+          'Endorsement packs need a clear story and supporting letters.',
       kind: JourneyTaskKind.submitFile,
       learnBody: 'Summarise your deck and letters, then upload the pack.',
+      openingAsk:
+          'Can you summarise your deck and letters, then upload the pack?',
     ),
     const JourneyTaskDef(
       id: 's2-citizen-tax-housing',
       stageId: 'stage-2',
       pathwayScope: 'britishCitizen',
-      title: 'UK tax residency and housing runway plan',
+      title: 'UK tax residency and first housing plan',
       whyItMatters:
-          'Citizens still need a clear plan for tax residency days, NI, and '
-          'first months of rent.',
+          'Citizens still need a clear plan for tax residency days, National '
+          'Insurance, and the first months of rent.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover tax residency days, NI, and housing runway.',
+      learnBody:
+          'Cover tax residency days, National Insurance, and how you will pay '
+          'rent at first.',
+      openingAsk:
+          'What is your plan for tax residency days, National Insurance, and '
+          'first months of rent?',
     ),
     const JourneyTaskDef(
       id: 's2-citizen-shipping',
@@ -491,62 +573,77 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Shipping belongings and customs plan',
       whyItMatters:
-          'Sea freight, air freight, and what you leave behind change cost '
-          'and arrival-week stress.',
+          'Sea freight, air freight, and what you leave behind change cost and '
+          'stress in your first week.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover shipping options and customs.',
+      learnBody: 'Cover shipping options and customs steps.',
+      openingAsk:
+          'Will you ship by sea or air, what will you leave behind, and what '
+          'customs steps do you expect?',
     ),
     const JourneyTaskDef(
       id: 's2-citizen-credit-transfer',
       stageId: 'stage-2',
       pathwayScope: 'britishCitizen',
-      title: 'Credit history transfer and UK banking prep',
+      title: 'Credit history and first UK bank',
       whyItMatters:
-          'Dual nationals often start UK credit from zero — plan reporting and '
-          'which bank you will open first.',
+          'Dual nationals often start UK credit from zero — plan how you will '
+          'build a record and which bank you will open first.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover credit build and first UK bank.',
+      learnBody: 'Cover how you will build credit and which UK bank you will open first.',
+      openingAsk:
+          'How will you build UK credit, and which bank will you open first?',
     ),
     const JourneyTaskDef(
       id: 's2-ancestry-funds',
       stageId: 'stage-2',
       pathwayScope: 'ancestryYms',
-      title: 'Maintenance funds and sponsorship certificate check',
+      title: 'Living funds and sponsor certificate check',
       whyItMatters:
-          'Entry clearance needs funds and, where required, a sponsor certificate.',
+          'Entry clearance needs enough funds and, where required, a sponsor '
+          'certificate.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover maintenance funds and any sponsor certificate.',
+      learnBody: 'Cover your living funds and any sponsor certificate.',
+      openingAsk:
+          'What living funds do you have, and do you need a sponsor certificate?',
     ),
     const JourneyTaskDef(
       id: 's2-religious-funds',
       stageId: 'stage-2',
       pathwayScope: 'temporaryReligious',
-      title: 'Maintenance and sponsor support plan',
+      title: 'Living costs and sponsor support plan',
       whyItMatters:
-          'Temporary religious roles still need living-cost clarity.',
+          'Temporary religious roles still need a clear living-cost plan.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover living costs and sponsor support.',
+      learnBody: 'Cover living costs and how your sponsor will support you.',
+      openingAsk:
+          'What are your living costs, and how will your sponsor support you?',
     ),
     const JourneyTaskDef(
       id: 's2-visitors-bank',
       stageId: 'stage-2',
       pathwayScope: 'visitors',
-      title: 'Bank statement audit (lump-sum flags)',
+      title: 'Bank statement check',
       whyItMatters:
-          'Unexplained deposits often cause visitor refusals.',
+          'Large unexplained deposits often cause visitor refusals.',
       kind: JourneyTaskKind.submitFile,
       learnBody:
           'Note recent large deposits, then upload statements for review.',
+      openingAsk:
+          'Have you had any large recent deposits, and can you upload your '
+          'statements?',
     ),
     const JourneyTaskDef(
       id: 's2-other-funds',
       stageId: 'stage-2',
       pathwayScope: 'other',
-      title: 'Open funding and document plan',
+      title: 'Funding and documents plan',
       whyItMatters:
-          'Capture what you can fund and which documents you already hold.',
+          'Write down what you can fund and which documents you already hold.',
       kind: JourneyTaskKind.submitText,
       learnBody: 'Cover funding and documents you already hold.',
+      openingAsk:
+          'What can you fund yourself, and which documents do you already hold?',
     ),
   ];
 

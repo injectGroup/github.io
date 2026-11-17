@@ -151,6 +151,7 @@ class JourneyTaskDef {
     this.setsTrackKey,
     this.setsTrackValue,
     this.learnBody,
+    this.openingAsk,
     this.collectFields = const [],
     this.badgeOnVerify,
   });
@@ -176,6 +177,11 @@ class JourneyTaskDef {
   final String? setsTrackValue;
 
   final String? learnBody;
+
+  /// Local companion opening reply-trigger for this step (preferred over
+  /// kind-generic fallbacks). Process question or concrete ask only — never
+  /// sheet CTA copy. Null = use kind / backfill fallback in the opening script.
+  final String? openingAsk;
 
   /// Relocation-profile keys this task may ask or extract (subset of
   /// [kRelocationProfileKeys]). Empty = no progressive-profile interview.

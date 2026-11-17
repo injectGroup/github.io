@@ -18,15 +18,30 @@ void main() {
     // Why: catalogue why is a full sentence — keep it intact as the scope beat.
     expect(beats[1], startsWith(def.whyItMatters.trim().substring(0, 12)));
     expect(beats[1].toLowerCase(), isNot(contains('we will you')));
-    expect(
-      beats[2],
-      'Do you have any questions about this step, or are you ready to continue?',
-    );
+    expect(beats[2], def.openingAsk);
     expect(beats[2].toLowerCase(), isNot(contains('mark as read')));
     expect(beats[2].toLowerCase(), isNot(contains('tap')));
   });
 
-  test('runway calculator scope keeps why sentence intact', () {
+  test('self-funded checklist uses plain scope and scoped openingAsk', () {
+    final def = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's2-funding-self',
+    );
+    final beats = buildJourneyOpeningBeats(
+      def: def,
+      isBackfill: false,
+    );
+    expect(beats[1].toLowerCase(), isNot(contains('runway')));
+    expect(beats[1].toLowerCase(), contains('savings'));
+    expect(beats[2], def.openingAsk);
+    expect(beats[2].toLowerCase(), contains('exam'));
+    expect(
+      beats[2].toLowerCase(),
+      isNot(contains('what is your answer for this step')),
+    );
+  });
+
+  test('savings calculator scope keeps why sentence intact', () {
     final def = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's2-budget-calculator',
     );
@@ -36,11 +51,11 @@ void main() {
     );
     expect(
       beats[1],
-      'Your runway shows whether you can self-fund soon or need a longer '
-      'capital plan.',
+      'Your savings timeline shows whether you can pay your own way soon, '
+      'or need a longer savings and sponsorship plan.',
     );
     expect(beats[1].toLowerCase(), isNot(contains('we will your')));
-    expect(beats[2], 'Which option fits you best for this step?');
+    expect(beats[2], 'Which funding option fits you best right now?');
   });
 
   test('scope includes learnBody when present', () {
@@ -74,6 +89,31 @@ void main() {
     );
   });
 
+  test('openingAsk preferred over kind fallback', () {
+    final def = JourneyTaskDef(
+      id: 'ask-test',
+      stageId: 'stage-2',
+      title: 'Ask test',
+      whyItMatters: 'We need a clear plan.',
+      kind: JourneyTaskKind.submitText,
+      openingAsk: 'What deadlines are on your list?',
+    );
+    final beats = buildJourneyOpeningBeats(def: def, isBackfill: false);
+    expect(beats[2], 'What deadlines are on your list?');
+  });
+
+  test('kind fallback used when openingAsk missing', () {
+    final def = JourneyTaskDef(
+      id: 'fallback-test',
+      stageId: 'stage-3',
+      title: 'Fallback',
+      whyItMatters: 'We need a clear plan.',
+      kind: JourneyTaskKind.submitText,
+    );
+    final beats = buildJourneyOpeningBeats(def: def, isBackfill: false);
+    expect(beats[2], 'What is your answer for this step?');
+  });
+
   test('catalogue scope beats never force we-will onto sentence subjects', () {
     final broken = RegExp(
       r'we will (your|our|the|a|an|this|that|these|those|if|when|without|'
@@ -98,31 +138,72 @@ void main() {
     }
   });
 
-  test('healLegacyJourneyOpeningScope rewrites mangled second beat', () {
+  test('stage 1 and 2 tasks set openingAsk', () {
+    for (final t in JourneyCatalog.allTasks) {
+      if (t.stageId != 'stage-1' && t.stageId != 'stage-2') continue;
+      expect(
+        t.openingAsk?.trim().isNotEmpty,
+        isTrue,
+        reason: t.id,
+      );
+    }
+  });
+
+  test('healJourneyOpeningBeats rewrites mangled second beat', () {
     final def = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's2-budget-calculator',
     );
     final legacyScope =
         'In this step we will your runway shows whether you can self-fund '
         'soon or need a longer capital plan.';
-    expect(isLegacyForcedStemScopeBeat(legacyScope, def.whyItMatters), isTrue);
+    expect(isLegacyForcedStemScopeBeat(legacyScope, def.whyItMatters), isFalse);
+    // Why: mangled stem used the *old* why; heal by catalogue mismatch instead.
     final history = [
-      {'role': 'model', 'text': 'Welcome to ${def.title}.'},
+      {'role': 'model', 'text': 'Welcome to Relocation budget and runway calculator.'},
       {'role': 'model', 'text': legacyScope},
       {'role': 'model', 'text': 'Which option fits you best for this step?'},
       {'role': 'user', 'text': 'Self-funded'},
     ];
-    final healed = healLegacyJourneyOpeningScope(
+    final healed = healJourneyOpeningBeats(
       history: history,
       def: def,
       isBackfill: false,
     );
-    expect(
-      healed[1]['text'],
-      'Your runway shows whether you can self-fund soon or need a longer '
-      'capital plan.',
-    );
+    expect(healed[0]['text'], 'Welcome to ${def.title}.');
+    expect(healed[1]['text'], startsWith('Your savings timeline'));
+    expect(healed[2]['text'], def.openingAsk);
     expect(healed[3]['text'], 'Self-funded');
+  });
+
+  test('healJourneyOpeningBeats refreshes stale self-funded jargon', () {
+    final def = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's2-funding-self',
+    );
+    final history = [
+      {
+        'role': 'model',
+        'text': 'Welcome to Self-funded fast-track checklist.',
+      },
+      {
+        'role': 'model',
+        'text':
+            'When runway covers most costs, prioritise exams and matching. '
+            'Cover exam dates, agency or sponsor matching, and any deadline '
+            'reminders you need.',
+      },
+      {
+        'role': 'model',
+        'text': 'What is your answer for this step?',
+      },
+    ];
+    final healed = healJourneyOpeningBeats(
+      history: history,
+      def: def,
+      isBackfill: false,
+    );
+    expect(healed[0]['text'], 'Welcome to ${def.title}.');
+    expect(healed[1]['text']!.toLowerCase(), isNot(contains('runway')));
+    expect(healed[2]['text'], def.openingAsk);
   });
 
   test('backfill trigger asks for timeline', () {
@@ -132,6 +213,7 @@ void main() {
       title: 'Backfill',
       whyItMatters: 'We need a rough timeline.',
       kind: JourneyTaskKind.submitText,
+      openingAsk: 'What is already booked?',
     );
     final beats = buildJourneyOpeningBeats(
       def: def,

@@ -5,6 +5,7 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// Why: catalogue [JourneyTaskDef.whyItMatters] / [JourneyTaskDef.learnBody] are
 /// script + RAG fuel — never sheet chrome. Structure is always:
 /// welcome → scope → reply trigger (short question/request only; sheet owns CTA).
+/// Prefer [JourneyTaskDef.openingAsk] for the third beat when set.
 List<String> buildJourneyOpeningBeats({
   required JourneyTaskDef def,
   required bool isBackfill,
@@ -22,9 +23,9 @@ List<String> buildJourneyOpeningBeats({
 String _scopeBeat(JourneyTaskDef def) {
   final why = def.whyItMatters.trim();
   final body = def.learnBody?.trim() ?? '';
-  // Why: catalogue whyItMatters is already a full sentence ("Your runway
-  // shows…"). Do not force "In this step we will " + lowercased lead — that
-  // produced broken chat like "we will your runway shows…".
+  // Why: catalogue whyItMatters is already a full sentence. Do not force
+  // "In this step we will " + lowercased lead — that produced broken chat
+  // like "we will your savings timeline shows…".
   if (why.isEmpty && body.isEmpty) {
     return 'In this step we will work through what you need for this '
         'Journey process.';
@@ -63,29 +64,67 @@ bool isLegacyForcedStemScopeBeat(String scope, String whyItMatters) {
   return scope.contains(mangledCore);
 }
 
-/// Rewrites a legacy mangled opening scope turn in place when present.
+/// Rewrites stale opening welcome / scope / trigger turns to match the
+/// current catalogue (including legacy forced-stem scope).
 ///
 /// Returns a new list when healed; otherwise returns [history] unchanged.
-List<Map<String, String>> healLegacyJourneyOpeningScope({
+List<Map<String, String>> healJourneyOpeningBeats({
   required List<Map<String, String>> history,
   required JourneyTaskDef def,
   required bool isBackfill,
 }) {
-  if (history.length < 2) return history;
-  final second = history[1];
-  if (second['role'] != 'model') return history;
-  final scope = second['text'] ?? '';
-  if (!isLegacyForcedStemScopeBeat(scope, def.whyItMatters)) {
-    return history;
-  }
+  if (history.isEmpty) return history;
+  if (history.first['role'] != 'model') return history;
+
   final beats = buildJourneyOpeningBeats(def: def, isBackfill: isBackfill);
-  return [
-    for (var i = 0; i < history.length; i++)
-      if (i == 1)
-        {'role': 'model', 'text': beats[1]}
-      else
-        Map<String, String>.from(history[i]),
+  var changed = false;
+  final out = <Map<String, String>>[
+    for (final turn in history) Map<String, String>.from(turn),
   ];
+
+  // Why: title rewrites (e.g. Self-funded fast-track → next steps) should
+  // refresh the welcome without wiping later user turns.
+  if (out[0]['text'] != beats[0] && _looksLikeWelcome(out[0]['text'] ?? '')) {
+    out[0]['text'] = beats[0];
+    changed = true;
+  }
+
+  if (out.length >= 2 && out[1]['role'] == 'model') {
+    final scope = out[1]['text'] ?? '';
+    final shouldHealScope = scope != beats[1] ||
+        isLegacyForcedStemScopeBeat(scope, def.whyItMatters);
+    if (shouldHealScope && scope != beats[1]) {
+      out[1]['text'] = beats[1];
+      changed = true;
+    }
+  }
+
+  if (out.length >= 3 && out[2]['role'] == 'model') {
+    final trigger = out[2]['text'] ?? '';
+    if (trigger != beats[2]) {
+      out[2]['text'] = beats[2];
+      changed = true;
+    }
+  }
+
+  return changed ? out : history;
+}
+
+/// Backward-compatible alias — prefer [healJourneyOpeningBeats].
+List<Map<String, String>> healLegacyJourneyOpeningScope({
+  required List<Map<String, String>> history,
+  required JourneyTaskDef def,
+  required bool isBackfill,
+}) =>
+    healJourneyOpeningBeats(
+      history: history,
+      def: def,
+      isBackfill: isBackfill,
+    );
+
+bool _looksLikeWelcome(String text) {
+  final t = text.trim().toLowerCase();
+  return t.startsWith('welcome to');
 }
 
 String _replyTrigger({
@@ -97,10 +136,13 @@ String _replyTrigger({
   if (isBackfill) {
     return 'About how long did this stage take you — weeks or months is fine?';
   }
-  // Why: credential audits continue facts already shared in overview.
-  if (def.id == 's1-workers-credential-audit') {
-    return 'What is your highest qualification, and roughly what salary are you '
-        'targeting?';
+  final ask = def.openingAsk?.trim() ?? '';
+  if (ask.isNotEmpty) {
+    return ask.endsWith('?') ||
+            ask.endsWith('.') ||
+            ask.endsWith('!')
+        ? ask
+        : '$ask?';
   }
   switch (def.kind) {
     case JourneyTaskKind.learn:

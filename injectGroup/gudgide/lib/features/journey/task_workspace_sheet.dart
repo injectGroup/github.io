@@ -128,9 +128,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       for (final turn in widget.task.companionHistory)
         {'role': turn.role, 'text': turn.text},
     ];
-    // Why: older opens forced "In this step we will " onto full-sentence why
-    // copy; rewrite that scope turn so reopen is readable without clearing chat.
-    final healed = healLegacyJourneyOpeningScope(
+    // Why: refresh stale welcome/scope/trigger when catalogue copy or
+    // openingAsk changes (also heals legacy "we will …" scope joins).
+    final healed = healJourneyOpeningBeats(
       history: restored,
       def: def,
       isBackfill: widget.isBackfill,
