@@ -3,7 +3,7 @@
 ## Intent
 
 - **Glass** = full-bleed translucent plate (`GlassPlate.svg`) + `system-light` / `system-dark` fills. SpringBoard applies the squircle mask. **Never** use a circle for the plate.
-- **Mark** = **thick outline** handshake (brand logo geometry — hollow interiors, not a solid filled clay blob). B&W with light/dark invert via `Handshake.png` / `HandshakeDark.png`.
+- **Mark** = **maximum-weight thick outline** handshake (brand logo geometry — hollow interiors, not a solid filled clay blob). B&W with light/dark invert via `Handshake.png` / `HandshakeDark.png`.
 
 ## Files
 
