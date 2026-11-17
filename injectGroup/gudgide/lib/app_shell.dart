@@ -178,8 +178,8 @@ class _AppShellState extends State<AppShell> {
         }
 
         // Why: GudgideLiquidBottomNav keeps clay AppIcons under an Impeller
-        // liquid morph lens with optical rim bend (not chromatic wash) that
-        // stays on the selected tab — Apple Liquid Glass over custom views.
+        // liquid morph lens that animates between tabs and stays on the
+        // selected tab (persistent glass — no flash-then-gone).
         LiquidGlassNavItem clayTab(
           String label,
           GudgideIcon icon, {
@@ -248,7 +248,7 @@ class _AppShellState extends State<AppShell> {
         // barOuterPaddingBottom; we zero padding for the overlay and keep a
         // tight intentional gap instead of the full home-indicator band.
         final homeIndicator = MediaQuery.viewPaddingOf(context).bottom;
-        const pillGrowHeight = 10.0;
+        const pillGrowHeight = 22.0;
         final barBottomGap = homeIndicator > 0 ? 10.0 : 12.0;
         final glassTheme = LiquidGlassTheme.of(context).copyWith(
           activeColor: GudGideColors.primary,
@@ -310,17 +310,13 @@ class _AppShellState extends State<AppShell> {
                       currentIndex: safeIndex,
                       onIndexChanged: (i) => setState(() => index = i),
                       theme: glassTheme,
-                      // Why: labels under the lens stretch into mush; Apple’s
-                      // liquid tab pattern is icon-forward so rim bend reads
-                      // on clay icons instead of warped text.
-                      hideLabels: true,
+                      hideLabels: false,
                       pillGrowHeight: pillGrowHeight,
-                      // Optical rim bend + mild thick-glass zoom — not rainbow.
-                      magnification: 1.03,
-                      refractionIndex: 1.5,
-                      refractionWidth: 14,
-                      opticalDepth: 0.16,
-                      chromaticAberration: 0.0015,
+                      // Animated Impeller liquid morph between tabs.
+                      magnification: 1.05,
+                      distortion: 0.10,
+                      distortionWidth: 16,
+                      chromaticAberration: 0.02,
                     ),
                   ),
                 ),
