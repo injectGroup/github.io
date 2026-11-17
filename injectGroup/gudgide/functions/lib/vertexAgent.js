@@ -249,7 +249,7 @@ function buildSystemInstruction({
   journeyTaskWhy,
   journeyTaskLearnBody = null,
   journeyTaskKind = null,
-  journeyPrimaryAction = null,
+  journeyPrimaryAction = null, // kept for older clients; never mentioned in chat
   journeyCollectFields = [],
   relocationProfile = null,
   priorJourneyAnswers = "",
@@ -257,6 +257,7 @@ function buildSystemInstruction({
   hasFreshHit = false,
   enableGoogleSearch = true,
 }) {
+  void journeyPrimaryAction;
   const ctxLocationNote = locationContextNote || "";
   const authEventBlock =
     authEvent && typeof authEvent === "object"
@@ -321,20 +322,11 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
 `
       : "";
 
-  const primaryActionLabel =
-    String(journeyPrimaryAction || "").trim() ||
-    (journeyTaskKind === "learn"
-      ? "Mark as read"
-      : journeyTaskKind === "advisorCheckpoint"
-        ? "Open Plan / book advisor"
-        : "Submit for a check");
-
   const journeyCompanion =
     surface === "journey"
       ? `
 JOURNEY COMPANION — user is inside a Journey task workspace (do not tell them to open Chat):
 - Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}; kind: ${journeyTaskKind || "unknown"}.
-- Primary button on this sheet: "${primaryActionLabel}" (you cannot press it — the member must).
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
@@ -346,11 +338,11 @@ ${priorAnswersBlock}${collectRule}
 - Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — escalate to a human advisor instead. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
-- Say clearly that this is the end of this process / step (do not keep inventing new interview questions).
-- Tell them to tap "${primaryActionLabel}" on this sheet to submit and continue.
-- Explain that after a successful check they move on to the next task; when every task in the stage is verified, the next Journey stage unlocks.
+- Stop inventing new interview questions. Close with a short process-relevant question or acknowledgement only (e.g. any questions, or ready to continue).
+- NEVER tell them to tap Mark as read, Submit for a check, Book advisor, or any other sheet button — the sheet already shows the primary action.
+- Do not narrate next-stage unlock / button mechanics in chat.
 - Set stageComplete=true on that closing turn (Journey meaning: ready to submit — not an onboarding field gate). Keep stageComplete=false while you still need answers.
-- Never auto-submit and never claim you pressed the button for them.
+- Never auto-submit and never claim you pressed a sheet button for them.
 `
       : "";
 

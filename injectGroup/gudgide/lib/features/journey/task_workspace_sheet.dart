@@ -224,20 +224,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     );
   }
 
-  /// Why: if the model forgets the CTA, still name the button and next step.
-  String _ensureEndOfProcessCue(String modelText) {
-    final lower = modelText.toLowerCase();
-    final mentionsAction = lower.contains(_primaryLabel.toLowerCase()) ||
-        lower.contains('submit for a check') ||
-        lower.contains('mark as read') ||
-        lower.contains('book advisor');
-    if (mentionsAction) return modelText;
-    return '$modelText\n\n'
-        'That is the end of this process. Tap $_primaryLabel on this sheet '
-        'to submit and continue to the next task. When this stage is fully '
-        'checked, the next Journey stage unlocks.';
-  }
-
   @override
   void dispose() {
     _revealTimer?.cancel();
@@ -621,7 +607,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           journeyTaskWhy: def.whyItMatters,
           journeyTaskLearnBody: def.learnBody,
           journeyTaskKind: def.kind.name,
-          journeyPrimaryAction: _primaryLabel,
           journeyCollectFields: resolveJourneyCollectFields(def),
         ),
       );
@@ -631,9 +616,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
-      }
-      if (reply.stageComplete) {
-        modelText = _ensureEndOfProcessCue(modelText);
       }
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';

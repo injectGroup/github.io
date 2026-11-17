@@ -122,7 +122,7 @@ const SECTIONS = [
     whyItExists:
       "Task-aware help inside the worksheet — companion may ask or answer.",
     howToUse:
-      "Open any Journey task and message the companion. When it says this step is finished, tap Submit for a check (or Mark as read) to continue to the next task; a completed stage unlocks the next stage.",
+      "Open any Journey task and message the companion. When you are ready, use the sheet primary action (Submit for a check or Mark as read) to continue; a completed stage unlocks the next stage.",
   },
   {
     id: "workspace.home",
