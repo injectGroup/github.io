@@ -4,9 +4,9 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 
 /// Impeller liquid bottom nav with a **persistent** refractive selection lens.
 ///
-/// Jelly morph travel stays on the selected tab. Optics use optical rim bend
-/// (not a loupe) so icons/labels stay readable while the liquid glass remains
-/// visible. See Apple Liquid Glass custom-view guidance.
+/// Jelly morph stays on the selected tab. Icons paint in an [OverlayPortal]
+/// above Impeller (same pattern as coach-tour); the lens refracts the live
+/// page/bar backdrop so glyphs stay sharp.
 class GudgideLiquidBottomNav extends StatelessWidget {
   const GudgideLiquidBottomNav({
     required this.items,
@@ -16,16 +16,11 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     this.visibility = true,
     this.pillGrowHeight = 22,
     this.hideLabels = false,
-    /// `1.0` = no zoom of icons through the lens.
-    this.magnification = 1.0,
-    /// Glass refractive index for the optical rim (~1.5 = real glass).
-    this.refractionIndex = 1.45,
-    /// Narrow rim band so bend stays at the edge.
-    this.refractionWidth = 10,
-    /// `0` = no sample warp (glass reads from tint/rim/jelly only).
-    this.opticalDepth = 0,
-    /// Near-zero fringe — higher values read as rainbow wash.
-    this.chromaticAberration = 0.0015,
+    /// Liquid zoom of the page/bar backdrop (icons are not in the capture).
+    this.magnification = 1.06,
+    this.distortion = 0.12,
+    this.distortionWidth = 18,
+    this.chromaticAberration = 0.002,
     super.key,
   });
 
@@ -37,9 +32,8 @@ class GudgideLiquidBottomNav extends StatelessWidget {
   final double pillGrowHeight;
   final bool hideLabels;
   final double magnification;
-  final double refractionIndex;
-  final double refractionWidth;
-  final double opticalDepth;
+  final double distortion;
+  final double distortionWidth;
   final double chromaticAberration;
 
   /// Body bottom padding so content clears the floating capsule + droplet.
@@ -54,18 +48,6 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         theme.barOuterPaddingBottom +
         MediaQuery.paddingOf(context).bottom;
   }
-
-  /// Optical rim bend — shape-following edge refraction, not radial mush.
-  easy.LiquidGlassRefraction get _pillRefraction => easy.LiquidGlassRefraction(
-        magnification: magnification,
-        chromaticAberration: chromaticAberration,
-        refractionMode: easy.LiquidGlassRefractionMode.shapeRefraction,
-        refractionType: easy.OpticalRefraction(
-          refraction: refractionIndex,
-          refractionWidth: refractionWidth,
-          depth: opticalDepth,
-        ),
-      );
 
   static easy.LiquidGlassShape _barShape(double cornerRadius) {
     return easy.LiquidGlassShape.continuousRoundedRectangle(
@@ -86,12 +68,12 @@ class GudgideLiquidBottomNav extends StatelessWidget {
       cornerRadius: cornerRadius,
       clipQuality: easy.LiquidGlassClipQuality.exact,
       borderWidth: 1.2,
-      lightIntensity: 1.35,
-      lightDirection: 110,
+      lightIntensity: 1.4,
+      lightDirection: 115,
       borderType: const easy.OpticalBorder(
-        borderSaturation: 1.5,
-        ambientIntensity: 1.15,
-        borderSolidity: 0.45,
+        borderSaturation: 1.8,
+        ambientIntensity: 1.25,
+        borderSolidity: 0.5,
       ),
     );
   }
@@ -107,7 +89,6 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     final barShape = _barShape(theme.liquidBarBorderRadius);
     final dropletShape = _dropletShape(40);
     final white = theme.glassSurfaceColor;
-    final pillRefraction = _pillRefraction;
 
     return easy.LiquidGlassBottomNavBar.withImpeller(
       width: barWidth,
@@ -138,28 +119,33 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         growHeight: pillGrowHeight,
         shape: dropletShape,
         color: isDark
-            ? const Color(0x33FFFFFF)
-            : white.withValues(alpha: 0.32),
+            ? const Color(0x44FFFFFF)
+            : white.withValues(alpha: 0.55),
         glassStyle: easy.LiquidGlassStyle(
           shape: dropletShape,
           appearance: easy.LiquidGlassAppearance(
+            // Stronger fill so the morph droplet reads without icon warp.
             color: isDark
-                ? const Color(0x1AFFFFFF)
-                : white.withValues(alpha: 0.14),
-            // No backdrop blur — blur softens icons under the lens.
-            blur: const easy.LiquidGlassBlur(),
-            saturation: 1.12,
-            enableInnerRadiusTransparent: true,
+                ? const Color(0x33FFFFFF)
+                : const Color(0x66F5F0E6),
+            blur: const easy.LiquidGlassBlur(sigmaX: 8, sigmaY: 8),
+            saturation: 1.2,
+            enableInnerRadiusTransparent: false,
           ),
-          refraction: pillRefraction,
+          refraction: easy.LiquidGlassRefraction(
+            distortion: distortion,
+            distortionWidth: distortionWidth,
+            magnification: magnification,
+            chromaticAberration: chromaticAberration,
+          ),
         ),
         rest: easy.LiquidGlassStyle(
           shape: dropletShape,
           appearance: easy.LiquidGlassAppearance(
             color: isDark
                 ? const Color(0x44FFFFFF)
-                : white.withValues(alpha: 0.45),
-            blur: const easy.LiquidGlassBlur(),
+                : white.withValues(alpha: 0.55),
+            blur: const easy.LiquidGlassBlur(sigmaX: 1.5, sigmaY: 1.5),
           ),
         ),
         travelStiffness: 220,
@@ -177,10 +163,10 @@ class GudgideLiquidBottomNav extends StatelessWidget {
           recoilAnchor: 1.0,
           directionTau: 0.38,
         ),
-        distortion: opticalDepth,
-        distortionWidth: refractionWidth,
+        distortion: distortion,
+        distortionWidth: distortionWidth,
         magnification: magnification,
-        blur: const easy.LiquidGlassBlur(),
+        blur: const easy.LiquidGlassBlur(sigmaX: 2, sigmaY: 2),
       ),
       style: easy.LiquidGlassStyle(
         shape: barShape,
@@ -189,17 +175,12 @@ class GudgideLiquidBottomNav extends StatelessWidget {
               ? white.withValues(alpha: 0.14)
               : white.withValues(alpha: 0.55),
           blur: const easy.LiquidGlassBlur(sigmaX: 10, sigmaY: 10),
-          saturation: 1.05,
+          saturation: 1.08,
         ),
         refraction: easy.LiquidGlassRefraction(
-          magnification: 1.02,
-          chromaticAberration: 0.001,
-          refractionMode: easy.LiquidGlassRefractionMode.shapeRefraction,
-          refractionType: const easy.OpticalRefraction(
-            refraction: 1.2,
-            refractionWidth: 14,
-            depth: 0.05,
-          ),
+          distortion: 0.05,
+          distortionWidth: 20,
+          chromaticAberration: chromaticAberration * 0.3,
         ),
       ),
       items: items.map(_mapItem).toList(),
