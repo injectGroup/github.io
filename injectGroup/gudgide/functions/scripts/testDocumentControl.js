@@ -12,6 +12,7 @@ const {
   contentHash,
   nextReviewDate,
   applyApproval,
+  buildCorpusChangeReviewCopy,
 } = require("../lib/documentControl");
 
 assert.strictEqual(inferIsoTier({ tags: ["visa"] }), 1);
@@ -79,5 +80,17 @@ const approved = applyApproval(
 assert.strictEqual(approved.status, "active");
 assert.strictEqual(approved.approvedBy, "staff-1");
 assert.strictEqual(approved.versionNumber, 2);
+
+const review = buildCorpusChangeReviewCopy({
+  title: "Get your fingerprints and photo taken (biometric residence)",
+  documentId: "govuk-biometrics",
+  url: "https://www.gov.uk/biometric-residence-permits",
+  oldText: "Old BRP guidance.",
+  newText: "New BRP guidance with updated appointment wording for applicants.",
+});
+assert.ok(review.plainEnglish.includes("has changed"));
+assert.ok(review.changeSummary.includes("Preview of the new page text"));
+assert.ok(review.snippet.includes("Approve"));
+assert.ok(review.snippet.includes("Leave for now"));
 
 console.log("documentControl tests OK");

@@ -116,7 +116,7 @@ flowchart LR
 
 | Event | Action |
 | --- | --- |
-| Tier 1 material contentHash change | `status: pending_review`; escalation `corpus_change_tier1`; **no** live overwrite until staff approve |
+| Tier 1 material contentHash change | `status: pending_review`; escalation `corpus_change_tier1` with plain-English change summary; Admin **Knowledge reviews** → Approve or Leave for now; **no** live overwrite until staff approve |
 | Tier 2 price delta >15% | Escalation `partner_price_jump`; keep prior approved value live |
 | Tier 3 quarterly top-50 | Ops checklist / Admin banner (manual) |
 | Chat personalised advice / distress | Existing freeze + escalation (unchanged) |

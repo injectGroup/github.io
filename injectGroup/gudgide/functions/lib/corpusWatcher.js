@@ -10,6 +10,7 @@ const {
   inferIsoTier,
   archiveKnowledgeVersion,
   priceJumpRequiresHitl,
+  buildCorpusChangeReviewCopy,
   ISO_TIERS,
 } = require("./documentControl");
 
@@ -104,6 +105,13 @@ async function runCorpusWatcher(db, opts = {}) {
 
     if (isoTier === 1 || ISO_TIERS[1].hitlOnChange) {
       // Why: Tier 1 overwrite requires Compliance Officer approval.
+      const review = buildCorpusChangeReviewCopy({
+        title: data.title || doc.id,
+        url,
+        documentId: doc.id,
+        oldText: data.summary || "",
+        newText: fetched.text || "",
+      });
       await archiveKnowledgeVersion(db, {
         collection: "ragCorpus",
         documentId: doc.id,
@@ -116,24 +124,36 @@ async function runCorpusWatcher(db, opts = {}) {
           status: "pending_review",
           pendingContentHash: newHash,
           pendingFetchedAt: now,
+          pendingSummary: String(fetched.text || "").slice(0, 4000),
+          pendingChangeSummary: review.changeSummary,
+          pendingPlainEnglish: review.plainEnglish,
           updatedAt: now,
         },
         { merge: true }
       );
+      const escalationExtra = {
+        documentId: doc.id,
+        collection: "ragCorpus",
+        title: review.title,
+        sourceUrl: url,
+        plainEnglish: review.plainEnglish,
+        changeSummary: review.changeSummary,
+        whatYouCanDo: review.whatYouCanDo,
+      };
       if (typeof opts.writeEscalation === "function") {
         await opts.writeEscalation(
           null,
           "corpus_change_tier1",
-          `Tier 1 corpus change pending review: ${doc.id} (${data.title || url})`,
-          opts.mailPass
+          review.snippet,
+          opts.mailPass,
+          escalationExtra
         );
       } else {
         await db.collection("escalations").add({
           userId: null,
           reason: "corpus_change_tier1",
-          snippet: `Tier 1 corpus change pending review: ${doc.id}`,
-          documentId: doc.id,
-          collection: "ragCorpus",
+          transcriptSnippet: review.snippet.slice(0, 1500),
+          ...escalationExtra,
           status: "open",
           createdAt: now,
         });

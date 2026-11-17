@@ -98,6 +98,24 @@ async function main() {
       subjectPrefix: "",
     },
     {
+      key: "alert_corpus",
+      ...buildAlertEmail({
+        kind: "escalation",
+        reason: "corpus_change_tier1",
+        escalationId: `esc-corpus-${code}`,
+        title: "Get your fingerprints and photo taken (biometric residence)",
+        documentId: "govuk-biometrics",
+        sourceUrl: "https://www.gov.uk/biometric-residence-permits",
+        plainEnglish:
+          "An official guidance page we use for advice has changed: “Get your fingerprints and photo taken (biometric residence)”. We have not updated the app yet — chat still uses the last approved version until a staff member reviews this.",
+        changeSummary:
+          "The page text length changed by about +120 characters. Preview of the new page text: “Book your biometrics appointment…”",
+        whatYouCanDo:
+          "In Admin → Knowledge reviews: choose Approve to use the new page, or Leave for now to keep the current approved version.",
+      }),
+      subjectPrefix: "",
+    },
+    {
       key: "feedback",
       ...buildFeedbackOpsReportEmail({
         kind: "feedback",

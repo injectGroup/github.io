@@ -440,13 +440,59 @@ function buildPaymentEmail(opts) {
 
 /**
  * Important alert (HITL escalation, moderation, security).
+ * Corpus Tier 1 reviews use plain-English copy so staff can act without codes.
  */
 function buildAlertEmail(opts) {
   const kind = String(opts.kind || "alert");
   const reason = String(opts.reason || "important_event");
   const uid = String(opts.uid || "");
-  const snippet = String(opts.snippet || "").slice(0, 500);
+  const snippet = String(opts.snippet || "").slice(0, 1500);
   const escalationId = String(opts.escalationId || "");
+  const isCorpusReview = reason === "corpus_change_tier1";
+
+  if (isCorpusReview) {
+    const title = String(opts.title || "Official guidance").trim();
+    const plainEnglish =
+      String(opts.plainEnglish || "").trim() ||
+      `An official guidance page we use for advice has changed: “${title}”. We have not updated the app yet.`;
+    const changeSummary =
+      String(opts.changeSummary || "").trim() ||
+      "Open the official page and Admin → Knowledge reviews to compare.";
+    const whatYouCanDo =
+      String(opts.whatYouCanDo || "").trim() ||
+      "In Admin → Knowledge reviews: Approve to use the new page, or Leave for now to keep the current approved version.";
+    const sourceUrl = String(opts.sourceUrl || "").trim();
+    const documentId = String(opts.documentId || "").trim();
+    const subject = `Guidance page changed — please review${title ? `: ${title}` : ""}`;
+    const bodyLines = [
+      plainEnglish,
+      "",
+      `What changed: ${changeSummary}`,
+      "",
+      whatYouCanDo,
+      sourceUrl ? `Source: ${sourceUrl}` : null,
+      documentId ? `Document: ${documentId}` : null,
+      escalationId ? `Ticket: ${escalationId}` : null,
+      `at: ${new Date().toISOString()}`,
+    ].filter(Boolean);
+    const text = `gudgide knowledge review\n\n${bodyLines.join("\n")}`;
+    const highlightHtml = `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;">${escapeHtml(plainEnglish)}</p>
+      <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:${GOLD.creamDeep};text-align:left;"><strong style="color:#ffffff;">What changed</strong><br/>${escapeHtml(changeSummary)}</p>
+      <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:${GOLD.creamDeep};text-align:left;"><strong style="color:#ffffff;">What you can do</strong><br/>${escapeHtml(whatYouCanDo)}</p>`;
+
+    return buildBrandedShell({
+      subject,
+      headline: "Guidance page changed",
+      lead: "Please review this official source before we update advice in the app.",
+      metaLine: title,
+      highlightTitle: "Review summary",
+      highlightHtml,
+      ctaLabel: "Open Admin dashboard",
+      ctaUrl: opts.ctaUrl || APP_URL,
+      text,
+    });
+  }
+
   const subject = `[alert:${kind}] ${reason}${escalationId ? ` · ${escalationId}` : ""}`;
   const detail = [
     `kind: ${kind}`,
@@ -467,8 +513,8 @@ function buildAlertEmail(opts) {
     metaLine: `${kind} · ${reason}`,
     highlightTitle: "Alert details",
     highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#ffffff;text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>`,
-    ctaLabel: "Open Firebase console",
-    ctaUrl: "https://console.firebase.google.com/project/gudgide/firestore",
+    ctaLabel: "Open Admin dashboard",
+    ctaUrl: opts.ctaUrl || APP_URL,
     text,
   });
 }

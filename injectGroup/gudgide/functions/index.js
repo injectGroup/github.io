@@ -126,13 +126,37 @@ const ADVICE_TRIGGER =
   /\b(my case|should i apply|will i get|refusal|asylum claim|legal advice)\b/i;
 const DISTRESS = /\b(suicid|kill myself|hopeless|self[- ]?harm)\b/i;
 
-async function writeEscalation(uid, reason, snippet, mailPassValue) {
+async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) {
+  const safeExtra =
+    extra && typeof extra === "object" && !Array.isArray(extra) ? extra : {};
+  const {
+    documentId,
+    collection,
+    title,
+    sourceUrl,
+    plainEnglish,
+    changeSummary,
+    whatYouCanDo,
+  } = safeExtra;
   const ref = await db.collection("escalations").add({
     userId: uid || "anonymous",
     reason,
-    transcriptSnippet: String(snippet || "").slice(0, 500),
+    transcriptSnippet: String(snippet || "").slice(0, 1500),
     status: "open",
     createdAt: FieldValue.serverTimestamp(),
+    ...(documentId ? { documentId: String(documentId) } : {}),
+    ...(collection ? { collection: String(collection) } : {}),
+    ...(title ? { title: String(title).slice(0, 300) } : {}),
+    ...(sourceUrl ? { sourceUrl: String(sourceUrl).slice(0, 500) } : {}),
+    ...(plainEnglish
+      ? { plainEnglish: String(plainEnglish).slice(0, 1000) }
+      : {}),
+    ...(changeSummary
+      ? { changeSummary: String(changeSummary).slice(0, 1500) }
+      : {}),
+    ...(whatYouCanDo
+      ? { whatYouCanDo: String(whatYouCanDo).slice(0, 500) }
+      : {}),
   });
   await notifyImportantAlert(mailPassValue, {
     kind: "escalation",
@@ -140,8 +164,59 @@ async function writeEscalation(uid, reason, snippet, mailPassValue) {
     uid,
     snippet,
     escalationId: ref.id,
+    documentId,
+    title,
+    sourceUrl,
+    plainEnglish,
+    changeSummary,
+    whatYouCanDo,
   });
   return ref.id;
+}
+
+async function closeOpenEscalationsForDocument(documentId, resolution, staffUid) {
+  const id = String(documentId || "").trim();
+  if (!id) return 0;
+  // Why: filter status in memory to avoid a composite index on documentId+status.
+  const snap = await db.collection("escalations").where("documentId", "==", id).get();
+  const openDocs = snap.docs.filter((d) => {
+    const status = String(d.data()?.status || "open");
+    return status === "open" || status === "deferred";
+  });
+  if (!openDocs.length) return 0;
+  const batch = db.batch();
+  const now = FieldValue.serverTimestamp();
+  for (const doc of openDocs) {
+    batch.set(
+      doc.ref,
+      {
+        status: resolution,
+        resolvedAt: now,
+        resolvedBy: staffUid || null,
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+  }
+  await batch.commit();
+  return openDocs.length;
+}
+
+async function requireStaffUid(request) {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  const userSnap = await db.collection("users").doc(uid).get();
+  const roles = userSnap.data()?.roles || [];
+  const isStaff =
+    roles.includes("staff") ||
+    roles.includes("superAdmin") ||
+    userSnap.data()?.isStaff === true;
+  if (!isStaff) {
+    throw new HttpsError("permission-denied", "Staff only");
+  }
+  return uid;
 }
 
 async function writeModerationFlag(uid, reason, text) {
@@ -2369,19 +2444,7 @@ exports.watchCorpus = onSchedule(
 exports.approveKnowledgeDoc = onCall(
   { secrets: [mailPass] },
   async (request) => {
-    if (!request.auth?.uid) {
-      throw new HttpsError("unauthenticated", "Sign in required");
-    }
-    const uid = request.auth.uid;
-    const userSnap = await db.collection("users").doc(uid).get();
-    const roles = userSnap.data()?.roles || [];
-    const isStaff =
-      roles.includes("staff") ||
-      roles.includes("superAdmin") ||
-      userSnap.data()?.isStaff === true;
-    if (!isStaff) {
-      throw new HttpsError("permission-denied", "Staff only");
-    }
+    const uid = await requireStaffUid(request);
     const collection = String(request.data?.collection || "ragCorpus");
     const documentId = String(request.data?.documentId || "").trim();
     if (!["ragCorpus", "verifiedRules"].includes(collection) || !documentId) {
@@ -2404,7 +2467,7 @@ exports.approveKnowledgeDoc = onCall(
       {
         ...prior,
         contentHash: prior.pendingContentHash || prior.contentHash,
-        summary: prior.summary,
+        summary: prior.pendingSummary || prior.summary,
       },
       uid
     );
@@ -2419,15 +2482,93 @@ exports.approveKnowledgeDoc = onCall(
     await ref.set(
       {
         ...control,
+        summary: approved.summary,
         pendingContentHash: FieldValue.delete(),
         pendingFetchedAt: FieldValue.delete(),
+        pendingSummary: FieldValue.delete(),
+        pendingChangeSummary: FieldValue.delete(),
+        pendingPlainEnglish: FieldValue.delete(),
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
-    return { ok: true, documentId, versionNumber: control.versionNumber };
+    const closed = await closeOpenEscalationsForDocument(
+      documentId,
+      "resolved",
+      uid
+    );
+    return {
+      ok: true,
+      documentId,
+      versionNumber: control.versionNumber,
+      escalationsClosed: closed,
+    };
   }
 );
+
+/**
+ * Staff: leave a pending Tier 1 review for later (keep last approved content live).
+ */
+exports.deferKnowledgeReview = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const collection = String(request.data?.collection || "ragCorpus");
+  const documentId = String(request.data?.documentId || "").trim();
+  const escalationId = String(request.data?.escalationId || "").trim();
+  if (!["ragCorpus", "verifiedRules"].includes(collection) || !documentId) {
+    throw new HttpsError("invalid-argument", "collection + documentId required");
+  }
+  const ref = db.collection(collection).doc(documentId);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new HttpsError("not-found", "Document not found");
+  }
+  const now = FieldValue.serverTimestamp();
+  await ref.set(
+    {
+      staffDeferredAt: now,
+      staffDeferredBy: uid,
+      updatedAt: now,
+    },
+    { merge: true }
+  );
+  if (escalationId) {
+    await db
+      .collection("escalations")
+      .doc(escalationId)
+      .set(
+        {
+          status: "deferred",
+          deferredAt: now,
+          deferredBy: uid,
+          updatedAt: now,
+        },
+        { merge: true }
+      );
+  } else {
+    const open = await db
+      .collection("escalations")
+      .where("documentId", "==", documentId)
+      .where("status", "==", "open")
+      .get();
+    if (!open.empty) {
+      const batch = db.batch();
+      for (const doc of open.docs) {
+        batch.set(
+          doc.ref,
+          {
+            status: "deferred",
+            deferredAt: now,
+            deferredBy: uid,
+            updatedAt: now,
+          },
+          { merge: true }
+        );
+      }
+      await batch.commit();
+    }
+  }
+  return { ok: true, documentId, deferred: true };
+});
 
 /**
  * Mirror ISO knowledgeVersions → BigQuery on create.

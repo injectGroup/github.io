@@ -230,6 +230,63 @@ function applyApproval(doc, approverId) {
   };
 }
 
+/**
+ * Plain-English copy for Tier 1 corpus HITL (email + Admin).
+ * Why: staff should not need Firebase field codes to decide approve vs wait.
+ */
+function buildCorpusChangeReviewCopy(opts = {}) {
+  const title = String(opts.title || opts.documentId || "Official guidance").trim();
+  const url = String(opts.url || opts.sourceUrl || "").trim();
+  const documentId = String(opts.documentId || "").trim();
+  const oldText = String(opts.oldText || opts.summary || "").replace(/\s+/g, " ").trim();
+  const newText = String(opts.newText || "").replace(/\s+/g, " ").trim();
+  const oldLen = oldText.length;
+  const newLen = newText.length;
+  const delta = newLen - oldLen;
+  const excerpt = newText.slice(0, 280);
+  const lengthNote =
+    !oldLen && newLen
+      ? "We fetched a fresh copy of the page."
+      : delta === 0
+        ? "The page was rewritten (about the same length)."
+        : `The page text length changed by about ${delta > 0 ? "+" : ""}${delta} characters.`;
+  const changeSummary = [
+    lengthNote,
+    excerpt
+      ? `Preview of the new page text: “${excerpt}${newLen > 280 ? "…" : ""}”`
+      : "Open the official page to compare the new wording.",
+  ].join(" ");
+
+  const plainEnglish =
+    `An official guidance page we use for advice has changed: “${title}”. ` +
+    `We have not updated the app yet — chat still uses the last approved version until a staff member reviews this.`;
+
+  const whatYouCanDo =
+    "In Admin → Knowledge reviews: choose Approve to use the new page, or Leave for now to keep the current approved version.";
+
+  const snippet = [
+    plainEnglish,
+    "",
+    `What changed: ${changeSummary}`,
+    "",
+    whatYouCanDo,
+    url ? `Source: ${url}` : null,
+    documentId ? `Document: ${documentId}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return {
+    title,
+    url,
+    documentId,
+    plainEnglish,
+    changeSummary,
+    whatYouCanDo,
+    snippet,
+  };
+}
+
 module.exports = {
   ISO_TIERS,
   GROUNDABLE_STATUSES,
@@ -244,4 +301,5 @@ module.exports = {
   archiveKnowledgeVersion,
   priceJumpRequiresHitl,
   applyApproval,
+  buildCorpusChangeReviewCopy,
 };
