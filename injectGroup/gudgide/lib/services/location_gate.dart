@@ -1,17 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:gudgide/core/constants.dart';
 
-/// Hard ceiling for the whole location attempt (permission + fix).
+/// Hard ceiling for the GPS fix only (not the OS permission dialog).
 ///
 /// Why: on web, `geolocator_web` maps `LocationSettings.timeLimit` with
 /// `inMicroseconds` into the browser `PositionOptions.timeout` (ms), so a
 /// 20s limit becomes ~5.5h. `requestPermission()` also awaits a full
 /// `getCurrentPosition()` with a ~1-day browser timeout. Without a Dart
 /// timeout the onboarding button sticks on “Finding you…”.
-const Duration _locationAttemptTimeout = Duration(seconds: 18);
+///
+/// On iOS/Android the system permission sheet must wait for the user — wrapping
+/// that sheet in this ceiling made Share my location time out with no prompt.
+const Duration _locationFixTimeout = Duration(seconds: 18);
+
+/// iOS MethodChannel that uses the modern authorization delegate + settings URLs.
+const MethodChannel _iosLocationGateChannel =
+    MethodChannel('gudgide/location_gate');
 
 /// Why the allow-location gate could not return a fix.
 enum LocationAccessBlock {
@@ -24,7 +32,7 @@ enum LocationAccessBlock {
   /// User chose Don’t Allow / denied forever — only app settings can recover.
   permissionDeniedForever,
 
-  /// Permission + fix attempt exceeded [_locationAttemptTimeout].
+  /// Permission granted (or not needed) but the GPS fix exceeded the ceiling.
   timedOut,
 
   /// Catch-all (platform error, unable to determine, etc.).
@@ -67,8 +75,8 @@ class LocationFix {
       case Corridor.uk:
         return 'United Kingdom';
       case null:
-        return 'outside Nigeria and the United Kingdom';
     }
+    return 'outside Nigeria and the United Kingdom';
   }
 
   /// Coarse ISO alpha-2 from GPS boxes (NG/GB only). Null outside those boxes.
@@ -115,11 +123,16 @@ class GeolocatorLocationGate implements LocationGateClient {
   @override
   Future<LocationRequestResult> requestLocationDetailed() async {
     try {
-      return await _requestLocationUnbounded()
-          .timeout(_locationAttemptTimeout);
+      if (kIsWeb) {
+        // Why: web permission + getCurrentPosition can hang for a browser day.
+        return await _requestLocationUnbounded()
+            .timeout(_locationFixTimeout);
+      }
+      // Native: never time out the OS permission sheet — only the GPS fix.
+      return await _requestLocationUnbounded();
     } on TimeoutException {
       debugPrint(
-        'Location gate timed out after ${_locationAttemptTimeout.inSeconds}s',
+        'Location gate timed out after ${_locationFixTimeout.inSeconds}s',
       );
       return const LocationRequestResult.blocked(LocationAccessBlock.timedOut);
     }
@@ -130,17 +143,36 @@ class GeolocatorLocationGate implements LocationGateClient {
     LocationAccessBlock? block,
   }) async {
     if (kIsWeb) return false;
-    // Why: master location off → OS Location settings; permission blocked →
-    // app Settings so the user can enable Location for gudgide.
-    switch (block) {
+
+    // Why: re-check live state so Settings opens for the current failure mode,
+    // not a stale block from an earlier attempt.
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    final permission = await _checkPermission();
+
+    final resolved = block ??
+        (!serviceEnabled
+            ? LocationAccessBlock.servicesDisabled
+            : (permission == LocationPermission.deniedForever
+                ? LocationAccessBlock.permissionDeniedForever
+                : permission == LocationPermission.denied
+                    ? LocationAccessBlock.permissionDenied
+                    : LocationAccessBlock.timedOut));
+
+    switch (resolved) {
       case LocationAccessBlock.servicesDisabled:
-        return Geolocator.openLocationSettings();
+        return _openLocationServicesSettings();
       case LocationAccessBlock.permissionDenied:
       case LocationAccessBlock.permissionDeniedForever:
+        return _openAppSettings();
       case LocationAccessBlock.timedOut:
       case LocationAccessBlock.unavailable:
-      case null:
-        return Geolocator.openAppSettings();
+        if (!serviceEnabled) return _openLocationServicesSettings();
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          return _openAppSettings();
+        }
+        // Permission already allowed but no fix — open Location Services.
+        return _openLocationServicesSettings();
     }
   }
 
@@ -152,7 +184,8 @@ class GeolocatorLocationGate implements LocationGateClient {
       );
     }
 
-    var permission = await Geolocator.checkPermission();
+    var permission = await _checkPermission();
+    debugPrint('Location gate: permission=$permission');
 
     // Why: web `requestPermission` already performs getCurrentPosition and
     // can hang after the user grants access. Prefer a single timed position
@@ -161,7 +194,8 @@ class GeolocatorLocationGate implements LocationGateClient {
       if (kIsWeb) {
         // Fall through to getCurrentPosition — Chrome shows the prompt there.
       } else {
-        permission = await Geolocator.requestPermission();
+        permission = await _requestPermission();
+        debugPrint('Location gate: after request permission=$permission');
       }
     }
 
@@ -183,19 +217,115 @@ class GeolocatorLocationGate implements LocationGateClient {
       );
     }
 
-    // Low accuracy prefers Wi‑Fi / IP on desktop so Chrome resolves faster.
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.low,
-        timeLimit: Duration(seconds: 15),
-      ),
-    );
-    return LocationRequestResult.success(
-      LocationFix(
-        latitude: position.latitude,
-        longitude: position.longitude,
-      ),
-    );
+    // Why: Simulator / cold GPS often already has a cached fix — prefer it
+    // before waiting on a fresh reading that can hit the ceiling.
+    final lastKnown = await Geolocator.getLastKnownPosition();
+    if (lastKnown != null) {
+      return LocationRequestResult.success(
+        LocationFix(
+          latitude: lastKnown.latitude,
+          longitude: lastKnown.longitude,
+        ),
+      );
+    }
+
+    try {
+      // Low accuracy prefers Wi‑Fi / IP on desktop so Chrome resolves faster.
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 15),
+        ),
+      ).timeout(_locationFixTimeout);
+      return LocationRequestResult.success(
+        LocationFix(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        ),
+      );
+    } on TimeoutException {
+      debugPrint(
+        'Location gate GPS fix timed out after ${_locationFixTimeout.inSeconds}s',
+      );
+      return const LocationRequestResult.blocked(LocationAccessBlock.timedOut);
+    }
+  }
+
+  Future<LocationPermission> _checkPermission() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final status = await _iosLocationGateChannel
+            .invokeMethod<String>('checkPermission');
+        return _permissionFromIosStatus(status);
+      } on MissingPluginException {
+        // Fall through to Geolocator when the channel is not registered yet.
+      } on PlatformException catch (e, st) {
+        debugPrint('Location gate iOS checkPermission failed: $e\n$st');
+      }
+    }
+    return Geolocator.checkPermission();
+  }
+
+  Future<LocationPermission> _requestPermission() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final status = await _iosLocationGateChannel
+            .invokeMethod<String>('requestWhenInUsePermission');
+        return _permissionFromIosStatus(status);
+      } on MissingPluginException {
+        // Fall through.
+      } on PlatformException catch (e, st) {
+        debugPrint('Location gate iOS requestPermission failed: $e\n$st');
+        rethrow;
+      }
+    }
+    return Geolocator.requestPermission();
+  }
+
+  Future<bool> _openAppSettings() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final opened = await _iosLocationGateChannel
+            .invokeMethod<bool>('openAppSettings');
+        if (opened != null) return opened;
+      } on MissingPluginException {
+        // Fall through.
+      } on PlatformException catch (e, st) {
+        debugPrint('Location gate iOS openAppSettings failed: $e\n$st');
+      }
+    }
+    return Geolocator.openAppSettings();
+  }
+
+  Future<bool> _openLocationServicesSettings() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final opened = await _iosLocationGateChannel
+            .invokeMethod<bool>('openLocationServicesSettings');
+        if (opened != null) return opened;
+      } on MissingPluginException {
+        // Fall through.
+      } on PlatformException catch (e, st) {
+        debugPrint(
+          'Location gate iOS openLocationServicesSettings failed: $e\n$st',
+        );
+      }
+    }
+    return Geolocator.openLocationSettings();
+  }
+
+  LocationPermission _permissionFromIosStatus(String? status) {
+    switch (status) {
+      case 'whileInUse':
+        return LocationPermission.whileInUse;
+      case 'always':
+        return LocationPermission.always;
+      case 'deniedForever':
+        return LocationPermission.deniedForever;
+      case 'denied':
+      default:
+        return LocationPermission.denied;
+    }
   }
 }
 

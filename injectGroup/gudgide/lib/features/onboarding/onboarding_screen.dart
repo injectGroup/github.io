@@ -422,21 +422,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _locationBlockMessage(LocationAccessBlock block) {
     switch (block) {
       case LocationAccessBlock.servicesDisabled:
-        return 'Location is turned off on this device. Open Location Settings, turn it on for gudgide, switch off any VPN, then try again.';
+        return 'Location Services is off on this device. Tap Open location settings, turn Location Services on, allow gudgide, switch off any VPN, then try again.';
       case LocationAccessBlock.permissionDeniedForever:
-        return 'Location access for gudgide is blocked. Open Settings, allow Location for gudgide, switch off any VPN, then try again.';
+        return 'Location access for gudgide is blocked. Tap Open location settings → gudgide → Location, allow While Using, switch off any VPN, then try again.';
       case LocationAccessBlock.permissionDenied:
-        return 'We need location permission to continue. Tap Open location settings if you don’t see a system prompt, allow access, switch off any VPN, then try again.';
+        return 'We need location permission to continue. Tap Share my location again for the system prompt, or Open location settings → gudgide → Location if you don’t see one.';
       case LocationAccessBlock.timedOut:
-        return 'We couldn’t get a fix in time. Check that Location is on for gudgide, switch off any VPN, then try again — or open Settings if access is still blocked.';
+        return 'Permission may be fine, but we couldn’t get a GPS fix in time. Tap Open location settings to check Location Services, set a Simulator location if you’re testing, switch off any VPN, then try again.';
       case LocationAccessBlock.unavailable:
         return 'We need your location to continue. Turn location on, allow access, switch off any VPN, then try again.';
     }
   }
 
   Future<void> _openLocationSettings() async {
-    if (_locationBusy || _gateStage != _AccessGateStage.location) return;
-    setState(() => _locationBusy = true);
+    // Why: keep Settings available even while Share my location is waiting so
+    // the user is not stuck if the system sheet never appears.
+    if (_gateStage != _AccessGateStage.location) return;
     _pushUser('Open location settings');
     try {
       final opened = await _locationGate.openDeviceLocationSettings(
@@ -445,17 +446,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (!mounted) return;
       _pushAi(
         opened
-            ? 'Opened your device settings. Allow Location for gudgide, come back here, then tap Share my location.'
-            : 'Open Settings on this device, find gudgide, allow Location, then come back and tap Share my location.',
+            ? 'Opened Settings. For permission: gudgide → Location → While Using. For the master switch: Privacy & Security → Location Services. Then come back and tap Share my location.'
+            : 'Open Settings → gudgide → Location (or Privacy & Security → Location Services), allow access, then come back and tap Share my location.',
       );
     } catch (e, st) {
       debugPrint('Open location settings failed: $e\n$st');
       if (!mounted) return;
       _pushAi(
-        'We couldn’t open Settings automatically. Open Settings manually, allow Location for gudgide, then try Share my location again.',
+        'We couldn’t open Settings automatically. Open Settings → gudgide → Location manually, then try Share my location again.',
       );
-    } finally {
-      if (mounted) setState(() => _locationBusy = false);
     }
   }
 
@@ -2041,7 +2040,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             if (!kIsWeb) ...[
               const SizedBox(height: 8),
               OutlinedButton(
-                onPressed: _locationBusy ? null : _openLocationSettings,
+                onPressed: _openLocationSettings,
                 child: const Text('Open location settings'),
               ),
             ],

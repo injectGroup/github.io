@@ -18,6 +18,12 @@
 	<array>
 		<string>_dartVmService._tcp</string>
 	</array>
+	<!-- Why: allow probing App-Prefs / Prefs schemes when opening Location Services. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>App-Prefs</string>
+		<string>Prefs</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
