@@ -244,6 +244,12 @@ class _AppShellState extends State<AppShell> {
         ];
 
         final safeIndex = index.clamp(0, pages.length - 1);
+        // Why: Impeller nav adds MediaQuery.padding.bottom on top of
+        // barOuterPaddingBottom. Full home-indicator padding left a dead
+        // band under the pill; keep a tight gap instead.
+        final homeIndicator = MediaQuery.viewPaddingOf(context).bottom;
+        const pillGrowHeight = 20.0;
+        final barBottomGap = homeIndicator > 0 ? 10.0 : 12.0;
         final glassTheme = LiquidGlassTheme.of(context).copyWith(
           activeColor: GudGideColors.primary,
           inactiveColor: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -254,13 +260,13 @@ class _AppShellState extends State<AppShell> {
           barHeight: 64,
           liquidBarContentHeight: 52,
           activeIndicatorHeight: 48,
-          barOuterPaddingBottom: 8,
-          barOuterPaddingTop: 4,
+          barOuterPaddingBottom: barBottomGap,
+          barOuterPaddingTop: 0,
         );
-        final bottomClearance = LiquidGlassBottomNav.contentBottomClearance(
-          context,
-          theme: glassTheme,
-        );
+        // Why: match painted bar (gap + capsule + droplet grow), not the
+        // package helper that still adds the full safe-area padding.
+        final bottomClearance =
+            glassTheme.barHeight + pillGrowHeight + barBottomGap;
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
@@ -274,14 +280,16 @@ class _AppShellState extends State<AppShell> {
               children: [
                 Scaffold(
                   extendBody: true,
-                  body: SafeArea(
-                    bottom: false,
-                    child: MediaQuery(
-                      data: MediaQuery.of(context).copyWith(
-                        padding: MediaQuery.of(context).padding.copyWith(
-                              bottom: bottomClearance,
-                            ),
-                      ),
+                  // Why: inject clearance then SafeArea(bottom) so Chat
+                  // composers and every tab body clear the floating pill —
+                  // MediaQuery alone is ignored by Column layouts.
+                  body: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      padding: MediaQuery.of(context).padding.copyWith(
+                            bottom: bottomClearance,
+                          ),
+                    ),
+                    child: SafeArea(
                       child: IndexedStack(
                         index: safeIndex,
                         children: pages,
@@ -289,10 +297,13 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                 ),
-                // Why: glass bar must stack over page content so native /
-                // Impeller glass can sample pixels beneath the capsule.
-                Align(
-                  alignment: Alignment.bottomCenter,
+                // Why: zero bottom padding so the package does not stack the
+                // full home-indicator inset again on barOuterPaddingBottom.
+                // withImpeller is already a full-screen overlay (no Align).
+                MediaQuery(
+                  data: MediaQuery.of(context).removePadding(
+                    removeBottom: true,
+                  ),
                   child: KeyedSubtree(
                     key: CoachTourTargets.navBar,
                     child: LiquidGlassBottomNav(
@@ -305,6 +316,7 @@ class _AppShellState extends State<AppShell> {
                       ),
                       preferLiquid: true,
                       hideLabels: false,
+                      pillGrowHeight: pillGrowHeight,
                     ),
                   ),
                 ),
