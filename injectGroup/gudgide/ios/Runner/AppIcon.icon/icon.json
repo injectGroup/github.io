@@ -15,25 +15,38 @@
           "glass" : true,
           "image-name" : "GlassPlate.svg",
           "name" : "GlassPlate",
-          "opacity" : 0.8
+          "opacity" : 0.55
         }
       ],
       "lighting" : "combined",
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.2
+        "opacity" : 0.18
       },
       "specular" : true,
       "translucency" : {
         "enabled" : true,
-        "value" : 0.7
+        "value" : 0.85
       }
     },
     {
       "layers" : [
         {
-          "glass" : false,
+          "glass" : true,
           "image-name" : "Handshake.png",
+          "image-name-specializations" : [
+            {
+              "value" : "Handshake.png"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "HandshakeDark.png"
+            },
+            {
+              "appearance" : "tinted",
+              "value" : "HandshakeDark.png"
+            }
+          ],
           "name" : "Handshake",
           "opacity" : 1,
           "fill" : "none"
@@ -42,12 +55,12 @@
       "lighting" : "individual",
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.4
+        "opacity" : 0.35
       },
       "specular" : true,
       "translucency" : {
-        "enabled" : false,
-        "value" : 0.5
+        "enabled" : true,
+        "value" : 0.22
       }
     }
   ],
