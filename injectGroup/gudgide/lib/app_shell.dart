@@ -312,8 +312,8 @@ class _AppShellState extends State<AppShell> {
                       theme: glassTheme,
                       hideLabels: false,
                       pillGrowHeight: pillGrowHeight,
-                      // Animated Impeller liquid morph between tabs.
-                      magnification: 1.05,
+                      // Morph + liquid glass without icon/label zoom.
+                      magnification: 1.0,
                       distortion: 0.10,
                       distortionWidth: 16,
                       chromaticAberration: 0.02,
