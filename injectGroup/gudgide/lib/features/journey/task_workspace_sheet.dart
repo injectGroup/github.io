@@ -78,6 +78,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   bool _busy = false;
   bool _companionBusy = false;
   bool _companionOpen = false;
+  /// Why: learn auto-complete + Finish briefing must not double-submit.
+  bool _learnCompleting = false;
   String? _error;
   List<Map<String, String>> _companionAppActions = const [];
   List<WorkspaceAiAction> _workspaceActions = const [];
@@ -357,16 +359,30 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _busy ? null : _onPrimary,
-                    child: Text(_busy ? 'Working…' : _primaryLabel),
-                  ),
+                  _primaryActionButton(),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Learn: confirm-gated escape only. Other kinds keep the filled primary CTA.
+  Widget _primaryActionButton() {
+    final learnEscape =
+        def.kind == JourneyTaskKind.learn && !widget.isBackfill;
+    final blocked = _busy || _learnCompleting;
+    if (learnEscape) {
+      return OutlinedButton(
+        onPressed: blocked ? null : _confirmFinishBriefing,
+        child: Text(blocked ? 'Working…' : 'Finish briefing'),
+      );
+    }
+    return FilledButton(
+      onPressed: blocked ? null : _onPrimary,
+      child: Text(blocked ? 'Working…' : _primaryLabel),
     );
   }
 
@@ -635,6 +651,16 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       });
       // Why: opening welcome beats persist with the thread (no disposable chrome).
       await _persistCompanionHistory();
+      if (!mounted) return;
+      // Why: learn briefings auto-verify when the companion signals done —
+      // removes always-on Mark as read mistaps mid-chat.
+      if (def.kind == JourneyTaskKind.learn &&
+          !widget.isBackfill &&
+          reply.stageComplete &&
+          !_busy &&
+          !_learnCompleting) {
+        await _completeLearnTask();
+      }
     } catch (e) {
       debugPrint('journey_companion_failed: $e');
       if (!mounted) return;
@@ -654,11 +680,68 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     if (widget.isBackfill) return 'Save my timeline';
     switch (def.kind) {
       case JourneyTaskKind.learn:
-        return 'Mark as read';
+        // Why: learn uses Finish briefing escape, not this filled label.
+        return 'Finish briefing';
       case JourneyTaskKind.advisorCheckpoint:
         return 'Open Plan / book advisor';
       default:
         return 'Submit for a check';
+    }
+  }
+
+  Future<void> _confirmFinishBriefing() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Finish this briefing?'),
+        content: const Text(
+          'This marks the step complete so you can continue. '
+          'Only finish if you are done with this briefing.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep going'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Finish'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await _completeLearnTask();
+    }
+  }
+
+  Future<void> _completeLearnTask() async {
+    if (_busy || _learnCompleting) return;
+    if (def.kind != JourneyTaskKind.learn) return;
+    setState(() {
+      _busy = true;
+      _learnCompleting = true;
+      _error = null;
+    });
+    try {
+      await widget.journeyService.submitTask(
+        session: widget.session,
+        task: widget.task,
+        submissionText: _text.text.trim(),
+        attachedFileUrl: _fileUrl,
+        calculatorChoiceTrackValue: _trackChoice,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      setState(() {
+        _error = e.toString().contains('coming_soon')
+            ? 'This stage is Coming soon.'
+            : 'Could not submit. Check your connection and try again.';
+        _busy = false;
+        _learnCompleting = false;
+      });
+      debugPrint('learn_complete_failed: $e');
     }
   }
 

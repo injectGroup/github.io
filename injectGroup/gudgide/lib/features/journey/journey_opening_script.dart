@@ -51,8 +51,8 @@ String _replyTrigger({
   required JourneyTaskDef def,
   required bool isBackfill,
 }) {
-  // Why: sheet primary button already shows Mark as read / Submit — chat only
-  // needs a short process-relevant question or request.
+  // Why: sheet owns CTAs (learn auto-complete / Finish briefing / Submit) —
+  // chat only needs a short process-relevant question or request.
   if (isBackfill) {
     return 'About how long did this stage take you — weeks or months is fine?';
   }

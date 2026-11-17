@@ -61,5 +61,30 @@ void main() {
       isTrue,
       reason: 'Journey companion must use Agency circle bot',
     );
+    expect(
+      source.contains("'Mark as read'"),
+      isFalse,
+      reason: 'Learn must not use always-on Mark as read primary',
+    );
+    expect(
+      source.contains("'Finish briefing'"),
+      isTrue,
+      reason: 'Learn escape CTA Finish briefing must remain',
+    );
+    expect(
+      source.contains('_confirmFinishBriefing'),
+      isTrue,
+      reason: 'Finish briefing must use a confirm dialog',
+    );
+    expect(
+      source.contains('_completeLearnTask'),
+      isTrue,
+      reason: 'Learn stageComplete must auto-complete via shared helper',
+    );
+    expect(
+      source.contains('reply.stageComplete'),
+      isTrue,
+      reason: 'Learn auto-complete must key off companion stageComplete',
+    );
   });
 }

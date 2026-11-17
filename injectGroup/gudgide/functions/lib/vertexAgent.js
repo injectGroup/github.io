@@ -338,11 +338,12 @@ ${priorAnswersBlock}${collectRule}
 - Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — escalate to a human advisor instead. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
-- Stop inventing new interview questions. Close with a short process-relevant question or acknowledgement only (e.g. any questions, or ready to continue).
-- NEVER tell them to tap Mark as read, Submit for a check, Book advisor, or any other sheet button — the sheet already shows the primary action.
+- Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
+- NEVER tell them to tap Mark as read, Finish briefing, Submit for a check, Book advisor, or any other sheet button.
 - Do not narrate next-stage unlock / button mechanics in chat.
-- Set stageComplete=true on that closing turn (Journey meaning: ready to submit — not an onboarding field gate). Keep stageComplete=false while you still need answers.
-- Never auto-submit and never claim you pressed a sheet button for them.
+- Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
+- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button.
+- Submit / calculator / advisor kinds: never auto-submit and never claim you pressed a sheet button; the member still uses the sheet primary action.
 `
       : "";
 
