@@ -4,10 +4,9 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 
 /// Impeller liquid bottom nav with a **persistent** refractive selection lens.
 ///
-/// Stock `ImpellerLiquidBottomNavBar` fades the morph glass to a flat rest
-/// pill (no magnification). This wrapper keeps the water-style lens over the
-/// selected clay icon — matching Apple’s Liquid Glass guidance for custom
-/// views (glass over content, interactive morph) while preserving travel jelly.
+/// Jelly morph stays on the selected tab. Icons/labels paint in an
+/// [OverlayPortal] above Impeller so glyphs stay sharp while the lens
+/// refracts the bar/page backdrop.
 class GudgideLiquidBottomNav extends StatelessWidget {
   const GudgideLiquidBottomNav({
     required this.items,
@@ -15,11 +14,11 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     required this.onIndexChanged,
     required this.theme,
     this.visibility = true,
-    // Impeller stock-like morph — visible liquid without extreme loupe.
-    this.chromaticAberration = 0.02,
+    // No rainbow fringe on the glass rim around sharp Overlay icons.
+    this.chromaticAberration = 0,
     this.pillGrowHeight = 22,
     this.hideLabels = false,
-    /// Liquid lens zoom over icons under the selection glass.
+    /// Liquid zoom of the bar/page backdrop (icons are not in the capture).
     this.magnification = 1.05,
     this.distortion = 0.10,
     this.distortionWidth = 16,

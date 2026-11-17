@@ -72,7 +72,7 @@ class AppIcon extends StatelessWidget {
         clay,
         width: size,
         height: size,
-        filterQuality: FilterQuality.medium,
+        filterQuality: FilterQuality.high,
         semanticLabel: semanticLabel,
         errorBuilder: (context, error, stackTrace) => _svg(context),
       );
