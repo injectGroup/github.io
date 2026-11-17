@@ -7,7 +7,7 @@ import 'package:gudgide/core/typography.dart';
 /// Why: product mark is icon + name together. Filled black/white assets are
 /// chosen by theme brightness so the holding gesture stays a solid silhouette.
 ///
-/// [BrandMarkLayout.stacked] places a thin Outfit wordmark under the mark
+/// [BrandMarkLayout.stacked] places a medium Outfit wordmark under the mark
 /// (launch lockup). [BrandMarkLayout.horizontal] keeps the compact header row.
 enum BrandMarkLayout { horizontal, stacked }
 
@@ -56,18 +56,18 @@ class GudGideBrandMark extends StatelessWidget {
     if (!showWordmark) return logo;
 
     final isStacked = layout == BrandMarkLayout.stacked;
+    // Why: medium (w500) is the brand wordmark weight — thin was fragile at
+    // chrome sizes; theme title styles are semibold and fight the lockup.
     final wordmark = Text(
       GudGideLegal.brand,
       textAlign: isStacked ? TextAlign.center : TextAlign.start,
-      style: isStacked
-          ? GudGideTypography.display(
-              fontSize: compact ? 22 : 28,
-              fontWeight: FontWeight.w200,
-              letterSpacing: 3.2,
-              height: 1.1,
-              color: scheme.onSurface,
-            )
-          : (compact ? textTheme.titleLarge : textTheme.headlineMedium),
+      style: GudGideTypography.display(
+        fontSize: compact ? 22 : 28,
+        fontWeight: FontWeight.w500,
+        letterSpacing: isStacked ? 3.2 : 0.6,
+        height: 1.1,
+        color: scheme.onSurface,
+      ),
     );
 
     if (isStacked) {
