@@ -36,3 +36,7 @@ AppIcon.brand(GudgideBrandIcon.phasePrepare, size: 48);
 - Brand masters: `brand/png/master/` (512) and `*@1024.png`
 - UI raster: `ui/png/24|48|72`
 - Flat brand vectors: `brand/svg/`
+
+## iOS Liquid Glass launcher icon
+
+Home-screen only (not in-app chrome). Layer sources and reopen notes: [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md). Active bundle: `ios/Runner/AppIcon.icon`.
