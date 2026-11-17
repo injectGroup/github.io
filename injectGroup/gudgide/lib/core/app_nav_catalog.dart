@@ -219,7 +219,7 @@ abstract final class AppNavCatalog {
           'Tasks teach, collect proof, or book an adviser when needed.',
       howToUse:
           'Expand a stage under Journey → Stages. Tap a task to open the workspace '
-          'sheet: read “Why it matters”, talk with Journey companion, then submit or mark learn-complete.',
+          'sheet: the companion explains why it matters in chat, then submit or mark learn-complete.',
       tip: 'Stages 6–7 are education-only for now (no remittance or investment product).',
       tabIndex: 2,
     ),

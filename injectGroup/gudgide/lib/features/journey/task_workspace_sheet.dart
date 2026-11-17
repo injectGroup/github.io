@@ -1,7 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/ai_message_format.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -9,12 +10,19 @@ import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
+import 'package:gudgide/services/bot_sentiment.dart';
+import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
+import 'package:gudgide/widgets/bot_avatar.dart';
+import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:image_picker/image_picker.dart';
+
+enum _CompanionRevealPhase { typing, text }
 
 /// Focused workspace for one Journey task (learn / submit / advisor + companion).
 class TaskWorkspaceSheet extends StatefulWidget {
@@ -73,7 +81,16 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   final _rag = RagClient();
   final _history = <Map<String, String>>[];
 
+  /// Index in [_history] currently revealing (typing → text), like onboarding.
+  int _revealingIndex = -1;
+  _CompanionRevealPhase _revealPhase = _CompanionRevealPhase.text;
+  Timer? _revealTimer;
+  bool _reduceMotion = false;
+
   JourneyTaskDef get def => widget.task.def;
+
+  BotShape get _botShape =>
+      CompanionRouter.shapeFor(widget.session.profile.preferredCompanion);
 
   @override
   void initState() {
@@ -84,18 +101,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         ? null
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
-    // Why: proactive companion greeting without a Vertex call on every open (cost).
+    // Why: companion opens immediately — whyItMatters plays as the first chat beat.
     _companionOpen = true;
     _restoreCompanionHistory();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _reduceMotion = MediaQuery.disableAnimationsOf(context);
+      // Why: only first open (no saved thread) plays why + greeting beats.
+      if (widget.task.companionHistory.isEmpty && _history.isEmpty) {
+        _startOpeningReveal();
+      }
+    });
   }
 
   void _restoreCompanionHistory() {
     _history.clear();
     for (final turn in widget.task.companionHistory) {
       _history.add({'role': turn.role, 'text': turn.text});
-    }
-    if (_history.isEmpty) {
-      _history.add({'role': 'model', 'text': _localGreeting()});
     }
   }
 
@@ -109,6 +131,86 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     return 'Ready when you are — ask or reply about this step. '
         'When we reach the end, I will tell you to tap $_primaryLabel '
         'so you can continue.';
+  }
+
+  Duration _d(int ms) =>
+      _reduceMotion ? Duration.zero : Duration(milliseconds: ms);
+
+  int _wordCount(String text) => text
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .length;
+
+  Duration _typingDuration(String text) {
+    final words = _wordCount(text);
+    return _d((1100 + words * 55).clamp(1400, 2800));
+  }
+
+  Duration _readDwell(String text) {
+    final words = _wordCount(text);
+    return _d((2000 + words * 280).clamp(2400, 8000));
+  }
+
+  void _afterReveal(Duration delay, VoidCallback action) {
+    _revealTimer?.cancel();
+    if (!mounted) return;
+    if (delay == Duration.zero) {
+      action();
+      return;
+    }
+    _revealTimer = Timer(delay, () {
+      if (!mounted) return;
+      action();
+    });
+  }
+
+  void _reactToCommunication(String text) {
+    BotPresence.maybeOf(context)?.setMoodFromText(text);
+  }
+
+  void _startOpeningReveal() {
+    // Why: empty history → play whyItMatters then greeting as onboarding beats.
+    _playBeat(
+      def.whyItMatters,
+      onDone: () => _afterReveal(
+        _readDwell(def.whyItMatters),
+        () => _playBeat(
+          _localGreeting(),
+          onDone: () {
+            if (!mounted) return;
+            setState(() {
+              _revealingIndex = -1;
+              _revealPhase = _CompanionRevealPhase.text;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  void _playBeat(String text, {required VoidCallback onDone}) {
+    if (!mounted || text.trim().isEmpty) {
+      onDone();
+      return;
+    }
+    _reactToCommunication(text);
+    setState(() {
+      _history.add({'role': 'model', 'text': text});
+      _revealingIndex = _history.length - 1;
+      _revealPhase = _reduceMotion
+          ? _CompanionRevealPhase.text
+          : _CompanionRevealPhase.typing;
+    });
+    if (_reduceMotion) {
+      onDone();
+      return;
+    }
+    _afterReveal(_typingDuration(text), () {
+      if (!mounted) return;
+      setState(() => _revealPhase = _CompanionRevealPhase.text);
+      onDone();
+    });
   }
 
   /// Why: if the model forgets the CTA, still name the button and next step.
@@ -127,9 +229,21 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   @override
   void dispose() {
+    _revealTimer?.cancel();
     _text.dispose();
     _companionInput.dispose();
     super.dispose();
+  }
+
+  (double, int, int) _stageProgress() {
+    final journey = widget.session.journey;
+    final stageTasks =
+        journey?.tasksForStage(def.stageId) ?? <JourneyTaskState>[widget.task];
+    final total = stageTasks.isEmpty ? 1 : stageTasks.length;
+    final verified = stageTasks
+        .where((t) => t.status == JourneyTaskStatus.verified)
+        .length;
+    return (verified / total, verified, total);
   }
 
   void _close() => Navigator.of(context).maybePop();
@@ -179,15 +293,33 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  // Why: info chrome like Chat guidelines — form + actions stay full contrast.
-                  Text(
-                    widget.isBackfill ? 'Why we ask' : 'Why it matters',
-                    style: GudGideChromeText.sectionTitle(context),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    def.whyItMatters,
-                    style: GudGideChromeText.body(context),
+                  // Why: purpose copy now opens inside companion chat; this slot is stage progress.
+                  Builder(
+                    builder: (context) {
+                      final (value, verified, total) = _stageProgress();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Progress',
+                            style: GudGideChromeText.sectionTitle(context),
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: value,
+                              minHeight: 8,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$verified of $total tasks verified in this stage',
+                            style: GudGideChromeText.description(context),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   if (def.learnBody != null) ...[
                     const SizedBox(height: 12),
@@ -249,8 +381,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              AppIcon(GudgideIcon.aiSparkle, color: theme.colorScheme.primary),
-              const SizedBox(width: 8),
+              BotAvatar(
+                shape: _botShape,
+                size: 36,
+                animate: true,
+                lookingDown: false,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   _companionOpen
@@ -270,40 +407,26 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   }
 
   Widget _companionPanel(ThemeData theme) {
-    final scheme = theme.colorScheme;
+    final chat = GudGideChatColors.of(context);
+    final agency =
+        widget.session.profile.preferredCompanion == GuideCompanion.agency;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Why: full thread so refresh still shows progress (not only last reply).
-        for (final turn in _history) ...[
+        for (var i = 0; i < _history.length; i++) ...[
           const SizedBox(height: 8),
-          Align(
-            alignment: turn['role'] == 'user'
-                ? Alignment.centerRight
-                : Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: turn['role'] == 'user'
-                      ? scheme.primaryContainer.withValues(alpha: 0.55)
-                      : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  child: AiMessageText(
-                    turn['text'] ?? '',
-                    color: scheme.onSurface,
-                    baseStyle: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ),
-            ),
+          _companionTurn(
+            theme: theme,
+            chat: chat,
+            agency: agency,
+            turn: _history[i],
+            index: i,
           ),
+        ],
+        if (_companionBusy) ...[
+          const SizedBox(height: 8),
+          _aiTypingRow(theme: theme, chat: chat, agency: agency),
         ],
         if (_companionAppActions.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -321,6 +444,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           controller: _companionInput,
           minLines: 1,
           maxLines: 3,
+          enabled: !_companionBusy && _revealingIndex < 0,
           decoration: const InputDecoration(
             // Why: companion may ask first — copy covers ask and reply turns.
             labelText: 'Message Journey companion',
@@ -332,8 +456,119 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton.tonal(
-            onPressed: _companionBusy ? null : _sendCompanionMessage,
+            onPressed: (_companionBusy || _revealingIndex >= 0)
+                ? null
+                : _sendCompanionMessage,
             child: Text(_companionBusy ? 'Thinking…' : 'Send'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _companionTurn({
+    required ThemeData theme,
+    required GudGideChatColors chat,
+    required bool agency,
+    required Map<String, String> turn,
+    required int index,
+  }) {
+    final isUser = turn['role'] == 'user';
+    if (isUser) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: chat.userBubble,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Text(
+                turn['text'] ?? '',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: chat.onUserBubble,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final revealing =
+        index == _revealingIndex && _revealPhase == _CompanionRevealPhase.typing;
+    final animateAvatar = index == _history.length - 1 && !_companionBusy;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        BotAvatar(
+          shape: _botShape,
+          size: 36,
+          animate: animateAvatar,
+          mood: BotSentiment.fromText(turn['text'] ?? ''),
+          trackGaze: animateAvatar,
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: chat.bubbleFor(agency: agency),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: revealing
+                      ? _CompanionTypingDots(
+                          color: chat.onBubbleFor(agency: agency),
+                        )
+                      : AiMessageText(
+                          turn['text'] ?? '',
+                          color: chat.onBubbleFor(agency: agency),
+                          baseStyle: theme.textTheme.bodyMedium,
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _aiTypingRow({
+    required ThemeData theme,
+    required GudGideChatColors chat,
+    required bool agency,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        BotAvatar(
+          shape: _botShape,
+          size: 36,
+          animate: true,
+        ),
+        const SizedBox(width: 10),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: chat.bubbleFor(agency: agency),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: _CompanionTypingDots(
+              color: chat.onBubbleFor(agency: agency),
+            ),
           ),
         ),
       ],
@@ -642,5 +877,76 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       });
       debugPrint('task_submit_failed: $e');
     }
+  }
+}
+
+/// Onboarding-style typing dots for Journey companion reveals.
+class _CompanionTypingDots extends StatefulWidget {
+  const _CompanionTypingDots({required this.color});
+
+  final Color color;
+
+  @override
+  State<_CompanionTypingDots> createState() => _CompanionTypingDotsState();
+}
+
+class _CompanionTypingDotsState extends State<_CompanionTypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _motionBound = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_motionBound) return;
+    _motionBound = true;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final t = (_controller.value + i * 0.2) % 1.0;
+            final lift = (1 - (t - 0.5).abs() * 2).clamp(0.0, 1.0);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Transform.translate(
+                offset: Offset(0, -3 * lift),
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: widget.color.withValues(alpha: 0.45 + 0.45 * lift),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            );
+          }),
+        );
+      },
+    );
   }
 }
