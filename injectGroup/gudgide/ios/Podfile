@@ -36,13 +36,21 @@ target 'Runner' do
 end
 
 post_install do |installer|
+  # Why: Xcode 26+/27 module verifier hard-fails CocoaPods quoted #imports
+  # (FirebaseAppCheckInterop) even when CLANG_WARN_QUOTED_INCLUDE is NO.
+  # CocoaPods also re-enables ENABLE_MODULE_VERIFIER=YES for DEFINES_MODULE
+  # pods after generate — force it off on every target *and* project config,
+  # and clear MODULE_VERIFIER_SUPPORTED_LANGUAGES so verification cannot run.
+  disable_module_verifier = lambda do |config|
+    config.build_settings['CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER'] = 'NO'
+    config.build_settings['ENABLE_MODULE_VERIFIER'] = 'NO'
+    config.build_settings['MODULE_VERIFIER_SUPPORTED_LANGUAGES'] = ''
+    config.build_settings['MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS'] = ''
+  end
+
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
-    # Xcode 26+/27 module verifier treats CocoaPods quoted #imports as errors
-    # (e.g. FirebaseAppCheckInterop), even when CLANG_WARN_QUOTED_INCLUDE is NO.
-    target.build_configurations.each do |config|
-      config.build_settings['CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER'] = 'NO'
-      config.build_settings['ENABLE_MODULE_VERIFIER'] = 'NO'
-    end
+    target.build_configurations.each(&disable_module_verifier)
   end
+  installer.pods_project.build_configurations.each(&disable_module_verifier)
 end
