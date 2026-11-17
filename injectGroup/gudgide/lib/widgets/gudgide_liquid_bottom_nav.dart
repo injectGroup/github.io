@@ -5,9 +5,9 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 /// Impeller liquid bottom nav with a **persistent** selection glass.
 ///
 /// Keeps the morphing liquid pill over the selected tab (travel jelly at
-/// rest). Warp knobs default off so icons/labels stay sharp — the pill
-/// samples the bar as a backdrop, so distortion/blur/CA still smear glyphs
-/// even when magnification is `1.0`.
+/// rest). Vendored `liquid_glass_easy` paints icons **above** the outer
+/// lens capture, so liquid refraction can stay visible without smearing
+/// glyphs.
 class GudgideLiquidBottomNav extends StatelessWidget {
   const GudgideLiquidBottomNav({
     required this.items,
@@ -15,15 +15,14 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     required this.onIndexChanged,
     required this.theme,
     this.visibility = true,
-    // No chromatic wash on the selection glass (icons sit under the lens).
-    this.chromaticAberration = 0,
+    // Mild CA — icons are above the lens, so this only tints the glass.
+    this.chromaticAberration = 0.02,
     this.pillGrowHeight = 20,
     this.hideLabels = false,
-    /// `1.0` = no zoom through the lens.
-    this.magnification = 1.0,
-    /// `0` = no refraction warp of icons/labels under the pill.
-    this.distortion = 0,
-    this.distortionWidth = 0,
+    /// Liquid lens zoom of the bar backdrop (icons stay sharp above).
+    this.magnification = 1.05,
+    this.distortion = 0.10,
+    this.distortionWidth = 16,
     super.key,
   });
 
@@ -127,12 +126,11 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         glassStyle: easy.LiquidGlassStyle(
           shape: dropletShape,
           appearance: easy.LiquidGlassAppearance(
-            // Tint + rim carry the glass read; no backdrop blur over glyphs.
             color: isDark
-                ? const Color(0x28FFFFFF)
-                : white.withValues(alpha: 0.22),
-            blur: const easy.LiquidGlassBlur(),
-            saturation: 1.15,
+                ? const Color(0x1AFFFFFF)
+                : white.withValues(alpha: 0.12),
+            blur: const easy.LiquidGlassBlur(sigmaX: 2, sigmaY: 2),
+            saturation: 1.25,
             enableInnerRadiusTransparent: true,
           ),
           refraction: easy.LiquidGlassRefraction(
@@ -150,7 +148,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
             color: isDark
                 ? const Color(0x44FFFFFF)
                 : white.withValues(alpha: 0.55),
-            blur: const easy.LiquidGlassBlur(),
+            blur: const easy.LiquidGlassBlur(sigmaX: 1.5, sigmaY: 1.5),
           ),
         ),
         travelStiffness: 220,
@@ -171,7 +169,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         distortion: distortion,
         distortionWidth: distortionWidth,
         magnification: magnification,
-        blur: const easy.LiquidGlassBlur(),
+        blur: const easy.LiquidGlassBlur(sigmaX: 2, sigmaY: 2),
       ),
       style: easy.LiquidGlassStyle(
         shape: barShape,
@@ -182,11 +180,10 @@ class GudgideLiquidBottomNav extends StatelessWidget {
           blur: const easy.LiquidGlassBlur(sigmaX: 10, sigmaY: 10),
           saturation: 1.08,
         ),
-        // Soft bar glass only — do not smear tab glyphs via pill CA.
-        refraction: const easy.LiquidGlassRefraction(
+        refraction: easy.LiquidGlassRefraction(
           distortion: 0.05,
           distortionWidth: 20,
-          chromaticAberration: 0,
+          chromaticAberration: chromaticAberration * 0.3,
         ),
       ),
       items: items.map(_mapItem).toList(),

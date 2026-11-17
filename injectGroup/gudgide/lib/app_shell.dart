@@ -177,9 +177,9 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: GudgideLiquidBottomNav keeps clay AppIcons under an Impeller
-        // liquid morph lens that animates between tabs and stays on the
-        // selected tab (persistent glass — no flash-then-gone).
+        // Why: GudgideLiquidBottomNav Impeller morph lens animates between
+        // tabs and stays selected (persistent glass); clay AppIcons sit
+        // above the lens so liquid optics do not smear them.
         LiquidGlassNavItem clayTab(
           String label,
           GudgideIcon icon, {
@@ -310,11 +310,11 @@ class _AppShellState extends State<AppShell> {
                     theme: glassTheme,
                     hideLabels: false,
                     pillGrowHeight: pillGrowHeight,
-                    // Morph + glass tint; no warp/blur of icons under the lens.
-                    magnification: 1.0,
-                    distortion: 0,
-                    distortionWidth: 0,
-                    chromaticAberration: 0,
+                      // Liquid morph on bar backdrop; icons stay above the lens.
+                      magnification: 1.05,
+                      distortion: 0.10,
+                      distortionWidth: 16,
+                      chromaticAberration: 0.02,
                   ),
                 ),
                 // Why: Impeller nav is a full-screen Stack — do not hang the
