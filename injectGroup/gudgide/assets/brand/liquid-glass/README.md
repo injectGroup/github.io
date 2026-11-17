@@ -3,7 +3,7 @@
 ## Intent
 
 - **Glass** = full-bleed **black** plate (`GlassPlate.svg`) with light translucency/specular so Liquid Glass still applies. SpringBoard applies the squircle mask. **Never** use a circle for the plate.
-- **Mark** = **maximum-weight thick outline** handshake in **pure white** (brand logo geometry — hollow interiors). Reads crisp on black (not washed-out gray).
+- **Mark** = **maximum-weight thick outline** handshake in **pure white**, baked onto a black plate layer (`fill: none`, no glass on the mark). Icon Composer glass fills were washing white→gray, so the composited PNG is the source of truth for color.
 
 ## Active files
 
