@@ -177,8 +177,8 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: GudgideLiquidBottomNav Impeller morph stays selected; icons
-        // paint in OverlayPortal above the lens (Impeller composites high).
+        // Why: GudgideLiquidBottomNav keeps clay icons under a persistent
+        // Impeller liquid morph lens (jelly travel that stays at rest).
         LiquidGlassNavItem clayTab(
           String label,
           GudgideIcon icon, {
@@ -309,11 +309,11 @@ class _AppShellState extends State<AppShell> {
                     theme: glassTheme,
                     hideLabels: false,
                     pillGrowHeight: pillGrowHeight,
-                    // Liquid morph of page/bar; icons stay in OverlayPortal.
-                    magnification: 1.06,
-                    distortion: 0.12,
-                    distortionWidth: 18,
-                    chromaticAberration: 0.002,
+                    // Persistent Impeller liquid jelly morph between tabs.
+                    magnification: 1.05,
+                    distortion: 0.10,
+                    distortionWidth: 16,
+                    chromaticAberration: 0.02,
                   ),
                 ),
                 // Why: Impeller nav is a full-screen Stack — do not hang the

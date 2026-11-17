@@ -337,10 +337,6 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
   /// layout's `bottomMargin`).
   double _effBottomMargin = 0;
 
-  /// Why (gudgide): Impeller liquid lenses composite above normal Stack
-  /// siblings (same as coach-tour). Sharp icons must paint via Overlay.
-  final OverlayPortalController _sharpIconsPortal = OverlayPortalController();
-
   LiquidGlassBottomNavBarLayout get _layout => widget.layout;
 
   @override
@@ -359,7 +355,6 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
     _glassAppear = 1.0;
     _staticOpacity = 0.0;
     _ticker = createTicker(_onTick);
-    _sharpIconsPortal.show();
   }
 
   /// Starts the shared ticker if it isn't already running. The ticker's
@@ -654,26 +649,7 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
 
   @override
   Widget build(BuildContext context) {
-    // Sharp icons in the root Overlay so Impeller lens layers cannot cover them.
-    return OverlayPortal(
-      controller: _sharpIconsPortal,
-      overlayChildBuilder: (context) {
-        return IgnorePointer(
-          key: const ValueKey('lg-animated-nav-sharp-icons'),
-          child: Material(
-            type: MaterialType.transparency,
-            child: LiquidGlassAnimatedBottomNavBarShell(
-              items: widget.items,
-              selectedIndex: _tabIndexCommitted,
-              itemStyle: widget.itemStyle,
-              layout: _layout,
-              left: _barLeft,
-              bottom: _effBottomMargin,
-            ),
-          ),
-        );
-      },
-      child: LayoutBuilder(builder: (context, constraints) {
+    return LayoutBuilder(builder: (context, constraints) {
       final parentWidth = constraints.maxWidth;
       final parentHeight = constraints.maxHeight;
 
@@ -803,6 +779,9 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
       final double effExtraH = (pillExtraH + jellyDeltaH) * _glassAppear;
 
       final bool glassOn = _pillGlassVisible && widget.showSelectionPill;
+      final double? hlFrac = glassOn ? pillFrac : null;
+      final double? hlW = glassOn ? layout.pillWidth + effExtraW : null;
+      final double? hlH = glassOn ? layout.cellHeight + effExtraH : null;
 
       return Stack(
         fit: StackFit.expand,
@@ -816,9 +795,12 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
             realTimeCapture: true,
             refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
             useImpellerBackdrop: widget.useImpellerBackdrop,
-            // Capture body + bar only. Icons paint in OverlayPortal above
-            // Impeller (gudgide) so liquid never smears glyphs.
-            backgroundWidget: _buildInner(layout: layout),
+            backgroundWidget: _buildInner(
+              layout: layout,
+              pillFrac: hlFrac,
+              pillW: hlW,
+              pillH: hlH,
+            ),
             // Outer slots (app bar, side action) live in the view's
             // `child:` subtree as lens-anywhere widgets (declared after
             // `children:` to satisfy sort_child_properties_last).
@@ -920,35 +902,63 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
           ),
         ],
       );
-    }),
-    );
+    });
   }
 
-  /// Backdrop the outer view captures: empty body + bar capsule.
-  /// Icons are OverlayPortal-only (gudgide) so Impeller liquid samples the
-  /// live page/bar without warping glyphs.
+  /// Inner stack the outer view captures: wallpaper/body + bar capsule
+  /// lens, with the icon shell drawn on top. The shell does the iOS-26
+  /// dual-layer "icon highlights through the moving pill" reveal when
+  /// [pillFrac]/[pillW]/[pillH] are supplied.
   Widget _buildInner({
     required LiquidGlassBottomNavBarLayout layout,
+    double? pillFrac,
+    double? pillW,
+    double? pillH,
   }) {
     final Widget background = widget.backgroundColor == null
         ? widget.body
         : ColoredBox(color: widget.backgroundColor!, child: widget.body);
 
-    return LiquidGlassView.withPositionedLenses(
-      controller: _innerViewController,
-      pixelRatio: widget.pixelRatio,
-      useSync: widget.useSync,
-      realTimeCapture: widget.realTimeCapture,
-      refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
-      useImpellerBackdrop: widget.useImpellerBackdrop,
-      backgroundWidget: background,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        buildLiquidGlassBottomNavCapsule(
-          layout: layout,
-          position: widget.barPosition,
-          shape: widget.barShape,
-          refraction: widget.barRefraction,
-          appearance: widget.barAppearance,
+        LiquidGlassView.withPositionedLenses(
+          controller: _innerViewController,
+          pixelRatio: widget.pixelRatio,
+          useSync: widget.useSync,
+          realTimeCapture: widget.realTimeCapture,
+          refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
+          useImpellerBackdrop: widget.useImpellerBackdrop,
+          backgroundWidget: background,
+          children: [
+            buildLiquidGlassBottomNavCapsule(
+              layout: layout,
+              position: widget.barPosition,
+              shape: widget.barShape,
+              refraction: widget.barRefraction,
+              appearance: widget.barAppearance,
+            ),
+          ],
+        ),
+        // Cosmetic only — taps are owned by the outer gesture overlay.
+        // Wrapped in a transparent Material so the shell's labels get a
+        // DefaultTextStyle (otherwise they render with the debug yellow
+        // underline).
+        IgnorePointer(
+          child: Material(
+            type: MaterialType.transparency,
+            child: LiquidGlassAnimatedBottomNavBarShell(
+              items: widget.items,
+              selectedIndex: _tabIndexCommitted,
+              itemStyle: widget.itemStyle,
+              layout: layout,
+              left: _barLeft,
+              bottom: _effBottomMargin,
+              highlightFrac: pillFrac,
+              highlightWidth: pillW,
+              highlightHeight: pillH,
+            ),
+          ),
         ),
       ],
     );

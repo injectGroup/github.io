@@ -4,9 +4,10 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 
 /// Impeller liquid bottom nav with a **persistent** refractive selection lens.
 ///
-/// Jelly morph stays on the selected tab. Icons paint in an [OverlayPortal]
-/// above Impeller (same pattern as coach-tour); the lens refracts the live
-/// page/bar backdrop so glyphs stay sharp.
+/// Stock `ImpellerLiquidBottomNavBar` fades the morph glass to a flat rest
+/// pill (no magnification). This wrapper keeps the water-style lens over the
+/// selected clay icon — matching Apple’s Liquid Glass guidance for custom
+/// views (glass over content, interactive morph) while preserving travel jelly.
 class GudgideLiquidBottomNav extends StatelessWidget {
   const GudgideLiquidBottomNav({
     required this.items,
@@ -14,13 +15,14 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     required this.onIndexChanged,
     required this.theme,
     this.visibility = true,
+    // Impeller stock-like morph — visible liquid without extreme loupe.
+    this.chromaticAberration = 0.02,
     this.pillGrowHeight = 22,
     this.hideLabels = false,
-    /// Liquid zoom of the page/bar backdrop (icons are not in the capture).
-    this.magnification = 1.06,
-    this.distortion = 0.12,
-    this.distortionWidth = 18,
-    this.chromaticAberration = 0.002,
+    /// Liquid lens zoom over icons under the selection glass.
+    this.magnification = 1.05,
+    this.distortion = 0.10,
+    this.distortionWidth = 16,
     super.key,
   });
 
@@ -29,12 +31,12 @@ class GudgideLiquidBottomNav extends StatelessWidget {
   final ValueChanged<int> onIndexChanged;
   final LiquidGlassTheme theme;
   final bool visibility;
+  final double chromaticAberration;
   final double pillGrowHeight;
   final bool hideLabels;
   final double magnification;
   final double distortion;
   final double distortionWidth;
-  final double chromaticAberration;
 
   /// Body bottom padding so content clears the floating capsule + droplet.
   static double contentBottomClearance(
@@ -119,18 +121,17 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         growHeight: pillGrowHeight,
         shape: dropletShape,
         color: isDark
-            ? const Color(0x44FFFFFF)
-            : white.withValues(alpha: 0.55),
+            ? const Color(0x33FFFFFF)
+            : white.withValues(alpha: 0.38),
         glassStyle: easy.LiquidGlassStyle(
           shape: dropletShape,
           appearance: easy.LiquidGlassAppearance(
-            // Stronger fill so the morph droplet reads without icon warp.
             color: isDark
-                ? const Color(0x33FFFFFF)
-                : const Color(0x66F5F0E6),
-            blur: const easy.LiquidGlassBlur(sigmaX: 8, sigmaY: 8),
-            saturation: 1.2,
-            enableInnerRadiusTransparent: false,
+                ? const Color(0x1AFFFFFF)
+                : white.withValues(alpha: 0.12),
+            blur: const easy.LiquidGlassBlur(sigmaX: 2, sigmaY: 2),
+            saturation: 1.25,
+            enableInnerRadiusTransparent: true,
           ),
           refraction: easy.LiquidGlassRefraction(
             distortion: distortion,
@@ -139,6 +140,8 @@ class GudgideLiquidBottomNav extends StatelessWidget {
             chromaticAberration: chromaticAberration,
           ),
         ),
+        // Rest style unused while glass stays mounted; keep a strong fill
+        // as fallback if a future package rebuild re-enables cross-fade.
         rest: easy.LiquidGlassStyle(
           shape: dropletShape,
           appearance: easy.LiquidGlassAppearance(
