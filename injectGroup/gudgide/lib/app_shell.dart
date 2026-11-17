@@ -177,9 +177,10 @@ class _AppShellState extends State<AppShell> {
         }
 
         // Why: LiquidGlassBottomNav (not Material NavigationBar, not native
-        // UITabBar) keeps clay AppIcons, a real glass capsule, and the
-        // sliding glass selection indicator. Prefer liquid lens when Impeller
-        // is available; otherwise native UIGlassEffect / plain frost.
+        // UITabBar) keeps clay AppIcons, a real glass capsule, and a
+        // sliding selection indicator. Prefer native UIGlassEffect over the
+        // Impeller morph droplet — that path fades the glass after travel
+        // and leaves a near-invisible rest pill (flash-then-gone).
         LiquidGlassNavItem clayTab(
           String label,
           GudgideIcon icon, {
@@ -244,11 +245,10 @@ class _AppShellState extends State<AppShell> {
         ];
 
         final safeIndex = index.clamp(0, pages.length - 1);
-        // Why: Impeller nav adds MediaQuery.padding.bottom on top of
-        // barOuterPaddingBottom. Full home-indicator padding left a dead
-        // band under the pill; keep a tight gap instead.
+        // Why: native/plain BottomNavShell adds MediaQuery.padding.bottom on
+        // top of barOuterPaddingBottom. Full home-indicator padding left a
+        // dead band under the capsule; keep a tight gap instead.
         final homeIndicator = MediaQuery.viewPaddingOf(context).bottom;
-        const pillGrowHeight = 20.0;
         final barBottomGap = homeIndicator > 0 ? 10.0 : 12.0;
         final glassTheme = LiquidGlassTheme.of(context).copyWith(
           activeColor: GudGideColors.primary,
@@ -262,11 +262,16 @@ class _AppShellState extends State<AppShell> {
           activeIndicatorHeight: 48,
           barOuterPaddingBottom: barBottomGap,
           barOuterPaddingTop: 0,
+          // Why: native sliding pill must read clearly on the frosted
+          // capsule at rest (defaults were too faint on light glass).
+          activeIndicatorFillStartOpacity: 0.14,
+          activeIndicatorFillMidOpacity: 0.55,
+          activeIndicatorFillEndOpacity: 0.32,
+          activeIndicatorShadowOpacity: 0.28,
         );
-        // Why: match painted bar (gap + capsule + droplet grow), not the
-        // package helper that still adds the full safe-area padding.
-        final bottomClearance =
-            glassTheme.barHeight + pillGrowHeight + barBottomGap;
+        // Why: native capsule has no Impeller droplet grow — clearance is
+        // bar height + intentional bottom gap (+ small shadow buffer).
+        final bottomClearance = glassTheme.barHeight + barBottomGap + 8;
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
@@ -297,26 +302,31 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                 ),
-                // Why: zero bottom padding so the package does not stack the
-                // full home-indicator inset again on barOuterPaddingBottom.
-                // withImpeller is already a full-screen overlay (no Align).
-                MediaQuery(
-                  data: MediaQuery.of(context).removePadding(
-                    removeBottom: true,
-                  ),
-                  child: KeyedSubtree(
-                    key: CoachTourTargets.navBar,
-                    child: LiquidGlassBottomNav(
-                      items: navItems,
-                      currentIndex: safeIndex,
-                      onIndexChanged: (i) => setState(() => index = i),
-                      theme: glassTheme,
-                      style: const LiquidGlassStyle(
-                        nativeInterfaceStyle: LiquidGlassInterfaceStyle.theme,
+                // Why: zero bottom padding so BottomNavShell SafeArea does
+                // not stack the full home-indicator inset again. Align pins
+                // the native/plain capsule (not a full-screen Impeller overlay).
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).removePadding(
+                      removeBottom: true,
+                    ),
+                    child: KeyedSubtree(
+                      key: CoachTourTargets.navBar,
+                      child: LiquidGlassBottomNav(
+                        items: navItems,
+                        currentIndex: safeIndex,
+                        onIndexChanged: (i) => setState(() => index = i),
+                        theme: glassTheme,
+                        style: const LiquidGlassStyle(
+                          nativeInterfaceStyle:
+                              LiquidGlassInterfaceStyle.theme,
+                        ),
+                        // Why: Impeller morph glass fades after travel; native
+                        // keeps BottomNavActiveIndicator visible and sliding.
+                        preferLiquid: false,
+                        hideLabels: false,
                       ),
-                      preferLiquid: true,
-                      hideLabels: false,
-                      pillGrowHeight: pillGrowHeight,
                     ),
                   ),
                 ),
