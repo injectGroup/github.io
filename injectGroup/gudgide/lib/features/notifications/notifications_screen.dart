@@ -64,6 +64,35 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await openAppNavTarget(context, link);
   }
 
+  Future<bool> _onSwipeMarkRead(AppNotification item) async {
+    if (!item.isUnread) return true;
+    try {
+      await _service.markRead(item.id);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not mark as read.')),
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<bool> _onSwipeDelete(AppNotification item) async {
+    try {
+      await _service.deleteIds([item.id]);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not delete notification.')),
+        );
+      }
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -97,10 +126,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             );
           }
-          final items = snap.data;
-          if (items == null) {
+          final all = snap.data;
+          if (all == null) {
             return const Center(child: CircularProgressIndicator());
           }
+          // Why: unread (red) rows leave the section once marked read or deleted.
+          final items = all.where((e) => e.isUnread).toList();
           if (items.isEmpty) {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -128,10 +159,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       _NotificationTile(
                         item: items[i],
                         onTap: () => _onTap(items[i]),
+                        onConfirmSwipe: (direction) async {
+                          final item = items[i];
+                          if (direction == DismissDirection.startToEnd) {
+                            return _onSwipeMarkRead(item);
+                          }
+                          return _onSwipeDelete(item);
+                        },
                       ),
                     ],
                   ],
                 ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Swipe right to mark read · swipe left to delete',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
               ),
             ],
           );
@@ -145,58 +191,127 @@ class _NotificationTile extends StatelessWidget {
   const _NotificationTile({
     required this.item,
     required this.onTap,
+    required this.onConfirmSwipe,
   });
 
   final AppNotification item;
   final VoidCallback onTap;
+  final Future<bool> Function(DismissDirection direction) onConfirmSwipe;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final unread = item.isUnread;
     final when = item.createdAt;
     final timeLabel = when == null
         ? ''
         : MaterialLocalizations.of(context).formatShortDate(when.toLocal());
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      leading: CircleAvatar(
-        backgroundColor: unread
-            ? scheme.primaryContainer
-            : scheme.surfaceContainerHighest,
-        child: AppIcon(
-          GudgideIcon.notifications,
-          size: 20,
-          color: unread ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
-        ),
+    return Dismissible(
+      key: ValueKey(item.id),
+      // Why: right = mark read (primary), left = delete (error).
+      background: _SwipeBanner(
+        alignment: Alignment.centerLeft,
+        color: scheme.primaryContainer,
+        foreground: scheme.onPrimaryContainer,
+        icon: Icons.mark_email_read_outlined,
+        label: 'Read',
       ),
-      title: Text(
-        item.title,
-        style: TextStyle(
-          fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
-        ),
+      secondaryBackground: _SwipeBanner(
+        alignment: Alignment.centerRight,
+        color: scheme.errorContainer,
+        foreground: scheme.onErrorContainer,
+        icon: Icons.delete_outline,
+        label: 'Delete',
       ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 2),
-          Text(item.body),
-          if (timeLabel.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              timeLabel,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
+      confirmDismiss: onConfirmSwipe,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        leading: CircleAvatar(
+          backgroundColor: scheme.primaryContainer,
+          child: AppIcon(
+            GudgideIcon.notifications,
+            size: 20,
+            color: scheme.onPrimaryContainer,
+          ),
+        ),
+        title: Text(
+          item.title,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 2),
+            Text(item.body),
+            if (timeLabel.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                timeLabel,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
           ],
-        ],
+        ),
+        trailing: Icon(Icons.circle, size: 10, color: scheme.error),
+        onTap: onTap,
       ),
-      trailing: unread
-          ? Icon(Icons.circle, size: 10, color: scheme.primary)
-          : null,
-      onTap: onTap,
+    );
+  }
+}
+
+class _SwipeBanner extends StatelessWidget {
+  const _SwipeBanner({
+    required this.alignment,
+    required this.color,
+    required this.foreground,
+    required this.icon,
+    required this.label,
+  });
+
+  final Alignment alignment;
+  final Color color;
+  final Color foreground;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: color,
+      child: Align(
+        alignment: alignment,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (alignment == Alignment.centerLeft) ...[
+                Icon(icon, color: foreground, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(icon, color: foreground, size: 20),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

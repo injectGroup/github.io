@@ -81,6 +81,7 @@ const {
 const {
   createUserNotification,
   markNotificationsRead,
+  deleteNotifications,
 } = require("./lib/notifications");
 const {
   scheduleAccountDeletion,
@@ -1157,6 +1158,22 @@ exports.markNotificationsRead = onCall(async (request) => {
   } catch (err) {
     console.error("mark_notifications_read_failed", err?.message || String(err));
     throw new HttpsError("internal", err?.message || "mark_read_failed");
+  }
+});
+
+/**
+ * Delete in-app notification rows (owner only). Decrements unread when needed.
+ */
+exports.deleteNotifications = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const ids = Array.isArray(request.data?.ids) ? request.data.ids : [];
+  try {
+    return await deleteNotifications(db, request.auth.uid, { ids });
+  } catch (err) {
+    console.error("delete_notifications_failed", err?.message || String(err));
+    throw new HttpsError("internal", err?.message || "delete_failed");
   }
 });
 

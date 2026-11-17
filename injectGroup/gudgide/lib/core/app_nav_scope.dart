@@ -50,8 +50,11 @@ class AppNavController {
       return;
     }
 
-    // Why: Help/Settings sit above the shell — pop to root so the tab is visible.
+    // Why: Help/Settings/Notifications sit above the shell — pop to root so
+    // the tab is visible. Use the Navigator's own context after pop; the
+    // caller's route (e.g. inbox) is disposed and would cancel deep links.
     final nav = Navigator.of(context, rootNavigator: false);
+    final shellContext = nav.context;
     nav.popUntil((route) => route.isFirst);
 
     if (entry.tabIndex != null) {
@@ -60,37 +63,37 @@ class AppNavController {
 
     // Let IndexedStack paint the tab before pushing a secondary route.
     await Future<void>.delayed(Duration.zero);
-    if (!context.mounted) return;
+    if (!shellContext.mounted) return;
 
     switch (entry.open) {
       case AppNavOpen.tabOnly:
         break;
       case AppNavOpen.settings:
         await SettingsScreen.open(
-          context,
+          shellContext,
           session: session,
           themeController: themeController,
         );
       case AppNavOpen.plan:
-        await PlanScreen.open(context, session);
+        await PlanScreen.open(shellContext, session);
       case AppNavOpen.help:
-        await HelpSupportScreen.open(context, session);
+        await HelpSupportScreen.open(shellContext, session);
       case AppNavOpen.playerCard:
-        await PlayerCardSheet.open(context, session: session);
+        await PlayerCardSheet.open(shellContext, session: session);
       case AppNavOpen.notes:
         await WorkspaceNotesScreen.open(
-          context,
+          shellContext,
           service: WorkspaceService(),
         );
       case AppNavOpen.legalTerms:
-        await LegalDocumentScreen.open(context, LegalDocKind.terms);
+        await LegalDocumentScreen.open(shellContext, LegalDocKind.terms);
       case AppNavOpen.legalProtection:
         await LegalDocumentScreen.open(
-          context,
+          shellContext,
           LegalDocKind.customerProtection,
         );
       case AppNavOpen.tour:
-        startCoachTourFromHelp(context);
+        startCoachTourFromHelp(shellContext);
       case AppNavOpen.shareDossier:
         final progress = session.journey ??
             JourneyProgress(
@@ -99,12 +102,12 @@ class AppNavController {
               readinessStage: session.readinessStage,
             );
         await ShareDossierSheet.open(
-          context,
+          shellContext,
           session: session,
           progress: progress,
         );
       case AppNavOpen.notifications:
-        await NotificationsScreen.open(context);
+        await NotificationsScreen.open(shellContext);
     }
   }
 }

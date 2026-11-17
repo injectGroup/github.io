@@ -8,6 +8,8 @@ class _FakeNotificationInbox implements NotificationInboxClient {
   _FakeNotificationInbox({this.items = const []});
 
   final List<AppNotification> items;
+  final List<String> deletedIds = [];
+  final List<String> markedReadIds = [];
 
   @override
   Stream<List<AppNotification>> watchInbox({int limit = 50}) {
@@ -24,10 +26,19 @@ class _FakeNotificationInbox implements NotificationInboxClient {
   Future<void> markAllRead() async {}
 
   @override
-  Future<void> markRead(String id) async {}
+  Future<void> markRead(String id) async {
+    markedReadIds.add(id);
+  }
 
   @override
-  Future<void> markReadIds(List<String> ids) async {}
+  Future<void> markReadIds(List<String> ids) async {
+    markedReadIds.addAll(ids);
+  }
+
+  @override
+  Future<void> deleteIds(List<String> ids) async {
+    deletedIds.addAll(ids);
+  }
 }
 
 void main() {
@@ -64,5 +75,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Workspace: missed deadline'), findsOneWidget);
     expect(find.text('Mark all read'), findsOneWidget);
+    expect(find.textContaining('Swipe right'), findsOneWidget);
+  });
+
+  testWidgets('read rows are hidden from the inbox section', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationsScreen(
+          service: _FakeNotificationInbox(
+            items: [
+              AppNotification(
+                id: 'read-1',
+                type: 'trust',
+                title: 'Already read',
+                body: 'Should not show.',
+                readAt: DateTime.utc(2026, 1, 1),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Already read'), findsNothing);
+    expect(find.textContaining('all caught up'), findsOneWidget);
   });
 }

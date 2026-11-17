@@ -13,10 +13,12 @@ import 'package:gudgide/features/journey/journey_screen.dart';
 import 'package:gudgide/features/launch/ai_launch_screen.dart';
 import 'package:gudgide/features/launch/brand_cold_start_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
+import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:ios_liquid_glass/ios_liquid_glass.dart';
@@ -178,13 +180,19 @@ class _AppShellState extends State<AppShell> {
         // UITabBar) keeps clay AppIcons, a real glass capsule, and the
         // sliding glass selection indicator. Prefer liquid lens when Impeller
         // is available; otherwise native UIGlassEffect / plain frost.
-        LiquidGlassNavItem clayTab(String label, GudgideIcon icon) {
+        LiquidGlassNavItem clayTab(
+          String label,
+          GudgideIcon icon, {
+          Widget Function(BuildContext context, LiquidGlassNavGlyph glyph)?
+              iconBuilder,
+        }) {
           return LiquidGlassNavItem.custom(
             label: label,
-            iconBuilder: (context, glyph) => AppIcon(
-              icon,
-              size: glyph.size,
-            ),
+            iconBuilder: iconBuilder ??
+                (context, glyph) => AppIcon(
+                      icon,
+                      size: glyph.size,
+                    ),
           );
         }
 
@@ -193,7 +201,30 @@ class _AppShellState extends State<AppShell> {
           clayTab('Discover', GudgideIcon.navDiscover),
           clayTab('Journey', GudgideIcon.navJourney),
           clayTab('Workspace', GudgideIcon.navWorkspace),
-          clayTab('Profile', GudgideIcon.navProfile),
+          // Why: unread badge on Profile so members see alerts on any tab.
+          clayTab(
+            'Profile',
+            GudgideIcon.navProfile,
+            iconBuilder: (context, glyph) {
+              return StreamBuilder<NotificationMeta>(
+                stream: NotificationService().watchMeta(),
+                builder: (context, snap) {
+                  final unread = snap.data?.unreadCount ?? 0;
+                  return Badge(
+                    isLabelVisible: unread > 0,
+                    label: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: const TextStyle(fontSize: 10),
+                    ),
+                    child: AppIcon(
+                      GudgideIcon.navProfile,
+                      size: glyph.size,
+                    ),
+                  );
+                },
+              );
+            },
+          ),
           if (session.isAdmin) clayTab('Admin', GudgideIcon.navAdmin),
         ];
 

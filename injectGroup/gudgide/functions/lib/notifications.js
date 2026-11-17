@@ -150,8 +150,72 @@ async function markNotificationsRead(db, uid, opts = {}) {
   return { ok: true, marked };
 }
 
+/**
+ * Delete notification docs for the signed-in owner.
+ * Decrements unreadCount when a deleted row was still unread.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {string} uid
+ * @param {{ ids?: string[] }} opts
+ */
+async function deleteNotifications(db, uid, opts = {}) {
+  const owner = String(uid || "").trim();
+  if (!owner) {
+    return { ok: false, error: "uid_required" };
+  }
+
+  const ids = Array.isArray(opts.ids)
+    ? opts.ids.map((id) => String(id || "").trim()).filter(Boolean)
+    : [];
+  if (!ids.length) {
+    return { ok: false, error: "ids_required" };
+  }
+
+  const col = db.collection("users").doc(owner).collection("notifications");
+  const metaRef = db
+    .collection("users")
+    .doc(owner)
+    .collection("notificationMeta")
+    .doc("state");
+
+  const snaps = await Promise.all(ids.map((id) => col.doc(id).get()));
+  const docs = snaps.filter((s) => s.exists);
+  if (!docs.length) {
+    return { ok: true, deleted: 0 };
+  }
+
+  let unreadRemoved = 0;
+  const batch = db.batch();
+  for (const snap of docs) {
+    const data = snap.data() || {};
+    if (data.readAt == null) unreadRemoved += 1;
+    batch.delete(snap.ref);
+  }
+  if (unreadRemoved > 0) {
+    batch.set(
+      metaRef,
+      {
+        unreadCount: FieldValue.increment(-unreadRemoved),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+  await batch.commit();
+
+  if (unreadRemoved > 0) {
+    const metaSnap = await metaRef.get();
+    const count = Number(metaSnap.data()?.unreadCount || 0);
+    if (count < 0) {
+      await metaRef.set({ unreadCount: 0 }, { merge: true });
+    }
+  }
+
+  return { ok: true, deleted: docs.length };
+}
+
 module.exports = {
   createUserNotification,
   markNotificationsRead,
+  deleteNotifications,
   SCHEMA_VERSION,
 };

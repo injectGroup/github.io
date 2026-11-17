@@ -11,6 +11,7 @@ abstract class NotificationInboxClient {
   Future<void> markRead(String id);
   Future<void> markReadIds(List<String> ids);
   Future<void> markAllRead();
+  Future<void> deleteIds(List<String> ids);
 }
 
 /// Firestore + callable access for the in-app notification inbox.
@@ -96,6 +97,23 @@ class NotificationService implements NotificationInboxClient {
       });
     } catch (e) {
       debugPrint('markNotificationsRead(all) failed: $e');
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteIds(List<String> ids) async {
+    final cleaned =
+        ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (cleaned.isEmpty) return;
+    try {
+      await _functions
+          .httpsCallable('deleteNotifications')
+          .call(<String, dynamic>{
+        'ids': cleaned,
+      });
+    } catch (e) {
+      debugPrint('deleteNotifications failed: $e');
       rethrow;
     }
   }
