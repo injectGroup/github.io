@@ -40,6 +40,18 @@ void main() {
       reason: 'learnBody must not gate sheet chrome widgets',
     );
     expect(
+      source.contains("'Progress'"),
+      isTrue,
+      reason: 'Progress strip must remain in the why slot',
+    );
+    expect(
+      RegExp(
+        r"'Progress'[\s\S]{0,200}GudGideChromeText\.(sectionTitle|description)",
+      ).hasMatch(source),
+      isFalse,
+      reason: 'Progress is actionable — must not use muted chrome text',
+    );
+    expect(
       source.contains('_kJourneyBotShape'),
       isTrue,
       reason: 'Journey companion must hardcode Agency bot shape',

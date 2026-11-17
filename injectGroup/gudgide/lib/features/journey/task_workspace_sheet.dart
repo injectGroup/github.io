@@ -304,16 +304,21 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  // Why: purpose copy now opens inside companion chat; this slot is stage progress.
+                  // Why: Progress is an action cue (stage completion), not scaffold
+                  // chrome — use on-surface styles so it stays clearly visible.
                   Builder(
                     builder: (context) {
                       final (value, verified, total) = _stageProgress();
+                      final scheme = theme.colorScheme;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
                             'Progress',
-                            style: GudGideChromeText.sectionTitle(context),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           ClipRRect(
@@ -321,12 +326,17 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                             child: LinearProgressIndicator(
                               value: value,
                               minHeight: 8,
+                              color: scheme.primary,
+                              backgroundColor:
+                                  scheme.primary.withValues(alpha: 0.18),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '$verified of $total tasks verified in this stage',
-                            style: GudGideChromeText.description(context),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       );
