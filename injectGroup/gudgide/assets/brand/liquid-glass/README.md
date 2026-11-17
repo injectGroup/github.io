@@ -23,4 +23,11 @@ Solid black is set in `AppIcon.icon/icon.json` (`fill.solid`) so the system can 
 
 ## Verify on device / simulator
 
-Delete the app from the Home Screen, then reinstall (`flutter run` / Xcode). Hot reload does not refresh the launcher icon. On iOS 26+, long-press wallpaper → Customise to check Default / Dark / Clear / Tinted.
+**Where to look:** the iOS **Home Screen launcher icon** only. Liquid Glass does **not** appear inside Flutter chrome (chat, tab bar, sheets).
+
+**Device:** use an **iOS 26+** simulator (e.g. iPhone 17 Pro Max). Older runtimes cannot render Icon Composer glass.
+
+1. Delete the app from the Home Screen, then reinstall (`flutter run` / Xcode). Hot reload does **not** refresh the launcher icon.
+2. Leave the running app (go Home) and find **gudgide** — black plate + white handshake mark.
+3. On iOS 26+, long-press the wallpaper → **Customise** → try **Clear** / **Tinted**. Default keeps the solid black fill looking mostly opaque; Clear/Tinted is where refraction and glass read clearly next to system icons.
+4. Confirm the install shipped layers: `Assets.car` in the installed `Runner.app` should contain `AppIcon.iconstack` and `Handshake`.

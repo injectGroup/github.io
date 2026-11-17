@@ -39,4 +39,4 @@ AppIcon.brand(GudgideBrandIcon.phasePrepare, size: 48);
 
 ## iOS Liquid Glass launcher icon
 
-Home-screen only (not in-app chrome). Layer sources and reopen notes: [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md). Active bundle: `ios/Runner/AppIcon.icon`.
+Home-screen launcher only — **not** in-app Flutter chrome (nav, tab bar, chat). Verify on an iOS 26+ Home Screen after delete+reinstall; use wallpaper **Customise → Clear/Tinted** to see glass clearly. Layer sources and reopen notes: [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md). Active bundle: `ios/Runner/AppIcon.icon`.
