@@ -1,0 +1,36 @@
+{
+  "java.import.gradle.wrapper.enabled": true,
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/archetype-resources/**",
+    "**/META-INF/maven/**",
+    "**/build/**",
+    "**/ios/Pods/**",
+    "**/ios/SourcePackages/**",
+    "**/macos/Pods/**",
+    "**/macos/Flutter/ephemeral/**",
+    "**/.dart_tool/**",
+    "**/.pub-cache/**"
+  ],
+  "java.project.resourceFilters": [
+    "node_modules",
+    "build",
+    ".git",
+    "ios/SourcePackages",
+    "ios/Pods",
+    ".dart_tool"
+  ],
+  "files.watcherExclude": {
+    "**/build/**": true,
+    "**/ios/SourcePackages/**": true,
+    "**/ios/Pods/**": true,
+    "**/.dart_tool/**": true
+  },
+  "search.exclude": {
+    "**/build": true,
+    "**/ios/SourcePackages": true,
+    "**/ios/Pods": true,
+    "**/.dart_tool": true
+  }
+}
