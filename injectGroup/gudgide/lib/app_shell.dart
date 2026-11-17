@@ -178,8 +178,8 @@ class _AppShellState extends State<AppShell> {
         }
 
         // Why: GudgideLiquidBottomNav keeps clay AppIcons under an Impeller
-        // liquid morph lens (water magnification) that stays on the selected
-        // tab — Apple Liquid Glass over custom views, without flash-then-gone.
+        // liquid morph lens with optical rim bend (not chromatic wash) that
+        // stays on the selected tab — Apple Liquid Glass over custom views.
         LiquidGlassNavItem clayTab(
           String label,
           GudgideIcon icon, {
@@ -248,7 +248,7 @@ class _AppShellState extends State<AppShell> {
         // barOuterPaddingBottom; we zero padding for the overlay and keep a
         // tight intentional gap instead of the full home-indicator band.
         final homeIndicator = MediaQuery.viewPaddingOf(context).bottom;
-        const pillGrowHeight = 22.0;
+        const pillGrowHeight = 10.0;
         final barBottomGap = homeIndicator > 0 ? 10.0 : 12.0;
         final glassTheme = LiquidGlassTheme.of(context).copyWith(
           activeColor: GudGideColors.primary,
@@ -310,12 +310,17 @@ class _AppShellState extends State<AppShell> {
                       currentIndex: safeIndex,
                       onIndexChanged: (i) => setState(() => index = i),
                       theme: glassTheme,
-                      hideLabels: false,
+                      // Why: labels under the lens stretch into mush; Apple’s
+                      // liquid tab pattern is icon-forward so rim bend reads
+                      // on clay icons instead of warped text.
+                      hideLabels: true,
                       pillGrowHeight: pillGrowHeight,
-                      // Water-style lens over clay icons (Apple Liquid Glass).
-                      magnification: 1.22,
-                      distortion: 0.14,
-                      chromaticAberration: 0.035,
+                      // Optical rim bend + mild thick-glass zoom — not rainbow.
+                      magnification: 1.03,
+                      refractionIndex: 1.5,
+                      refractionWidth: 14,
+                      opticalDepth: 0.16,
+                      chromaticAberration: 0.0015,
                     ),
                   ),
                 ),
