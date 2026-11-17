@@ -2,32 +2,41 @@
 
 ## Intent
 
-- **Glass** = full-bleed translucent plate (`GlassPlate.svg`) + `system-light` / `system-dark` fills. SpringBoard applies the squircle mask. **Never** use a circle for the plate.
-- **Mark** = **maximum-weight thick outline** handshake (brand logo geometry — hollow interiors, not a solid filled clay blob). B&W with light/dark invert via `Handshake.png` / `HandshakeDark.png`.
+- **Glass** = full-bleed **black** plate (`GlassPlate.svg`) with light translucency/specular so Liquid Glass still applies. SpringBoard applies the squircle mask. **Never** use a circle for the plate.
+- **Mark** = **maximum-weight thick outline** handshake in **pure white** (brand logo geometry — hollow interiors). Reads crisp on black (not washed-out gray).
 
-## Files
+## Active files
 
 | File | Role |
 | --- | --- |
 | `layer_foreground.png` / `.svg` | Brand thick-outline handshake source |
-| `gg_launcher_handshake_outline_bw_3d.png` (+ `@1024`) | Dark outline mark (light appearance) |
-| `gg_launcher_handshake_outline_bw_3d_inverted.png` | Light outline mark (dark / tinted) |
-| `gg_launcher_handshake_clay_3d.png` | Legacy filled clay (do not use for AppIcon) |
+| `gg_launcher_handshake_outline_white.png` (+ `@1024`) | Pure white thick outline master |
+| `gg_launcher_handshake_outline_bw*.png` | Same white mark (naming kept for tooling) |
 | `previews/appicon_*_preview.png` | Design previews |
-| `ios/Runner/AppIcon.icon` | `GlassPlate.svg` + outline `Handshake.png` / `HandshakeDark.png` |
+| `ios/Runner/AppIcon.icon` | Black `GlassPlate.svg` + white `Handshake.png` / `HandshakeDark.png` |
+
+## Archived variants
+
+Prior versions are kept under `archive/` so we can restore without git archaeology:
+
+| Folder | Variant |
+| --- | --- |
+| `archive/2026-11-17-dark-outline-on-light/` | Dark thick outline on light glass plate (pre white-on-black) |
+
+See that folder’s `ARCHIVE_NOTES.md` for restore steps.
 
 ## Appearances
 
-| Appearance | Plate | Mark asset |
+| Appearance | Plate | Mark |
 | --- | --- | --- |
-| Default / light | `system-light` + high translucency | Dark thick outline |
-| Dark | `system-dark` | Light thick outline |
-| Tinted | System tint | Light thick outline |
-| Clear Light/Dark | System-derived | Same specialization map |
+| Default / light | Solid black + glass | Pure white thick outline |
+| Dark | Solid black + glass | Pure white thick outline |
+| Tinted | Black plate + system tint | Pure white thick outline |
+| Clear Light/Dark | System-derived over black stack | Same white mark |
 
 ## Verify
 
 1. Delete the app from the Home Screen (stale icons stick after hot reload).
 2. Reinstall on **iOS 26+**.
-3. Confirm the mark is a **thick outline** (glass shows through the hollow arms/hands), not a solid fill.
-4. Wallpaper → Customise → Default / Dark / Clear / Tinted for invert.
+3. Confirm **white** thick outline on **black** plate (not gray-on-light).
+4. Confirm hollow outline (not solid fill) and no inset circle plate.

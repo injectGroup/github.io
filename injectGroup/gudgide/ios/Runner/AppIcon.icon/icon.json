@@ -1,11 +1,15 @@
 {
   "fill-specializations" : [
     {
-      "value" : "system-light"
+      "value" : {
+        "solid" : "srgb:0.00000,0.00000,0.00000,1.00000"
+      }
     },
     {
       "appearance" : "dark",
-      "value" : "system-dark"
+      "value" : {
+        "solid" : "srgb:0.00000,0.00000,0.00000,1.00000"
+      }
     }
   ],
   "groups" : [
@@ -15,18 +19,18 @@
           "glass" : true,
           "image-name" : "GlassPlate.svg",
           "name" : "GlassPlate",
-          "opacity" : 0.55
+          "opacity" : 0.92
         }
       ],
       "lighting" : "combined",
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.18
+        "opacity" : 0.35
       },
       "specular" : true,
       "translucency" : {
         "enabled" : true,
-        "value" : 0.85
+        "value" : 0.35
       }
     },
     {
@@ -55,12 +59,12 @@
       "lighting" : "individual",
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.35
+        "opacity" : 0.45
       },
       "specular" : true,
       "translucency" : {
-        "enabled" : true,
-        "value" : 0.22
+        "enabled" : false,
+        "value" : 0.15
       }
     }
   ],

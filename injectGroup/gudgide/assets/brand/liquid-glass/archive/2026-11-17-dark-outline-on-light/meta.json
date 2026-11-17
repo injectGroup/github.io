@@ -1,0 +1,16 @@
+{
+  "archivedAt": "2026-11-17T16:40:48.786467+00:00",
+  "label": "dark thick outline on light/system-light glass plate",
+  "reason": "User preferred white outline on black; kept prior version for rollback",
+  "files": [
+    "Handshake.png",
+    "HandshakeDark.png",
+    "GlassPlate.svg",
+    "icon.json",
+    "gg_launcher_handshake_outline_bw.png",
+    "gg_launcher_handshake_outline_bw_3d.png",
+    "gg_launcher_handshake_outline_bw_3d@1024.png",
+    "gg_launcher_handshake_outline_bw_3d_inverted.png",
+    "README.md"
+  ]
+}

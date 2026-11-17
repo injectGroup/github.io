@@ -1,5 +1,4 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Full-bleed plate: SpringBoard applies the app-icon squircle mask.
-       Do not use a circle here — that draws the inset disc users see on Home Screen. -->
-  <rect width="1024" height="1024" fill="#F2F2F7"/>
+  <!-- Full-bleed black plate: SpringBoard applies the app-icon squircle mask. -->
+  <rect width="1024" height="1024" fill="#000000"/>
 </svg>
