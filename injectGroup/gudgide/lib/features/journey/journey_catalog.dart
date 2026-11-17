@@ -4,9 +4,11 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// Static Journey curriculum: all pathways × stages 1–7 (stubs for scaffold).
 ///
 /// Copy contract (one job per surface — say each point once):
-/// - [JourneyStageDef.summary] / [JourneyTaskDef.whyItMatters]: purpose only
-/// - [JourneyTaskDef.learnBody]: unique step content only (no chat/profile CTA)
-/// - Chat invite lives in the task-sheet greeting / companion, not repeated here
+/// - [JourneyStageDef.summary]: stage overview on Journey list only
+/// - [JourneyTaskDef.whyItMatters] / [JourneyTaskDef.learnBody]: companion
+///   opening script + RAG fuel only — **never** task-sheet page chrome
+/// - Opening chat structure: welcome → scope → reply trigger
+///   (`buildJourneyOpeningBeats`); sheet shows Progress above companion
 class JourneyCatalog {
   JourneyCatalog._();
 

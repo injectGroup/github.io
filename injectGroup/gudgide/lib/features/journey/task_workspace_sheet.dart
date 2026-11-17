@@ -8,10 +8,10 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
-import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
@@ -23,6 +23,9 @@ import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:image_picker/image_picker.dart';
 
 enum _CompanionRevealPhase { typing, text }
+
+/// Journey companion is always the Agency (circle) bot — never preferredCompanion.
+const BotShape _kJourneyBotShape = BotShape.circle;
 
 /// Focused workspace for one Journey task (learn / submit / advisor + companion).
 class TaskWorkspaceSheet extends StatefulWidget {
@@ -89,9 +92,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   JourneyTaskDef get def => widget.task.def;
 
-  BotShape get _botShape =>
-      CompanionRouter.shapeFor(widget.session.profile.preferredCompanion);
-
   @override
   void initState() {
     super.initState();
@@ -101,13 +101,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         ? null
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
-    // Why: companion opens immediately — whyItMatters plays as the first chat beat.
+    // Why: companion opens immediately with structured welcome beats.
     _companionOpen = true;
     _restoreCompanionHistory();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reduceMotion = MediaQuery.disableAnimationsOf(context);
-      // Why: only first open (no saved thread) plays why + greeting beats.
+      // Why: only first open (no saved thread) plays welcome → scope → trigger.
       if (widget.task.companionHistory.isEmpty && _history.isEmpty) {
         _startOpeningReveal();
       }
@@ -119,18 +119,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     for (final turn in widget.task.companionHistory) {
       _history.add({'role': turn.role, 'text': turn.text});
     }
-  }
-
-  String _localGreeting() {
-    // Why: credential audits often continue facts already shared in overview.
-    if (def.id == 's1-workers-credential-audit') {
-      return 'Ready when you are — I will use what you already shared earlier '
-          'in this Journey and only ask what is still missing for qualifications '
-          'and salary. When we finish, I will tell you to tap $_primaryLabel.';
-    }
-    return 'Ready when you are — ask or reply about this step. '
-        'When we reach the end, I will tell you to tap $_primaryLabel '
-        'so you can continue.';
   }
 
   Duration _d(int ms) =>
@@ -170,21 +158,31 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   }
 
   void _startOpeningReveal() {
-    // Why: empty history → play whyItMatters then greeting as onboarding beats.
+    final beats = buildJourneyOpeningBeats(
+      def: def,
+      isBackfill: widget.isBackfill,
+      primaryLabel: _primaryLabel,
+    );
+    _playBeats(beats, index: 0);
+  }
+
+  void _playBeats(List<String> beats, {required int index}) {
+    if (!mounted) return;
+    if (index >= beats.length) {
+      setState(() {
+        _revealingIndex = -1;
+        _revealPhase = _CompanionRevealPhase.text;
+      });
+      // Why: persist welcome so reopen keeps the thread and does not re-play.
+      unawaited(_persistCompanionHistory());
+      return;
+    }
+    final text = beats[index];
     _playBeat(
-      def.whyItMatters,
+      text,
       onDone: () => _afterReveal(
-        _readDwell(def.whyItMatters),
-        () => _playBeat(
-          _localGreeting(),
-          onDone: () {
-            if (!mounted) return;
-            setState(() {
-              _revealingIndex = -1;
-              _revealPhase = _CompanionRevealPhase.text;
-            });
-          },
-        ),
+        _readDwell(text),
+        () => _playBeats(beats, index: index + 1),
       ),
     );
   }
@@ -211,6 +209,20 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       setState(() => _revealPhase = _CompanionRevealPhase.text);
       onDone();
     });
+  }
+
+  Future<void> _persistCompanionHistory() async {
+    if (_history.length > kJourneyCompanionHistoryMaxTurns) {
+      _history.removeRange(
+        0,
+        _history.length - kJourneyCompanionHistoryMaxTurns,
+      );
+    }
+    await widget.journeyService.saveCompanionHistory(
+      session: widget.session,
+      task: widget.task,
+      history: List.from(_history),
+    );
   }
 
   /// Why: if the model forgets the CTA, still name the button and next step.
@@ -321,13 +333,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
                       );
                     },
                   ),
-                  if (def.learnBody != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      def.learnBody!,
-                      style: GudGideChromeText.body(context),
-                    ),
-                  ],
                   if (widget.task.aiAuditFeedback.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
@@ -381,8 +386,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              BotAvatar(
-                shape: _botShape,
+              const BotAvatar(
+                shape: _kJourneyBotShape,
                 size: 36,
                 animate: true,
                 lookingDown: false,
@@ -408,8 +413,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   Widget _companionPanel(ThemeData theme) {
     final chat = GudGideChatColors.of(context);
-    final agency =
-        widget.session.profile.preferredCompanion == GuideCompanion.agency;
+    // Why: Journey always uses Agency bubble colors with the circle bot.
+    const agency = true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -505,7 +510,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         BotAvatar(
-          shape: _botShape,
+          shape: _kJourneyBotShape,
           size: 36,
           animate: animateAvatar,
           mood: BotSentiment.fromText(turn['text'] ?? ''),
@@ -553,8 +558,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        BotAvatar(
-          shape: _botShape,
+        const BotAvatar(
+          shape: _kJourneyBotShape,
           size: 36,
           animate: true,
         ),
@@ -625,12 +630,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
       _history.add({'role': 'model', 'text': modelText});
-      if (_history.length > kJourneyCompanionHistoryMaxTurns) {
-        _history.removeRange(
-          0,
-          _history.length - kJourneyCompanionHistoryMaxTurns,
-        );
-      }
       if (autofill != null &&
           autofill.isNotEmpty &&
           _text.text.trim().isEmpty) {
@@ -643,16 +642,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           _workspaceActions = reply.workspaceActions;
         }
       });
-      // Why: local greeting is free UI chrome — do not persist it as a chat turn.
-      final toSave = [
-        for (final t in _history)
-          if (!(t['role'] == 'model' && t['text'] == _localGreeting())) t,
-      ];
-      await widget.journeyService.saveCompanionHistory(
-        session: widget.session,
-        task: widget.task,
-        history: toSave,
-      );
+      // Why: opening welcome beats persist with the thread (no disposable chrome).
+      await _persistCompanionHistory();
     } catch (e) {
       debugPrint('journey_companion_failed: $e');
       if (!mounted) return;

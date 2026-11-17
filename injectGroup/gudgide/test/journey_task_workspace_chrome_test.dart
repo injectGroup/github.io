@@ -1,0 +1,53 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Regression lock: Journey task sheet must not reintroduce static why/learn chrome.
+void main() {
+  test('task workspace sheet has no static why/learn chrome', () {
+    final file = File('lib/features/journey/task_workspace_sheet.dart');
+    expect(file.existsSync(), isTrue);
+    final source = file.readAsStringSync();
+
+    expect(
+      source.contains("'Why it matters'"),
+      isFalse,
+      reason: 'Static Why it matters heading must not return',
+    );
+    expect(
+      source.contains('"Why it matters"'),
+      isFalse,
+      reason: 'Static Why it matters heading must not return',
+    );
+    expect(
+      source.contains("'Why we ask'"),
+      isFalse,
+      reason: 'Static Why we ask heading must not return',
+    );
+    expect(
+      source.contains('"Why we ask"'),
+      isFalse,
+      reason: 'Static Why we ask heading must not return',
+    );
+    expect(
+      source.contains('def.learnBody!'),
+      isFalse,
+      reason: 'learnBody must not be rendered as sheet Text',
+    );
+    expect(
+      RegExp(r'if\s*\(\s*def\.learnBody').hasMatch(source),
+      isFalse,
+      reason: 'learnBody must not gate sheet chrome widgets',
+    );
+    expect(
+      source.contains('_kJourneyBotShape'),
+      isTrue,
+      reason: 'Journey companion must hardcode Agency bot shape',
+    );
+    expect(
+      source.contains('BotShape.circle'),
+      isTrue,
+      reason: 'Journey companion must use Agency circle bot',
+    );
+  });
+}
