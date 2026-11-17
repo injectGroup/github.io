@@ -303,21 +303,30 @@ class _AppShellState extends State<AppShell> {
                   data: MediaQuery.of(context).removePadding(
                     removeBottom: true,
                   ),
-                  child: KeyedSubtree(
-                    key: CoachTourTargets.navBar,
-                    child: GudgideLiquidBottomNav(
-                      items: navItems,
-                      currentIndex: safeIndex,
-                      onIndexChanged: (i) => setState(() => index = i),
-                      theme: glassTheme,
-                      hideLabels: false,
-                      pillGrowHeight: pillGrowHeight,
-                      // Morph + glass tint; no warp/blur of icons under the lens.
-                      magnification: 1.0,
-                      distortion: 0,
-                      distortionWidth: 0,
-                      chromaticAberration: 0,
-                    ),
+                  child: GudgideLiquidBottomNav(
+                    items: navItems,
+                    currentIndex: safeIndex,
+                    onIndexChanged: (i) => setState(() => index = i),
+                    theme: glassTheme,
+                    hideLabels: false,
+                    pillGrowHeight: pillGrowHeight,
+                    // Morph + glass tint; no warp/blur of icons under the lens.
+                    magnification: 1.0,
+                    distortion: 0,
+                    distortionWidth: 0,
+                    chromaticAberration: 0,
+                  ),
+                ),
+                // Why: Impeller nav is a full-screen Stack — do not hang the
+                // coach GlobalKey on it or nav holes become tall screen strips
+                // and the tooltip can sit off-screen. Measure only the bar band.
+                Positioned(
+                  left: glassTheme.barHorizontalMargin,
+                  right: glassTheme.barHorizontalMargin,
+                  bottom: barBottomGap,
+                  height: glassTheme.barHeight,
+                  child: IgnorePointer(
+                    child: SizedBox.expand(key: CoachTourTargets.navBar),
                   ),
                 ),
                 ListenableBuilder(

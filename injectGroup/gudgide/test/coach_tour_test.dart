@@ -6,6 +6,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
+import 'package:gudgide/features/coach_marks/coach_tooltip_card.dart';
 import 'package:gudgide/features/coach_marks/coach_tour_steps.dart';
 
 void main() {
@@ -111,6 +112,56 @@ void main() {
 
     expect(tour.isActive, isFalse);
     expect(session.shellTourComplete, isTrue);
+    expect(find.text('Welcome home'), findsNothing);
+    // Why: scrim must not linger after Skip (post-onboarding stuck overlay).
+    expect(find.byType(CoachTooltipCard), findsNothing);
+    expect(find.text('shell'), findsOneWidget);
+  });
+
+  testWidgets('tour tooltip stays visible above shell after start', (tester) async {
+    final session = SessionState();
+    late CoachTourController tour;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GudGideTheme.light(),
+        home: Builder(
+          builder: (context) {
+            tour = CoachTourController(
+              session: session,
+              onSelectTab: (_) {},
+              navDestinationCount: () => 5,
+              persistOnComplete: false,
+            );
+            return Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const ColoredBox(color: Color(0xFFF5F0E8)),
+                  ListenableBuilder(
+                    listenable: tour,
+                    builder: (context, _) =>
+                        CoachTourOverlay(controller: tour),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    tour.start(force: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Welcome home'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    await tester.ensureVisible(find.text('Skip'));
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    expect(tour.isActive, isFalse);
     expect(find.text('Welcome home'), findsNothing);
   });
 

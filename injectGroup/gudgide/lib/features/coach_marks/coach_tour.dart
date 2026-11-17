@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/coach_marks/coach_spotlight.dart';
@@ -229,6 +231,10 @@ class CoachTourScope extends InheritedNotifier<CoachTourController> {
 }
 
 /// Full-screen overlay: spotlight + positioned coach card.
+///
+/// Why: rendered through [OverlayPortal] so Impeller liquid-nav compositor
+/// layers (full-screen `withImpeller` stack) cannot sit above the tooltip
+/// and leave a stuck scrim with no Skip/Next.
 class CoachTourOverlay extends StatefulWidget {
   const CoachTourOverlay({super.key, required this.controller});
 
@@ -241,6 +247,7 @@ class CoachTourOverlay extends StatefulWidget {
 class _CoachTourOverlayState extends State<CoachTourOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse;
+  final OverlayPortalController _portal = OverlayPortalController();
 
   @override
   void initState() {
@@ -250,6 +257,7 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
       duration: const Duration(milliseconds: 1600),
     );
     widget.controller.addListener(_onTour);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncPortal());
   }
 
   @override
@@ -258,17 +266,20 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onTour);
       widget.controller.addListener(_onTour);
+      _syncPortal();
     }
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onTour);
+    if (_portal.isShowing) _portal.hide();
     _pulse.dispose();
     super.dispose();
   }
 
   void _onTour() {
+    _syncPortal();
     _syncPulse();
     if (mounted) setState(() {});
   }
@@ -277,6 +288,15 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncPulse();
+  }
+
+  void _syncPortal() {
+    final active = widget.controller.isActive;
+    if (active && !_portal.isShowing) {
+      _portal.show();
+    } else if (!active && _portal.isShowing) {
+      _portal.hide();
+    }
   }
 
   void _syncPulse() {
@@ -294,6 +314,16 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
 
   @override
   Widget build(BuildContext context) {
+    // Why: host stays in the shell tree for InheritedTheme/MediaQuery; the
+    // visible tour paints in the root Overlay above Impeller nav layers.
+    return OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: (context) => _buildTourLayer(context),
+      child: const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildTourLayer(BuildContext context) {
     final tour = widget.controller;
     if (!tour.isActive) return const SizedBox.shrink();
 
@@ -306,28 +336,37 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
     final cardWidth = (size.width - 32).clamp(0.0, 420.0);
 
     // Prefer card below the hole; flip above when near the bottom (nav bar).
+    // Fallback: vertically centered so Skip/Next stay reachable if geometry
+    // is wrong (e.g. full-screen Impeller key before the measure fix).
     double cardTop;
     if (hole == null) {
-      cardTop = size.height * 0.32;
+      cardTop = size.height * 0.28;
     } else {
       final below = hole.bottom + 16;
-      final cardH = 168.0;
+      const cardH = 168.0;
       if (below + cardH > size.height - pad.bottom - 12) {
-        cardTop = (hole.top - cardH - 16).clamp(pad.top + 12, size.height);
+        final above = hole.top - cardH - 16;
+        cardTop = above < pad.top + 12 ? size.height * 0.28 : above;
       } else {
         cardTop = below;
       }
     }
-    final cardLeft = ((size.width - cardWidth) / 2).clamp(16.0, size.width);
+    final maxTop = (size.height - 200).clamp(0.0, size.height).toDouble();
+    cardTop = cardTop.clamp(pad.top + 8.0, maxTop).toDouble();
+    final rawLeft = (size.width - cardWidth) / 2;
+    final maxLeft = math.max(8.0, size.width - cardWidth - 8);
+    final cardLeft = rawLeft.isFinite
+        ? rawLeft.clamp(8.0, maxLeft).toDouble()
+        : 8.0;
 
-    // Why: parent Stack wraps this in ListenableBuilder — use expand, not Positioned.
     return SizedBox.expand(
       child: Material(
         type: MaterialType.transparency,
         child: Stack(
           children: [
-            // Block interaction with the shell while touring.
-            const ModalBarrier(dismissible: false),
+            // Why: spotlight already dims; AbsorbPointer blocks the shell
+            // without a second black54 ModalBarrier wash.
+            const AbsorbPointer(absorbing: true, child: SizedBox.expand()),
             AnimatedBuilder(
               animation: _pulse,
               builder: (context, _) {
@@ -337,42 +376,18 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
                 );
               },
             ),
-            AnimatedPositioned(
-              duration: reduce
-                  ? Duration.zero
-                  : const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
+            Positioned(
               left: cardLeft,
               top: cardTop,
               width: cardWidth,
-              child: AnimatedSwitcher(
-                duration: reduce
-                    ? Duration.zero
-                    : const Duration(milliseconds: 280),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, anim) {
-                  if (reduce) return child;
-                  return FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.04),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
-                  );
-                },
-                child: CoachTooltipCard(
-                  key: ValueKey(tour.currentStep.id),
-                  step: tour.currentStep,
-                  stepIndex: tour.stepIndex,
-                  stepCount: tour.stepCount,
-                  onBack: tour.stepIndex > 0 ? tour.back : null,
-                  onNext: tour.next,
-                  onSkip: tour.skip,
-                ),
+              child: CoachTooltipCard(
+                key: ValueKey(tour.currentStep.id),
+                step: tour.currentStep,
+                stepIndex: tour.stepIndex,
+                stepCount: tour.stepCount,
+                onBack: tour.stepIndex > 0 ? tour.back : null,
+                onNext: tour.next,
+                onSkip: tour.skip,
               ),
             ),
           ],
