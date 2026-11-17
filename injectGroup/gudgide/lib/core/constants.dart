@@ -24,7 +24,7 @@ class GudGideLegal {
 
   /// Launch-screen body under the General AI hero (no separate companion headline).
   static const aiLaunchBody =
-      'Welcome to your diaspora companion. We turn the stress of moving abroad '
+      'Welcome to your diaspora companion. We turn the stress of moving and living abroad '
       'into a clear, step-by-step roadmap—blending AI guidance, real community '
       'wisdom, and human experts so you can land, settle, and thrive.';
 
