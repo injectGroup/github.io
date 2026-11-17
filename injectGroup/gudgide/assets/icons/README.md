@@ -39,5 +39,5 @@ AppIcon.brand(GudgideBrandIcon.phasePrepare, size: 48);
 
 ## iOS Liquid Glass
 
-- **Launcher:** [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md) + `ios/Runner/AppIcon.icon` (full-bleed glass plate + B&W 3D handshake that inverts; no inset circle plate)
+- **Launcher:** [`assets/brand/liquid-glass/README.md`](../brand/liquid-glass/README.md) + `ios/Runner/AppIcon.icon` (full-bleed glass plate + B&W **thick outline** handshake that inverts; not a solid fill; no inset circle plate)
 - **In-app:** glass is **background only** (`LiquidGlassMaterial` behind Material nav / sheet header). Gudgide clay `AppIcon`s and brand colors stay. `AppSectionCard` stays Material.
