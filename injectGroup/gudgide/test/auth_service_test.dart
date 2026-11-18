@@ -117,4 +117,87 @@ void main() {
     expect(ok, isTrue);
     expect(session.profile.emailVerified, isTrue);
   });
+
+  test('FakeAccountAuth sign-in of a verified account enters the app', () async {
+    final auth = FakeAccountAuth()
+      ..seedAccount(email: 'ada@example.com', password: 'password123');
+    final session = SessionState();
+
+    await auth.signInWithEmailPassword(
+      session: session,
+      email: 'ada@example.com',
+      password: 'password123',
+    );
+
+    expect(session.onboardingComplete, isTrue);
+  });
+
+  test('FakeAccountAuth sign-in of an unverified account stays in onboarding',
+      () async {
+    final auth = FakeAccountAuth()
+      ..seedAccount(
+        email: 'ada@example.com',
+        password: 'password123',
+        emailVerified: false,
+      );
+    final session = SessionState();
+
+    await auth.signInWithEmailPassword(
+      session: session,
+      email: 'ada@example.com',
+      password: 'password123',
+    );
+
+    expect(session.onboardingComplete, isFalse);
+    expect(session.profile.emailVerified, isFalse);
+  });
+
+  group('password reset', () {
+    test('records a reset for a known account', () async {
+      final auth = FakeAccountAuth()
+        ..seedAccount(email: 'ada@example.com', password: 'password123');
+
+      await auth.sendPasswordResetEmail(' Ada@Example.com ');
+
+      expect(auth.passwordResetsSentTo, ['ada@example.com']);
+    });
+
+    test('returns normally for an unknown address and sends nothing', () async {
+      final auth = FakeAccountAuth()
+        ..seedAccount(email: 'ada@example.com', password: 'password123');
+
+      await auth.sendPasswordResetEmail('nobody@example.com');
+
+      expect(auth.passwordResetsSentTo, isEmpty);
+    });
+
+    test('rejects a malformed address', () async {
+      final auth = FakeAccountAuth();
+
+      await expectLater(
+        auth.sendPasswordResetEmail('not-an-email'),
+        throwsA(
+          isA<FirebaseAuthException>()
+              .having((e) => e.code, 'code', 'invalid-email'),
+        ),
+      );
+    });
+
+    test('a queued failure code is thrown once, then cleared', () async {
+      final auth = FakeAccountAuth()
+        ..seedAccount(email: 'ada@example.com', password: 'password123')
+        ..nextPasswordResetFailureCode = 'too-many-requests';
+
+      await expectLater(
+        auth.sendPasswordResetEmail('ada@example.com'),
+        throwsA(
+          isA<FirebaseAuthException>()
+              .having((e) => e.code, 'code', 'too-many-requests'),
+        ),
+      );
+      await auth.sendPasswordResetEmail('ada@example.com');
+
+      expect(auth.passwordResetsSentTo, ['ada@example.com']);
+    });
+  });
 }

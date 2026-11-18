@@ -49,6 +49,12 @@ abstract class AccountAuthClient {
   /// again with a corrected email. Refuses once the email is verified.
   Future<void> discardUnverifiedAccount(SessionState session);
 
+  /// Emails a password-reset link. Returns normally for an unknown address so
+  /// callers cannot learn whether an account exists; throws
+  /// [FirebaseAuthException] for a malformed email, rate limiting, or network
+  /// failure.
+  Future<void> sendPasswordResetEmail(String email);
+
   /// Cold-start: if Auth already has a user, load profile and skip onboarding.
   Future<void> restoreSessionIfSignedIn(SessionState session);
 }
@@ -128,6 +134,31 @@ class FakeAccountAuth implements AccountAuthClient {
         fullLegalName: existingName.isNotEmpty ? existingName : 'Returning User',
       ),
     );
+    // Why: mirrors AuthService.loadProfileInto — a verified account already
+    // finished the access gate and intake, so sign-in goes straight to the app.
+    if (verified) session.restoreCompletedOnboarding();
+  }
+
+  /// Emails that were sent a reset link (known accounts only, like Auth).
+  final List<String> passwordResetsSentTo = [];
+
+  /// When set, the next [sendPasswordResetEmail] throws this code once.
+  String? nextPasswordResetFailureCode;
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    final failure = nextPasswordResetFailureCode;
+    if (failure != null) {
+      nextPasswordResetFailureCode = null;
+      throw FirebaseAuthException(code: failure);
+    }
+    final key = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(key)) {
+      throw FirebaseAuthException(code: 'invalid-email');
+    }
+    // Why: unknown addresses return normally so tests can prove the UI never
+    // reveals whether an account exists.
+    if (_passwords.containsKey(key)) passwordResetsSentTo.add(key);
   }
 
   @override
@@ -694,6 +725,18 @@ class AuthService implements AccountAuthClient {
     // treat as cancel (same as signing back in during the grace period).
     if (session.isScheduledForDeletion) {
       await cancelAccountDeletion(session);
+    }
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      // Why: with email-enumeration protection off, Auth reports unknown
+      // addresses. Swallow it so the reply is identical for every address.
+      if (e.code == 'user-not-found') return;
+      rethrow;
     }
   }
 

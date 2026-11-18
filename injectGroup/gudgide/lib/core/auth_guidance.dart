@@ -1,0 +1,145 @@
+/// Plain-language outcomes for sign-in and password-reset results.
+///
+/// Why: Firebase codes are for logs, not people. One pure mapping keeps the
+/// wording consistent, keeps raw codes out of chat, and gives the guide a
+/// structured event to narrate instead of letting it improvise an explanation
+/// that could reveal whether an account exists for an email.
+library;
+
+class AuthGuidance {
+  const AuthGuidance({
+    required this.outcome,
+    required this.message,
+    required this.instruction,
+  });
+
+  /// Stable id sent to the guide as `authEvent.outcome`.
+  final String outcome;
+
+  /// Text shown when the guide is unreachable or returns nothing usable.
+  /// Also the wording baseline the guide is told to stay consistent with.
+  final String message;
+
+  /// What the guide must do with this event (never contains user secrets).
+  final String instruction;
+
+  /// `authEvent` for `ragChat`. Never includes a password.
+  Map<String, String> toAuthEvent({required String email, String? code}) => {
+        'outcome': outcome,
+        if (code != null && code.isNotEmpty) 'code': code,
+        'email': email,
+      };
+
+  /// Codes Firebase uses for "this email + password pair is not valid".
+  /// Why: with email-enumeration protection on, an unknown email and a wrong
+  /// password are indistinguishable, so both get the same neutral answer.
+  static const credentialMismatchCodes = {
+    'wrong-password',
+    'invalid-credential',
+    'invalid-login-credentials',
+    'user-not-found',
+  };
+
+  static const _neverRevealAccount =
+      'Never say whether an account exists for this email.';
+
+  static const _invalidEmail = AuthGuidance(
+    outcome: 'invalid_email',
+    message: 'That email doesn’t look valid. Check it and try again.',
+    instruction:
+        'The email address is malformed. Ask them to check it and type it again.',
+  );
+
+  static const _networkError = AuthGuidance(
+    outcome: 'network_error',
+    message:
+        'I couldn’t reach the sign-in service. Check your connection and try again.',
+    instruction:
+        'The device could not reach the sign-in service. Ask them to check their connection and try again.',
+  );
+
+  static const credentialsRejected = AuthGuidance(
+    outcome: 'credentials_rejected',
+    message:
+        'That email and password don’t match. Try again, or tap “Forgot password?” and I’ll email you a reset link.',
+    instruction:
+        'Sign-in was rejected: the email and password do not match. $_neverRevealAccount '
+        'Offer to retry the password or to email a reset link.',
+  );
+
+  static const passwordTooShort = AuthGuidance(
+    outcome: 'password_too_short',
+    message:
+        'gudgide passwords are at least 8 characters, so that can’t be right. Try again, or tap “Forgot password?”.',
+    instruction:
+        'The password they entered is shorter than 8 characters, so it was not sent to sign-in. '
+        'Ask them to re-enter it or offer a reset link. Never ask them to tell you the password.',
+  );
+
+  static const passwordResetRequested = AuthGuidance(
+    outcome: 'reset_requested',
+    message:
+        'If an account exists for that email, a reset link is on its way. Check your inbox and spam folder, then come back and sign in with your new password.',
+    instruction:
+        'A password reset email was requested. Say that if an account exists for that email a link has been sent, '
+        'to check inbox and spam, then return here and sign in with the new password. $_neverRevealAccount',
+  );
+
+  static AuthGuidance forSignInError(String code) {
+    if (credentialMismatchCodes.contains(code)) return credentialsRejected;
+    switch (code) {
+      case 'too-many-requests':
+        return const AuthGuidance(
+          outcome: 'too_many_requests',
+          message:
+              'There have been too many sign-in attempts. Wait a few minutes, or tap “Forgot password?” to reset it with an emailed link.',
+          instruction:
+              'Sign-in is temporarily blocked after too many attempts. Tell them to wait a few minutes or reset the password by email.',
+        );
+      case 'network-request-failed':
+        return _networkError;
+      case 'user-disabled':
+        return const AuthGuidance(
+          outcome: 'account_disabled',
+          message:
+              'This account has been disabled. Email support@gudgide.com and the team will help.',
+          instruction:
+              'The account is disabled. Point them to support@gudgide.com. Do not speculate about why.',
+        );
+      case 'invalid-email':
+        return _invalidEmail;
+      default:
+        return const AuthGuidance(
+          outcome: 'sign_in_failed',
+          message: 'I couldn’t sign you in just now. Please try again in a moment.',
+          instruction:
+              'Sign-in failed for an unknown reason. Apologise briefly and ask them to try again. Do not quote error codes.',
+        );
+    }
+  }
+
+  static AuthGuidance forPasswordResetError(String code) {
+    switch (code) {
+      case 'invalid-email':
+        return _invalidEmail;
+      case 'too-many-requests':
+        return const AuthGuidance(
+          outcome: 'reset_rate_limited',
+          message:
+              'A reset link was requested very recently. Wait a few minutes before asking again, and check your spam folder.',
+          instruction:
+              'Reset emails are rate limited. Tell them to wait a few minutes and check spam.',
+        );
+      case 'network-request-failed':
+        return _networkError;
+      default:
+        return const AuthGuidance(
+          outcome: 'reset_failed',
+          message:
+              'I couldn’t send the reset link right now. Please try again in a moment.',
+          instruction:
+              'The reset email could not be sent. Apologise briefly and ask them to try again. Do not quote error codes.',
+        );
+    }
+  }
+}
