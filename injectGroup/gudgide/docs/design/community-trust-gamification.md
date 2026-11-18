@@ -19,7 +19,8 @@ Gamification must go beyond meaningless points: separate **Journey credibility**
 | Peer Helpful / Verified reactions (+1 each) | **Adopt** — after Tier 1 multi-user chat |
 | AI audit via Vertex Gemini Flash (+5 / +0, polite correction) | **Adopt** — after Tier 1 chat + two-speed verification |
 | Negative reputation / downvote | **Reject** — causes contribution anxiety |
-| Chat nametag + monotonic Trust Score | **Adopt** |
+| Moderation strikes lower Trust Score (not points or tier) | **Adopt** — rule-breaking only, never answer accuracy; see [moderation-strikes.md](./moderation-strikes.md) |
+| Chat nametag + Trust Score (rises with help; only strikes lower it) | **Adopt** |
 | Profile Player Card (ring, impact, pin 3) | **Adopt** — Journey axis first |
 | Silver / Gold / Sovereign unlocks | **Adopt** |
 | Live 10% mentorship payouts | **Defer** — listing + interest capture first; payments cut later |
@@ -135,13 +136,14 @@ Invisible field on message (or audit doc): `aiAudit: { accuracyScore: high|confl
 
 ### Trust Score
 
-Visible **Community Trust Score** (e.g. 98%) — **monotonic** (only goes up or stays). Suggested MVP formula:
+Visible **Community Trust Score** (e.g. 98%). Help and AI audits only ever raise it or leave it alone; **moderation strikes** are the one thing that lowers it. MVP formula:
 
 ```
-trustScore = clamp(50 + f(aiVerifiedCount, helpfulCount, peerPoints), 50, 99.5)
+earned     = clamp(50 + f(aiVerifiedCount, helpfulCount, peerPoints), 50, 99.5)
+trustScore = strikes == 0 ? earned : max(10, earned − 10 × strikes)
 ```
 
-Exact curve lives in `lib/services/reputation_scoring.dart` (pure + unit-tested). Never decrease on conflict audits.
+Exact curve lives in `lib/services/reputation_scoring.dart` (pure + unit-tested) and `functions/lib/reputation.js`. Never decrease on conflict audits. Strikes follow the three-strike process in [moderation-strikes.md](./moderation-strikes.md).
 
 ---
 
@@ -190,7 +192,8 @@ Thresholds are config constants — tune after first month of telemetry.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `points` | number | Monotonic total |
-| `trustScore` | number | 50–99.5 display |
+| `trustScore` | number | 50–99.5 display; 10–89.5 while strikes are on record |
+| `strikes` | number | Moderation strikes (0–3); Functions-owned |
 | `tier` | string | `member` \| `silver` \| `gold` \| `sovereign` |
 | `helpfulCount` | number | Peer reactions received |
 | `aiVerifiedCount` | number | High-accuracy audits |

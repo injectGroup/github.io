@@ -19,9 +19,17 @@ function levelForPoints(points) {
   return 1 + Math.floor(points / 25);
 }
 
-function trustScoreFor(helpfulCount, aiVerifiedCount) {
+// Why: only moderation strikes lower Trust Score; peer votes / AI audits never do.
+// Keep in sync with lib/services/strike_policy.dart.
+const TRUST_PENALTY_PER_STRIKE = 10;
+const TRUST_SCORE_FLOOR = 10;
+
+function trustScoreFor(helpfulCount, aiVerifiedCount, strikes = 0) {
   const raw = 50 + helpfulCount * 0.35 + aiVerifiedCount * 1.2;
-  return Math.min(99.5, Math.max(50, Number(raw.toFixed(1))));
+  const earned = Math.min(99.5, Math.max(50, raw));
+  if (strikes <= 0) return Number(earned.toFixed(1));
+  const struck = earned - strikes * TRUST_PENALTY_PER_STRIKE;
+  return Number(Math.max(TRUST_SCORE_FLOOR, struck).toFixed(1));
 }
 
 function emptySnapshot() {
@@ -35,6 +43,7 @@ function emptySnapshot() {
     helpedMembersEstimate: 0,
     hoursSavedEstimate: 0,
     level: 1,
+    strikes: 0,
   };
 }
 
@@ -58,7 +67,23 @@ function applyDelta(current, { delta = 0, peerHelpful = false, aiAccurate = fals
     hoursSavedEstimate,
     tier: tierForPoints(points),
     level: levelForPoints(points),
-    trustScore: trustScoreFor(helpfulCount, aiVerifiedCount),
+    trustScore: trustScoreFor(helpfulCount, aiVerifiedCount, Number(base.strikes) || 0),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/** Record the member's strike total and re-derive Trust Score from it. */
+function applyStrikePenalty(current, strikes) {
+  const base = current && typeof current === "object" ? current : emptySnapshot();
+  const count = Math.max(0, Number(strikes) || 0);
+  return {
+    ...base,
+    strikes: count,
+    trustScore: trustScoreFor(
+      Number(base.helpfulCount) || 0,
+      Number(base.aiVerifiedCount) || 0,
+      count
+    ),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -70,6 +95,10 @@ module.exports = {
   tierForPoints,
   emptySnapshot,
   applyDelta,
+  applyStrikePenalty,
+  trustScoreFor,
+  TRUST_PENALTY_PER_STRIKE,
+  TRUST_SCORE_FLOOR,
   PEER_POINTS: 1,
   AI_ACCURATE_POINTS: 5,
   AI_CONFLICT_POINTS: 0,

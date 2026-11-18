@@ -16,7 +16,7 @@ Ship the MVP as vertical slices against design and coding guidelines (Flutter + 
 | `gudgide-scaffold-flutter-web` | Scaffold | Multi-platform Flutter app; brand tokens; Recapture Me Ltd legal footer; UK/NG locale routing stub |
 | `gudgide-auth-identity` | Auth + identity | Auth; identity levels; VPN lock; profile completeness gates |
 | `gudgide-onboarding-ai` | Onboarding AI | Location → pathway → readiness → agent hand-off into Journey |
-| `gudgide-chat-moderation` | Chat | Community chat; AI keyword/fraud flags; 2-strike ban; ID/geo/IP linkage; guidelines |
+| `gudgide-chat-moderation` | Chat | Community chat; AI keyword/fraud flags; 3-strike ban; ID/geo/IP linkage; guidelines |
 | `gudgide-discover-directory` | Discover | Geo directory (5 UK hubs + NG mirror); Meet & Greet coming-soon + feedback |
 | `gudgide-journey-gamification` | Journey | Pathway milestones/badges; advisor gate placeholders |
 | `gudgide-rag-hitl` | RAG + HITL | Functions grounded on GOV.UK; citation UI; HITL ticket escalation |

@@ -2,8 +2,11 @@
 ///
 /// Why: peer votes and AI audits must never invent negative deltas — keep the
 /// rules in one place so Flutter UI and (later) Cloud Functions stay aligned.
+/// Only moderation strikes lower the Trust Score (see [trustScoreFor]).
 /// See docs/design/community-trust-gamification.md.
 library;
+
+import 'package:gudgide/services/strike_policy.dart';
 
 /// Reputation contribution tier (utility unlocks).
 enum ReputationTier {
@@ -47,6 +50,7 @@ class ReputationSnapshot {
     this.hoursSavedEstimate = 0,
     this.level = 1,
     this.topBadgeId,
+    this.strikes = 0,
   });
 
   final int points;
@@ -59,6 +63,9 @@ class ReputationSnapshot {
   final int hoursSavedEstimate;
   final int level;
   final String? topBadgeId;
+
+  /// Moderation strikes on record (Functions-owned) — each lowers [trustScore].
+  final int strikes;
 
   double get aiAccuracyPercent {
     if (aiAuditedCount <= 0) return 0;
@@ -78,6 +85,7 @@ class ReputationSnapshot {
         'helpedMembersEstimate': helpedMembersEstimate,
         'hoursSavedEstimate': hoursSavedEstimate,
         'level': level,
+        'strikes': strikes,
         if (topBadgeId != null) 'topBadgeId': topBadgeId,
       };
 
@@ -95,6 +103,7 @@ class ReputationSnapshot {
       hoursSavedEstimate: (data['hoursSavedEstimate'] as num?)?.toInt() ?? 0,
       level: (data['level'] as num?)?.toInt() ?? 1,
       topBadgeId: data['topBadgeId'] as String?,
+      strikes: (data['strikes'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -109,6 +118,7 @@ class ReputationSnapshot {
     int? hoursSavedEstimate,
     int? level,
     String? topBadgeId,
+    int? strikes,
   }) {
     return ReputationSnapshot(
       points: points ?? this.points,
@@ -122,6 +132,7 @@ class ReputationSnapshot {
       hoursSavedEstimate: hoursSavedEstimate ?? this.hoursSavedEstimate,
       level: level ?? this.level,
       topBadgeId: topBadgeId ?? this.topBadgeId,
+      strikes: strikes ?? this.strikes,
     );
   }
 }
@@ -210,15 +221,22 @@ int levelForPoints(int points) {
   return 1 + (points / 25).floor();
 }
 
-/// Monotonic trust score: starts at 50, rises with verified help, never below 50.
+/// Trust score: starts at 50 and rises with verified help; capped at 99.5.
+///
+/// Why: help and AI audits never lower it (stays ≥ 50 with no strikes). Each
+/// moderation strike takes [kTrustPenaltyPerStrike] off the earned score, down
+/// to [kTrustScoreFloor].
 double trustScoreFor({
   required int helpfulCount,
   required int aiVerifiedCount,
+  int strikes = 0,
 }) {
   final raw = 50 + (helpfulCount * 0.35) + (aiVerifiedCount * 1.2);
-  if (raw < 50) return 50;
-  if (raw > 99.5) return 99.5;
-  return double.parse(raw.toStringAsFixed(1));
+  final earned = raw < 50 ? 50.0 : (raw > 99.5 ? 99.5 : raw);
+  if (strikes <= 0) return double.parse(earned.toStringAsFixed(1));
+  final struck = earned - (strikes * kTrustPenaltyPerStrike);
+  final bounded = struck < kTrustScoreFloor ? kTrustScoreFloor : struck;
+  return double.parse(bounded.toStringAsFixed(1));
 }
 
 /// Peer Helpful / Verified reaction — always +1, never negative.
@@ -263,6 +281,7 @@ ReputationSnapshot applyReputationDelta(
     trustScore: trustScoreFor(
       helpfulCount: helpful,
       aiVerifiedCount: aiVerified,
+      strikes: current.strikes,
     ),
   );
 }

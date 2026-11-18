@@ -20,7 +20,7 @@ Prove MVP quality with unit tests, Auth/Firestore rules integration checks, web 
 | Area | Assertions |
 | --- | --- |
 | Identity gates | Level thresholds for chat join; profile completeness |
-| Moderation | Keyword/fraud flag triggers; strike → ban transitions |
+| Moderation | Keyword/fraud flag triggers; 3-strike → ban transitions and Trust Score penalty (`test/strike_policy_test.dart`, `functions/test/strikes.test.js`) |
 | Journey | Pathway stage machine; milestone unlock rules; britishCitizen pack |
 | Payments routing | UK → GBP path; NG → NGN path (pure helpers) |
 | VPN risk | Flag / GPS↔IP mismatch locks; clear network passes |

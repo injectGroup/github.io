@@ -33,7 +33,7 @@ Capture a formal Software Requirements Specification (SRS) for the gudgide Commu
 
 | Menu | Requirements |
 | --- | --- |
-| **Chat** | Identity-gated **sharded** community rooms; AI/CS moderation; guidelines; 2-strike ban model; hot history ~30 days (see chat-data-tiers) |
+| **Chat** | Identity-gated **sharded** community rooms; AI/CS moderation; guidelines; 3-strike ban model (each strike lowers Trust Score; see design/moderation-strikes.md); hot history ~30 days (see chat-data-tiers) |
 | **Discover** | Geo directory (UK hubs + NG mirror); Meet & Greet **coming soon** + feedback |
 | **Journey** | 7 Journey stages with tasks (learn / submit / AI verify); tracks; relocation vault/dossier; HITL advisor checkpoints; Stages 6–7 Coming soon (no remittance/invest) |
 | **Profile** | Identity level, corridor flag, explicit passport nationality / residence / household (Settings), settings |

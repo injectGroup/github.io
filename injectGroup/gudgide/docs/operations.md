@@ -15,7 +15,7 @@
 ## Support path
 - In-app feedback / Email operators → callable `submitFeedback` → Firestore `feedback` + Admin staff inbox
 - Each submission emails a branded ops report to **`team@gudgide.com`** with the user's full details (name, email, phones, addresses, corridor/pathway, identity level, ID numbers when present, message)
-- Moderation flags → Admin moderation list (2-strike ban)
+- Moderation flags → `moderationFlags` (three-strike ban; strike 2 and 3 email `[alert:moderation]` and need staff review — runbook in [design/moderation-strikes.md](./design/moderation-strikes.md))
 - HITL escalations → Firestore `escalations` + staff review
 - **Reporting email:** `team@gudgide.com` (BCC / dedicated ops copies for signup, payments, alerts, feedback)
 
@@ -29,7 +29,7 @@ All important outbound mail shares the **gold** branded HTML shell (`functions/l
 | Signup verified | Welcome after `verifyRegistrationOtp` | Separate `[signup]` ops report |
 | Payment / Plus / advisor | Branded receipt via `reportPaymentEvent` | Separate `[payment]` ops report |
 | HITL escalation / distress | — | Branded `[alert:escalation]` |
-| Moderation contact leak | — | Branded `[alert:moderation]` |
+| Moderation strike 2 (final warning) / strike 3 (ban) | In-app inbox notice | Branded `[alert:moderation]` |
 | Feedback / Email operators | — | Branded `[feedback]` / `[email_operators]` via `submitFeedback` |
 | Account deletion scheduled | Cooling-off (`requestAccountDeletion`) | — (audit is Firestore/BQ, not ops mail) |
 

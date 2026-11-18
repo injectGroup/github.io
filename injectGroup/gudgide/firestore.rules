@@ -60,7 +60,10 @@ service cloud.firestore {
         && (!('roles' in request.resource.data)
             || request.resource.data.roles.size() == 0)
         // Why: reputation points are Functions-owned — clients must not seed fake scores.
-        && !('reputation' in request.resource.data);
+        && !('reputation' in request.resource.data)
+        // Why: strikes and bans are Functions-owned (docs/design/moderation-strikes.md).
+        && !('banStrikes' in request.resource.data)
+        && !('banned' in request.resource.data);
       // Why: customers may update their profile but not self-assign roles,
       // except first-claimer superAdmin after config/adminBootstrap exists for them,
       // or invited staff accepting an adminInvites/{email} doc.
@@ -73,6 +76,11 @@ service cloud.firestore {
                 .hasAny([
                   'roles',
                   'reputation',
+                  'banStrikes',
+                  'banned',
+                  'bannedAt',
+                  'banReason',
+                  'lastStrikeAt',
                   'accountStatus',
                   'deletionRequestedAt',
                   'deletionDueAt',
@@ -174,6 +182,8 @@ service cloud.firestore {
         allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
         allow create: if signedIn()
           && userDoc().get('identityLevel', 0) == 100
+          // Why: strike 3 removes community chat access.
+          && userDoc().get('banned', false) != true
           && request.resource.data.authorId == uid()
           && request.resource.data.keys().hasAll(['authorId', 'text', 'clientId', 'status'])
           && canWriteChatRoom(roomId);

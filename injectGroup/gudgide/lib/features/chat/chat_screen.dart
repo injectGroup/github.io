@@ -14,9 +14,11 @@ import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/moderation.dart';
+import 'package:gudgide/services/moderation_client.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
+import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
@@ -38,6 +40,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final controller = TextEditingController();
   final rag = RagClient();
   final chat = CommunityChatService();
+  final ModerationClient moderation = CallableModerationClient();
   final scrollController = ScrollController();
 
   bool lookingDown = false;
@@ -272,6 +275,13 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
+    if (session.banned) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(kBannedChatNotice)),
+      );
+      return;
+    }
+
     if (!session.canJoinCommunityChat) {
       _maybeNudgeToProfile();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -287,21 +297,30 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     if (ModerationService.looksLikeContactExfil(text)) {
-      session.warnUser('contact_exfiltration');
-      const securityText =
-          'Sharing contact details or moving conversations off-platform is not allowed. Warning applied.';
+      controller.clear();
+      setState(() => lookingDown = false);
+      final strike = await moderation.reportViolation(
+        text: text,
+        roomId: roomId ?? 'community',
+      );
+      if (!mounted) return;
+      if (strike != null) session.applyStrikeResult(strike);
+      // Why: if the server could not be reached the message is still blocked,
+      // but no strike is claimed — the server is the only place that counts.
+      final securityText = strike?.notice.isNotEmpty == true
+          ? strike!.notice
+          : 'Sharing contact details or moving conversations off-platform is '
+              'not allowed. Your message was not sent.';
       BotPresence.maybeOf(context)?.setMoodFromText(securityText);
       session.addCommunityMessage(
         ChatLine(
           author: 'gudgide AI Security',
-          text:
-              'Sharing contact details or moving conversations off-platform is not allowed. Warning ${session.banStrikes}/2.',
+          text: securityText,
           corridor: session.corridor,
           at: DateTime.now(),
           fromAi: true,
         ),
       );
-      controller.clear();
       setState(() {});
       return;
     }

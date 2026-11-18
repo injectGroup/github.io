@@ -46,6 +46,7 @@ const {
   AI_CONFLICT_POINTS,
   GOLD,
 } = require("./lib/reputation");
+const { applyStrike, staffAlertReasonFor, MAX_STRIKES } = require("./lib/strikes");
 const { getAppGuide, normalizeAppActions } = require("./lib/siteGuide");
 const { autocompleteAddress } = require("./lib/places");
 const {
@@ -251,6 +252,48 @@ async function writeModerationFlag(uid, reason, text) {
   return ref.id;
 }
 
+/**
+ * Run the three-strike process for one confirmed violation: record the strike
+ * (transaction), tell the member, and tell staff from the final warning on.
+ * Follow-ups are best-effort so a mail or inbox blip never undoes the strike.
+ * Process: docs/design/moderation-strikes.md.
+ */
+async function processModerationStrike(
+  uid,
+  { reason, roomId, text, mailPassValue }
+) {
+  const plan = await applyStrike(db, uid, { reason, roomId, text });
+  if (!plan.counted) return plan;
+
+  await createUserNotification(db, {
+    uid,
+    type: "moderation",
+    title: plan.banned
+      ? "Community chat access removed"
+      : `Community strike ${plan.strikeCount} of ${MAX_STRIKES}`,
+    body: plan.notice,
+    deepLink: "chat.home",
+    sourceId: `strike_${uid}_${plan.strikeCount}`,
+  }).catch((err) =>
+    console.warn("notif_strike_failed", err?.message || String(err))
+  );
+
+  const alertReason = staffAlertReasonFor(plan.stage);
+  if (alertReason) {
+    try {
+      await notifyImportantAlert(mailPassValue, {
+        kind: "moderation",
+        reason: alertReason,
+        uid,
+        snippet: `strike ${plan.strikeCount}/${MAX_STRIKES} · ${reason} · ${String(text || "").slice(0, 300)}`,
+      });
+    } catch (err) {
+      console.warn("alert_strike_failed", err?.message || String(err));
+    }
+  }
+  return plan;
+}
+
 /** Live macro-phase rooms — keep in sync with Flutter `kDefaultChatRooms`. */
 const ALLOWED_CHAT_ROOMS = new Set([
   "uk_launchpad",
@@ -330,6 +373,11 @@ function stageNumberFromId(stageId) {
 async function assertCanWriteChatRoom(uid, roomId) {
   if (!ALLOWED_CHAT_ROOMS.has(roomId)) {
     throw new HttpsError("failed-precondition", "Chat room unavailable");
+  }
+  // Why: strike 3 removes chat access; Functions enforce it as well as the rules.
+  const memberSnap = await db.collection("users").doc(uid).get();
+  if (memberSnap.exists && memberSnap.data()?.banned === true) {
+    throw new HttpsError("permission-denied", "Community chat access removed");
   }
   const meta = ROOM_META[roomId] || {};
   const stageMin = Number(meta.stageMin || 1);
@@ -667,15 +715,34 @@ exports.ragChat = onCall(
     }
 
     if (CONTACT_LEAK.test(message) && !isOnboarding) {
-      await writeModerationFlag(uid, "contact_exfiltration", message);
+      let moderationNotice =
+        "Sharing contact details or moving conversations off-platform is not allowed. This has been flagged for review.";
+      if (uid) {
+        try {
+          const plan = await processModerationStrike(uid, {
+            reason: "contact_exfiltration",
+            roomId: roomId || "community",
+            text: message,
+            mailPassValue,
+          });
+          if (plan.notice) moderationNotice = plan.notice;
+        } catch (err) {
+          console.error(
+            "strike_apply_failed",
+            String(err?.message || err).slice(0, 300)
+          );
+          await writeModerationFlag(uid, "contact_exfiltration", message);
+        }
+      } else {
+        await writeModerationFlag(uid, "contact_exfiltration", message);
+      }
       return withOptionalRoomPublish(
         roomId,
         {
           mode: "moderation",
           companion: "general",
           hitl: false,
-          text:
-            "Sharing contact details or moving conversations off-platform is not allowed. This has been flagged for review.",
+          text: moderationNotice,
           citations: GOVUK_SOURCES.slice(0, 2),
           checklist: [],
           extract: null,
@@ -1088,47 +1155,48 @@ exports.moderateMessage = onCall(
       throw new HttpsError("unauthenticated", "Sign in required");
     }
     const text = String(request.data?.text || "");
-    const roomId = String(request.data?.roomId || "community");
-    const flagged = CONTACT_LEAK.test(text);
-    if (flagged) {
-      await db.collection("moderationFlags").add({
-        userId: request.auth.uid,
-        roomId,
-        text: text.slice(0, 500),
-        reason: "contact_exfiltration",
-        createdAt: FieldValue.serverTimestamp(),
-        status: "open",
-      });
-      let pass = null;
-      try {
-        pass = mailPass.value();
-      } catch (_) {
-        pass = null;
-      }
-      await notifyImportantAlert(pass, {
-        kind: "moderation",
-        reason: "contact_exfiltration",
-        uid: request.auth.uid,
-        snippet: text,
-      });
-      await createUserNotification(db, {
-        uid: request.auth.uid,
-        type: "moderation",
-        title: "Message flagged for review",
-        body:
-          "Sharing contact details off-platform is not allowed. This has been flagged for review.",
-        deepLink: "chat.home",
-        sourceId: `moderation_contact_${roomId}_${request.auth.uid}`,
-      }).catch((err) =>
-        console.warn("notif_moderation_failed", err?.message || String(err))
-      );
+    const roomId = String(request.data?.roomId || "community").slice(0, 60);
+    if (!CONTACT_LEAK.test(text)) {
+      return { allowed: true, caution: null };
     }
-    return {
-      allowed: !flagged,
-      caution: flagged
-        ? "Sharing contact details off-platform is not allowed. This has been flagged for review."
-        : null,
-    };
+
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    const blockedNotice =
+      "Sharing contact details or moving conversations off-platform is not allowed. Your message was not sent.";
+    try {
+      const plan = await processModerationStrike(request.auth.uid, {
+        reason: "contact_exfiltration",
+        roomId,
+        text,
+        mailPassValue: pass,
+      });
+      return {
+        allowed: false,
+        caution: plan.notice || blockedNotice,
+        strike: {
+          counted: plan.counted,
+          strikeCount: plan.strikeCount,
+          maxStrikes: MAX_STRIKES,
+          stage: plan.stage,
+          banned: plan.banned,
+          trustScore: plan.trustScore,
+          notice: plan.notice || blockedNotice,
+          reason: plan.reason,
+        },
+      };
+    } catch (err) {
+      // Why: still block the message, but never claim a strike we did not save.
+      console.error(
+        "strike_apply_failed",
+        String(err?.message || err).slice(0, 300)
+      );
+      return { allowed: false, caution: blockedNotice };
+    }
   }
 );
 

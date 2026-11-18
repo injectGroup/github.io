@@ -11,6 +11,7 @@ import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 
@@ -254,11 +255,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => NotificationsScreen.open(context),
               ),
-              SwitchListTile(
-                title: const Text('Simulate VPN lock'),
-                value: session.vpnLocked,
-                onChanged: session.setVpnLocked,
-              ),
               if (session.canSeeAdminSwitch)
                 SwitchListTile(
                   title: const Text('Staff / admin dashboard'),
@@ -287,9 +283,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _forgetThisDevice,
               ),
               ListTile(
-                title: const Text('Ban strikes'),
+                title: const Text('Community strikes'),
                 subtitle: Text(
-                  '${session.banStrikes}/2 · banned=${session.banned}',
+                  session.banned
+                      ? 'Chat access removed after $kMaxStrikes strikes'
+                      : '${session.banStrikes}/$kMaxStrikes · '
+                          'Trust Score ${session.profile.reputation.trustScore.round()}',
                 ),
               ),
               const Divider(),

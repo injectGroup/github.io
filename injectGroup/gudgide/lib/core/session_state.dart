@@ -4,6 +4,7 @@ import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/companion_router.dart';
+import 'package:gudgide/services/strike_policy.dart';
 
 /// In-memory session for MVP flows (Firestore-backed per uid when signed in).
 class SessionState extends ChangeNotifier {
@@ -227,6 +228,9 @@ class SessionState extends ChangeNotifier {
     journeyEntryStageId = null;
     journey = null;
     identityLevel = 0;
+    // Why: strikes belong to the account, reloaded from users/{uid} on sign-in.
+    banStrikes = 0;
+    banned = false;
     registrationStep = RegistrationChatStep.idle;
     registrationFlowStarted = false;
     profileRegistrationNudgeShown = false;
@@ -403,12 +407,28 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void warnUser(String reason) {
-    banStrikes += 1;
-    flags.add(ModerationFlag(reason: reason, at: DateTime.now()));
-    if (banStrikes >= 2) {
-      banned = true;
-    }
+  /// Restore strike / ban state from `users/{uid}` (Functions-owned fields).
+  void applyModerationState({required int strikes, required bool banned}) {
+    banStrikes = strikes;
+    this.banned = banned;
+    notifyListeners();
+  }
+
+  /// Mirror a strike the server just recorded.
+  ///
+  /// Why: `moderateMessage` is authoritative — the app never counts strikes
+  /// itself, it only reflects the result (count, ban, lower Trust Score).
+  void applyStrikeResult(StrikeResult result) {
+    if (!result.counted) return;
+    banStrikes = result.strikeCount;
+    banned = result.banned;
+    flags.add(ModerationFlag(reason: result.reason, at: DateTime.now()));
+    profile = profile.copyWith(
+      reputation: profile.reputation.copyWith(
+        strikes: result.strikeCount,
+        trustScore: result.trustScore,
+      ),
+    );
     notifyListeners();
   }
 

@@ -527,6 +527,10 @@ class AuthService implements AccountAuthClient {
     }
     final data = snap.data()!;
     session.accountStatus = data['accountStatus'] as String?;
+    session.applyModerationState(
+      strikes: (data['banStrikes'] as num?)?.toInt() ?? 0,
+      banned: data['banned'] == true,
+    );
     var loaded = UserProfile.fromFirestore(data, uid: user.uid);
     // Why: strip legacy local:// preview tokens so chat/Profile never keep
     // a URL that NetworkImage cannot render after restart.
