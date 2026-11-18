@@ -28,6 +28,7 @@ dependencies:
   # override below keeps the morph glass mounted at rest.
   liquid_glass_easy:
     path: packages/liquid_glass_easy
+  shared_preferences: ^2.5.6
 
 # Why: ios_liquid_glass also depends on liquid_glass_easy — pin the same
 # vendored build so selection glass does not fade after travel.

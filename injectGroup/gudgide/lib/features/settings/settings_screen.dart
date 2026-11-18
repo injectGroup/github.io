@@ -280,6 +280,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(session.profile.emailVerified ? 'Yes' : 'No'),
               ),
               ListTile(
+                title: const Text('Forget this device'),
+                subtitle: const Text(
+                  'Stop remembering this account here, so sign-in starts from scratch',
+                ),
+                onTap: _forgetThisDevice,
+              ),
+              ListTile(
                 title: const Text('Ban strikes'),
                 subtitle: Text(
                   '${session.banStrikes}/2 · banned=${session.banned}',
@@ -360,6 +367,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => _signingOut = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not sign out: $e')),
+      );
+    }
+  }
+
+  Future<void> _forgetThisDevice() async {
+    try {
+      await AuthService().forgetRememberedAccount();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This device will no longer remember your account.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not forget this device: $e')),
       );
     }
   }

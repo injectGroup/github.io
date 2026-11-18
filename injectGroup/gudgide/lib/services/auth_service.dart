@@ -9,6 +9,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/remembered_account_store.dart';
 
 /// Pull a 6-digit confirmation code from free-text (paste / spaces / punctuation).
 ///
@@ -159,13 +160,16 @@ class AuthService implements AccountAuthClient {
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
+    RememberedAccountStore? rememberedAccounts,
   }) : _auth = auth ?? FirebaseAuth.instance,
        _db = firestore ?? FirebaseFirestore.instance,
-       _functions = functions ?? FirebaseFunctions.instance;
+       _functions = functions ?? FirebaseFunctions.instance,
+       _remembered = rememberedAccounts ?? RememberedAccountStore();
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
+  final RememberedAccountStore _remembered;
 
   User? get currentUser => _auth.currentUser;
 
@@ -194,6 +198,10 @@ class AuthService implements AccountAuthClient {
       emailVerified: false,
     );
     session.applyProfile(profile);
+    await _remembered.remember(
+      email: profile.email,
+      firstName: RememberedAccountStore.firstNameOf(profile.fullLegalName),
+    );
 
     await _db.collection('users').doc(user.uid).set({
       ...profile.toFirestore(),
@@ -245,6 +253,13 @@ class AuthService implements AccountAuthClient {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     }
+
+    await _remembered.remember(
+      email: session.profile.email,
+      firstName: RememberedAccountStore.firstNameOf(
+        session.profile.fullLegalName,
+      ),
+    );
 
     // Why: logging in during the 30-day grace period cancels deletion.
     if (session.isScheduledForDeletion) {
@@ -629,6 +644,10 @@ class AuthService implements AccountAuthClient {
       await cancelAccountDeletion(session);
     }
   }
+
+  /// Clears the device hint only. [signOut] deliberately keeps it so the user
+  /// can sign back in without repeating onboarding.
+  Future<void> forgetRememberedAccount() => _remembered.forget();
 
   Future<void> signOut(SessionState session) async {
     await _auth.signOut();
