@@ -19,6 +19,7 @@ import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/notification_service.dart';
+import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/gudgide_liquid_bottom_nav.dart';
@@ -32,6 +33,7 @@ class AppShell extends StatefulWidget {
     this.locationGate,
     this.vpnRiskClient,
     this.accountAuth,
+    this.ragClient,
     this.firebaseReady = false,
   });
 
@@ -40,6 +42,9 @@ class AppShell extends StatefulWidget {
   final LocationGateClient? locationGate;
   final VpnRiskClient? vpnRiskClient;
   final AccountAuthClient? accountAuth;
+
+  /// Scripted guide for widget tests; production uses the default [RagClient].
+  final RagClient? ragClient;
 
   /// When true, attempt Auth cold-start restore before showing onboarding.
   final bool firebaseReady;
@@ -174,6 +179,7 @@ class _AppShellState extends State<AppShell> {
             vpnRiskClient: widget.vpnRiskClient ??
                 (widget.firebaseReady ? null : FakeVpnRiskClient()),
             accountAuth: widget.accountAuth,
+            ragClient: widget.ragClient,
           );
         }
 

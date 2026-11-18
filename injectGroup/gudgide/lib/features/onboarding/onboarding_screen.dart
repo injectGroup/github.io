@@ -8,6 +8,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/core/onboarding_actions.dart';
 import 'package:gudgide/core/onboarding_conflicts.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -49,6 +50,8 @@ enum _AccessGateStage {
   firstName,
   lastName,
   email,
+  /// Read-back of name + email before the irreversible password step.
+  confirmDetails,
   password,
   /// Email already registered; user retries password or switches email.
   existingAccount,
@@ -102,6 +105,7 @@ class OnboardingScreen extends StatefulWidget {
     this.locationGate,
     this.vpnRiskClient,
     this.accountAuth,
+    this.ragClient,
   });
 
   final SessionState session;
@@ -109,6 +113,9 @@ class OnboardingScreen extends StatefulWidget {
   final LocationGateClient? locationGate;
   final VpnRiskClient? vpnRiskClient;
   final AccountAuthClient? accountAuth;
+
+  /// Injected in widget tests so the guide can be scripted.
+  final RagClient? ragClient;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -172,7 +179,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Why location last failed — drives “Open location settings” + copy.
   LocationAccessBlock? _locationBlock;
   bool _accountBusy = false;
-  String _pendingFirstName = '';
+  String _firstName = '';
+  String _lastName = '';
+
+  /// True once the user said "yes, that's right" to the name + email read-back.
+  /// Any later edit resets it so the password is never set on unchecked details.
+  bool _detailsConfirmed = false;
+
+  /// True after Firebase Auth holds the account (register or sign-in).
+  bool _accountCreated = false;
+
+  /// Password / existing-account stages are secret inputs; this switches the
+  /// composer to plain chat so the user can ask for a change.
+  bool _chatMode = false;
+
+  /// Text of a turn the guide could not process; drives the Retry button.
+  String? _failedGuideText;
   OnboardingConflict? _activeConflict;
   _AccessGateStage? _clarifyReturnStage;
   String? _pendingClarifyValue;
@@ -185,7 +207,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       widget.vpnRiskClient ?? CallableVpnRiskClient();
   late final AccountAuthClient _auth =
       widget.accountAuth ?? AuthService();
-  final _rag = RagClient();
+  late final RagClient _rag = widget.ragClient ?? RagClient();
   bool _vpnCheckBusy = false;
 
   static const _accessGatePrompt =
@@ -195,6 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.firstName ||
       _gateStage == _AccessGateStage.lastName ||
       _gateStage == _AccessGateStage.email ||
+      _gateStage == _AccessGateStage.confirmDetails ||
       _gateStage == _AccessGateStage.password ||
       _gateStage == _AccessGateStage.existingAccount ||
       _gateStage == _AccessGateStage.awaitOtp;
@@ -536,39 +559,98 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final text = _composer.text.trim();
     if (text.isEmpty || _accountBusy || !_needsComposer) return;
     final stage = _gateStage;
-    final hidesSecret = stage == _AccessGateStage.password ||
-        (stage == _AccessGateStage.existingAccount && !_looksLikeEmail(text));
-    final display = hidesSecret ? '••••••••' : text;
+    // Why: chat mode on a secret stage sends plain text to the guide, so it
+    // must be shown (and handled) as chat, never masked as a password.
+    final isSecretInput = !_chatMode &&
+        (stage == _AccessGateStage.password ||
+            (stage == _AccessGateStage.existingAccount &&
+                !_looksLikeEmail(text)));
+    final display = isSecretInput ? '••••••••' : text;
     _composer.clear();
     setState(() {
       messages.add(_ChatTurn(fromAi: false, text: display));
       _accountBusy = true;
+      _failedGuideText = null;
     });
     _scrollToEnd();
 
     try {
-      // Why: explicit ifs — never fall through stages; each free-text turn
-      // must produce an AI bubble even when Vertex is slow/offline.
+      // Why: explicit ifs — never fall through stages; every free-text turn
+      // either reaches the guide or fails visibly with Retry.
       if (stage == _AccessGateStage.clarifyProfile) {
         await _onClarifyReply(text);
-      } else if (stage == _AccessGateStage.firstName) {
-        await _onFirstName(text);
-      } else if (stage == _AccessGateStage.lastName) {
-        await _onLastName(text);
-      } else if (stage == _AccessGateStage.email) {
-        await _onEmail(text);
+      } else if (stage == _AccessGateStage.firstName ||
+          stage == _AccessGateStage.lastName ||
+          stage == _AccessGateStage.email ||
+          stage == _AccessGateStage.confirmDetails) {
+        await _onGuideTurn(text);
       } else if (stage == _AccessGateStage.password) {
-        await _onPassword(text);
+        if (_chatMode) {
+          await _onGuideTurn(text);
+        } else {
+          await _onPassword(text);
+        }
       } else if (stage == _AccessGateStage.existingAccount) {
-        await _onExistingAccountInput(text);
+        if (_chatMode) {
+          await _onGuideTurn(text);
+        } else {
+          await _onExistingAccountInput(text);
+        }
       } else if (stage == _AccessGateStage.awaitOtp) {
         await _onOtp(text);
       }
-    } catch (e) {
+    } on RagUnavailableException {
+      _showGuideUnavailable(text);
+    } catch (e, st) {
+      debugPrint('Onboarding turn failed at ${stage.name}: $e\n$st');
       if (mounted) {
         _pushAi(
-          'I hit a snag processing that ($e). Please try again — '
-          'I’m still here to help with this step.',
+          'Something went wrong on my side, so I haven’t saved that. '
+          'Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  /// Honest failure: no scripted chat. Nothing was advanced or saved; Retry
+  /// replays the same text.
+  void _showGuideUnavailable(String text) {
+    if (!mounted) return;
+    setState(() => _failedGuideText = text);
+    _pushAi(
+      'I can’t reach the guide right now, so I haven’t saved that. '
+      'Tap Retry — your message is kept.',
+    );
+  }
+
+  Future<void> _retryFailedGuideTurn() async {
+    final text = _failedGuideText;
+    if (text == null || _accountBusy) return;
+    final stage = _gateStage;
+    setState(() {
+      _accountBusy = true;
+      _failedGuideText = null;
+    });
+    try {
+      if (stage == _AccessGateStage.clarifyProfile) {
+        await _onClarifyReply(text);
+      } else if (stage == _AccessGateStage.awaitOtp) {
+        await _onOtp(text);
+      } else {
+        await _onGuideTurn(text);
+      }
+    } on RagUnavailableException {
+      if (!mounted) return;
+      setState(() => _failedGuideText = text);
+      _pushAi('Still can’t reach the guide — your message is kept. Try Retry again in a moment.');
+    } catch (e, st) {
+      debugPrint('Onboarding retry failed at ${stage.name}: $e\n$st');
+      if (mounted) {
+        _pushAi(
+          'Something went wrong on my side, so I haven’t saved that. '
+          'Please try again.',
         );
       }
     } finally {
@@ -619,7 +701,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         locationContextNote: widget.session.locationContextNote,
         history: _onboardingHistory,
         authEvent: authEvent,
+        onboardingState: _snapshot().toMap(),
       ),
+    );
+  }
+
+  OnboardingSnapshot _snapshot() {
+    return OnboardingSnapshot(
+      stage: _gateStage.name,
+      firstName: _firstName,
+      lastName: _lastName,
+      email: widget.session.profile.email.trim(),
+      accountCreated: _accountCreated,
+      emailVerified: widget.session.profile.emailVerified,
+      detailsConfirmed: _detailsConfirmed,
     );
   }
 
@@ -804,11 +899,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required Map<String, String> authEvent,
     required String fallback,
   }) async {
-    final reply = await _askOnboarding(
-      guidanceMessage,
-      stage,
-      authEvent: authEvent,
-    );
+    final RagReply reply;
+    try {
+      reply = await _askOnboarding(
+        guidanceMessage,
+        stage,
+        authEvent: authEvent,
+      );
+    } on RagUnavailableException {
+      // Why: Auth outcomes are facts the client already knows; the templated
+      // fallback states them truthfully without pretending to be the guide.
+      return fallback;
+    }
     final text = reply.text.trim();
     // Why: never surface the offline generic stub for Auth outcomes — the
     // structured fallback keeps OTP / sign-in narration on-rails.
@@ -824,75 +926,288 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       code == 'invalid-credential' ||
       code == 'invalid-login-credentials';
 
-  Future<void> _onFirstName(String name) async {
-    // Why: LLM reasons freely; we advance ONLY when it returns a real name extract.
-    final reply = await _askOnboarding(name, 'firstName');
-    final aiText = reply.text.trim().isNotEmpty
-        ? reply.text.trim()
-        : 'I’m here — when you’re ready, what’s your first name?';
-    final first = reply.extract?['firstName']?.trim() ?? '';
-    final canAdvance = reply.stageComplete && first.length >= 2;
-    if (!canAdvance) {
-      _pushAi(aiText);
-      return;
-    }
-    _pendingFirstName = first;
-    // Why: for a full name the model extracts both parts and its reply already
-    // asks for email, so the stage must skip lastName or it desyncs.
-    final last = reply.extract?['lastName']?.trim() ?? '';
-    if (last.length >= 2) {
-      widget.session.patchProfile(
-        (p) => p.copyWith(fullLegalName: '$first $last'),
-      );
-      setState(() => _gateStage = _AccessGateStage.email);
-      _pushAi(aiText);
-      return;
-    }
-    setState(() => _gateStage = _AccessGateStage.lastName);
-    _pushAi(aiText);
+  static const _passwordPrompt =
+      'Create a password (at least 8 characters). Your details are secure.';
+
+  String _readBackText() {
+    final email = widget.session.profile.email.trim();
+    return 'Before you set a password, please check these are right:\n'
+        'Name: $_firstName $_lastName\n'
+        'Email: $email\n'
+        'Tap “Yes, that’s right”, or tell me what to change.';
   }
 
-  Future<void> _onLastName(String name) async {
-    final reply = await _askOnboarding(name, 'lastName');
-    final aiText = reply.text.trim().isNotEmpty
-        ? reply.text.trim()
-        : 'I’m here — when you’re ready, what’s your last name?';
-    final last = reply.extract?['lastName']?.trim() ?? '';
-    final canAdvance = reply.stageComplete && last.length >= 2;
-    if (!canAdvance) {
-      _pushAi(aiText);
-      return;
-    }
-    final full = '${_pendingFirstName.trim()} $last'.trim();
-    widget.session.patchProfile((p) => p.copyWith(fullLegalName: full));
-    setState(() => _gateStage = _AccessGateStage.email);
-    _pushAi(aiText);
-  }
-
-  Future<void> _onEmail(String email) async {
-    final reply = await _askOnboarding(email, 'email');
-    final aiText = reply.text.trim().isNotEmpty
-        ? reply.text.trim()
-        : 'I’m here — when you’re ready, what email should we use?';
-    final value = reply.extract?['email']?.trim() ?? '';
-    final canAdvance = reply.stageComplete && _looksLikeEmail(value);
-    if (!canAdvance) {
-      // Why: if the model still claims success on a bad address, prefer a clear retry.
-      final attempt = value.isNotEmpty ? value : email.trim();
-      final needsFormatHint =
-          attempt.contains('@') && !_looksLikeEmail(attempt);
-      _pushAi(
-        needsFormatHint
-            ? 'That doesn’t look like a full email address (needs something like name@example.com). What’s the email we should use?'
-            : aiText,
-      );
-      return;
-    }
-    widget.session.patchProfile(
-      (p) => p.copyWith(email: value.trim().toLowerCase()),
+  /// One free-text turn on an account stage. The guide proposes actions; the
+  /// policy gate validates them against the user's own words; only then do we
+  /// touch state. Why: the model can fix "my first name" at any stage without
+  /// a per-stage handler, and a hallucinated value can never be saved.
+  Future<void> _onGuideTurn(String text) async {
+    final stage = _gateStage;
+    final snapshot = _snapshot();
+    var reply = await _askOnboarding(text, stage.name);
+    var review = OnboardingPolicy.review(
+      reply.onboardingActions,
+      snapshot,
+      userMessage: text,
     );
-    setState(() => _gateStage = _AccessGateStage.password);
-    _pushAi(aiText);
+
+    if (review.rejected.isNotEmpty) {
+      // Why: give the guide one chance to correct itself with the exact reasons.
+      reply = await _askOnboarding(
+        'The app rejected some proposed actions (${review.rejectionSummary}). '
+        'Re-read the user message, then reply again with only valid actions, '
+        'or ask the user to retype the value. User message: $text',
+        stage.name,
+      );
+      review = OnboardingPolicy.review(
+        reply.onboardingActions,
+        snapshot,
+        userMessage: text,
+      );
+    }
+    if (!mounted) return;
+
+    if (review.accepted.isEmpty && review.rejected.isNotEmpty) {
+      _pushAi(
+        'I couldn’t apply that yet. Could you type the name or email again, '
+        'exactly as it should appear?',
+      );
+      return;
+    }
+    await _applyOnboardingActions(review.accepted, reply.text.trim());
+  }
+
+  void _writeAccountField(String field, String value) {
+    switch (field) {
+      case 'firstName':
+        _firstName = value;
+      case 'lastName':
+        _lastName = value;
+      case 'email':
+        widget.session.patchProfile((p) => p.copyWith(email: value));
+    }
+    _detailsConfirmed = false;
+  }
+
+  Future<void> _applyOnboardingActions(
+    List<OnboardingAction> actions,
+    String aiText,
+  ) async {
+    final changesState =
+        actions.any((a) => a.type != OnboardingActionType.none);
+    // Why: a pure question keeps the user exactly where they were (including
+    // chat mode on a secret stage).
+    if (!changesState) {
+      if (aiText.isNotEmpty) _pushAi(aiText);
+      return;
+    }
+
+    final previousStage = _gateStage;
+    var fieldsChanged = false;
+    var namesChanged = false;
+    for (final action in actions) {
+      switch (action.type) {
+        case OnboardingActionType.setField:
+          _writeAccountField(action.field!, action.value!);
+          fieldsChanged = true;
+          namesChanged = namesChanged || action.field != 'email';
+        case OnboardingActionType.clearField:
+          _writeAccountField(action.field!, '');
+          fieldsChanged = true;
+          namesChanged = namesChanged || action.field != 'email';
+        case OnboardingActionType.confirmDetails:
+          _detailsConfirmed = true;
+        case OnboardingActionType.gotoStage:
+          _reopenStage(action.stage!, aiText);
+          return;
+        case OnboardingActionType.resendOtp:
+          await _resendOtp(aiText);
+          return;
+        case OnboardingActionType.changeEmail:
+          await _restartSignupWithEmail(action.value!, aiText);
+          return;
+        case OnboardingActionType.block:
+          _enterUnder18Block(userBubble: false);
+          return;
+        case OnboardingActionType.none:
+          break;
+      }
+    }
+
+    if (namesChanged) {
+      widget.session.patchProfile(
+        (p) => p.copyWith(fullLegalName: '$_firstName $_lastName'.trim()),
+      );
+    }
+
+    if (_accountCreated) {
+      // Why: Auth already holds this account — fix the stored name in place and
+      // stay on the confirmation step.
+      if (namesChanged) await _persistNameAfterRegistration();
+      if (!mounted) return;
+      if (aiText.isNotEmpty) _pushAi(aiText);
+      return;
+    }
+
+    final next = _AccessGateStage.values.byName(
+      OnboardingPolicy.nextAccountStage(
+        firstName: _firstName,
+        lastName: _lastName,
+        email: widget.session.profile.email,
+        detailsConfirmed: _detailsConfirmed,
+      ),
+    );
+    setState(() {
+      _gateStage = next;
+      _chatMode = false;
+    });
+    String? suffix;
+    if (next == _AccessGateStage.confirmDetails &&
+        (fieldsChanged || previousStage != _AccessGateStage.confirmDetails)) {
+      suffix = _readBackText();
+    } else if (next == _AccessGateStage.password &&
+        previousStage != _AccessGateStage.password) {
+      suffix = _passwordPrompt;
+    }
+    _pushAi([aiText, ?suffix].where((s) => s.isNotEmpty).join('\n\n'));
+  }
+
+  Future<void> _persistNameAfterRegistration() async {
+    final auth = _auth;
+    if (auth is! AuthService) return;
+    try {
+      await auth.persistProfile(widget.session);
+      await auth.currentUser?.updateDisplayName(
+        widget.session.profile.fullLegalName,
+      );
+    } catch (e, st) {
+      debugPrint('Persist corrected name failed: $e\n$st');
+    }
+  }
+
+  Future<void> _resendOtp(String aiText) async {
+    final debugCode = await _auth.sendRegistrationOtp(widget.session);
+    if (!mounted) return;
+    final base = aiText.isNotEmpty
+        ? aiText
+        : 'I’ve sent a new confirmation number to '
+            '${widget.session.profile.email}.';
+    _pushAi(
+      debugCode != null && !base.contains(debugCode)
+          ? '$base (Dev preview code: $debugCode)'
+          : base,
+    );
+  }
+
+  /// The sign-up address was wrong: drop the unconfirmed account and re-ask for
+  /// a password on the corrected address after a fresh read-back.
+  Future<void> _restartSignupWithEmail(String email, String aiText) async {
+    await _auth.discardUnverifiedAccount(widget.session);
+    if (!mounted) return;
+    widget.session.patchProfile((p) => p.copyWith(email: email));
+    setState(() {
+      _accountCreated = false;
+      _detailsConfirmed = false;
+      _chatMode = false;
+      _gateStage = _AccessGateStage.confirmDetails;
+    });
+    _pushAi([aiText, _readBackText()].where((s) => s.isNotEmpty).join('\n\n'));
+  }
+
+  /// Reopen an earlier step the user said was wrong. Structured steps re-run
+  /// the tap flow from there; account fields stay saved so nothing is re-typed.
+  void _reopenStage(String target, String aiText) {
+    String say(String fallback) => aiText.isNotEmpty ? aiText : fallback;
+
+    switch (target) {
+      case OnboardingStageIds.firstName ||
+            OnboardingStageIds.lastName ||
+            OnboardingStageIds.email:
+        setState(() {
+          _gateStage = _AccessGateStage.values.byName(target);
+          _chatMode = false;
+          _detailsConfirmed = false;
+        });
+        _pushAi(
+          say(
+            switch (target) {
+              OnboardingStageIds.firstName => 'No problem — what’s your first name?',
+              OnboardingStageIds.lastName => 'No problem — what’s your last name?',
+              _ => 'No problem — what email should we use?',
+            },
+          ),
+        );
+      case OnboardingStageIds.nationalities:
+        _restartStructuredFrom(_AccessGateStage.nationalities);
+        setState(() {
+          _selectedNationalities
+            ..clear()
+            ..addAll(widget.session.nationalities);
+        });
+        _pushAi(
+          say('No problem — select all nationalities you hold, then continue.'),
+        );
+      case OnboardingStageIds.currentResidence:
+        widget.session.currentResidenceCountry = null;
+        _restartStructuredFrom(_AccessGateStage.currentResidence);
+        _pushAi(
+          say('No problem — which country are you currently living in? Pick again below.'),
+        );
+      case OnboardingStageIds.corridor:
+        _restartStructuredFrom(_AccessGateStage.corridor);
+        _pushAi(
+          say('No problem. Which place should we guide you for — Nigeria or the United Kingdom?'),
+        );
+      case OnboardingStageIds.household:
+        setState(() {
+          step = 2;
+          _gateStage = _AccessGateStage.household;
+          _chatMode = false;
+          _detailsConfirmed = false;
+        });
+        _pushAi(
+          say('No problem — are you relocating with family members right now?'),
+        );
+    }
+  }
+
+  void _restartStructuredFrom(_AccessGateStage stage) {
+    widget.session.clearPathwaySelection();
+    setState(() {
+      step = 0;
+      _gateStage = stage;
+      _chatMode = false;
+      _detailsConfirmed = false;
+      pathway = null;
+      readiness = null;
+      _selectingCitizenHelpPrimary = false;
+      _selectingCitizenHelpSecondary = false;
+      _selectingJourneyPin = false;
+    });
+  }
+
+  /// Continue to whichever account step is still missing (e.g. after the
+  /// household answer, including when the user reopened an earlier step).
+  void _continueToAccount(String lead) {
+    final next = _AccessGateStage.values.byName(
+      OnboardingPolicy.nextAccountStage(
+        firstName: _firstName,
+        lastName: _lastName,
+        email: widget.session.profile.email,
+        detailsConfirmed: _detailsConfirmed,
+      ),
+    );
+    setState(() => _gateStage = next);
+    switch (next) {
+      case _AccessGateStage.firstName:
+        _pushAi('$lead Let’s create your account. What’s your first name?');
+      case _AccessGateStage.lastName:
+        _pushAi('$lead What’s your last name?');
+      case _AccessGateStage.email:
+        _pushAi('$lead What email should we use?');
+      default:
+        _pushAi('$lead\n\n${_readBackText()}');
+    }
   }
 
   Future<void> _onPassword(String password) async {
@@ -1012,48 +1327,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _onExistingAccountInput(String text) async {
     final email = widget.session.profile.email.trim().toLowerCase();
 
-    // New email → finish signup on that address after they set a password.
+    // New email → re-confirm the details, then they set a password for it.
+    // Why: an email-shaped input is unambiguous, so the switch still works when
+    // the guide is unreachable; the guide only adds optional narration.
     if (_looksLikeEmail(text)) {
-      final reply = await _askOnboarding(
-        text,
-        'existingAccount',
-        authEvent: {
-          'outcome': 'user_offered_email',
-          'previousEmail': email,
-        },
-      );
-      final nextEmail =
-          (reply.extract?['email']?.trim().toLowerCase() ?? text.trim().toLowerCase());
-      final intent = reply.extract?['intent']?.trim() ?? '';
-      final switchOk = reply.stageComplete &&
-          _looksLikeEmail(nextEmail) &&
-          (intent.isEmpty || intent == 'switchEmail' || intent == 'continue');
-      if (!switchOk) {
-        _pushAi(
-          reply.text.trim().isNotEmpty
-              ? reply.text.trim()
-              : 'Please type a full email like name@example.com, or enter the '
-                  'password for $email.',
-        );
-        return;
-      }
+      final nextEmail = text.trim().toLowerCase();
       if (nextEmail == email) {
         _pushAi(
-          reply.text.trim().isNotEmpty
-              ? reply.text.trim()
-              : 'That’s the same email that’s already registered. Enter the '
-                  'correct password, or a different email to create a new account.',
+          'That’s the same email that’s already registered. Enter the '
+          'correct password, or a different email to create a new account.',
         );
         return;
       }
       widget.session.patchProfile((p) => p.copyWith(email: nextEmail));
-      setState(() => _gateStage = _AccessGateStage.password);
-      _pushAi(
-        reply.text.trim().isNotEmpty
-            ? reply.text.trim()
-            : 'Got it — we’ll use $nextEmail. Create a password (at least 8 '
-                'characters). Your details are secure.',
-      );
+      setState(() {
+        _detailsConfirmed = false;
+        _gateStage = _AccessGateStage.confirmDetails;
+      });
+      _pushAi('Got it — we’ll use $nextEmail.\n\n${_readBackText()}');
       return;
     }
 
@@ -1127,7 +1418,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final email = widget.session.profile.email;
     final debugCode = await _auth.sendRegistrationOtp(widget.session);
     if (!mounted) return;
-    setState(() => _gateStage = _AccessGateStage.awaitOtp);
+    setState(() {
+      _accountCreated = true;
+      _chatMode = false;
+      _gateStage = _AccessGateStage.awaitOtp;
+    });
     final fallback = debugCode == null
         ? 'Account created. Check your inbox for a confirmation number, then type it here.'
         : 'Account created. We emailed a confirmation number to $email. '
@@ -1195,7 +1490,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     final debugCode = await _auth.sendRegistrationOtp(widget.session);
     if (!mounted) return;
-    setState(() => _gateStage = _AccessGateStage.awaitOtp);
+    setState(() {
+      _accountCreated = true;
+      _chatMode = false;
+      _gateStage = _AccessGateStage.awaitOtp;
+    });
     _pushAi(
       debugCode == null
           ? text
@@ -1206,21 +1505,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _onOtp(String code) async {
     final normalized = normalizeRegistrationOtp(code);
     if (normalized == null) {
-      final text = await _narrateAuth(
-        stage: 'awaitOtp',
-        guidanceMessage:
-            'The user sent something that is not a 6-digit confirmation number. '
-            'Ask them to type only the digits from the email.',
-        authEvent: {
-          'outcome': 'otp_invalid',
-          'email': widget.session.profile.email,
-        },
-        fallback:
-            'That doesn’t look like the 6-digit confirmation number from your '
-            'email. Type just the digits and try again.',
-      );
-      if (!mounted) return;
-      _pushAi(text);
+      // Why: anything that is not a code goes to the guide with the account
+      // snapshot — "didn't get it", "wrong email", a name typo, a question.
+      // A real 6-digit code never leaves this method.
+      await _onGuideTurn(code);
       return;
     }
 
@@ -1275,10 +1563,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _AccessGateStage.firstName => 'Type your first name…',
         _AccessGateStage.lastName => 'Type your last name…',
         _AccessGateStage.email => 'Type your email…',
-        _AccessGateStage.password => 'Type your password…',
-        _AccessGateStage.existingAccount =>
-          'Correct password, or a different email…',
-        _AccessGateStage.awaitOtp => 'Type the email code…',
+        _AccessGateStage.confirmDetails => 'Tell me what to change…',
+        _AccessGateStage.password =>
+          _chatMode ? 'Tell me what to change…' : 'Type your password…',
+        _AccessGateStage.existingAccount => _chatMode
+            ? 'Tell me what to change…'
+            : 'Correct password, or a different email…',
+        _AccessGateStage.awaitOtp => 'Type the email code, or ask me…',
         _ => 'Type your reply…',
       };
 
@@ -1287,6 +1578,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _gateStage != _AccessGateStage.blocked) {
       return;
     }
+    _enterUnder18Block(userBubble: true);
+  }
+
+  /// Shared by the No-button and the guide's `block` action, so telling the
+  /// guide "I'm 16" stops onboarding exactly like tapping the button.
+  void _enterUnder18Block({required bool userBubble}) {
     widget.session.markLegalAgeRejected();
     const blockedText =
         'Thanks for being honest. gudgide is only for people 18 or older. '
@@ -1294,7 +1591,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // Why: age block is a hard stop — force sad lips even without keyword hits.
     BotPresence.maybeOf(context)?.setMood(BotMood.sad);
     setState(() {
-      messages.add(const _ChatTurn(fromAi: false, text: 'No — I’m under 18'));
+      if (userBubble) {
+        messages.add(const _ChatTurn(fromAi: false, text: 'No — I’m under 18'));
+      }
+      _chatMode = false;
       _gateStage = _AccessGateStage.blocked;
       messages.add(
         const _ChatTurn(
@@ -1696,20 +1996,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       householdStatus: status,
       clearFutureFamilySponsorship: true,
     );
-    setState(() => _gateStage = _AccessGateStage.firstName);
-    _pushAi(
-      'Got it. Let’s create your account. What’s your first name?',
-    );
+    _continueToAccount('Got it.');
   }
 
   void _chooseFutureFamily(FutureFamilySponsorship value) {
     if (_gateStage != _AccessGateStage.futureFamily) return;
     _pushUser(value.label);
     widget.session.updateStructuredProfile(futureFamilySponsorship: value);
-    setState(() => _gateStage = _AccessGateStage.firstName);
-    _pushAi(
-      'Perfect. Let’s create your account. What’s your first name?',
-    );
+    _continueToAccount('Perfect.');
   }
 
   void _goBackToReadiness() {
@@ -1752,6 +2046,65 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _retryActions() {
+    if (_failedGuideText == null) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: FilledButton(
+          onPressed: _accountBusy ? null : _retryFailedGuideTurn,
+          child: const Text('Retry'),
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _confirmDetailsTap() async {
+    if (_gateStage != _AccessGateStage.confirmDetails || _accountBusy) return;
+    _pushUser('Yes, that’s right');
+    setState(() {
+      _detailsConfirmed = true;
+      _failedGuideText = null;
+      _chatMode = false;
+      _gateStage = _AccessGateStage.password;
+    });
+    _pushAi(_passwordPrompt);
+  }
+
+  /// Buttons above the account composer: Retry after a guide failure, the
+  /// read-back confirmation, and the chat-mode switch on secret inputs.
+  List<Widget> _accountQuickActions() {
+    final onSecretStage = _gateStage == _AccessGateStage.password ||
+        _gateStage == _AccessGateStage.existingAccount;
+    return [
+      ..._retryActions(),
+      if (_gateStage == _AccessGateStage.confirmDetails)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: FilledButton(
+            onPressed: _accountBusy ? null : _confirmDetailsTap,
+            child: const Text('Yes, that’s right'),
+          ),
+        ),
+      if (onSecretStage)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _accountBusy
+                ? null
+                : () => setState(() => _chatMode = !_chatMode),
+            child: Text(
+              _chatMode
+                  ? (_gateStage == _AccessGateStage.password
+                      ? 'Back to password'
+                      : 'Back to sign in')
+                  : 'Change my name or email',
+            ),
+          ),
+        ),
+    ];
   }
 
   List<Widget> _clarifyQuickReplies() {
@@ -1918,6 +2271,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           textAlign: TextAlign.center,
                         ),
                     ] else if (_needsClarifyComposer) ...[
+                      ..._retryActions(),
                       ..._clarifyQuickReplies(),
                       const SizedBox(height: 8),
                       Row(
@@ -1958,6 +2312,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ],
                       ),
                     ] else if (_needsAccountComposer) ...[
+                      ..._accountQuickActions(),
                       Row(
                         children: [
                           Expanded(
@@ -1966,28 +2321,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               enabled: !_accountBusy,
                               // Why: the password step is a secure (obscured) box.
                               // Its keyboard is plain text, not visiblePassword, so
-                              // @ and other symbols are on the keyboard.
+                              // @ and other symbols are on the keyboard. Chat mode
+                              // is plain text the user may read back.
                               obscureText:
-                                  _gateStage == _AccessGateStage.password,
-                              autocorrect:
-                                  _gateStage != _AccessGateStage.password &&
+                                  _gateStage == _AccessGateStage.password &&
+                                      !_chatMode,
+                              autocorrect: _chatMode ||
+                                  (_gateStage != _AccessGateStage.password &&
                                       _gateStage !=
                                           _AccessGateStage.existingAccount &&
-                                      _gateStage != _AccessGateStage.email,
+                                      _gateStage != _AccessGateStage.email),
                               enableSuggestions:
-                                  _gateStage != _AccessGateStage.password,
-                              keyboardType:
-                                  _gateStage == _AccessGateStage.password
-                                      ? TextInputType.text
-                                      : _gateStage == _AccessGateStage.email ||
-                                              _gateStage ==
-                                                  _AccessGateStage
-                                                      .existingAccount
-                                          ? TextInputType.emailAddress
-                                          : _gateStage ==
-                                                  _AccessGateStage.awaitOtp
-                                              ? TextInputType.number
-                                              : TextInputType.name,
+                                  _gateStage != _AccessGateStage.password ||
+                                      _chatMode,
+                              // Why: the confirmation step also accepts words
+                              // ("didn't get it", "wrong email"), so no number pad.
+                              keyboardType: _chatMode ||
+                                      _gateStage == _AccessGateStage.password ||
+                                      _gateStage == _AccessGateStage.awaitOtp
+                                  ? TextInputType.text
+                                  : _gateStage == _AccessGateStage.email ||
+                                          _gateStage ==
+                                              _AccessGateStage.existingAccount
+                                      ? TextInputType.emailAddress
+                                      : TextInputType.name,
                               textCapitalization: TextCapitalization.none,
                               textInputAction: TextInputAction.send,
                               decoration: InputDecoration(
@@ -2088,6 +2445,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         case _AccessGateStage.firstName:
         case _AccessGateStage.lastName:
         case _AccessGateStage.email:
+        case _AccessGateStage.confirmDetails:
         case _AccessGateStage.password:
         case _AccessGateStage.existingAccount:
         case _AccessGateStage.awaitOtp:
@@ -2333,6 +2691,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         (_gateStage == _AccessGateStage.firstName ||
             _gateStage == _AccessGateStage.lastName ||
             _gateStage == _AccessGateStage.email ||
+            _gateStage == _AccessGateStage.confirmDetails ||
             _gateStage == _AccessGateStage.password ||
             _gateStage == _AccessGateStage.existingAccount ||
             _gateStage == _AccessGateStage.awaitOtp)) {

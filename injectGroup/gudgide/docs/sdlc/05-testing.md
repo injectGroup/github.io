@@ -59,3 +59,4 @@ Prove MVP quality with unit tests, Auth/Firestore rules integration checks, web 
 - [x] Critical unit tests exist for moderation/payments/onboarding widgets (as shipped)
 - [ ] Rules integration suite documented or automated
 - [x] UAT checklist executed for onboarding NG/UK paths (mobile deferred with reason)
+- [x] LLM-driven onboarding: policy-gate unit tests (`test/onboarding_actions_test.dart`, `functions/test/onboardingActions.test.js`) and scripted-guide widget tests (`test/support/scripted_rag_client.dart`) cover corrections, read-back, outage + Retry, hallucinated values, under-18, OTP resend / change email

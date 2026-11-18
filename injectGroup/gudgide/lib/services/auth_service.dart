@@ -45,6 +45,10 @@ abstract class AccountAuthClient {
     required String code,
   });
 
+  /// Removes a just-created, still-unconfirmed account so the user can sign up
+  /// again with a corrected email. Refuses once the email is verified.
+  Future<void> discardUnverifiedAccount(SessionState session);
+
   /// Cold-start: if Auth already has a user, load profile and skip onboarding.
   Future<void> restoreSessionIfSignedIn(SessionState session);
 }
@@ -146,6 +150,21 @@ class FakeAccountAuth implements AccountAuthClient {
     }
     session.setPendingDebugOtp(null);
     return true;
+  }
+
+  @override
+  Future<void> discardUnverifiedAccount(SessionState session) async {
+    final key = session.profile.email.trim().toLowerCase();
+    if (_emailVerified[key] == true) {
+      throw StateError('account_already_verified');
+    }
+    _passwords.remove(key);
+    _emailVerified.remove(key);
+    _uids.remove(key);
+    session.setPendingDebugOtp(null);
+    session.applyProfile(
+      session.profile.copyWith(emailVerified: false)..uid = null,
+    );
   }
 
   @override
@@ -401,6 +420,35 @@ class AuthService implements AccountAuthClient {
       }
       return false;
     }
+  }
+
+  @override
+  Future<void> discardUnverifiedAccount(SessionState session) async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    if (user.emailVerified || session.profile.emailVerified) {
+      throw StateError('account_already_verified');
+    }
+    // Why: Firestore rules block client deletes of users/{uid}, so scrub the
+    // typo'd email and name before the Auth user (the only key to it) goes.
+    try {
+      await _db.collection('users').doc(user.uid).set({
+        'email': '',
+        'fullLegalName': '',
+        'emailVerified': false,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e, st) {
+      debugPrint('discard_unverified_scrub_failed: $e\n$st');
+    }
+    // Why: a just-registered account is a recent login, so delete() needs no
+    // re-authentication; any other failure should surface to the caller.
+    await user.delete();
+    await _remembered.forget();
+    session.setPendingDebugOtp(null);
+    session.applyProfile(
+      session.profile.copyWith(emailVerified: false)..uid = null,
+    );
   }
 
   Future<void> _markEmailVerified(SessionState session, String? uid) async {

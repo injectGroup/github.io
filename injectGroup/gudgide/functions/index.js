@@ -21,6 +21,7 @@ const {
   filterCitations,
 } = require("./lib/corpus");
 const { runVertexAgent, offlineAgentReply } = require("./lib/vertexAgent");
+const { sanitizeOnboardingState } = require("./lib/onboardingActions");
 const {
   loadPriorJourneyAnswersDigest,
   heuristicRelocationHints,
@@ -599,6 +600,10 @@ exports.ragChat = onCall(
             ])
           )
         : null;
+    const onboardingState =
+      surface === "onboarding"
+        ? sanitizeOnboardingState(request.data?.onboardingState)
+        : null;
     const uid = request.auth?.uid;
 
     let relocationProfile = null;
@@ -823,6 +828,7 @@ exports.ragChat = onCall(
           history,
           seedChunks,
           authEvent,
+          onboardingState,
           journeyTaskId,
           journeyTaskTitle,
           journeyTaskWhy,
@@ -847,9 +853,13 @@ exports.ragChat = onCall(
         companionHint,
         seedChunks,
         surface,
-        stage,
         authEvent,
       });
+      // Why: onboarding must not fake the guide — the client shows Retry on
+      // `unavailable` and keeps the user's input unsaved.
+      if (!agent) {
+        throw new HttpsError("unavailable", "onboarding_guide_unavailable");
+      }
       agent.vertexError = vertexError;
     }
 
@@ -1009,6 +1019,9 @@ exports.ragChat = onCall(
         stageComplete: Boolean(agent.stageComplete),
         escalationId: agent.escalationId || null,
         extract: agent.extract || null,
+        onboardingActions: Array.isArray(agent.onboardingActions)
+          ? agent.onboardingActions
+          : [],
         toolsUsed: agent.toolsUsed || [],
         workspaceActions: Array.isArray(agent.workspaceActions)
           ? agent.workspaceActions

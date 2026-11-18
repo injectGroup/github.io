@@ -12,40 +12,27 @@ void main() {
     );
   });
 
-  test('offline onboarding does not treat a privacy question as a name', () async {
-    final client = RagClient();
-    final reply = await client.ask(
+  group('onboarding never fakes the guide', () {
+    // Why: tests have no Firebase, so every callable throws — the same path as
+    // a production outage. The old fallback treated "I made a mistake…" as a
+    // question and replied with a canned account speech.
+    for (final message in [
       'can i not access the app without sharing personal information?',
-      context: const RagAskContext(surface: 'onboarding', stage: 'firstName'),
-    );
-    expect(reply.offline, isTrue);
-    expect(reply.stageComplete, isFalse);
-    expect(reply.extract, isNull);
-    expect(reply.text.toLowerCase(), isNot(contains('nice to meet you, can')));
-    expect(reply.companion, GuideCompanion.general);
-  });
-
-  test('offline onboarding accepts a clear first name', () async {
-    final client = RagClient();
-    final reply = await client.ask(
+      'I made a mistake on my first name, it is “Abdulkadir”',
       'Ada',
-      context: const RagAskContext(surface: 'onboarding', stage: 'firstName'),
-    );
-    expect(reply.stageComplete, isTrue);
-    expect(reply.extract?['firstName'], 'Ada');
-  });
-
-  test('offline onboarding splits a clear full name', () async {
-    final client = RagClient();
-    final reply = await client.ask(
       'Ada Okafor',
-      context: const RagAskContext(surface: 'onboarding', stage: 'firstName'),
-    );
-    expect(reply.stageComplete, isTrue);
-    expect(reply.extract?['firstName'], 'Ada');
-    expect(reply.extract?['lastName'], 'Okafor');
-    expect(reply.text, contains('email'));
-    expect(reply.text, isNot(contains('last name')));
+    ]) {
+      test('conversation turn throws RagUnavailableException: $message', () {
+        final client = RagClient();
+        expect(
+          client.ask(
+            message,
+            context: const RagAskContext(surface: 'onboarding', stage: 'lastName'),
+          ),
+          throwsA(isA<RagUnavailableException>()),
+        );
+      });
+    }
   });
 
   test('offline authEvent signed_in narrates welcome back', () async {
@@ -68,7 +55,7 @@ void main() {
     expect(reply.text.toLowerCase(), contains('signed in'));
   });
 
-  test('offline existingAccount accepts a switch email', () async {
+  test('offline wrong_password accepts a switch email', () async {
     final client = RagClient();
     final reply = await client.ask(
       'newada@example.com',

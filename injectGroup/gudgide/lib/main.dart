@@ -9,6 +9,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:ios_liquid_glass/ios_liquid_glass.dart';
@@ -43,6 +44,7 @@ class GudGideApp extends StatefulWidget {
     this.locationGate,
     this.vpnRiskClient,
     this.accountAuth,
+    this.ragClient,
   })  : themeController = themeController ?? ThemeController(),
         session = session ?? SessionState(),
         botPresence = botPresence ?? BotPresence();
@@ -54,6 +56,7 @@ class GudGideApp extends StatefulWidget {
   final LocationGateClient? locationGate;
   final VpnRiskClient? vpnRiskClient;
   final AccountAuthClient? accountAuth;
+  final RagClient? ragClient;
 
   @override
   State<GudGideApp> createState() => _GudGideAppState();
@@ -98,6 +101,7 @@ class _GudGideAppState extends State<GudGideApp> {
                 locationGate: widget.locationGate,
                 vpnRiskClient: widget.vpnRiskClient,
                 accountAuth: widget.accountAuth,
+                ragClient: widget.ragClient,
                 firebaseReady: widget.firebaseReady,
               ),
               builder: (context, child) {

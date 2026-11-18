@@ -1,7 +1,21 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:gudgide/core/onboarding_actions.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
+
+/// Onboarding guide could not be reached (timeout, Functions error, Vertex down).
+///
+/// Why: onboarding must not impersonate the guide with canned chat — callers
+/// show an honest message with Retry and keep the user's input unsaved.
+class RagUnavailableException implements Exception {
+  const RagUnavailableException(this.cause);
+
+  final String cause;
+
+  @override
+  String toString() => 'RagUnavailableException($cause)';
+}
 
 /// Pending or applied Workspace mutation suggested by the Vertex agent.
 class WorkspaceAiAction {
@@ -47,6 +61,7 @@ class RagReply {
     this.roomMessageId,
     this.replyClientId,
     this.workspaceActions = const [],
+    this.onboardingActions = const [],
   });
 
   final String text;
@@ -76,6 +91,10 @@ class RagReply {
   /// Calendar/note proposals from propose_workspace_action.
   final List<WorkspaceAiAction> workspaceActions;
 
+  /// Onboarding only: state changes the guide proposes. Not applied until the
+  /// client policy ([OnboardingPolicy.review]) accepts them.
+  final List<OnboardingAction> onboardingActions;
+
   /// Journey companion autofill payload when present on extract.
   String? get autofillText => extract?['autofillText'];
 }
@@ -98,6 +117,7 @@ class RagAskContext {
     this.locationContextNote,
     this.history = const [],
     this.authEvent,
+    this.onboardingState,
     this.journeyTaskId,
     this.journeyTaskTitle,
     this.journeyTaskWhy,
@@ -128,6 +148,10 @@ class RagAskContext {
   /// Client-side Auth outcome for the LLM (never includes passwords).
   /// e.g. `{outcome: signed_in|wrong_password|registered|…, email: …}`.
   final Map<String, String>? authEvent;
+
+  /// Onboarding snapshot ([OnboardingSnapshot.toMap]): collected fields, stage,
+  /// allowed actions. Never includes passwords or confirmation codes.
+  final Map<String, dynamic>? onboardingState;
 
   /// Journey companion: scoped to the open task workspace.
   final String? journeyTaskId;
@@ -199,8 +223,6 @@ class RagClient {
     caseSensitive: false,
   );
 
-  static final _nameToken = RegExp(r"^[A-Za-z][A-Za-z'\-]{1,39}$");
-
   /// Why: AI-first community — questions and @gudgide prompts get an in-room
   /// guide reply; plain chatter stays peer-to-peer (audit still runs async).
   static bool wantsCommunityGuideReply(String message) {
@@ -266,6 +288,8 @@ class RagClient {
           'journeyCollectFields': context.journeyCollectFields,
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
           'authEvent': context.authEvent,
+        if (context.onboardingState != null)
+          'onboardingState': context.onboardingState,
         if (context.roomId != null && context.roomId!.trim().isNotEmpty)
           'roomId': context.roomId!.trim(),
         if (context.replyClientId != null &&
@@ -277,11 +301,10 @@ class RagClient {
       return _fromFunctionData(data, fallbackCompanion: companionHint);
     } on FirebaseFunctionsException catch (e) {
       if (isOnboarding) {
-        return _offlineOnboarding(
+        return _onboardingUnavailable(
           message,
-          context.stage,
-          companionHint,
           authEvent: context.authEvent,
+          cause: e.code,
         );
       }
       return _offlineCommunity(
@@ -289,13 +312,12 @@ class RagClient {
         companionHint,
         note: 'AI offline (${e.code}). Showing cached factual guidance.',
       );
-    } catch (_) {
+    } catch (e) {
       if (isOnboarding) {
-        return _offlineOnboarding(
+        return _onboardingUnavailable(
           message,
-          context.stage,
-          companionHint,
           authEvent: context.authEvent,
+          cause: e.runtimeType.toString(),
         );
       }
       return _offlineCommunity(
@@ -391,6 +413,15 @@ class RagClient {
       }
     }
 
+    final onboardingActions = <OnboardingAction>[];
+    final rawOnboardingActions = data['onboardingActions'];
+    if (rawOnboardingActions is List) {
+      for (final item in rawOnboardingActions) {
+        final action = OnboardingAction.fromMap(item);
+        if (action != null) onboardingActions.add(action);
+      }
+    }
+
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       citations: citations.isEmpty ? sources : citations,
@@ -408,262 +439,102 @@ class RagClient {
       roomMessageId: data['roomMessageId']?.toString(),
       replyClientId: data['replyClientId']?.toString(),
       workspaceActions: workspaceActions,
+      onboardingActions: onboardingActions,
     );
   }
 
-  /// Offline must never invent a name from a question sentence.
-  RagReply _offlineOnboarding(
-    String message,
-    String? stage,
-    GuideCompanion companion, {
+  /// Onboarding never fakes the guide: known Auth outcomes get a template,
+  /// everything else surfaces as [RagUnavailableException] so the UI can offer
+  /// Retry without advancing or saving anything.
+  RagReply _onboardingUnavailable(
+    String message, {
     Map<String, String>? authEvent,
+    required String cause,
   }) {
-    final trimmed = message.trim();
+    final templated = _offlineAuthNarration(message, authEvent);
+    if (templated != null) return templated;
+    throw RagUnavailableException(cause);
+  }
+
+  /// Templated narration for Auth outcomes the client already knows (signed in,
+  /// registered, code matched, …). Returns null for anything conversational —
+  /// the guide must not be faked when Vertex is down.
+  RagReply? _offlineAuthNarration(
+    String message,
+    Map<String, String>? authEvent,
+  ) {
     final outcome = authEvent?['outcome']?.trim() ?? '';
 
-    if (outcome == 'signed_in') {
-      final verified = authEvent?['emailVerified'] == 'true';
+    RagReply templated(
+      String text, {
+      required bool stageComplete,
+      Map<String, String>? extract,
+    }) {
       return RagReply(
         companion: GuideCompanion.general,
-        text: verified
-            ? 'Welcome back — you’re signed in. Let’s keep going with your guide.'
-            : 'Welcome back — you’re signed in. Please enter the confirmation '
-                'number we email you so we can verify this account.',
+        text: text,
         citations: const [],
-        stageComplete: true,
-        extract: {'intent': verified ? 'continue' : 'awaitOtp'},
-        offline: true,
-        mode: 'offline',
-      );
-    }
-    if (outcome == 'registered') {
-      return RagReply(
-        companion: GuideCompanion.general,
-        text:
-            'Account created. Check your inbox for a confirmation number, then '
-            'type it here.',
-        citations: const [],
-        stageComplete: true,
-        extract: {'intent': 'awaitOtp'},
-        offline: true,
-        mode: 'offline',
-      );
-    }
-    if (outcome == 'otp_verified') {
-      return RagReply(
-        companion: GuideCompanion.general,
-        text:
-            'Email confirmed — that code matched. You’re verified; let’s keep '
-            'going with your guide.',
-        citations: const [],
-        stageComplete: true,
-        extract: {'intent': 'continue'},
-        offline: true,
-        mode: 'offline',
-      );
-    }
-    if (outcome == 'otp_failed' ||
-        outcome == 'otp_invalid' ||
-        stage == 'awaitOtp') {
-      final invalidFormat = outcome == 'otp_invalid';
-      return RagReply(
-        companion: GuideCompanion.general,
-        text: invalidFormat
-            ? 'That doesn’t look like the 6-digit confirmation number from your '
-                'email. Type just the digits and try again.'
-            : 'That code did not match. Please check your email and try the '
-                '6-digit confirmation number again.',
-        citations: const [],
-        stageComplete: false,
-        extract: {'intent': 'awaitOtp'},
-        offline: true,
-        mode: 'offline',
-      );
-    }
-    if (_questionLike.hasMatch(trimmed) &&
-        outcome != 'signed_in' &&
-        outcome != 'registered' &&
-        outcome != 'otp_verified' &&
-        outcome != 'otp_failed' &&
-        outcome != 'otp_invalid') {
-      final nudge = switch (stage) {
-        'firstName' => 'When you’re ready, what’s your first name?',
-        'lastName' => 'When you’re ready, what’s your last name?',
-        'email' => 'When you’re ready, what email should we use?',
-        'existingAccount' =>
-          'Enter the correct password, or a different email to create a new account.',
-        'awaitOtp' =>
-          'When you’re ready, type the 6-digit confirmation number from your email.',
-        _ => 'How else can I help with this step?',
-      };
-      return RagReply(
-        companion: GuideCompanion.general,
-        text:
-            'Yes — I’m here to talk that through. You need a private account '
-            '(name, email, password) to use gudgide. Your details are secure. '
-            '$nudge',
-        citations: const [],
-        stageComplete: false,
-        offline: true,
-        mode: 'offline',
-      );
-    }
-
-    if (outcome == 'wrong_password' || stage == 'existingAccount') {
-      final emailHint = authEvent?['email']?.trim();
-      if (trimmed.contains('@') &&
-          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)) {
-        return RagReply(
-          companion: GuideCompanion.general,
-          text:
-              'Got it — we’ll use ${trimmed.toLowerCase()} for a new account. '
-              'Create a password (at least 8 characters). Your details are secure.',
-          citations: const [],
-          stageComplete: true,
-          extract: {
-            'intent': 'switchEmail',
-            'email': trimmed.toLowerCase(),
-          },
-          offline: true,
-          mode: 'offline',
-        );
-      }
-      return RagReply(
-        companion: GuideCompanion.general,
-        text: emailHint == null || emailHint.isEmpty
-            ? 'That password didn’t match. Enter the correct password for this '
-                'email, or type a different email to create a new account.'
-            : 'That password didn’t match $emailHint. Enter the correct '
-                'password, or type a different email to sign up instead.',
-        citations: const [],
-        stageComplete: false,
-        extract: {'intent': 'retryPassword'},
-        offline: true,
-        mode: 'offline',
-      );
-    }
-
-    final parts =
-        trimmed.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    final looksLikeNamePhrase = parts.isNotEmpty &&
-        parts.length <= 3 &&
-        parts.every(_nameToken.hasMatch);
-
-    if (stage == 'firstName' && looksLikeNamePhrase) {
-      final extract = <String, String>{'firstName': parts.first};
-      if (parts.length > 1) {
-        extract['lastName'] = parts.sublist(1).join(' ');
-      }
-      return RagReply(
-        companion: GuideCompanion.general,
-        text: parts.length > 1
-            ? 'Nice to meet you, ${parts.first}. What email address should we use for your account?'
-            : 'Nice to meet you, ${parts.first}. What’s your last name?',
+        stageComplete: stageComplete,
         extract: extract,
-        stageComplete: true,
         offline: true,
         mode: 'offline',
-        citations: const [],
-      );
-    }
-    if (stage == 'lastName' && looksLikeNamePhrase) {
-      return RagReply(
-        companion: GuideCompanion.general,
-        text: 'Thanks. What email address should we use for your account?',
-        extract: {'lastName': trimmed},
-        stageComplete: true,
-        offline: true,
-        mode: 'offline',
-        citations: const [],
-      );
-    }
-    if (stage == 'email' && trimmed.contains('@')) {
-      return RagReply(
-        companion: GuideCompanion.general,
-        text:
-            'Got it. Create a password (at least 8 characters). '
-            'Your details are secure.',
-        extract: {'email': trimmed},
-        stageComplete: true,
-        offline: true,
-        mode: 'offline',
-        citations: const [],
       );
     }
 
-    if (stage == 'clarifyProfile') {
-      final lower = trimmed.toLowerCase();
-      final isKickoff = lower.contains('profile conflict');
-      if (isKickoff) {
-        return RagReply(
-          companion: GuideCompanion.general,
-          text:
-              'Your device location and that answer don’t quite match. '
-              'Are you visiting, helping someone else, did you mistap, '
-              'or is something else going on?',
+    switch (outcome) {
+      case 'signed_in':
+        final verified = authEvent?['emailVerified'] == 'true';
+        return templated(
+          verified
+              ? 'Welcome back — you’re signed in. Let’s keep going with your guide.'
+              : 'Welcome back — you’re signed in. Please enter the confirmation '
+                  'number we email you so we can verify this account.',
+          stageComplete: true,
+          extract: {'intent': verified ? 'continue' : 'awaitOtp'},
+        );
+      case 'registered':
+        return templated(
+          'Account created. Check your inbox for a confirmation number, then '
+          'type it here.',
+          stageComplete: true,
+          extract: {'intent': 'awaitOtp'},
+        );
+      case 'otp_verified':
+        return templated(
+          'Email confirmed — that code matched. You’re verified; let’s keep '
+          'going with your guide.',
+          stageComplete: true,
+          extract: {'intent': 'continue'},
+        );
+      case 'otp_failed':
+        return templated(
+          'That code did not match. Please check your email and try the '
+          '6-digit confirmation number again.',
           stageComplete: false,
-          offline: true,
-          mode: 'offline',
-          citations: const [],
+          extract: {'intent': 'awaitOtp'},
         );
-      }
-      if (RegExp(r'\b(mistap|wrong|change|correct|oops)\b', caseSensitive: false)
-          .hasMatch(lower)) {
-        return RagReply(
-          companion: GuideCompanion.general,
-          text: 'No problem — pick the right answer again.',
-          extract: const {'intent': 'change'},
-          stageComplete: true,
-          offline: true,
-          mode: 'offline',
-          citations: const [],
+      case 'wrong_password':
+        final typed = message.trim();
+        if (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(typed)) {
+          return templated(
+            'Got it — we’ll use ${typed.toLowerCase()} for a new account. '
+            'Create a password (at least 8 characters). Your details are secure.',
+            stageComplete: true,
+            extract: {'intent': 'switchEmail', 'email': typed.toLowerCase()},
+          );
+        }
+        final emailHint = authEvent?['email']?.trim();
+        return templated(
+          emailHint == null || emailHint.isEmpty
+              ? 'That password didn’t match. Enter the correct password for this '
+                  'email, or type a different email to create a new account.'
+              : 'That password didn’t match $emailHint. Enter the correct '
+                  'password, or type a different email to sign up instead.',
+          stageComplete: false,
+          extract: {'intent': 'retryPassword'},
         );
-      }
-      if (RegExp(
-        r'\b(confirm|keep|sure|holiday|visit|travel|helping|someone else|temporary)\b',
-        caseSensitive: false,
-      ).hasMatch(lower)) {
-        return RagReply(
-          companion: GuideCompanion.general,
-          text: 'Thanks for clarifying — I’ll keep your declared answer.',
-          extract: {'intent': 'confirm', 'note': trimmed},
-          stageComplete: true,
-          offline: true,
-          mode: 'offline',
-          citations: const [],
-        );
-      }
-      return RagReply(
-        companion: GuideCompanion.general,
-        text:
-            'Got it — could you confirm whether we should keep your selection, '
-            'or would you like to change it?',
-        stageComplete: false,
-        offline: true,
-        mode: 'offline',
-        citations: const [],
-      );
     }
-
-    final prompt = switch (stage) {
-      'firstName' =>
-        'Happy to chat — when you’re ready, please share your first name (just the name).',
-      'lastName' =>
-        'Happy to chat — when you’re ready, please share your last name.',
-      'email' =>
-        'Happy to chat — when you’re ready, share the email for your account.',
-      'awaitOtp' =>
-        'Type the 6-digit confirmation number from your email to verify your account.',
-      _ => 'I’m here — tell me how I can help with this step.',
-    };
-    return RagReply(
-      companion: GuideCompanion.general,
-      text: prompt,
-      stageComplete: false,
-      offline: true,
-      mode: 'offline',
-      citations: const [],
-    );
+    return null;
   }
 
   RagReply _offlineCommunity(

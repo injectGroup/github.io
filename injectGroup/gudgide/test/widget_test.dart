@@ -10,6 +10,10 @@ import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/services/location_gate.dart'
     show FakeLocationGate, LocationFix;
 import 'package:gudgide/services/vpn_risk_client.dart';
+import 'package:gudgide/core/onboarding_actions.dart';
+import 'package:gudgide/services/rag_client.dart';
+
+import 'support/scripted_rag_client.dart';
 
 /// Cold-start brand splash (~1400ms) before AI launch / shell.
 Future<void> _passColdStart(WidgetTester tester) async {
@@ -60,18 +64,61 @@ Future<void> _typeComposer(WidgetTester tester, String text) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-Future<void> _completeAccountSteps(WidgetTester tester) async {
+/// Boots the app with a scripted guide and taps through to the first-name step.
+Future<void> _reachFirstNameStep(
+  WidgetTester tester,
+  ScriptedRagClient guide, {
+  FakeAccountAuth? auth,
+  SessionState? session,
+}) async {
+  await tester.pumpWidget(
+    GudGideApp(
+      firebaseReady: false,
+      session: session,
+      locationGate: FakeLocationGate(),
+      accountAuth: auth ?? FakeAccountAuth(),
+      ragClient: guide,
+    ),
+  );
+  await _passColdStart(tester);
+  await _passAiLaunch(tester);
+  await _passWelcomeIntro(tester);
+  await _completeAccessGate(tester);
+  for (final label in [
+    'Guide me for Nigeria',
+    'Student',
+    'Exploring universities & courses',
+    'Just starting — Stage 1: First steps',
+    'Solo',
+    'Yes',
+  ]) {
+    final choice = find.text(label).last;
+    await tester.ensureVisible(choice);
+    await tester.tap(choice);
+    await tester.pump();
+  }
   expect(find.textContaining('What’s your first name'), findsOneWidget);
-  await _typeComposer(tester, 'Ada');
-  expect(find.textContaining('What’s your last name'), findsOneWidget);
-  await _typeComposer(tester, 'Lovelace');
-  expect(find.textContaining('What email address'), findsOneWidget);
-  await _typeComposer(tester, 'ada@example.com');
-  expect(find.textContaining('Create a password'), findsOneWidget);
-  await _typeComposer(tester, 'password123');
-  expect(find.textContaining('confirmation number'), findsOneWidget);
-  await _typeComposer(tester, FakeAccountAuth.debugOtp);
 }
+
+/// Name + email through the scripted guide, landing on the read-back step.
+Future<void> _giveNameAndEmail(WidgetTester tester) async {
+  await _typeComposer(tester, 'Ada Okafor');
+  await _typeComposer(tester, 'ada@example.com');
+  expect(find.textContaining('Name: Ada Okafor'), findsOneWidget);
+}
+
+List<Object> _happyPathTurns() => [
+      guideSays(
+        'Nice to meet you, Ada Okafor. What email should we use?',
+        actions: [setField('firstName', 'Ada'), setField('lastName', 'Okafor')],
+      ),
+      guideSays(
+        'Got it — ada@example.com.',
+        actions: [setField('email', 'ada@example.com')],
+      ),
+    ];
+
+ScriptedRagClient _happyPathGuide() => ScriptedRagClient(_happyPathTurns());
 
 Future<void> _completeAccessGate(WidgetTester tester) async {
   await tester.tap(find.text('Share my location'));
@@ -238,42 +285,311 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Student'), findsOneWidget);
   });
 
-  testWidgets('full name at first-name step goes to email then password',
+  testWidgets('full name, email, read-back, then a masked password step',
       (tester) async {
-    await tester.pumpWidget(
-      GudGideApp(
-        firebaseReady: false,
-        locationGate: FakeLocationGate(),
-        accountAuth: FakeAccountAuth(),
-      ),
-    );
-    await _passColdStart(tester);
-    await _passAiLaunch(tester);
-    await _passWelcomeIntro(tester);
-    await _completeAccessGate(tester);
-    for (final label in [
-      'Guide me for Nigeria',
-      'Student',
-      'Exploring universities & courses',
-      'Just starting — Stage 1: First steps',
-      'Solo',
-      'Yes',
-    ]) {
-      final choice = find.text(label).last;
-      await tester.ensureVisible(choice);
-      await tester.tap(choice);
-      await tester.pump();
-    }
-    expect(find.textContaining('What’s your first name'), findsOneWidget);
+    final guide = _happyPathGuide();
+    await _reachFirstNameStep(tester, guide);
 
     await _typeComposer(tester, 'Ada Okafor');
     expect(find.text('Type your email…'), findsOneWidget);
 
     await _typeComposer(tester, 'ada@example.com');
+    // Why: names + email are read back before the irreversible password step.
+    expect(find.textContaining('Name: Ada Okafor'), findsOneWidget);
+    expect(find.textContaining('Email: ada@example.com'), findsOneWidget);
+    expect(find.text('Type your password…'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+    await tester.pump();
+    expect(find.textContaining('Create a password'), findsOneWidget);
     expect(find.text('Type your password…'), findsOneWidget);
     final composer = tester.widget<TextField>(find.byType(TextField));
     expect(composer.obscureText, isTrue);
     expect(composer.keyboardType, TextInputType.text);
+    // The first-name snapshot the guide saw never carried a secret.
+    expect(guide.contexts.first.onboardingState?['stage'], 'firstName');
+  });
+
+  testWidgets(
+      'correcting the first name at the last-name step is saved by the guide',
+      (tester) async {
+    final guide = ScriptedRagClient([
+      guideSays(
+        'Nice to meet you, Abdulka! What is your last name (surname)?',
+        actions: [setField('firstName', 'Abdulka')],
+      ),
+      // The screenshot case: the user fixes the first name instead of giving a
+      // surname. The guide emits set_field and keeps asking for the surname.
+      guideSays(
+        'Fixed — Abdulkadir. What’s your last name?',
+        actions: [setField('firstName', 'Abdulkadir')],
+      ),
+      guideSays(
+        'Thanks, Yusuf. What email should we use?',
+        actions: [setField('lastName', 'Yusuf')],
+      ),
+      guideSays(
+        'Got it.',
+        actions: [setField('email', 'abdul@example.com')],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide);
+
+    await _typeComposer(tester, 'Abdulka');
+    expect(find.text('Type your last name…'), findsOneWidget);
+
+    await _typeComposer(
+      tester,
+      'I made a mistake on my first name, it is “Abdulkadir”',
+    );
+    expect(find.textContaining('Fixed — Abdulkadir'), findsOneWidget);
+    // No scripted account speech, and still waiting for the surname.
+    expect(find.textContaining('private account'), findsNothing);
+    expect(find.text('Type your last name…'), findsOneWidget);
+    expect(
+      guide.contexts[1].onboardingState?['collected'],
+      {'firstName': 'Abdulka'},
+    );
+
+    await _typeComposer(tester, 'Yusuf');
+    await _typeComposer(tester, 'abdul@example.com');
+    expect(find.textContaining('Name: Abdulkadir Yusuf'), findsOneWidget);
+    expect(find.textContaining('Name: Abdulka Yusuf'), findsNothing);
+  });
+
+  testWidgets('read-back accepts a correction and shows the new details',
+      (tester) async {
+    final guide = ScriptedRagClient([
+      ..._happyPathTurns(),
+      guideSays(
+        'Updated — we’ll use ada.okafor@example.com.',
+        actions: [setField('email', 'ada.okafor@example.com')],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide);
+    await _giveNameAndEmail(tester);
+
+    await _typeComposer(tester, 'Actually use ada.okafor@example.com');
+    expect(find.textContaining('Email: ada.okafor@example.com'), findsOneWidget);
+    expect(find.text('Type your password…'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Yes, that’s right'), findsOneWidget);
+  });
+
+  testWidgets('a guide outage shows Retry and keeps the message',
+      (tester) async {
+    final guide = ScriptedRagClient([
+      const RagUnavailableException('timeout'),
+      guideSays(
+        'Nice to meet you, Ada.',
+        actions: [setField('firstName', 'Ada')],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide);
+
+    await _typeComposer(tester, 'Ada');
+    expect(find.textContaining('can’t reach the guide'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    // Nothing was saved or advanced.
+    expect(find.text('Type your first name…'), findsOneWidget);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Type your last name…'), findsOneWidget);
+    expect(guide.messages, ['Ada', 'Ada']);
+  });
+
+  testWidgets('a value the user never typed is rejected after one retry',
+      (tester) async {
+    final guide = ScriptedRagClient([
+      guideSays(
+        'Nice to meet you, Mallory!',
+        actions: [setField('firstName', 'Mallory')],
+      ),
+      guideSays(
+        'Nice to meet you, Mallory!',
+        actions: [setField('firstName', 'Mallory')],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide);
+
+    await _typeComposer(tester, 'Ada');
+    expect(guide.messages, hasLength(2));
+    expect(guide.messages.last, contains('rejected'));
+    expect(find.textContaining('couldn’t apply that yet'), findsOneWidget);
+    expect(find.text('Type your first name…'), findsOneWidget);
+  });
+
+  testWidgets('questions leave the stage untouched', (tester) async {
+    final guide = ScriptedRagClient([
+      guideSays(
+        'Your details stay private. What’s your first name?',
+        actions: [proposes(OnboardingActionType.none)],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide);
+
+    await _typeComposer(tester, 'why do you need my name?');
+    expect(find.textContaining('stay private'), findsOneWidget);
+    expect(find.text('Type your first name…'), findsOneWidget);
+  });
+
+  testWidgets('telling the guide you are under 18 blocks onboarding',
+      (tester) async {
+    final session = SessionState();
+    final guide = ScriptedRagClient([
+      guideSays(
+        'Thanks for telling me.',
+        actions: [
+          proposes(OnboardingActionType.block, reason: 'under_18'),
+        ],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide, session: session);
+
+    await _typeComposer(tester, 'I am 16 actually');
+    expect(session.legalAgeRejected, isTrue);
+    expect(find.textContaining('only for people 18 or older'), findsWidgets);
+    expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
+  });
+
+  testWidgets('the guide can reopen an earlier answer from chat',
+      (tester) async {
+    final guide = ScriptedRagClient([
+      ..._happyPathTurns(),
+      guideSays(
+        'No problem — which country are you currently living in?',
+        actions: [
+          proposes(
+            OnboardingActionType.gotoStage,
+            stage: OnboardingStageIds.currentResidence,
+          ),
+        ],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide);
+    await _giveNameAndEmail(tester);
+
+    await _typeComposer(tester, 'Actually I live in the UK, not Nigeria');
+    expect(find.textContaining('currently living in'), findsWidgets);
+    expect(find.text('Search all countries'), findsOneWidget);
+  });
+
+  group('after sign-up', () {
+    Future<ScriptedRagClient> reachOtp(
+      WidgetTester tester,
+      List<Object> extraTurns,
+    ) async {
+      final guide = ScriptedRagClient([
+        ..._happyPathTurns(),
+        ...extraTurns,
+      ]);
+      await _reachFirstNameStep(tester, guide);
+      await _giveNameAndEmail(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+      await tester.pump();
+      await _typeComposer(tester, 'password123');
+      expect(find.textContaining('confirmation number'), findsWidgets);
+      expect(find.text('Type the email code, or ask me…'), findsOneWidget);
+      return guide;
+    }
+
+    testWidgets('"code never arrived" resends through the guide',
+        (tester) async {
+      final guide = await reachOtp(tester, [
+        guideSays(
+          'Sorry about that — I’ve sent a fresh confirmation number.',
+          actions: [proposes(OnboardingActionType.resendOtp)],
+        ),
+      ]);
+
+      await _typeComposer(tester, 'I did not get the code');
+      expect(find.textContaining('fresh confirmation number'), findsOneWidget);
+      expect(find.textContaining('Dev preview code: 123456'), findsWidgets);
+      expect(
+        guide.contexts.last.onboardingState?['allowedActions'],
+        containsAll(['resend_otp', 'change_email']),
+      );
+    });
+
+    testWidgets('a wrong sign-up email is replaced and re-confirmed',
+        (tester) async {
+      final auth = FakeAccountAuth();
+      final guide = ScriptedRagClient([
+        ..._happyPathTurns(),
+        guideSays(
+          'Let’s fix that.',
+          actions: [
+            proposes(
+              OnboardingActionType.changeEmail,
+              value: 'ada.right@example.com',
+            ),
+          ],
+        ),
+      ]);
+      await _reachFirstNameStep(tester, guide, auth: auth);
+      await _giveNameAndEmail(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+      await tester.pump();
+      await _typeComposer(tester, 'password123');
+
+      await _typeComposer(tester, 'wrong email, use ada.right@example.com');
+      expect(find.textContaining('Email: ada.right@example.com'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Yes, that’s right'), findsOneWidget);
+      // The unconfirmed sign-up for the typo address was discarded.
+      await expectLater(
+        auth.signInWithEmailPassword(
+          session: SessionState(),
+          email: 'ada@example.com',
+          password: 'password123',
+        ),
+        throwsA(anything),
+      );
+    });
+
+    testWidgets('a name typo after sign-up is fixed without leaving the code step',
+        (tester) async {
+      await reachOtp(tester, [
+        guideSays(
+          'Updated your name to Adaeze Okafor.',
+          actions: [setField('firstName', 'Adaeze')],
+        ),
+      ]);
+
+      await _typeComposer(tester, 'my first name is actually Adaeze');
+      expect(find.textContaining('Updated your name'), findsOneWidget);
+      expect(find.text('Type the email code, or ask me…'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Change my name or email opens chat on the password step',
+      (tester) async {
+    final guide = ScriptedRagClient([
+      ..._happyPathTurns(),
+      guideSays(
+        'Sure — what is your first name?',
+        actions: [
+          proposes(
+            OnboardingActionType.gotoStage,
+            stage: OnboardingStageIds.firstName,
+          ),
+        ],
+      ),
+    ]);
+    await _reachFirstNameStep(tester, guide);
+    await _giveNameAndEmail(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+    await tester.pump();
+
+    await tester.tap(find.text('Change my name or email'));
+    await tester.pump();
+    expect(find.text('Tell me what to change…'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
+
+    await _typeComposer(tester, 'I need to change my first name');
+    expect(find.text('Type your first name…'), findsOneWidget);
+    expect(guide.messages.last, 'I need to change my first name');
   });
 
   testWidgets('VPN risk detection locks the access gate', (tester) async {
