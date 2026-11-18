@@ -20,7 +20,7 @@ const {
   loadAllowlist,
   filterCitations,
 } = require("./lib/corpus");
-const { runVertexAgent, offlineAgentReply, extractEmailCandidate } = require("./lib/vertexAgent");
+const { runVertexAgent, offlineAgentReply } = require("./lib/vertexAgent");
 const {
   loadPriorJourneyAnswersDigest,
   heuristicRelocationHints,
@@ -773,31 +773,6 @@ exports.ragChat = onCall(
         const value = String(args?.value || "").trim();
         if (!field || !value) return { ok: false };
         return { ok: true, field, value };
-      },
-      lookup_account_by_email: async (args) => {
-        // Why: LLM can check existence without ever seeing passwords.
-        if (!isOnboarding) {
-          return { ok: false, error: "onboarding_only" };
-        }
-        const email = extractEmailCandidate(args?.email);
-        if (!email) return { ok: false, error: "invalid_email" };
-        try {
-          const user = await getAuth().getUserByEmail(email);
-          const snap = await db.collection("users").doc(user.uid).get();
-          return {
-            ok: true,
-            exists: true,
-            emailVerified: Boolean(user.emailVerified),
-            disabled: Boolean(user.disabled),
-            hasProfile: snap.exists,
-          };
-        } catch (e) {
-          if (e?.code === "auth/user-not-found") {
-            return { ok: true, exists: false, emailVerified: false };
-          }
-          console.error("lookup_account_by_email_failed", e?.message || e);
-          return { ok: false, error: "lookup_failed" };
-        }
       },
       list_workspace_summary: async () => {
         if (isOnboarding || !uid) {

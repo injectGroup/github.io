@@ -1055,10 +1055,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
-    // Password retry — never send the secret to the LLM.
+    // Password retry — never send the secret to the LLM. Too-short input is
+    // described by a fixed event instead of echoing what the user typed.
     if (text.length < 8) {
       final reply = await _askOnboarding(
-        text,
+        'User entered a password shorter than 8 characters for an existing account. Ask them to re-enter the password.',
         'existingAccount',
         authEvent: {
           'outcome': 'wrong_password',

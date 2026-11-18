@@ -161,18 +161,6 @@ const toolDeclarations = [
     },
   },
   {
-    name: "lookup_account_by_email",
-    description:
-      "Onboarding only: check whether an email already has a gudgide account. Returns exists + emailVerified only — never passwords or secrets.",
-    parameters: {
-      type: Type.OBJECT,
-      properties: {
-        email: { type: Type.STRING },
-      },
-      required: ["email"],
-    },
-  },
-  {
     name: "list_workspace_summary",
     description:
       "Read the member's Workspace calendar (current month) and recent Smart Notes. Use before proposing edits.",
@@ -358,7 +346,7 @@ ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form
   - When they confirm the selection is intentional: extract.intent=confirm (or explained), extract.note=short reason, stageComplete=true.
   - When they want to change: extract.intent=change, stageComplete=true.
   - If still unclear: answer helpfully, extract=null, stageComplete=false, ask again briefly.
-- Speak freely: answer privacy, why we need an account, what gudgide is, GOV.UK facts, Discover/Journey. Use get_app_guide, lookup_account_by_email, and Google Search when helpful.
+- Speak freely: answer privacy, why we need an account, what gudgide is, GOV.UK facts, Discover/Journey. Use get_app_guide and Google Search when helpful.
 - NEVER treat a question or sentence as a person's name. Not names: "can I…", "what if…", "do I have to…", "why…".
 - Only set extract / propose_field_update when the user clearly gave that field (real given name, family name, or email) or a clear account intent.
 - If they asked a question instead: answer helpfully, extract=null, stageComplete=false, then gently invite the field again.
@@ -367,7 +355,6 @@ ONBOARDING CHAT — you are a real conversational Gemini-style guide (not a form
   - Valid shape only: local@domain.tld (must include @ and a dot in the domain). Reject "a@", "@b.com", "a@b", spaces, or plain text without an address.
   - If invalid or incomplete: extract=null, stageComplete=false, briefly say what’s wrong, ask them to type the full email again.
   - If valid: extract.email = that address only (lowercase), stageComplete=true, and echo it in your reply so they can spot typos (e.g. “Got it — we’ll use you@example.com. Create a password…”).
-  - You may call lookup_account_by_email before accepting; if exists=true, still accept the email and warn they may be signing into an existing account when they enter their password.
 - existingAccount / accountAuth stages (email already registered):
   - Client Auth outcomes arrive as AUTH EVENT. Narrate success/errors clearly in warm plain English.
   - outcome signed_in → congratulate, say they are signed in, stageComplete=true, extract.intent=continue (or awaitOtp if emailVerified is false).
