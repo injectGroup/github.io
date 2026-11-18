@@ -1073,7 +1073,9 @@ function offlineAgentReply({
         if (parts.length > 1) extract.lastName = parts.slice(1).join(" ");
         return {
           companion: "general",
-          text: `Nice to meet you, ${extract.firstName}. What’s your last name?`,
+          text: extract.lastName
+            ? `Nice to meet you, ${extract.firstName}. What email address should we use for your account?`
+            : `Nice to meet you, ${extract.firstName}. What’s your last name?`,
           checklist: [],
           citations: [],
           hitl: false,

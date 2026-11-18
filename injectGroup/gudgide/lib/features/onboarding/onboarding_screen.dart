@@ -837,6 +837,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _pendingFirstName = first;
+    // Why: for a full name the model extracts both parts and its reply already
+    // asks for email, so the stage must skip lastName or it desyncs.
+    final last = reply.extract?['lastName']?.trim() ?? '';
+    if (last.length >= 2) {
+      widget.session.patchProfile(
+        (p) => p.copyWith(fullLegalName: '$first $last'),
+      );
+      setState(() => _gateStage = _AccessGateStage.email);
+      _pushAi(aiText);
+      return;
+    }
     setState(() => _gateStage = _AccessGateStage.lastName);
     _pushAi(aiText);
   }

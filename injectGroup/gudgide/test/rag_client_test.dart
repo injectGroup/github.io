@@ -44,6 +44,8 @@ void main() {
     expect(reply.stageComplete, isTrue);
     expect(reply.extract?['firstName'], 'Ada');
     expect(reply.extract?['lastName'], 'Okafor');
+    expect(reply.text, contains('email'));
+    expect(reply.text, isNot(contains('last name')));
   });
 
   test('offline authEvent signed_in narrates welcome back', () async {

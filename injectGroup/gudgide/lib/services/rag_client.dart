@@ -556,7 +556,9 @@ class RagClient {
       }
       return RagReply(
         companion: GuideCompanion.general,
-        text: 'Nice to meet you, ${parts.first}. What’s your last name?',
+        text: parts.length > 1
+            ? 'Nice to meet you, ${parts.first}. What email address should we use for your account?'
+            : 'Nice to meet you, ${parts.first}. What’s your last name?',
         extract: extract,
         stageComplete: true,
         offline: true,
