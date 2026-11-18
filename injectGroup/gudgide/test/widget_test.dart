@@ -238,6 +238,44 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Student'), findsOneWidget);
   });
 
+  testWidgets('full name at first-name step goes to email then password',
+      (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    await _passAiLaunch(tester);
+    await _passWelcomeIntro(tester);
+    await _completeAccessGate(tester);
+    for (final label in [
+      'Guide me for Nigeria',
+      'Student',
+      'Exploring universities & courses',
+      'Just starting — Stage 1: First steps',
+      'Solo',
+      'Yes',
+    ]) {
+      final choice = find.text(label).last;
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
+      await tester.pump();
+    }
+    expect(find.textContaining('What’s your first name'), findsOneWidget);
+
+    await _typeComposer(tester, 'Ada Okafor');
+    expect(find.text('Type your email…'), findsOneWidget);
+
+    await _typeComposer(tester, 'ada@example.com');
+    expect(find.text('Type your password…'), findsOneWidget);
+    final composer = tester.widget<TextField>(find.byType(TextField));
+    expect(composer.obscureText, isTrue);
+    expect(composer.keyboardType, TextInputType.text);
+  });
+
   testWidgets('VPN risk detection locks the access gate', (tester) async {
     await tester.pumpWidget(
       GudGideApp(
