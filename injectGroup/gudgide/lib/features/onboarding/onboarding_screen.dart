@@ -172,6 +172,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Why location last failed — drives “Open location settings” + copy.
   LocationAccessBlock? _locationBlock;
   bool _accountBusy = false;
+  bool _revealComposerSecret = false;
   String _pendingFirstName = '';
   OnboardingConflict? _activeConflict;
   _AccessGateStage? _clarifyReturnStage;
@@ -198,6 +199,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.password ||
       _gateStage == _AccessGateStage.existingAccount ||
       _gateStage == _AccessGateStage.awaitOtp;
+
+  bool get _composerIsSecretStage =>
+      _gateStage == _AccessGateStage.password ||
+      _gateStage == _AccessGateStage.existingAccount;
+
+  bool get _composerHidesSecret =>
+      _composerIsSecretStage && !_revealComposerSecret;
 
   bool get _needsClarifyComposer =>
       _gateStage == _AccessGateStage.clarifyProfile;
@@ -543,6 +551,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() {
       messages.add(_ChatTurn(fromAi: false, text: display));
       _accountBusy = true;
+      _revealComposerSecret = false;
     });
     _scrollToEnd();
 
@@ -1952,36 +1961,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: TextField(
                               controller: _composer,
                               enabled: !_accountBusy,
-                              // Why: existingAccount accepts password OR a new
-                              // email — keep text visible so addresses stay typable.
-                              obscureText:
-                                  _gateStage == _AccessGateStage.password,
-                              autocorrect:
-                                  _gateStage != _AccessGateStage.password &&
-                                      _gateStage !=
-                                          _AccessGateStage.existingAccount &&
-                                      _gateStage != _AccessGateStage.email,
-                              // Why: TextInputType.name uses a contact-style
-                              // keyboard that often hides punctuation; passwords
-                              // need visiblePassword so symbols stay reachable.
-                              enableSuggestions:
-                                  _gateStage != _AccessGateStage.password,
-                              keyboardType:
-                                  _gateStage == _AccessGateStage.password
-                                      ? TextInputType.visiblePassword
-                                      : _gateStage == _AccessGateStage.email ||
-                                              _gateStage ==
-                                                  _AccessGateStage
-                                                      .existingAccount
-                                          ? TextInputType.emailAddress
-                                          : _gateStage ==
-                                                  _AccessGateStage.awaitOtp
-                                              ? TextInputType.number
-                                              : TextInputType.name,
+                              // Why: existingAccount accepts a password retry OR a
+                              // new email; it stays masked by default and the eye
+                              // toggle reveals it so an address is still checkable.
+                              obscureText: _composerHidesSecret,
+                              autocorrect: !_composerIsSecretStage &&
+                                  _gateStage != _AccessGateStage.email,
+                              enableSuggestions: !_composerIsSecretStage,
+                              // Why: TextInputType.visiblePassword maps to an
+                              // ASCII-only keyboard (Android: no symbol keys;
+                              // iOS: digits/symbols hidden behind 123), and
+                              // emailAddress/name hide most punctuation. The plain
+                              // text keyboard + obscureText is the standard
+                              // password field and keeps @ and symbols reachable.
+                              keyboardType: _composerIsSecretStage
+                                  ? TextInputType.text
+                                  : _gateStage == _AccessGateStage.email
+                                      ? TextInputType.emailAddress
+                                      : _gateStage == _AccessGateStage.awaitOtp
+                                          ? TextInputType.number
+                                          : TextInputType.name,
                               textCapitalization: TextCapitalization.none,
                               textInputAction: TextInputAction.send,
                               decoration: InputDecoration(
                                 hintText: _composerHint,
+                                suffixIcon: _composerIsSecretStage
+                                    ? IconButton(
+                                        tooltip: _revealComposerSecret
+                                            ? 'Hide password'
+                                            : 'Show password',
+                                        onPressed: () => setState(
+                                          () => _revealComposerSecret =
+                                              !_revealComposerSecret,
+                                        ),
+                                        icon: AppIcon(
+                                          _revealComposerSecret
+                                              ? GudgideIcon.visibilityOff
+                                              : GudgideIcon.visibilityOn,
+                                        ),
+                                      )
+                                    : null,
                               ),
                               onSubmitted: (_) => _submitAccountComposer(),
                             ),
