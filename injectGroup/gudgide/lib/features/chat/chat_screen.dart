@@ -1,3 +1,4 @@
+import 'package:gudgide/widgets/validated_text_field.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -688,6 +689,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: controller,
+                      maxLength: 2000,
+                      buildCounter: nearLimitCounter,
                       enabled: !verifying &&
                           (!_useRooms || _canWriteCurrentRoom) &&
                           !guideThinking,

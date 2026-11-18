@@ -1,17 +1,22 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/change_policy_note.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
+import 'package:gudgide/widgets/field_check_message.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/number_confirm_panel.dart';
 
 /// Phone editor for one country dial (UK or Nigeria) using digit cells.
+///
+/// Nothing is saved while typing — only Confirm persists. After a successful
+/// confirm the button stays gray until a digit changes again.
 class PhoneEditScreen extends StatefulWidget {
   const PhoneEditScreen({
     super.key,
@@ -25,7 +30,7 @@ class PhoneEditScreen extends StatefulWidget {
   final AuthService? auth;
 
   /// National mobiles (UK / NG) without trunk `0` are 10 digits.
-  static const int nationalLength = 10;
+  static const int nationalLength = InputValidators.phoneNationalLength;
 
   static Future<void> open(
     BuildContext context, {
@@ -50,14 +55,27 @@ class PhoneEditScreen extends StatefulWidget {
 
 class _PhoneEditScreenState extends State<PhoneEditScreen> {
   late String _national;
-  Timer? _debounce;
+  late String? _confirmedNational;
   bool _busy = false;
-  NumberConfirmPhase _phase = NumberConfirmPhase.idle;
+  bool _edited = false;
 
   AuthService get _auth => widget.auth ?? AuthService();
 
   String get _slotId =>
       widget.dial == PhoneDialCode.uk ? 'phone-uk' : 'phone-ng';
+
+  String get _policyField => widget.dial == PhoneDialCode.uk
+      ? ProfileField.phoneUk
+      : ProfileField.phoneNg;
+
+  FieldCheck get _check => InputValidators.phoneNational(_national, widget.dial);
+
+  bool get _isConfirmed {
+    final confirmed = _confirmedNational;
+    return confirmed != null && confirmed.isNotEmpty && confirmed == _national;
+  }
+
+  bool get _canConfirm => !_busy && _check.isOk && !_isConfirmed;
 
   @override
   void initState() {
@@ -67,31 +85,29 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
         ? profile.resolvedPhoneUk()
         : profile.resolvedPhoneNg();
     _national = PhoneDialCode.nationalNumber(stored, widget.dial);
+    // Why: only a server-stamped phone counts as already confirmed; legacy
+    // numbers with no stamp can be confirmed once.
+    final stamped = profile.metaFor(_policyField).confirmedAt != null;
+    _confirmedNational = stamped && _national.isNotEmpty ? _national : null;
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
     InlineNoticeManager.instance.clear(_slotId);
     super.dispose();
   }
 
   void _onChanged(String national) {
+    if (national == _national) return;
     setState(() {
       _national = national;
-      if (_phase != NumberConfirmPhase.idle) {
-        _phase = NumberConfirmPhase.idle;
-      }
+      _edited = true;
     });
     InlineNoticeManager.instance.clear(_slotId);
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 700), () {
-      unawaited(_persistQuiet());
-    });
   }
 
-  Future<void> _writeProfile() async {
-    final composed = PhoneDialCode.compose(widget.dial, _national);
+  Future<void> _writeProfile(String national) async {
+    final composed = PhoneDialCode.compose(widget.dial, national);
     widget.session.patchProfile((cur) {
       final next = widget.dial == PhoneDialCode.uk
           ? cur.copyWith(phoneUk: composed)
@@ -105,42 +121,28 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
         phone: primaryPhone.isNotEmpty ? primaryPhone : next.phone,
       );
     });
-    await _auth.persistProfile(widget.session);
-  }
-
-  Future<void> _persistQuiet() async {
-    try {
-      await _writeProfile();
-    } catch (_) {
-      // Quiet auto-save — Confirm surfaces errors.
-    }
+    await _auth.persistProfile(widget.session, stampFields: [_policyField]);
   }
 
   Future<void> _onConfirmPressed() async {
-    if (_national.trim().isEmpty) {
-      InlineNoticeManager.instance.error(
-        _slotId,
-        'Enter your phone number first',
-      );
-      return;
-    }
-    _debounce?.cancel();
+    if (!_canConfirm) return;
+    final submitted = _national;
     setState(() => _busy = true);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    await runSimulatedNumberConfirm(
+    final result = await runSimulatedNumberConfirm(
       slotId: _slotId,
       subjectLabel: 'phone number',
-      persist: _writeProfile,
+      persist: () => _writeProfile(submitted),
       isMounted: () => mounted,
-      onPhase: (phase) {
-        if (mounted) setState(() => _phase = phase);
-      },
       verifyDelay: reduceMotion
           ? const Duration(milliseconds: 200)
           : const Duration(milliseconds: 1600),
     );
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      if (result == NumberConfirmPhase.confirmed) _confirmedNational = submitted;
+    });
   }
 
   @override
@@ -149,7 +151,10 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
     final textTheme = Theme.of(context).textTheme;
     final preview = PhoneDialCode.compose(widget.dial, _national);
     final country = widget.dial == PhoneDialCode.uk ? 'UK' : 'Nigeria';
-    final confirmed = _phase == NumberConfirmPhase.confirmed;
+    final check = _check;
+    final showCheck = (_edited || _isConfirmed) && _national.isNotEmpty;
+    final inProgress = _national.length < PhoneEditScreen.nationalLength &&
+        !RegExp(r'\D').hasMatch(_national);
 
     return Scaffold(
       appBar: AppBar(title: Text('$country phone')),
@@ -199,6 +204,7 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+              if (showCheck) FieldCheckMessage(check: check, inProgress: inProgress),
               // Why: notice sits under the digit cells for this phone.
               InlineNoticeHost(slotId: _slotId),
               const SizedBox(height: 12),
@@ -223,13 +229,14 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
                   ),
                 ),
               ),
+              if (!_isConfirmed) ChangePolicyNote(field: _policyField),
               const Spacer(),
               FilledButton(
-                onPressed: _busy ? null : _onConfirmPressed,
+                onPressed: _canConfirm ? _onConfirmPressed : null,
                 child: Text(
                   _busy
                       ? 'Checking…'
-                      : confirmed
+                      : _isConfirmed
                           ? 'Confirmed'
                           : 'Confirm',
                 ),

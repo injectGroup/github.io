@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/settings/change_email_screen.dart';
+import 'package:gudgide/features/settings/change_password_screen.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/features/notifications/notifications_screen.dart';
@@ -64,6 +70,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     // Why: refresh claim/invite visibility whenever Settings opens.
     _adminAccess.refreshAccess(session);
+    unawaited(_syncEmail());
+  }
+
+  /// Why: a verified email change completes in the user's inbox, outside the
+  /// app — pull the new address in whenever Settings opens.
+  Future<void> _syncEmail() async {
+    try {
+      await AuthService().syncEmailFromAuth(session);
+    } catch (e) {
+      debugPrint('settings_sync_email_failed: $e');
+    }
   }
 
   Future<void> _onAdminSwitch(bool enabled) async {
@@ -263,17 +280,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onChanged: _adminBusy ? null : _onAdminSwitch,
                 ),
               const Divider(),
-              ListTile(
-                title: const Text('Account email'),
+              const ListTile(
+                title: Text('Sign-in and security'),
                 subtitle: Text(
-                  session.profile.email.isEmpty
-                      ? 'Not registered yet'
-                      : session.profile.email,
+                  'Email, password and which details can still change',
                 ),
               ),
               ListTile(
-                title: const Text('Email verified'),
-                subtitle: Text(session.profile.emailVerified ? 'Yes' : 'No'),
+                title: const Text('Email'),
+                subtitle: Text(
+                  session.profile.email.isEmpty
+                      ? 'Not registered yet'
+                      : '${session.profile.email} · '
+                          '${session.profile.emailVerified ? 'verified' : 'not verified'}',
+                ),
+                trailing: const AppIcon(GudgideIcon.edit),
+                onTap: () => ChangeEmailScreen.open(context, session: session),
+              ),
+              ListTile(
+                title: const Text('Password'),
+                subtitle: const Text('Change your sign-in password'),
+                trailing: const AppIcon(GudgideIcon.edit),
+                onTap: () =>
+                    ChangePasswordScreen.open(context, session: session),
+              ),
+              ListTile(
+                title: const Text('Full legal name'),
+                subtitle: Text(_nameStatus()),
+                trailing: const AppIcon(GudgideIcon.lock),
               ),
               ListTile(
                 title: const Text('Forget this device'),
@@ -348,6 +382,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
         },
       ),
     );
+  }
+
+  /// Name is the one profile field with a once-only correction.
+  String _nameStatus() {
+    final name = session.profile.fullLegalName.trim();
+    final decision = ProfileChangePolicy.evaluate(
+      ProfileField.fullLegalName,
+      session.profile,
+    );
+    final shown = name.isEmpty ? 'Not set' : name;
+    return decision.allowed
+        ? '$shown · can be corrected once from Profile'
+        : '$shown · locked — contact support to change';
   }
 
   bool get _accountBusy => _signingOut || _deletingAccount;

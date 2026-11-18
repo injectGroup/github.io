@@ -1,11 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/widgets/change_policy_note.dart';
+import 'package:gudgide/widgets/validated_text_field.dart';
 
-/// Full-screen text edit (replaces AlertDialog field editors).
+/// Full-screen single-field text edit (replaces AlertDialog field editors).
 ///
-/// Why: only a bottom Save — AppBar Save was redundant. Typing can auto-save
-/// via [onAutoSave]; explicit Save always shows confirmation feedback.
+/// Why: nothing is saved while typing — the bottom Save persists via [onSave],
+/// stays gray until the text differs from the saved value and passes
+/// [validator], then confirms with a snackbar before the route pops.
 class EditTextScreen extends StatefulWidget {
   const EditTextScreen({
     super.key,
@@ -13,7 +15,11 @@ class EditTextScreen extends StatefulWidget {
     required this.initialValue,
     this.hint,
     this.multiline = false,
-    this.onAutoSave,
+    this.onSave,
+    this.validator,
+    this.policyField,
+    this.textCapitalization = TextCapitalization.none,
+    this.autofillHints,
   });
 
   final String title;
@@ -21,8 +27,16 @@ class EditTextScreen extends StatefulWidget {
   final String? hint;
   final bool multiline;
 
-  /// Debounced persist while typing (optional).
-  final Future<void> Function(String value)? onAutoSave;
+  /// Persists the trimmed value; throw to surface "Save failed".
+  final Future<void> Function(String value)? onSave;
+
+  /// Format check; defaults to a non-empty, 500-character text check.
+  final FieldCheck Function(String value)? validator;
+
+  /// `ProfileField` key — shows the lock / cooldown reminder above Save.
+  final String? policyField;
+  final TextCapitalization textCapitalization;
+  final Iterable<String>? autofillHints;
 
   /// Pushes this screen and returns the trimmed value on Save, or null on back.
   static Future<String?> open(
@@ -31,7 +45,11 @@ class EditTextScreen extends StatefulWidget {
     required String initialValue,
     String? hint,
     bool multiline = false,
-    Future<void> Function(String value)? onAutoSave,
+    Future<void> Function(String value)? onSave,
+    FieldCheck Function(String value)? validator,
+    String? policyField,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    Iterable<String>? autofillHints,
   }) {
     return Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -40,7 +58,11 @@ class EditTextScreen extends StatefulWidget {
           initialValue: initialValue,
           hint: hint,
           multiline: multiline,
-          onAutoSave: onAutoSave,
+          onSave: onSave,
+          validator: validator,
+          policyField: policyField,
+          textCapitalization: textCapitalization,
+          autofillHints: autofillHints,
         ),
       ),
     );
@@ -52,40 +74,42 @@ class EditTextScreen extends StatefulWidget {
 
 class _EditTextScreenState extends State<EditTextScreen> {
   late final TextEditingController _controller;
-  Timer? _debounce;
+  late final String _initialTrimmed;
   bool _saving = false;
+  bool _attemptedSave = false;
+
+  FieldCheck _check(String value) {
+    final custom = widget.validator;
+    if (custom != null) return custom(value);
+    return InputValidators.text(value, label: widget.title);
+  }
+
+  bool get _changed => _controller.text.trim() != _initialTrimmed;
+  bool get _canSave => !_saving && _changed && _check(_controller.text).isOk;
 
   @override
   void initState() {
     super.initState();
+    _initialTrimmed = widget.initialValue.trim();
     _controller = TextEditingController(text: widget.initialValue);
-    _controller.addListener(_onChanged);
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    _controller.removeListener(_onChanged);
     _controller.dispose();
     super.dispose();
   }
 
-  void _onChanged() {
-    final autoSave = widget.onAutoSave;
-    if (autoSave == null) return;
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 700), () {
-      unawaited(autoSave(_controller.text.trim()));
-    });
-  }
-
   Future<void> _save() async {
-    _debounce?.cancel();
+    if (!_canSave) {
+      setState(() => _attemptedSave = true);
+      return;
+    }
     final value = _controller.text.trim();
     setState(() => _saving = true);
     try {
-      final autoSave = widget.onAutoSave;
-      if (autoSave != null) await autoSave(value);
+      final onSave = widget.onSave;
+      if (onSave != null) await onSave(value);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Saved')),
@@ -105,19 +129,18 @@ class _EditTextScreenState extends State<EditTextScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final field = TextField(
+    final field = ValidatedTextField(
       controller: _controller,
+      validator: _check,
       autofocus: true,
+      hint: widget.hint ?? widget.title,
       maxLines: widget.multiline ? null : 1,
-      expands: widget.multiline,
-      textAlignVertical:
-          widget.multiline ? TextAlignVertical.top : TextAlignVertical.center,
-      decoration: InputDecoration(
-        hintText: widget.hint ?? widget.title,
-        border: const OutlineInputBorder(),
-        alignLabelWithHint: widget.multiline,
-      ),
-      onSubmitted: widget.multiline || _saving ? null : (_) => _save(),
+      textCapitalization: widget.textCapitalization,
+      autofillHints: widget.autofillHints,
+      showFeedback: _attemptedSave,
+      enabled: !_saving,
+      onChanged: (_) => setState(() {}),
+      onSubmitted: widget.multiline ? null : (_) => _save(),
     );
 
     return Scaffold(
@@ -130,10 +153,12 @@ class _EditTextScreenState extends State<EditTextScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.multiline) Expanded(child: field) else field,
-              const SizedBox(height: 16),
+              field,
+              if (widget.policyField != null)
+                ChangePolicyNote(field: widget.policyField!),
+              const Spacer(),
               FilledButton(
-                onPressed: _saving ? null : _save,
+                onPressed: _canSave ? _save : null,
                 child: Text(_saving ? 'Saving…' : 'Save'),
               ),
             ],

@@ -1,12 +1,17 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/widgets/change_policy_note.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
+import 'package:gudgide/widgets/field_check_message.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/number_confirm_panel.dart';
 
-/// Full-screen pin-style editor for phones, NIN, passport, and ID numbers.
+/// Full-screen pin-style editor for NIN, passport, and ID numbers.
+///
+/// Nothing is saved while typing: [onSave] runs only when the user presses
+/// Confirm. After a successful confirm the button stays gray until a cell
+/// changes again.
 class DigitCodeEditScreen extends StatefulWidget {
   const DigitCodeEditScreen({
     super.key,
@@ -21,6 +26,9 @@ class DigitCodeEditScreen extends StatefulWidget {
     this.autofillHints,
     this.confirmSubjectLabel,
     this.noticeSlotId,
+    this.validator,
+    this.policyField,
+    this.confirmedValue,
   });
 
   final String title;
@@ -39,6 +47,16 @@ class DigitCodeEditScreen extends StatefulWidget {
   /// Slot for [InlineNoticeManager] (defaults from title).
   final String? noticeSlotId;
 
+  /// Format check; defaults to "all [length] cells filled".
+  final FieldCheck Function(String value)? validator;
+
+  /// `ProfileField` key — shows the lock / cooldown reminder under the cells.
+  final String? policyField;
+
+  /// The value already confirmed on the server; Confirm stays gray while the
+  /// cells still match it.
+  final String? confirmedValue;
+
   static Future<void> open(
     BuildContext context, {
     required String title,
@@ -52,6 +70,9 @@ class DigitCodeEditScreen extends StatefulWidget {
     Iterable<String>? autofillHints,
     String? confirmSubjectLabel,
     String? noticeSlotId,
+    FieldCheck Function(String value)? validator,
+    String? policyField,
+    String? confirmedValue,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -67,6 +88,9 @@ class DigitCodeEditScreen extends StatefulWidget {
           autofillHints: autofillHints,
           confirmSubjectLabel: confirmSubjectLabel,
           noticeSlotId: noticeSlotId,
+          validator: validator,
+          policyField: policyField,
+          confirmedValue: confirmedValue,
         ),
       ),
     );
@@ -78,9 +102,9 @@ class DigitCodeEditScreen extends StatefulWidget {
 
 class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
   late String _value;
-  Timer? _debounce;
+  late String? _confirmedValue;
   bool _busy = false;
-  NumberConfirmPhase _phase = NumberConfirmPhase.idle;
+  bool _edited = false;
 
   String get _subject =>
       widget.confirmSubjectLabel ?? widget.title.toLowerCase();
@@ -89,76 +113,75 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
       widget.noticeSlotId ??
       'digit-${widget.title.toLowerCase().replaceAll(RegExp(r'\s+'), '-')}';
 
+  FieldCheck get _check {
+    final custom = widget.validator;
+    if (custom != null) return custom(_value);
+    return _value.length == widget.length
+        ? const FieldCheck.ok()
+        : FieldCheck.error('Enter all ${widget.length} characters');
+  }
+
+  /// Why: Confirm means "I verified this value" — repeating it for the value
+  /// already confirmed is meaningless, so it stays gray until an edit.
+  bool get _isConfirmed {
+    final confirmed = _confirmedValue;
+    return confirmed != null && confirmed.isNotEmpty && confirmed == _value;
+  }
+
+  bool get _canConfirm => !_busy && _check.isOk && !_isConfirmed;
+
   @override
   void initState() {
     super.initState();
     _value = widget.initialValue;
+    final confirmed = widget.confirmedValue;
+    _confirmedValue = confirmed != null && confirmed.isNotEmpty ? confirmed : null;
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
     InlineNoticeManager.instance.clear(_slotId);
     super.dispose();
   }
 
   void _onChanged(String next) {
+    if (next == _value) return;
     setState(() {
       _value = next;
-      if (_phase != NumberConfirmPhase.idle) {
-        _phase = NumberConfirmPhase.idle;
-      }
+      _edited = true;
     });
+    // Why: the old "confirmed" banner no longer describes what is on screen.
     InlineNoticeManager.instance.clear(_slotId);
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 700), () {
-      unawaited(_persistQuiet());
-    });
-  }
-
-  Future<void> _persistQuiet() async {
-    try {
-      await widget.onSave(_value);
-    } catch (_) {
-      // Quiet auto-save — confirm path surfaces errors.
-    }
   }
 
   Future<void> _onConfirmPressed() async {
-    if (_value.trim().isEmpty) {
-      InlineNoticeManager.instance.error(
-        _slotId,
-        'Enter your $_subject first',
-      );
-      return;
-    }
-    _debounce?.cancel();
+    if (!_canConfirm) return;
+    final submitted = _value;
     setState(() => _busy = true);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final result = await runSimulatedNumberConfirm(
       slotId: _slotId,
       subjectLabel: _subject,
-      persist: () => widget.onSave(_value),
+      persist: () => widget.onSave(submitted),
       isMounted: () => mounted,
-      onPhase: (phase) {
-        if (mounted) setState(() => _phase = phase);
-      },
       verifyDelay: reduceMotion
           ? const Duration(milliseconds: 200)
           : const Duration(milliseconds: 1600),
     );
     if (!mounted) return;
-    setState(() => _busy = false);
-    if (result == NumberConfirmPhase.failed) {
-      // Banner already shown by manager.
-    }
+    setState(() {
+      _busy = false;
+      if (result == NumberConfirmPhase.confirmed) _confirmedValue = submitted;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final confirmed = _phase == NumberConfirmPhase.confirmed;
+    final check = _check;
+    final showCheck = (_edited || _isConfirmed) && _value.isNotEmpty;
+    final inProgress = _value.length < widget.length;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -197,15 +220,19 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
                   ),
                 ),
               ],
+              if (showCheck)
+                FieldCheckMessage(check: check, inProgress: inProgress),
               // Why: notice sits directly under the number cells it describes.
               InlineNoticeHost(slotId: _slotId),
+              if (widget.policyField != null && !_isConfirmed)
+                ChangePolicyNote(field: widget.policyField!),
               const Spacer(),
               FilledButton(
-                onPressed: _busy ? null : _onConfirmPressed,
+                onPressed: _canConfirm ? _onConfirmPressed : null,
                 child: Text(
                   _busy
                       ? 'Checking…'
-                      : confirmed
+                      : _isConfirmed
                           ? 'Confirmed'
                           : 'Confirm',
                 ),

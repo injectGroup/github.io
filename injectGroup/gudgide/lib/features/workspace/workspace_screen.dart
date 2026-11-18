@@ -1,3 +1,4 @@
+import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -121,6 +122,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         title: const Text('Relocation target'),
         content: TextField(
           controller: labelCtrl,
+          maxLength: 60,
+          buildCounter: nearLimitCounter,
           decoration: const InputDecoration(
             labelText: 'Label',
             hintText: 'e.g. UK September intake',

@@ -22,6 +22,7 @@ Ship the MVP as vertical slices against design and coding guidelines (Flutter + 
 | `gudgide-rag-hitl` | RAG + HITL | Functions grounded on GOV.UK; citation UI; HITL ticket escalation |
 | `gudgide-payments` | Payments | UK (GBP) + Nigeria (NGN) for Plus / advisor fees |
 | `gudgide-admin-dashboards` | Admin | Super-admin invite; staff/partner roles; flagged users; feedback inbox |
+| `profile-data-policy` | Profile data policy | Locked / once-only / cooldown fields (app + Firestore rules), confirm gating, shared input validation, change email / password — [design/profile-data-policy.md](../design/profile-data-policy.md) |
 
 ## UI anti-slop (implementation)
 

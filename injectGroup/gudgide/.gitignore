@@ -48,3 +48,4 @@ firestore-debug.log
 *.swp
 .DS_Store
 coverage/
+test/firestore_rules/node_modules/

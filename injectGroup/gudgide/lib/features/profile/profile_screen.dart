@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/core/phone_dial.dart';
+import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
@@ -31,6 +33,7 @@ import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/phone_edit_screen.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/change_locked_sheet.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -43,10 +46,6 @@ class ProfileScreen extends StatelessWidget {
 
   final SessionState session;
   final ThemeController themeController;
-
-  static const int _ninLength = 11;
-  static const int _passportLength = 9;
-  static const int _ukIdLength = 16;
 
   @override
   Widget build(BuildContext context) {
@@ -102,20 +101,16 @@ class ProfileScreen extends StatelessWidget {
                 session: session,
                 photoBytes: session.profilePhotoBytes,
               ),
-              onEditName: () => _editField(
+              onEditName: () => _guardedEdit(
                 context,
-                label: 'Full legal name',
-                initial: p.fullLegalName,
-                onSave: (v) async {
-                  session.patchProfile(
-                    (cur) => cur.copyWith(fullLegalName: v),
-                  );
-                  await AuthService().persistProfile(session);
-                },
+                field: ProfileField.fullLegalName,
+                title: 'Full legal name',
+                open: () => _editName(context),
               ),
               onChangePhoto: () => _uploadImage(
                 context,
                 label: 'profile_photo',
+                noun: 'Photo',
                 apply: (url) => session.patchProfile(
                   (cur) => cur.copyWith(profilePhotoUrl: url),
                 ),
@@ -382,19 +377,31 @@ class ProfileScreen extends StatelessWidget {
         _EditableTile(
           title: 'UK phone',
           value: p.resolvedPhoneUk(),
-          onEdit: () => PhoneEditScreen.open(
+          decision: _decision(ProfileField.phoneUk),
+          onEdit: () => _guardedEdit(
             context,
-            session: session,
-            dial: PhoneDialCode.uk,
+            field: ProfileField.phoneUk,
+            title: 'UK phone',
+            open: () => PhoneEditScreen.open(
+              context,
+              session: session,
+              dial: PhoneDialCode.uk,
+            ),
           ),
         ),
         _EditableTile(
           title: 'UK address',
           value: p.resolvedUkAddress(),
-          onEdit: () => AddressFinderScreen.open(
+          decision: _decision(ProfileField.addressUk),
+          onEdit: () => _guardedEdit(
             context,
-            session: session,
-            lockedCountry: AddressCountry.uk,
+            field: ProfileField.addressUk,
+            title: 'UK address',
+            open: () => AddressFinderScreen.open(
+              context,
+              session: session,
+              lockedCountry: AddressCountry.uk,
+            ),
           ),
         ),
         _EditableTile(
@@ -404,42 +411,43 @@ class ProfileScreen extends StatelessWidget {
               : p.ukIdType == UkIdType.passport
                   ? 'Passport'
                   : '—',
-          onEdit: () => _pickUkIdType(context),
+          // Why: the type decides the number format, so it locks with the number.
+          decision: _decision(ProfileField.ukIdNumber),
+          onEdit: () => _guardedEdit(
+            context,
+            field: ProfileField.ukIdNumber,
+            title: 'UK ID type',
+            open: () => _pickUkIdType(context),
+          ),
         ),
         _EditableTile(
           title: 'ID number',
           value: p.ukIdNumber,
-          onEdit: () => DigitCodeEditScreen.open(
+          decision: _decision(ProfileField.ukIdNumber),
+          onEdit: () => _guardedEdit(
             context,
+            field: ProfileField.ukIdNumber,
             title: 'UK ID number',
-            subtitle: 'Enter each character of your UK ID number.',
-            length: _ukIdLength,
-            initialValue: p.ukIdNumber,
-            digitsOnly: false,
-            helperText: 'Letters and numbers · without spaces',
-            confirmSubjectLabel: 'ID number',
-            noticeSlotId: 'uk-id-number',
-            onSave: (v) async {
-              session.patchProfile((cur) => cur.copyWith(ukIdNumber: v));
-              await AuthService().persistProfile(session);
-            },
+            open: () => _editUkIdNumber(context),
           ),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('ID image'),
-          subtitle: Text(
-            p.ukIdImageUrl.isEmpty ? 'Not uploaded' : 'Uploaded',
-          ),
-          trailing: TextButton(
-            onPressed: () => _uploadImage(
+        _UploadTile(
+          title: 'ID image',
+          uploaded: p.ukIdImageUrl.isNotEmpty,
+          decision: _decision(ProfileField.ukIdImage),
+          onUpload: () => _guardedEdit(
+            context,
+            field: ProfileField.ukIdImage,
+            title: 'UK ID image',
+            open: () => _uploadImage(
               context,
               label: 'uk_id',
+              noun: 'ID image',
+              stampField: ProfileField.ukIdImage,
               apply: (url) => session.patchProfile(
                 (cur) => cur.copyWith(ukIdImageUrl: url),
               ),
             ),
-            child: const Text('Upload'),
           ),
         ),
         const InlineNoticeHost(slotId: 'upload-uk_id'),
@@ -454,96 +462,225 @@ class ProfileScreen extends StatelessWidget {
         _EditableTile(
           title: 'Nigeria phone',
           value: p.resolvedPhoneNg(),
-          onEdit: () => PhoneEditScreen.open(
+          decision: _decision(ProfileField.phoneNg),
+          onEdit: () => _guardedEdit(
             context,
-            session: session,
-            dial: PhoneDialCode.nigeria,
+            field: ProfileField.phoneNg,
+            title: 'Nigeria phone',
+            open: () => PhoneEditScreen.open(
+              context,
+              session: session,
+              dial: PhoneDialCode.nigeria,
+            ),
           ),
         ),
         _EditableTile(
           title: 'Nigeria address',
           value: p.resolvedNgAddress(),
-          onEdit: () => AddressFinderScreen.open(
+          decision: _decision(ProfileField.addressNg),
+          onEdit: () => _guardedEdit(
             context,
-            session: session,
-            lockedCountry: AddressCountry.nigeria,
+            field: ProfileField.addressNg,
+            title: 'Nigeria address',
+            open: () => AddressFinderScreen.open(
+              context,
+              session: session,
+              lockedCountry: AddressCountry.nigeria,
+            ),
           ),
         ),
         _EditableTile(
           title: 'NIN',
           value: p.nin,
-          onEdit: () => DigitCodeEditScreen.open(
+          decision: _decision(ProfileField.nin),
+          onEdit: () => _guardedEdit(
             context,
+            field: ProfileField.nin,
             title: 'NIN',
-            subtitle:
-                'Enter each digit of your National Identification Number.',
-            length: _ninLength,
-            initialValue: p.nin,
-            helperText: '11 digits',
-            confirmSubjectLabel: 'NIN',
-            noticeSlotId: 'ng-nin',
-            onSave: (v) async {
-              session.patchProfile((cur) => cur.copyWith(nin: v));
-              await AuthService().persistProfile(session);
-            },
+            open: () => DigitCodeEditScreen.open(
+              context,
+              title: 'NIN',
+              subtitle:
+                  'Enter each digit of your National Identification Number.',
+              length: InputValidators.ninLength,
+              initialValue: p.nin,
+              helperText: '11 digits',
+              confirmSubjectLabel: 'NIN',
+              noticeSlotId: 'ng-nin',
+              validator: InputValidators.nin,
+              policyField: ProfileField.nin,
+              confirmedValue: _confirmedValue(ProfileField.nin, p.nin),
+              onSave: (v) async {
+                session.patchProfile((cur) => cur.copyWith(nin: v));
+                await AuthService().persistProfile(
+                  session,
+                  stampFields: [ProfileField.nin],
+                );
+              },
+            ),
           ),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('NIN image'),
-          subtitle: Text(
-            p.ninImageUrl.isEmpty ? 'Not uploaded' : 'Uploaded',
-          ),
-          trailing: TextButton(
-            onPressed: () => _uploadImage(
+        _UploadTile(
+          title: 'NIN slip',
+          uploaded: p.ninImageUrl.isNotEmpty,
+          decision: _decision(ProfileField.ninSlip),
+          onUpload: () => _guardedEdit(
+            context,
+            field: ProfileField.ninSlip,
+            title: 'NIN slip',
+            open: () => _uploadImage(
               context,
               label: 'nin',
+              noun: 'NIN slip',
+              stampField: ProfileField.ninSlip,
               apply: (url) => session.patchProfile(
                 (cur) => cur.copyWith(ninImageUrl: url),
               ),
             ),
-            child: const Text('Upload'),
           ),
         ),
         const InlineNoticeHost(slotId: 'upload-nin'),
         _EditableTile(
           title: 'Passport number',
           value: p.passportNumber,
-          onEdit: () => DigitCodeEditScreen.open(
+          decision: _decision(ProfileField.passportNumber),
+          onEdit: () => _guardedEdit(
             context,
+            field: ProfileField.passportNumber,
             title: 'Passport number',
-            subtitle: 'Enter each character of your passport number.',
-            length: _passportLength,
-            initialValue: p.passportNumber,
-            digitsOnly: false,
-            helperText: 'Letters and numbers · without spaces',
-            confirmSubjectLabel: 'passport number',
-            noticeSlotId: 'ng-passport',
-            onSave: (v) async {
-              session.patchProfile((cur) => cur.copyWith(passportNumber: v));
-              await AuthService().persistProfile(session);
-            },
+            open: () => DigitCodeEditScreen.open(
+              context,
+              title: 'Passport number',
+              subtitle: 'Enter each character of your passport number.',
+              length: InputValidators.ngPassportLength,
+              initialValue: p.passportNumber,
+              digitsOnly: false,
+              helperText: 'One letter then 8 digits · without spaces',
+              confirmSubjectLabel: 'passport number',
+              noticeSlotId: 'ng-passport',
+              validator: InputValidators.ngPassport,
+              policyField: ProfileField.passportNumber,
+              confirmedValue: _confirmedValue(
+                ProfileField.passportNumber,
+                p.passportNumber,
+              ),
+              onSave: (v) async {
+                session.patchProfile((cur) => cur.copyWith(passportNumber: v));
+                await AuthService().persistProfile(
+                  session,
+                  stampFields: [ProfileField.passportNumber],
+                );
+              },
+            ),
           ),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Passport image'),
-          subtitle: Text(
-            p.passportImageUrl.isEmpty ? 'Not uploaded' : 'Uploaded',
-          ),
-          trailing: TextButton(
-            onPressed: () => _uploadImage(
+        _UploadTile(
+          title: 'Passport image',
+          uploaded: p.passportImageUrl.isNotEmpty,
+          decision: _decision(ProfileField.passportImage),
+          onUpload: () => _guardedEdit(
+            context,
+            field: ProfileField.passportImage,
+            title: 'Passport image',
+            open: () => _uploadImage(
               context,
               label: 'passport',
+              noun: 'Passport image',
+              stampField: ProfileField.passportImage,
               apply: (url) => session.patchProfile(
                 (cur) => cur.copyWith(passportImageUrl: url),
               ),
             ),
-            child: const Text('Upload'),
           ),
         ),
         const InlineNoticeHost(slotId: 'upload-passport'),
       ],
+    );
+  }
+
+  ChangeDecision _decision(String field) =>
+      ProfileChangePolicy.evaluate(field, session.profile);
+
+  /// The stored value counts as "already confirmed" only with a server stamp.
+  String? _confirmedValue(String field, String value) =>
+      session.profile.metaFor(field).confirmedAt != null ? value : null;
+
+  /// Opens the editor, or explains the lock / cooldown when the field is closed.
+  void _guardedEdit(
+    BuildContext context, {
+    required String field,
+    required String title,
+    required VoidCallback open,
+  }) {
+    final decision = _decision(field);
+    if (decision.allowed) {
+      open();
+      return;
+    }
+    showChangeLockedSheet(
+      context,
+      title: title,
+      decision: decision,
+      onContactSupport: () => HelpSupportScreen.open(context, session),
+    );
+  }
+
+  Future<void> _editName(BuildContext context) async {
+    await EditTextScreen.open(
+      context,
+      title: 'Full legal name',
+      initialValue: session.profile.fullLegalName,
+      hint: 'First and last name',
+      validator: InputValidators.fullLegalName,
+      policyField: ProfileField.fullLegalName,
+      textCapitalization: TextCapitalization.words,
+      autofillHints: const [AutofillHints.name],
+      onSave: (v) async {
+        session.patchProfile((cur) => cur.copyWith(fullLegalName: v));
+        await AuthService().persistProfile(
+          session,
+          stampFields: [ProfileField.fullLegalName],
+        );
+      },
+    );
+  }
+
+  Future<void> _editUkIdNumber(BuildContext context) async {
+    var type = session.profile.ukIdType;
+    // Why: the number format depends on the type, so ask for it first.
+    if (type == null) {
+      await _pickUkIdType(context);
+      type = session.profile.ukIdType;
+      if (type == null || !context.mounted) return;
+    }
+    final isPassport = type == UkIdType.passport;
+    final current = session.profile.ukIdNumber;
+    await DigitCodeEditScreen.open(
+      context,
+      title: 'UK ID number',
+      subtitle: isPassport
+          ? 'Enter each digit of your UK passport number.'
+          : 'Enter each character of your driving licence number.',
+      length: InputValidators.ukIdLengthFor(type),
+      initialValue: current.length == InputValidators.ukIdLengthFor(type)
+          ? current
+          : '',
+      digitsOnly: isPassport,
+      helperText: isPassport
+          ? '9 digits'
+          : 'Letters and numbers · 16 characters · without spaces',
+      confirmSubjectLabel: 'ID number',
+      noticeSlotId: 'uk-id-number',
+      validator: (v) => InputValidators.ukIdNumber(v, type),
+      policyField: ProfileField.ukIdNumber,
+      confirmedValue: _confirmedValue(ProfileField.ukIdNumber, current),
+      onSave: (v) async {
+        session.patchProfile((cur) => cur.copyWith(ukIdNumber: v));
+        await AuthService().persistProfile(
+          session,
+          stampFields: [ProfileField.ukIdNumber],
+        );
+      },
     );
   }
 
@@ -571,7 +708,9 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _uploadImage(
     BuildContext context, {
     required String label,
+    required String noun,
     required void Function(String url) apply,
+    String? stampField,
   }) async {
     final slotId = 'upload-$label';
     final notices = InlineNoticeManager.instance;
@@ -582,7 +721,7 @@ class ProfileScreen extends StatelessWidget {
         maxWidth: 1600,
       );
       if (picked == null) return;
-      notices.loading(slotId, 'Uploading image…');
+      notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
       final bytes = await picked.readAsBytes();
       // Why: show the photo immediately — NetworkImage can fail on web CORS.
       if (label == 'profile_photo') {
@@ -601,38 +740,24 @@ class ProfileScreen extends StatelessWidget {
         throw StateError('upload_missing_url');
       }
       apply(url);
-      await AuthService().persistProfile(session);
-      notices.success(slotId, 'Image uploaded and saved');
+      await AuthService().persistProfile(
+        session,
+        stampFields: stampField == null ? const [] : [stampField],
+      );
+      notices.success(slotId, '$noun uploaded and saved');
     } catch (e) {
       if (label == 'profile_photo') {
         // Why: drop the optimistic preview so a failed upload does not look saved.
         session.setProfilePhotoBytes(null);
       }
       final message = e.toString().contains('image_too_large')
-          ? 'Image too large — try a smaller photo'
+          ? '$noun is too large — try a smaller photo'
           : e.toString().contains('not_signed_in')
               ? 'Sign in again to upload'
-              : 'Upload failed — try again';
+              : '$noun upload failed — try again';
       notices.error(slotId, message);
       debugPrint('profile_upload_failed label=$label error=$e');
     }
-  }
-
-  Future<void> _editField(
-    BuildContext context, {
-    required String label,
-    required String initial,
-    required Future<void> Function(String value) onSave,
-    bool multiline = false,
-  }) async {
-    await EditTextScreen.open(
-      context,
-      title: label,
-      initialValue: initial,
-      hint: label,
-      multiline: multiline,
-      onAutoSave: onSave,
-    );
   }
 }
 
@@ -1152,23 +1277,90 @@ class _EditableTile extends StatelessWidget {
     required this.title,
     required this.value,
     this.onEdit,
+    this.decision,
   });
 
   final String title;
   final String value;
   final VoidCallback? onEdit;
 
+  /// When blocked, the trailing icon is a lock and the reason shows below.
+  final ChangeDecision? decision;
+
   @override
   Widget build(BuildContext context) {
+    final blocked = decision != null && !decision!.allowed;
+    final scheme = Theme.of(context).colorScheme;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
-      subtitle: Text(value.isEmpty ? '—' : value),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value.isEmpty ? '—' : value),
+          if (blocked)
+            Text(
+              decision!.needsSupport
+                  ? 'Locked · contact support to change'
+                  : 'Editable from ${_unlockLabel(decision!)}',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+        ],
+      ),
       trailing: onEdit == null
           ? null
           : IconButton(
-              icon: const AppIcon(GudgideIcon.edit),
+              tooltip: blocked ? 'Why is this locked?' : 'Edit $title',
+              icon: AppIcon(blocked ? GudgideIcon.lock : GudgideIcon.edit),
               onPressed: onEdit,
+            ),
+    );
+  }
+
+  static String _unlockLabel(ChangeDecision decision) {
+    final at = decision.unlockAt;
+    return at == null ? 'later' : ProfileChangePolicy.formatDate(at);
+  }
+}
+
+/// Document upload row; locks once the document is saved (one upload each).
+class _UploadTile extends StatelessWidget {
+  const _UploadTile({
+    required this.title,
+    required this.uploaded,
+    required this.decision,
+    required this.onUpload,
+  });
+
+  final String title;
+  final bool uploaded;
+  final ChangeDecision decision;
+  final VoidCallback onUpload;
+
+  @override
+  Widget build(BuildContext context) {
+    final blocked = !decision.allowed;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Text(
+        !uploaded
+            ? 'Not uploaded'
+            : blocked
+                ? 'Uploaded · locked'
+                : 'Uploaded',
+      ),
+      trailing: blocked
+          ? IconButton(
+              tooltip: 'Why is this locked?',
+              icon: const AppIcon(GudgideIcon.lock),
+              onPressed: onUpload,
+            )
+          : TextButton(
+              onPressed: onUpload,
+              child: Text(uploaded ? 'Replace' : 'Upload'),
             ),
     );
   }

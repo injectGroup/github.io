@@ -1,3 +1,4 @@
+import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -124,6 +125,8 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
             focusNode: _focus,
             minLines: 3,
             maxLines: 6,
+            maxLength: 10000,
+            buildCounter: nearLimitCounter,
             decoration: const InputDecoration(
               labelText: 'Research scratchpad',
               hintText: 'Paste housing links, course notes, bank tips…',

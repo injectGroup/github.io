@@ -54,6 +54,91 @@ service cloud.firestore {
         && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1);
     }
 
+    // --- Protected profile fields (docs/design/profile-data-policy.md) ---
+    // The client stamps fieldMeta.<key> in the SAME write as the value; the
+    // stamp's confirmedAt must equal request.time so it cannot be forged or
+    // back-dated. Meta keys equal the Firestore field names they guard.
+    // Keep these rules in step with ProfileChangePolicy (lib/core/profile_change_policy.dart).
+    // Why: compare fields directly instead of diff().affectedKeys() — rules
+    // re-evaluate a diff at every use and 13 of them blow the 1000-expression
+    // limit on rejected writes (verified in test/firestore_rules).
+    function fieldChanged(field) {
+      return request.resource.data.get(field, null) != resource.data.get(field, null);
+    }
+    function oldMeta(key) {
+      return resource.data.get('fieldMeta', {}).get(key, {});
+    }
+    function newMeta(key) {
+      return request.resource.data.get('fieldMeta', {}).get(key, {});
+    }
+    function stampedNow(key) {
+      return newMeta(key).get('confirmedAt', null) == request.time;
+    }
+    function wasConfirmed(key) {
+      return oldMeta(key).get('confirmedAt', null) != null;
+    }
+    function hadValue(field) {
+      return resource.data.get(field, '') != '';
+    }
+    // Why: a never-verified account (typo'd email) may be scrubbed by the
+    // client before its Auth user is deleted — see AuthService.discardUnverifiedAccount.
+    function scrubbingUnverified(field) {
+      return resource.data.get('emailVerified', false) != true
+        && request.resource.data.get(field, '') == '';
+    }
+    // Locked after confirm: identity numbers + document images. A value with no
+    // confirm stamp (legacy / first entry) may be set once, and must be stamped.
+    function lockedFieldOk(field, key) {
+      return !fieldChanged(field)
+        || (!wasConfirmed(key) && (!hadValue(field) || stampedNow(key)));
+    }
+    // Cooldown: phone + address per country may change again after 30 days.
+    function cooldownFieldOk(field, key) {
+      return !fieldChanged(field)
+        || !hadValue(field)
+        || ((!wasConfirmed(key)
+              || request.time >= oldMeta(key).confirmedAt + duration.value(30, 'd'))
+            && stampedNow(key));
+    }
+    // Once only: one correction after onboarding, then support (superAdmin) only.
+    function legalNameOk() {
+      return !fieldChanged('fullLegalName')
+        || !hadValue('fullLegalName')
+        || scrubbingUnverified('fullLegalName')
+        || (oldMeta('fullLegalName').get('changeCount', 0) < 1
+            && newMeta('fullLegalName').get('changeCount', 0) == 1
+            && stampedNow('fullLegalName'));
+    }
+    function emailFieldOk() {
+      return !fieldChanged('email')
+        || !hadValue('email')
+        || scrubbingUnverified('email')
+        || ((!wasConfirmed('email')
+              || request.time >= oldMeta('email').confirmedAt + duration.value(30, 'd'))
+            && stampedNow('email'));
+    }
+    function protectedProfileFieldsOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'nin', 'ninImageUrl', 'passportNumber', 'passportImageUrl',
+          'ukIdNumber', 'ukIdImageUrl', 'ukIdType', 'phoneUk', 'phoneNg',
+          'ukFullAddress', 'ngFullAddress', 'fullLegalName', 'email',
+        ])
+        || (lockedFieldOk('nin', 'nin')
+        && lockedFieldOk('ninImageUrl', 'ninImageUrl')
+        && lockedFieldOk('passportNumber', 'passportNumber')
+        && lockedFieldOk('passportImageUrl', 'passportImageUrl')
+        && lockedFieldOk('ukIdNumber', 'ukIdNumber')
+        && lockedFieldOk('ukIdImageUrl', 'ukIdImageUrl')
+        // The UK ID type decides the number format, so it locks with the number.
+        && (!fieldChanged('ukIdType') || !wasConfirmed('ukIdNumber'))
+        && cooldownFieldOk('phoneUk', 'phoneUk')
+        && cooldownFieldOk('phoneNg', 'phoneNg')
+        && cooldownFieldOk('ukFullAddress', 'ukFullAddress')
+        && cooldownFieldOk('ngFullAddress', 'ngFullAddress')
+        && legalNameOk()
+        && emailFieldOk());
+    }
+
     match /users/{userId} {
       allow read: if signedIn() && (uid() == userId || isStaff());
       allow create: if signedIn() && uid() == userId
@@ -68,11 +153,17 @@ service cloud.firestore {
       // except first-claimer superAdmin after config/adminBootstrap exists for them,
       // or invited staff accepting an adminInvites/{email} doc.
       // Reputation snapshot is Functions-only; clients may pin badges / store Axis B ids.
+      // Protected identity / contact fields follow protectedProfileFieldsOk();
+      // a superAdmin (support) may override them.
       // Why: accountStatus / deletion* are Functions-owned (soft-delete pipeline).
+      // Why: protectedProfileFieldsOk() appears once — it is large, and rules cap
+      // evaluation at 1000 expressions per request.
       allow update: if signedIn() && (
         hasRole('superAdmin')
         || (uid() == userId
-            && !request.resource.data.diff(resource.data).affectedKeys()
+            && protectedProfileFieldsOk()
+            && (
+              !request.resource.data.diff(resource.data).affectedKeys()
                 .hasAny([
                   'roles',
                   'reputation',
@@ -87,16 +178,15 @@ service cloud.firestore {
                   'deletionRequestId',
                   'deletionFulfilledAt',
                   'anonymizedAuthorId',
-                ]))
-        || (uid() == userId
-            && existsAfter(/databases/$(database)/documents/config/adminBootstrap)
-            && getAfter(/databases/$(database)/documents/config/adminBootstrap)
-                .data.superAdminUid == uid()
-            && request.resource.data.roles.hasOnly(['superAdmin']))
-        || (uid() == userId
-            && request.auth.token.email != null
-            && exists(/databases/$(database)/documents/adminInvites/$(request.auth.token.email))
-            && request.resource.data.roles.hasAny(['staff', 'partner']))
+                ])
+              || (existsAfter(/databases/$(database)/documents/config/adminBootstrap)
+                  && getAfter(/databases/$(database)/documents/config/adminBootstrap)
+                      .data.superAdminUid == uid()
+                  && request.resource.data.roles.hasOnly(['superAdmin']))
+              || (request.auth.token.email != null
+                  && exists(/databases/$(database)/documents/adminInvites/$(request.auth.token.email))
+                  && request.resource.data.roles.hasAny(['staff', 'partner']))
+            ))
       );
       allow delete: if hasRole('superAdmin');
 

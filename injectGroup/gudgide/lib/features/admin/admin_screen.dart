@@ -1,3 +1,5 @@
+import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
@@ -37,8 +39,8 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> _sendInvite() async {
-    final email = invite.text.trim();
-    if (email.isEmpty || _inviteBusy) return;
+    final email = InputValidators.normalizeEmail(invite.text);
+    if (!InputValidators.email(email).isOk || _inviteBusy) return;
     setState(() => _inviteBusy = true);
     final result =
         await _adminAccess.inviteStaff(widget.session, email: email);
@@ -77,17 +79,22 @@ class _AdminScreenState extends State<AdminScreen> {
         ),
         if (isSuper) ...[
           const SizedBox(height: 16),
-          TextField(
+          ValidatedTextField(
             controller: invite,
+            label: 'Invite staff email',
+            validator: InputValidators.email,
             keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
             autofillHints: const [AutofillHints.email],
-            decoration: const InputDecoration(
-              labelText: 'Invite staff email',
-            ),
+            textInputAction: TextInputAction.send,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _sendInvite(),
           ),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: _inviteBusy ? null : _sendInvite,
+            onPressed: _inviteBusy || !InputValidators.email(invite.text).isOk
+                ? null
+                : _sendInvite,
             child: Text(_inviteBusy ? 'Sending…' : 'Send invite'),
           ),
           const SizedBox(height: 16),

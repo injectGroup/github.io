@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
@@ -255,6 +256,7 @@ class AuthService implements AccountAuthClient {
 
     await _db.collection('users').doc(user.uid).set({
       ...profile.toFirestore(),
+      'email': profile.email,
       ..._guideFields(session),
       'identityLevel': session.identityLevel,
       'roles': <String>[],
@@ -515,16 +517,35 @@ class AuthService implements AccountAuthClient {
     };
   }
 
-  Future<void> persistProfile(SessionState session) async {
+  /// Saves the profile to `users/{uid}`.
+  ///
+  /// [stampFields] are [ProfileField] keys the user just confirmed: each gets a
+  /// server `confirmedAt` + incremented `changeCount` in the SAME write as the
+  /// value, which is what `firestore.rules` checks for lock / once-only /
+  /// cooldown. Only pass fields whose value actually changed.
+  Future<void> persistProfile(
+    SessionState session, {
+    Iterable<String> stampFields = const [],
+  }) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) return;
+    final stamps = stampFields.toSet();
     await _db.collection('users').doc(uid).set({
       ...session.profile.toFirestore(),
       ..._guideFields(session),
       'identityLevel': session.identityLevel,
       'onboardingComplete': session.onboardingComplete,
       'updatedAt': FieldValue.serverTimestamp(),
+      if (stamps.isNotEmpty)
+        'fieldMeta': {
+          for (final field in stamps)
+            field: {
+              'confirmedAt': FieldValue.serverTimestamp(),
+              'changeCount': FieldValue.increment(1),
+            },
+        },
     }, SetOptions(merge: true));
+    if (stamps.isNotEmpty) _recordStampsLocally(session, stamps);
 
     await _db.collection('identityVerification').doc(uid).set({
       'status': session.identityLevel >= 100 ? 'submitted' : 'in_progress',
@@ -535,6 +556,111 @@ class AuthService implements AccountAuthClient {
       'hasPassportImage': session.profile.passportImageUrl.isNotEmpty,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  /// Mirrors the server stamp so lock / cooldown UI reacts without a reload.
+  void _recordStampsLocally(SessionState session, Set<String> fields) {
+    final now = DateTime.now();
+    session.patchProfile((cur) {
+      final next = Map<String, FieldMeta>.of(cur.fieldMeta);
+      for (final field in fields) {
+        final prior = cur.metaFor(field);
+        next[field] = FieldMeta(
+          confirmedAt: now,
+          changeCount: prior.changeCount + 1,
+        );
+      }
+      return cur.copyWith(fieldMeta: next);
+    });
+  }
+
+  /// Re-checks the signed-in user's password (needed before email / password
+  /// changes). Throws [FirebaseAuthException] with Firebase's code on failure.
+  Future<User> reauthenticate({
+    required SessionState session,
+    required String password,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('not_signed_in');
+    final email = (user.email ?? session.profile.email).trim();
+    if (email.isEmpty) throw StateError('missing_email');
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+    return user;
+  }
+
+  /// Sends a verification link to [newEmail]; Firebase switches the sign-in
+  /// email only after the link is opened. Call [syncEmailFromAuth] afterwards.
+  Future<void> requestEmailChange({
+    required SessionState session,
+    required String newEmail,
+    required String password,
+  }) async {
+    final decision = ProfileChangePolicy.evaluate(
+      ProfileField.email,
+      session.profile,
+    );
+    if (!decision.allowed) {
+      throw StateError('email_change_cooldown');
+    }
+    final user = await reauthenticate(session: session, password: password);
+    await user.verifyBeforeUpdateEmail(newEmail.trim().toLowerCase());
+  }
+
+  /// Replaces the password after re-authentication.
+  Future<void> changePassword({
+    required SessionState session,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = await reauthenticate(
+      session: session,
+      password: currentPassword,
+    );
+    await user.updatePassword(newPassword);
+  }
+
+  Future<void> sendPasswordReset(String email) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
+
+  /// Pulls the verified sign-in email from Firebase Auth into the profile.
+  ///
+  /// Why: after the user opens the verification link Auth has the new email but
+  /// Firestore / the session still show the old one. Returns true when updated.
+  Future<bool> syncEmailFromAuth(SessionState session) async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    try {
+      await user.reload();
+    } on FirebaseAuthException catch (e) {
+      debugPrint('sync_email_reload_failed: ${e.code}');
+      return false;
+    }
+    final fresh = _auth.currentUser;
+    final authEmail = (fresh?.email ?? '').trim().toLowerCase();
+    if (fresh == null || authEmail.isEmpty) return false;
+    if (authEmail == session.profile.email.trim().toLowerCase()) return false;
+    session.patchProfile(
+      (cur) => cur.copyWith(email: authEmail, emailVerified: fresh.emailVerified),
+    );
+    await _db.collection('users').doc(fresh.uid).set({
+      'email': authEmail,
+      'emailVerified': fresh.emailVerified,
+      'updatedAt': FieldValue.serverTimestamp(),
+      'fieldMeta': {
+        ProfileField.email: {
+          'confirmedAt': FieldValue.serverTimestamp(),
+          'changeCount': FieldValue.increment(1),
+        },
+      },
+    }, SetOptions(merge: true));
+    _recordStampsLocally(session, {ProfileField.email});
+    await _remembered.remember(
+      email: authEmail,
+      firstName: RememberedAccountStore.firstNameOf(session.profile.fullLegalName),
+    );
+    return true;
   }
 
   Future<void> loadProfileInto(SessionState session) async {
@@ -575,6 +701,12 @@ class AuthService implements AccountAuthClient {
       session.applyProfile(
         session.profile.copyWith(emailVerified: true),
       );
+    }
+    try {
+      // Why: a verified email change happens outside the app (link in inbox).
+      await syncEmailFromAuth(session);
+    } catch (e) {
+      debugPrint('sync_email_on_load_failed: $e');
     }
     await _hydrateProfilePhotoBytes(session);
     final corridorName = data['corridor'] as String?;

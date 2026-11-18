@@ -30,6 +30,11 @@ class _DigitCodeFieldState extends State<DigitCodeField> {
   bool _distributing = false;
   bool _syncing = false;
 
+  /// Set synchronously by the formatter so [_onCellChanged] can tell "user
+  /// typed a rejected character" apart from "user deleted the cell".
+  bool _rejectedThisEdit = false;
+  String? _rejectedHint;
+
   @override
   void initState() {
     super.initState();
@@ -102,6 +107,56 @@ class _DigitCodeFieldState extends State<DigitCodeField> {
     }
   }
 
+  /// Characters that are plain formatting when pasted (spaces, dashes) are not
+  /// worth an error — everything else the cell refuses is reported.
+  TextEditingValue _filterCell(TextEditingValue oldValue, TextEditingValue next) {
+    final upper = next.text.toUpperCase();
+    final allowed = widget.digitsOnly ? RegExp(r'[0-9]') : RegExp(r'[A-Z0-9]');
+    final kept = StringBuffer();
+    var rejected = false;
+    for (final rune in upper.runes) {
+      final ch = String.fromCharCode(rune);
+      if (allowed.hasMatch(ch)) {
+        kept.write(ch);
+      } else if (!RegExp(r'[\s\-]').hasMatch(ch)) {
+        rejected = true;
+      }
+    }
+    final text = kept.toString();
+    // Why: assigned on every run — when a rejected character leaves the cell
+    // unchanged, onChanged never fires, so a stale `true` would swallow the
+    // hint-clearing and focus-back logic of the next real edit.
+    _rejectedThisEdit = rejected;
+    if (rejected) {
+      final hint = widget.digitsOnly
+          ? 'Numbers only — letters and symbols are not allowed here'
+          : 'Letters and numbers only — no spaces or symbols';
+      // Why: formatters run mid-build of the text field; defer the setState.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _rejectedHint = hint);
+      });
+    }
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  void _onCellChanged(int index, String value) {
+    final wasRejected = _rejectedThisEdit;
+    _rejectedThisEdit = false;
+    if (!wasRejected && _rejectedHint != null) {
+      setState(() => _rejectedHint = null);
+    }
+    _applyRaw(index, value);
+    // Why: deleting a character walks the cursor back so repeated backspace
+    // clears the whole number — the soft keyboard never sends a key event for
+    // backspace on an empty cell, so react to the emptied cell instead.
+    if (value.isEmpty && !wasRejected && index > 0) {
+      _focus[index - 1].requestFocus();
+    }
+  }
+
   void _emit() {
     if (_syncing) return;
     widget.onChanged(_joined);
@@ -146,7 +201,8 @@ class _DigitCodeFieldState extends State<DigitCodeField> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Row(
+    final scheme = Theme.of(context).colorScheme;
+    final cells = Row(
       children: List.generate(widget.length, (i) {
         return Expanded(
           child: Padding(
@@ -166,16 +222,7 @@ class _DigitCodeFieldState extends State<DigitCodeField> {
                 style: textTheme.titleMedium,
                 autofillHints: i == 0 ? widget.autofillHints : null,
                 inputFormatters: [
-                  if (widget.digitsOnly)
-                    FilteringTextInputFormatter.digitsOnly
-                  else
-                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
-                  TextInputFormatter.withFunction((oldValue, newValue) {
-                    return TextEditingValue(
-                      text: newValue.text.toUpperCase(),
-                      selection: newValue.selection,
-                    );
-                  }),
+                  TextInputFormatter.withFunction(_filterCell),
                 ],
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
@@ -183,12 +230,29 @@ class _DigitCodeFieldState extends State<DigitCodeField> {
                   contentPadding: EdgeInsets.symmetric(vertical: 14),
                   counterText: '',
                 ),
-                onChanged: (value) => _applyRaw(i, value),
+                onChanged: (value) => _onCellChanged(i, value),
               ),
             ),
           ),
         );
       }),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        cells,
+        if (_rejectedHint != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _rejectedHint!,
+                style: textTheme.bodySmall?.copyWith(color: scheme.error),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

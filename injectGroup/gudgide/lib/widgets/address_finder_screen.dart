@@ -4,13 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/core/profile_merge.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/places_client.dart';
+import 'package:gudgide/widgets/change_policy_note.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
+import 'package:gudgide/widgets/validated_text_field.dart';
 
 /// Address editor with UK/Nigeria choice + structured fields + Places finder.
+///
+/// Nothing is saved while typing — only Save persists. After a successful save
+/// the button stays gray until a field changes again, and editing any field by
+/// hand drops the "selected suggestion" chip because the text no longer matches
+/// what the search returned.
 class AddressFinderScreen extends StatefulWidget {
   const AddressFinderScreen({
     super.key,
@@ -60,14 +70,16 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
   late final TextEditingController _region;
   late final TextEditingController _postal;
   Timer? _searchDebounce;
-  Timer? _saveDebounce;
   List<PlacePrediction> _predictions = [];
   String _source = 'none';
   bool _searching = false;
   bool _saving = false;
   bool _applyingSuggestion = false;
-  String? _status;
   String? _selectedPrimary;
+
+  /// Snapshot of the address as last saved (null = never confirmed, so Save
+  /// stays available once the fields are valid).
+  String? _savedSnapshot;
 
   AuthService get _auth => widget.auth ?? AuthService();
   PlacesClient get _places => widget.places ?? CloudPlacesClient();
@@ -95,11 +107,39 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     if (!_hasStructuredText() && countryAddress.trim().isNotEmpty) {
       _street.text = countryAddress.trim();
     }
+    final stamped = profile.metaFor(_policyField).confirmedAt != null;
+    _savedSnapshot = stamped && _hasStructuredText() ? _snapshot() : null;
     for (final c in [_house, _street, _line2, _city, _region, _postal]) {
       c.addListener(_onAddressChanged);
     }
     _search.addListener(_onSearchChanged);
   }
+
+  String get _policyField =>
+      _country == AddressCountry.uk ? ProfileField.addressUk : ProfileField.addressNg;
+
+  String _snapshot() => [
+        _country.name,
+        _house.text.trim(),
+        _street.text.trim(),
+        _line2.text.trim(),
+        _city.text.trim(),
+        _region.text.trim(),
+        _postal.text.trim().toUpperCase(),
+      ].join('|');
+
+  bool get _isSaved => _savedSnapshot != null && _savedSnapshot == _snapshot();
+
+  /// Every required part is present and well-formed for the chosen country.
+  bool get _isValid =>
+      !InputValidators.houseNumber(_house.text).isError &&
+      InputValidators.street(_street.text).isOk &&
+      !InputValidators.addressLine2(_line2.text).isError &&
+      InputValidators.city(_city.text).isOk &&
+      !InputValidators.region(_region.text, _country).isError &&
+      !InputValidators.postalCode(_postal.text, _country).isError;
+
+  bool get _canSave => !_saving && _isValid && !_isSaved;
 
   bool _hasStructuredText() =>
       _house.text.trim().isNotEmpty ||
@@ -110,7 +150,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
   @override
   void dispose() {
     _searchDebounce?.cancel();
-    _saveDebounce?.cancel();
+    InlineNoticeManager.instance.clear(_noticeSlot);
     _search.removeListener(_onSearchChanged);
     for (final c in [_house, _street, _line2, _city, _region, _postal]) {
       c.removeListener(_onAddressChanged);
@@ -120,12 +160,13 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     super.dispose();
   }
 
+  String get _noticeSlot => 'address-${_country.name}';
+
   void _onAddressChanged() {
     if (_applyingSuggestion) return;
-    _saveDebounce?.cancel();
-    _saveDebounce = Timer(const Duration(milliseconds: 700), () {
-      unawaited(_persist(silent: true));
-    });
+    // Why: a hand edit means the fields no longer match the picked suggestion.
+    setState(() => _selectedPrimary = null);
+    InlineNoticeManager.instance.clear(_noticeSlot);
   }
 
   void _onSearchChanged() {
@@ -187,10 +228,32 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     } finally {
       _applyingSuggestion = false;
     }
-    unawaited(_persist(silent: true));
+    InlineNoticeManager.instance.clear(_noticeSlot);
   }
 
-  Future<void> _persist({required bool silent}) async {
+  Future<void> _onSavePressed() async {
+    if (!_canSave) return;
+    final notices = InlineNoticeManager.instance;
+    final slot = _noticeSlot;
+    final submitted = _snapshot();
+    setState(() => _saving = true);
+    notices.loading(slot, 'Saving your address…');
+    try {
+      await _writeProfile();
+      if (!mounted) return;
+      setState(() => _savedSnapshot = submitted);
+      notices.success(slot, 'Address saved');
+    } catch (e) {
+      debugPrint('address_save_failed: $e');
+      if (mounted) {
+        notices.error(slot, 'Couldn’t save your address — try again');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _writeProfile() async {
     final composed = UserProfile.composeFullAddress(
       houseNumber: _house.text,
       street: _street.text,
@@ -234,45 +297,36 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
         addressPostalCode: _postal.text.trim(),
       );
     });
-    try {
-      await _auth.persistProfile(widget.session);
-      if (!mounted) return;
-      if (!silent) {
-        setState(() => _status = 'Saved');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Address saved')),
-        );
-      } else {
-        setState(() => _status = 'Saved');
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _status = 'Couldn’t save');
-      if (!silent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Save failed: $e')),
-        );
-      }
-    }
-  }
-
-  Future<void> _onSavePressed() async {
-    _saveDebounce?.cancel();
-    setState(() => _saving = true);
-    await _persist(silent: false);
-    if (mounted) setState(() => _saving = false);
+    await _auth.persistProfile(widget.session, stampFields: [_policyField]);
   }
 
   void _setCountry(AddressCountry next) {
     if (next == _country) return;
+    InlineNoticeManager.instance.clear(_noticeSlot);
     setState(() {
       _country = next;
       _predictions = [];
       _source = 'none';
+      _selectedPrimary = null;
     });
-    unawaited(_persist(silent: true));
     final q = _search.text.trim();
     if (q.length >= 2) unawaited(_runSearch(q));
+  }
+
+  Widget _selectedSuggestionChip() {
+    final selected = _selectedPrimary;
+    if (selected == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Chip(
+          avatar: const AppIcon(GudgideIcon.checkCircle, filled: true, size: 18),
+          label: Text(selected),
+          visualDensity: VisualDensity.compact,
+        ),
+      ),
+    );
   }
 
   @override
@@ -422,17 +476,10 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                       ),
                     ),
                   ],
-                  if (_selectedPrimary != null) ...[
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Chip(
-                        avatar: const AppIcon(GudgideIcon.checkCircle, filled: true, size: 18),
-                        label: Text(_selectedPrimary!),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                  ],
+                  // Why: one stable slot. The chip clears on every hand edit, and a
+                  // conditional spread would shift the address fields below it,
+                  // rebuilding the field being typed in and dropping its focus.
+                  _selectedSuggestionChip(),
                   const SizedBox(height: 24),
                   Text('Address details', style: textTheme.titleSmall),
                   const SizedBox(height: 12),
@@ -440,94 +487,87 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        width: 96,
-                        child: TextField(
+                        width: 104,
+                        child: ValidatedTextField(
+                          fieldKey: const Key('address-house'),
                           controller: _house,
+                          label: 'House no.',
+                          validator: InputValidators.houseNumber,
                           keyboardType: TextInputType.text,
                           autofillHints: const [
                             AutofillHints.streetAddressLevel3,
                           ],
-                          decoration: const InputDecoration(
-                            labelText: 'House no.',
-                            border: OutlineInputBorder(),
-                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: TextField(
+                        child: ValidatedTextField(
+                          fieldKey: const Key('address-street'),
                           controller: _street,
+                          label: 'Street',
+                          validator: InputValidators.street,
                           textCapitalization: TextCapitalization.words,
                           autofillHints: const [
                             AutofillHints.streetAddressLine1,
                           ],
-                          decoration: const InputDecoration(
-                            labelText: 'Street',
-                            border: OutlineInputBorder(),
-                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  TextField(
+                  ValidatedTextField(
+                    fieldKey: const Key('address-line2'),
                     controller: _line2,
+                    label: isUk
+                        ? 'Flat / building (optional)'
+                        : 'Area / landmark (optional)',
+                    validator: InputValidators.addressLine2,
                     textCapitalization: TextCapitalization.words,
                     autofillHints: const [AutofillHints.streetAddressLine2],
-                    decoration: InputDecoration(
-                      labelText: isUk ? 'Flat / building (optional)' : 'Area / landmark (optional)',
-                      border: const OutlineInputBorder(),
-                    ),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
+                  ValidatedTextField(
+                    fieldKey: const Key('address-city'),
                     controller: _city,
+                    label: isUk ? 'Town / city' : 'City / town',
+                    validator: InputValidators.city,
                     textCapitalization: TextCapitalization.words,
                     autofillHints: const [AutofillHints.addressCity],
-                    decoration: InputDecoration(
-                      labelText: isUk ? 'Town / city' : 'City / town',
-                      border: const OutlineInputBorder(),
-                    ),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
+                  ValidatedTextField(
+                    fieldKey: const Key('address-region'),
                     controller: _region,
+                    label: isUk ? 'County (optional)' : 'State',
+                    validator: (v) => InputValidators.region(v, _country),
                     textCapitalization: TextCapitalization.words,
-                    autofillHints: const [
-                      AutofillHints.addressState,
-                    ],
-                    decoration: InputDecoration(
-                      labelText: isUk ? 'County (optional)' : 'State',
-                      border: const OutlineInputBorder(),
-                    ),
+                    autofillHints: const [AutofillHints.addressState],
                   ),
                   const SizedBox(height: 12),
-                  TextField(
+                  ValidatedTextField(
+                    fieldKey: const Key('address-postal'),
                     controller: _postal,
+                    label: isUk ? 'Postcode' : 'Postal code (optional)',
+                    validator: (v) => InputValidators.postalCode(v, _country),
                     textCapitalization: TextCapitalization.characters,
                     autofillHints: const [AutofillHints.postalCode],
-                    decoration: InputDecoration(
-                      labelText: isUk ? 'Postcode' : 'Postal code',
-                      border: const OutlineInputBorder(),
-                    ),
                   ),
-                  if (_status != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _status!,
-                      style: textTheme.labelMedium?.copyWith(
-                        color: scheme.primary,
-                      ),
-                    ),
-                  ],
+                  InlineNoticeHost(slotId: _noticeSlot),
+                  if (!_isSaved) ChangePolicyNote(field: _policyField),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: FilledButton(
-                onPressed: _saving ? null : _onSavePressed,
-                child: Text(_saving ? 'Saving…' : 'Save'),
+                onPressed: _canSave ? _onSavePressed : null,
+                child: Text(
+                  _saving
+                      ? 'Saving…'
+                      : _isSaved
+                          ? 'Saved'
+                          : 'Save',
+                ),
               ),
             ),
           ],

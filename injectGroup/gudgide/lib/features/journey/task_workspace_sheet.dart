@@ -1,3 +1,4 @@
+import 'package:gudgide/widgets/validated_text_field.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -480,6 +481,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           controller: _companionInput,
           minLines: 1,
           maxLines: 3,
+          maxLength: 1000,
+          buildCounter: nearLimitCounter,
           enabled: !_companionBusy && _revealingIndex < 0,
           decoration: const InputDecoration(
             // Why: short prompt; companion may ask first or member replies.
@@ -809,6 +812,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           ],
           TextField(
             controller: _text,
+            maxLength: 5000,
+            buildCounter: nearLimitCounter,
             minLines: 3,
             maxLines: 6,
             decoration: const InputDecoration(
@@ -821,6 +826,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         return [
           TextField(
             controller: _text,
+            maxLength: 5000,
+            buildCounter: nearLimitCounter,
             minLines: 4,
             maxLines: 8,
             decoration: InputDecoration(
@@ -835,6 +842,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         return [
           TextField(
             controller: _text,
+            maxLength: 5000,
+            buildCounter: nearLimitCounter,
             minLines: 2,
             maxLines: 4,
             decoration: const InputDecoration(

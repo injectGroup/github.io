@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/services/companion_router.dart';
@@ -5,6 +6,52 @@ import 'package:gudgide/services/reputation_scoring.dart';
 
 /// Government ID type collected for UK corridor users.
 enum UkIdType { drivingLicence, passport }
+
+/// Server-stamped history for one protected profile field (see
+/// `ProfileChangePolicy` and the `users/{uid}` rules in `firestore.rules`).
+class FieldMeta {
+  const FieldMeta({this.confirmedAt, this.changeCount = 0});
+
+  /// When the user last confirmed / saved this field (server time).
+  final DateTime? confirmedAt;
+
+  /// How many confirmed changes have been recorded.
+  final int changeCount;
+
+  static FieldMeta? fromRaw(dynamic raw) {
+    if (raw is! Map) return null;
+    final at = raw['confirmedAt'];
+    final DateTime? confirmedAt = at is Timestamp
+        ? at.toDate()
+        : at is DateTime
+            ? at
+            : at is int
+                ? DateTime.fromMillisecondsSinceEpoch(at)
+                : null;
+    final count = raw['changeCount'];
+    return FieldMeta(
+      confirmedAt: confirmedAt,
+      changeCount: count is num ? count.toInt() : 0,
+    );
+  }
+}
+
+/// Keys of protected profile fields. They equal the Firestore field names so
+/// rules can pair `fieldMeta.<key>` with the field it guards.
+abstract final class ProfileField {
+  static const fullLegalName = 'fullLegalName';
+  static const email = 'email';
+  static const phoneUk = 'phoneUk';
+  static const phoneNg = 'phoneNg';
+  static const addressUk = 'ukFullAddress';
+  static const addressNg = 'ngFullAddress';
+  static const nin = 'nin';
+  static const ninSlip = 'ninImageUrl';
+  static const passportNumber = 'passportNumber';
+  static const passportImage = 'passportImageUrl';
+  static const ukIdNumber = 'ukIdNumber';
+  static const ukIdImage = 'ukIdImageUrl';
+}
 
 /// Paid plan tier for Plus / advisor billing.
 enum PlanTier { free, plus }
@@ -56,7 +103,9 @@ class UserProfile {
     this.mentorshipTitle = '',
     this.mentorshipRateLabel = '',
     this.mentorshipBlurb = '',
-  })  : reputation = reputation ?? const ReputationSnapshot(),
+    Map<String, FieldMeta>? fieldMeta,
+  })  : fieldMeta = fieldMeta ?? const {},
+        reputation = reputation ?? const ReputationSnapshot(),
         pinnedBadgeIds = pinnedBadgeIds ?? [],
         reputationBadgeIds = reputationBadgeIds ?? [];
 
@@ -123,6 +172,13 @@ class UserProfile {
   String mentorshipTitle;
   String mentorshipRateLabel;
   String mentorshipBlurb;
+
+  /// Per-field confirm history for change-once / lock / cooldown rules.
+  /// Written only through `AuthService.persistProfile(stampFields: ...)` —
+  /// never by [toFirestore], so a stale local copy cannot overwrite server stamps.
+  final Map<String, FieldMeta> fieldMeta;
+
+  FieldMeta metaFor(String field) => fieldMeta[field] ?? const FieldMeta();
 
   bool get hasAccountBasics =>
       fullLegalName.trim().isNotEmpty &&
@@ -267,7 +323,8 @@ class UserProfile {
 
   Map<String, Object?> toFirestore() => {
         'fullLegalName': fullLegalName,
-        'email': email,
+        // Why: `email` is owned by Firebase Auth and written by register /
+        // syncEmailFromAuth with a stamp — a plain profile save must not touch it.
         'profilePhotoUrl': profilePhotoUrl,
         'phone': phone,
         'phoneUk': phoneUk,
@@ -388,7 +445,18 @@ class UserProfile {
       mentorshipTitle: (data['mentorshipTitle'] as String?) ?? '',
       mentorshipRateLabel: (data['mentorshipRateLabel'] as String?) ?? '',
       mentorshipBlurb: (data['mentorshipBlurb'] as String?) ?? '',
+      fieldMeta: _fieldMetaFrom(data['fieldMeta']),
     );
+  }
+
+  static Map<String, FieldMeta> _fieldMetaFrom(dynamic raw) {
+    if (raw is! Map) return const {};
+    final out = <String, FieldMeta>{};
+    raw.forEach((key, value) {
+      final meta = FieldMeta.fromRaw(value);
+      if (meta != null) out['$key'] = meta;
+    });
+    return out;
   }
 
   static List<String> _stringList(dynamic raw) {
@@ -435,6 +503,7 @@ class UserProfile {
     String? mentorshipTitle,
     String? mentorshipRateLabel,
     String? mentorshipBlurb,
+    Map<String, FieldMeta>? fieldMeta,
   }) {
     return UserProfile(
       uid: uid ?? this.uid,
@@ -477,6 +546,7 @@ class UserProfile {
       mentorshipTitle: mentorshipTitle ?? this.mentorshipTitle,
       mentorshipRateLabel: mentorshipRateLabel ?? this.mentorshipRateLabel,
       mentorshipBlurb: mentorshipBlurb ?? this.mentorshipBlurb,
+      fieldMeta: fieldMeta ?? this.fieldMeta,
     );
   }
 }

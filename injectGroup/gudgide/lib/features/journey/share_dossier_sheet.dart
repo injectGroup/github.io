@@ -1,3 +1,5 @@
+import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -82,8 +84,10 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
     }
   }
 
+  bool get _emailValid => InputValidators.email(_email.text).isOk;
+
   Future<void> _invite() async {
-    if (_inviting) return;
+    if (_inviting || !_emailValid) return;
     setState(() {
       _inviting = true;
       _error = null;
@@ -175,16 +179,16 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                   const SizedBox(height: 16),
                   Text('Invite to Gudgide', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 8),
-                  TextField(
+                  ValidatedTextField(
                     controller: _email,
+                    label: 'Email',
+                    hint: 'advisor@example.com',
+                    validator: InputValidators.email,
                     keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      hintText: 'advisor@example.com',
-                      border: OutlineInputBorder(),
-                    ),
+                    textInputAction: TextInputAction.send,
+                    onChanged: (_) => setState(() => _error = null),
                     onSubmitted: (_) => _invite(),
                   ),
                   const SizedBox(height: 8),
@@ -202,7 +206,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: _inviting ? null : _invite,
+                    onPressed: _inviting || !_emailValid ? null : _invite,
                     icon: _inviting
                         ? const SizedBox(
                             width: 18,

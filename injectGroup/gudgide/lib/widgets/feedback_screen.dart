@@ -1,3 +1,4 @@
+import 'package:gudgide/core/input_validators.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -52,6 +53,15 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   bool _busy = false;
   String? _attachError;
 
+  static const int _maxNoteLength = 2000;
+
+  bool get _canSubmit =>
+      !_busy && InputValidators.text(
+        _controller.text,
+        label: 'Feedback',
+        maxLength: _maxNoteLength,
+      ).isOk;
+
   bool get _isOperators => widget.kind == 'email_operators';
   bool get _canAttachMore =>
       _screenshots.length < FeedbackService.maxScreenshots;
@@ -94,7 +104,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   Future<void> _submit() async {
     final note = _controller.text.trim();
-    if (note.isEmpty || _busy) return;
+    if (!_canSubmit) return;
     setState(() => _busy = true);
     final result = await _feedback.submit(
       session: widget.session,
@@ -150,7 +160,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   autofocus: true,
                   maxLines: null,
                   expands: true,
+                  maxLength: _maxNoteLength,
                   enabled: !_busy,
+                  onChanged: (_) => setState(() {}),
                   textAlignVertical: TextAlignVertical.top,
                   decoration: InputDecoration(
                     hintText: _isOperators
@@ -173,7 +185,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: _busy ? null : _submit,
+                onPressed: _canSubmit ? _submit : null,
                 child: Text(_busy ? 'Sending…' : 'Submit'),
               ),
             ],

@@ -46,7 +46,13 @@ void main() {
 
     expect(find.text('Add screenshot'), findsOneWidget);
 
+    FilledButton submit() =>
+        tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(submit().onPressed, isNull, reason: 'nothing to send yet');
+
     await tester.enterText(find.byType(TextField), 'Button overlaps text');
+    await tester.pump();
+    expect(submit().onPressed, isNotNull);
     await tester.tap(find.text('Submit'));
     await tester.pump();
 

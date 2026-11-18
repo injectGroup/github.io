@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/settings/auth_error_messages.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/validated_text_field.dart';
 
 /// Full-screen confirm + password re-auth before scheduling account deletion.
 ///
@@ -62,10 +65,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   Future<void> _confirm() async {
     if (_submitting) return;
     final password = _passwordController.text;
-    if (password.isEmpty) {
-      setState(() => _error = 'Enter your password to confirm.');
-      return;
-    }
+    if (password.isEmpty) return;
     setState(() {
       _submitting = true;
       _error = null;
@@ -87,19 +87,11 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   }
 
   String _friendlyError(Object e) {
-    final raw = e.toString();
-    if (raw.contains('wrong-password') ||
-        raw.contains('invalid-credential') ||
-        raw.contains('INVALID_LOGIN_CREDENTIALS')) {
-      return 'Incorrect password. Try again.';
-    }
-    if (raw.contains('requires-recent-login')) {
-      return 'For security, sign out, sign back in, then try again.';
-    }
-    if (raw.contains('too-many-requests')) {
-      return 'Too many attempts. Wait a moment and try again.';
-    }
-    return 'Could not schedule deletion. Please try again.';
+    final info = describeAuthError(e);
+    return info.target == AuthErrorTarget.general &&
+            info.message == 'Something went wrong. Please try again.'
+        ? 'Could not schedule deletion. Please try again.'
+        : info.message;
   }
 
   @override
@@ -145,27 +137,32 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             const SizedBox(height: 8),
-            TextField(
+            ValidatedTextField(
               controller: _passwordController,
+              label: 'Password',
+              validator: InputValidators.currentPassword,
               obscureText: _obscure,
+              autocorrect: false,
+              enableSuggestions: false,
+              enabled: !_submitting,
               autofillHints: const [AutofillHints.password],
               textInputAction: TextInputAction.done,
+              errorOverride: _error,
+              onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => _confirm(),
-              decoration: InputDecoration(
-                labelText: 'Password',
-                errorText: _error,
-                suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: AppIcon(
-                    _obscure ? GudgideIcon.visibilityOn : GudgideIcon.visibilityOff,
-                  ),
+              suffixIcon: IconButton(
+                tooltip: _obscure ? 'Show password' : 'Hide password',
+                onPressed: () => setState(() => _obscure = !_obscure),
+                icon: AppIcon(
+                  _obscure ? GudgideIcon.visibilityOn : GudgideIcon.visibilityOff,
                 ),
               ),
             ),
             const SizedBox(height: 28),
             FilledButton(
-              onPressed: _submitting ? null : _confirm,
+              onPressed: _submitting || _passwordController.text.isEmpty
+                  ? null
+                  : _confirm,
               style: FilledButton.styleFrom(
                 backgroundColor: scheme.error,
                 foregroundColor: scheme.onError,
