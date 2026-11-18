@@ -117,11 +117,12 @@ class LegalDocuments {
           paragraphs: [
             'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, Journey milestones, Discover listings, and general AI facts. $name Plus is a paid monthly plan that adds priority access to the Agency desk and discounts on advisor booking. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
             'Before you subscribe, we show the price, the billing period, and how often it renews. United Kingdom corridor charges are in GBP. Nigeria corridor charges are in NGN.',
-            'A paid subscription renews every month until you cancel it. You can cancel at any time from the Plan screen or through in-app support. After you cancel, you keep the paid features until the end of the period you have already paid for, and we do not charge you again. We do not refund part-used periods except where the law or the Customer Protection Policy says we must.',
+            'A paid subscription renews every month until you cancel it. You can cancel at any time from the Plan screen or through in-app support. After you cancel, you keep the paid features until the end of the period you have already paid for, and we do not charge you again.',
+            'Refunds: you can cancel a new subscription within 14 days of subscribing, wherever you live. Plus starts as soon as you subscribe, so we refund what you paid less the cost of the days you have already used. After the 14 days, cancelling stops the next renewal but we do not refund the period you have already paid for. If you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full.',
             'If we change the price of a plan, we give you notice in the app before the new price applies to you, and you may cancel before then. If a payment fails, we may move your account to the Free plan. Your account and your data stay in place.',
-            'Advisor sessions are separate, one-off paid services. They are not part of a subscription. The price is shown before you confirm.',
+            'Advisor sessions are separate, one-off paid services. They are not part of a subscription. The price is shown before you confirm. You can cancel a booking for a full refund within 14 days of booking and before the session takes place. Once the session has taken place at your request, the right to cancel ends.',
             'Job seekers are not charged by $name for job placement.',
-            'Your statutory cancellation and refund rights are set out in the Customer Protection Policy. Nothing in this section limits them.',
+            'If you subscribe through an app store, the store takes the payment and its own refund process also applies. Your rights under this section stay the same. Your statutory rights are set out in the Customer Protection Policy and nothing in this section limits them.',
           ],
         ),
         LegalSection(
@@ -135,7 +136,7 @@ class LegalDocuments {
         LegalSection(
           heading: '7. Data protection',
           paragraphs: [
-            'We process personal data as needed to provide and secure the service. United Kingdom processing is handled under UK data-protection law. Nigeria processing is handled under applicable Nigerian data-protection requirements. Identity documents are used only where required for verification or compliance.',
+            'We process personal data as needed to provide and secure the service. United Kingdom processing is handled under UK data-protection law. Nigeria processing is handled under applicable Nigerian data-protection requirements. Identity documents are used only where required for verification or compliance. Our Privacy Policy explains what we collect, why, who sees it, how long we keep it, and how to delete your account.',
             'To keep members safe and stop repeat abuse, we may record your IP address, a random identifier created for your installation of the app, and one-way coded versions of your email address, phone number, and identity number. We use them to spot repeat accounts after a ban. We do not use them for advertising. We normally keep them for up to 90 days.',
             'If your community chat access is removed, we keep a record of the ban, including the IP address and email address linked to it, for as long as the ban is in force and for 12 months afterwards (and no longer than six years from the ban unless a legal claim is open). We keep this record even if you delete your account, so that a ban cannot be avoided by deleting it.',
             'Automated checks may hide a message or add a strike. A third strike for a clear rule, such as sharing contact details, removes chat access automatically. A person decides every other ban or posting restriction. You can ask for any of these to be reviewed.',
@@ -209,7 +210,7 @@ class LegalDocuments {
         LegalSection(
           heading: '5. Data rights',
           paragraphs: [
-            'Subject to legal retention requirements, you may request access to, correction of, or deletion of personal data we hold about you by contacting support in the app.',
+            'Subject to legal retention requirements, you may request access to, correction of, or deletion of personal data we hold about you by contacting support in the app. You can also delete your account yourself in Settings. The Privacy Policy explains what happens to your data when you do.',
             'If your chat access has been removed, a limited record of the ban stays after you delete your account, as explained in the Terms. You can ask us to review that record.',
           ],
         ),
@@ -228,9 +229,11 @@ class LegalDocuments {
             'We show the price, billing period, and renewal before you subscribe;',
             'You can cancel at any time from the Plan screen or through in-app support, and you will not be charged again after you cancel;',
             'You keep paid features until the end of the period you have paid for;',
-            'If you were charged by mistake, charged twice, or charged after you cancelled, tell in-app support and we will investigate and put it right;',
+            'You can cancel a new subscription within 14 days of subscribing, wherever you live. Plus starts straight away, so we refund what you paid less the cost of the days you have used. After 14 days, cancelling stops the next renewal and the period already paid for is not refunded;',
+            'If you were charged by mistake, charged twice, or charged after you cancelled, tell in-app support and we will refund that charge in full;',
+            'An advisor session can be cancelled for a full refund within 14 days of booking and before the session takes place;',
             'Cancelling a paid plan does not delete your account or your data;',
-            'The refund rights in sections 8 and 9 apply in addition to this section.',
+            'The rights in sections 8 and 9 apply in addition to this section.',
           ],
         ),
         LegalSection(
@@ -240,7 +243,7 @@ class LegalDocuments {
           ],
           bullets: [
             'Consumer Rights Act 2015: digital services must be as described, of satisfactory quality, and provided with reasonable care and skill. If they are not, you may be entitled to have the problem fixed, a price reduction, or a refund. Terms that are unfair do not bind you.',
-            'Consumer Contracts Regulations 2013: when you subscribe online, you normally have 14 days from the day you subscribe to change your mind and cancel. If you ask us to start the service within those 14 days, you pay only for the days you have used.',
+            'Consumer Contracts Regulations 2013: when you subscribe online, you have 14 days from the day you subscribe to change your mind and cancel. If you ask us to start the service within those 14 days, you pay only for the days you have used and we refund the rest. We cannot make a subscription non-refundable in that period.',
             'UK GDPR and the Data Protection Act 2018: you have the right to be told how we use your data, and to access, correct, erase, restrict, move, and object to our use of it. You also have rights about decisions made only by automated means. Section 5 explains how to ask.',
             'The Information Commissioner’s Office (ICO) regulates data protection. If you think we have misused your data, you can complain to the ICO at ico.org.uk. We would like the chance to put it right first, but you do not have to wait.',
             'Free, impartial consumer advice is available from Citizens Advice.',
@@ -253,7 +256,7 @@ class LegalDocuments {
             'These rights apply if you live in Nigeria or use the Nigeria corridor. They come from law. We cannot take them away, and nothing in our Terms limits them.',
           ],
           bullets: [
-            'Federal Competition and Consumer Protection Act 2018: you are protected against misleading claims, unfair contract terms, and unsafe or poor-quality services. You have the right to clear information about price and terms, to be heard, and to a fair remedy, which can include a refund.',
+            'Federal Competition and Consumer Protection Act 2018: you are protected against misleading claims, unfair contract terms, and unsafe or poor-quality services. You have the right to clear information about price and terms, to be heard, and to a fair remedy, which can include a refund. We also give Nigeria customers the same 14-day cancellation right as UK customers (section 7).',
             'The Federal Competition and Consumer Protection Commission (FCCPC) enforces consumer protection in Nigeria. You can take a complaint to the FCCPC at fccpc.gov.ng.',
             'Nigeria Data Protection Act 2023: you have the right to be told how we use your data, and to access, correct, erase, restrict, move, and object to our use of it. You also have rights about decisions made only by automated means. Section 5 explains how to ask.',
             'The Nigeria Data Protection Commission (NDPC) regulates data protection. If you think we have misused your data, you can complain to the NDPC at ndpc.gov.ng. We would like the chance to put it right first, but you do not have to wait.',
@@ -277,6 +280,137 @@ class LegalDocuments {
             'United Kingdom: consumer problems can go to Citizens Advice, which can pass them to Trading Standards. Data-protection concerns go to the ICO (ico.org.uk). Concerns about immigration advice go to the Immigration Advice Authority. Suspected fraud or scams can be reported to the police and the UK national fraud reporting service.',
             'Nigeria: consumer problems go to the FCCPC (fccpc.gov.ng). Data-protection concerns go to the NDPC (ndpc.gov.ng). Suspected fraud or scams can be reported to the Economic and Financial Crimes Commission or the police.',
             'If you think someone is in immediate danger, contact local emergency services first.',
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Written from the platform design (`docs/design/account-deletion.md`,
+  /// `chat-data-tiers.md`, `reporting-and-risk.md`, `profile-data-policy.md`).
+  /// Keep retention figures in step with those docs and Terms section 7.
+  static LegalDocumentModel get privacyPolicy {
+    const name = GudGideLegal.tradingName;
+    return LegalDocumentModel(
+      title: 'Privacy Policy',
+      lastUpdated: '18 November 2026',
+      intro:
+          'This Policy explains what personal data $name collects, why, who sees it, how long we keep it, and the choices you have. It applies alongside the Terms and Conditions and the Customer Protection Policy.',
+      operators: _operators,
+      sections: [
+        LegalSection(
+          heading: '1. Who is responsible',
+          paragraphs: [
+            'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are one and the same company. It trades as $name and decides how your personal data is used. We process data under UK data-protection law for the United Kingdom corridor and under Nigerian data-protection law for the Nigeria corridor.',
+            'To ask a question about your data, use in-app chat or the support tools in your account.',
+          ],
+        ),
+        LegalSection(
+          heading: '2. What we collect',
+          paragraphs: ['We collect only what the features you use need:'],
+          bullets: [
+            'Account and profile: first and last name, email address, phone numbers, addresses, nationalities, country of residence and destination, household status, corridor, pathway, and readiness stage;',
+            'Identity verification: your Nigeria NIN, passport details and photo, UK ID details and photo, and phone confirmation. These are needed before you can use community chat;',
+            'What you tell the guide: your onboarding conversation, questions in chat, Journey task answers, and files you attach;',
+            'Your content: community chat messages and photos, reactions, Workspace calendar entries and notes, relocation vault documents, and feedback you send us;',
+            'Payments: your plan, the product, amount, currency, date, and status of each payment. Payments are taken by payment providers. We keep a record of the payment, not your full card number;',
+            'Location at sign-up: a one-time check that confirms you are 18 or over and which country you are in, and whether a VPN is in use;',
+            'Safety and security signals: your IP address, a random identifier created for your installation of the app, device and browser type, sign-in times, and one-way coded versions of your email address, phone number, and identity number;',
+            'Community activity: strikes, Community Trust Score, badges, and helpful reactions.',
+          ],
+        ),
+        LegalSection(
+          heading: '3. Why we use it',
+          paragraphs: [
+            'We use your data to run $name and for no other purpose. We do not sell it and we do not use it for advertising.',
+          ],
+          bullets: [
+            'To provide the service you signed up for: your account, Journey, Discover, Workspace, community chat, and plan (contract);',
+            'To verify identity and keep members safe from fraud, scams, and repeat abuse (legitimate interests, and legal duty where it applies);',
+            'To give AI guidance and to route personal or high-risk cases to a person (contract);',
+            'To take payments, send receipts, and keep tax and accounting records (contract and legal duty);',
+            'To send service messages, such as verification codes, receipts, and account-deletion notices;',
+            'To improve our guides by looking at the topics members ask about in aggregate;',
+            'To answer your support requests and reviews.',
+          ],
+        ),
+        LegalSection(
+          heading: '4. The AI guide',
+          paragraphs: [
+            'The guide runs on Google Vertex AI. Your messages to the guide, and the profile details needed to answer them, are processed there to write a reply. Your password and verification codes are never sent to the guide. Personal identifiers are removed from Workspace notes before the guide organises them.',
+            'AI answers are general information only. We check them against verified official sources, and cases that need personal advice are passed to a person. See the Terms and Conditions, section 2.',
+          ],
+        ),
+        LegalSection(
+          heading: '5. Community chat',
+          paragraphs: [
+            'Messages you post are visible to other members of the same room, with your display name. Do not post personal data about yourself or anyone else that you would not want shared.',
+            'Chat is live for about 30 days. We may keep an archive copy of community messages for longer for legal, safety, and analytics reasons. When you delete a message, it is hidden from members but we keep a record of it for safety and legal reasons.',
+            'Helpful advice may be turned into anonymous community knowledge that the guide uses to answer other members. It does not carry your name.',
+            'We remove photo location data before photos are uploaded.',
+          ],
+        ),
+        LegalSection(
+          heading: '6. Who we share data with',
+          paragraphs: ['We share personal data only where it is needed:'],
+          bullets: [
+            'Service providers that run $name for us, including Google Cloud and Firebase for hosting, database, file storage, and AI, and email delivery;',
+            'Payment providers, to take and refund payments;',
+            'A human adviser or partner when you book one or when your case is passed to them, and only the details needed;',
+            'People you invite to see your Journey dossier. You choose who and can remove them;',
+            'Courts, regulators, and law-enforcement bodies when the law requires it.',
+          ],
+        ),
+        LegalSection(
+          heading: '7. Moving data between countries',
+          paragraphs: [
+            'Our members and our company are in both the United Kingdom and Nigeria, and our providers run data centres in several countries. Your data may therefore be handled outside the country where you live. We use providers that apply recognised safeguards, and we handle the data under this Policy wherever it is.',
+          ],
+        ),
+        LegalSection(
+          heading: '8. How long we keep data',
+          paragraphs: ['We keep data only as long as we need it:'],
+          bullets: [
+            'Account, profile, Journey, and Workspace data: while your account is open;',
+            'Live community chat: about 30 days. Archive copies and ban records are kept as set out in section 5 and the Terms and Conditions, section 7;',
+            'Safety and security signals for members who are not banned: normally up to 90 days;',
+            'Ban records: while the ban is in force and for 12 months afterwards, and no longer than six years from the ban unless a legal claim is open;',
+            'Strike counts: for the life of the account. Evidence behind a strike is deleted earlier, normally 12 months after the decision;',
+            'Payment records: as long as tax and accounting law requires, even after you delete your account. We remove your email address from them.',
+          ],
+        ),
+        LegalSection(
+          heading: '9. Deleting your account',
+          paragraphs: [
+            'You can delete your account yourself: open Settings, choose Delete account, and confirm with your password. You are signed out, your mentorship listing is hidden, and a 30-day cooling-off period starts. If you sign in during those 30 days, the deletion is cancelled. We email you when you ask for deletion.',
+            'After 30 days we erase your sign-in, your profile details, your identity numbers and document files, your Workspace notes and calendar, and your Journey files. Community messages stay, with personal details removed, under the name Former Member. Journey progress and usage statistics stay without your identity. Feedback and support records are kept with personal details removed.',
+            'If your chat access was removed, a ban record stays after deletion, as set out in the Terms and Conditions, section 7. Payment records stay as set out in section 8. Emails we have already sent cannot be recalled.',
+          ],
+        ),
+        LegalSection(
+          heading: '10. Your rights',
+          paragraphs: [
+            'You can ask us to give you a copy of your data, correct it, erase it, restrict how we use it, move it, or stop using it for a purpose you object to. You can also ask for a person to review a decision made by automated means, such as a strike. Ask through in-app support. We aim to reply within one month.',
+            'To protect your identity, some details lock once you confirm them. Identity numbers and documents cannot be changed. Your legal name can be corrected once. Phone numbers, addresses, and your sign-in email can be changed once every 30 days. If one of these is wrong, ask in-app support.',
+            'If you are unhappy with how we use your data, you can complain to the regulator in your country at any time. The Customer Protection Policy, sections 8, 9, and 11, names them.',
+          ],
+        ),
+        LegalSection(
+          heading: '11. Security',
+          paragraphs: [
+            'Data travels over encrypted connections. Access rules limit what each member and each member of staff can read. Safety signals are stored as one-way codes where possible. No system is completely secure. If you think someone has used your account, tell in-app support straight away.',
+          ],
+        ),
+        LegalSection(
+          heading: '12. Age',
+          paragraphs: [
+            '$name is for people aged 18 and over. We do not knowingly collect data from anyone younger, and sign-up is blocked for anyone who says they are under 18.',
+          ],
+        ),
+        LegalSection(
+          heading: '13. Changes',
+          paragraphs: [
+            'We may update this Policy as the service changes. We will tell you in the app about material changes.',
           ],
         ),
       ],

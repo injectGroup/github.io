@@ -14,6 +14,8 @@ const ACTION_TYPES = new Set([
   "confirm_details",
   "resend_otp",
   "change_email",
+  "request_reset",
+  "switch_sign_in_email",
   "block",
   "none",
 ]);

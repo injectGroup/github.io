@@ -16,6 +16,12 @@ abstract final class OnboardingStageIds {
   static const confirmDetails = 'confirmDetails';
   static const password = 'password';
   static const existingAccount = 'existingAccount';
+
+  /// Returning-user sign-in: the email is already known, ask for the password.
+  static const signIn = 'signIn';
+
+  /// Returning-user sign-in with a different email than the one remembered.
+  static const signInEmail = 'signInEmail';
   static const awaitOtp = 'awaitOtp';
   static const nationalities = 'nationalities';
   static const currentResidence = 'currentResidence';
@@ -41,6 +47,12 @@ enum OnboardingActionType {
   confirmDetails('confirm_details'),
   resendOtp('resend_otp'),
   changeEmail('change_email'),
+
+  /// Email a password-reset link for the address on the sign-in screen.
+  requestReset('request_reset'),
+
+  /// Sign in with a different, already-registered email (not a new sign-up).
+  switchSignInEmail('switch_sign_in_email'),
   block('block'),
   none('none');
 
@@ -215,6 +227,21 @@ abstract final class OnboardingPolicy {
   }
 
   static Set<OnboardingActionType> allowedActions(OnboardingSnapshot s) {
+    // Why: sign-in is not account creation — no field edits or stage jumps,
+    // only the two recovery moves. The password never reaches the guide.
+    if (s.stage == OnboardingStageIds.signIn) {
+      return const {
+        OnboardingActionType.requestReset,
+        OnboardingActionType.switchSignInEmail,
+        OnboardingActionType.none,
+      };
+    }
+    if (s.stage == OnboardingStageIds.signInEmail) {
+      return const {
+        OnboardingActionType.switchSignInEmail,
+        OnboardingActionType.none,
+      };
+    }
     if (!OnboardingStageIds.accountStages.contains(s.stage)) {
       // clarifyProfile and structured taps: conversation only.
       return const {OnboardingActionType.none};
@@ -236,6 +263,8 @@ abstract final class OnboardingPolicy {
       OnboardingActionType.none,
       if (s.stage == OnboardingStageIds.confirmDetails)
         OnboardingActionType.confirmDetails,
+      if (s.stage == OnboardingStageIds.existingAccount)
+        OnboardingActionType.requestReset,
     };
   }
 
@@ -374,6 +403,34 @@ abstract final class OnboardingPolicy {
           accepted.add(
             OnboardingAction(type: action.type, value: normalized),
           );
+        case OnboardingActionType.requestReset:
+          // Why: no value — the reset always goes to the address already on
+          // screen, so the model can never aim a reset email at someone else.
+          if (normalizeEmail(working.email) == null) {
+            rejected.add(RejectedOnboardingAction(action, 'no_email'));
+            continue;
+          }
+          accepted.add(OnboardingAction(type: action.type));
+        case OnboardingActionType.switchSignInEmail:
+          final normalized = normalizeEmail(action.value ?? '');
+          if (normalized == null) {
+            rejected.add(RejectedOnboardingAction(action, 'invalid_email'));
+            continue;
+          }
+          if (normalized == working.email.trim().toLowerCase()) {
+            rejected.add(RejectedOnboardingAction(action, 'same_email'));
+            continue;
+          }
+          if (!lowerMessage.contains(normalized)) {
+            rejected.add(
+              RejectedOnboardingAction(action, 'value_not_in_user_message'),
+            );
+            continue;
+          }
+          accepted.add(
+            OnboardingAction(type: action.type, value: normalized),
+          );
+          working = working.copyWith(email: normalized);
         case OnboardingActionType.block:
           if (action.reason != onboardingBlockReasonUnder18) {
             rejected.add(RejectedOnboardingAction(action, 'unknown_block_reason'));

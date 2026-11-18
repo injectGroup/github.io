@@ -1,3 +1,4 @@
+import 'package:gudgide/core/input_validators.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/core/auth_guidance.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
@@ -18,6 +20,7 @@ import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/services/remembered_account_store.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
@@ -55,6 +58,10 @@ enum _AccessGateStage {
   password,
   /// Email already registered; user retries password or switches email.
   existingAccount,
+  /// Returning user on a remembered device: email known, password asked.
+  signIn,
+  /// Returning user signing in with a different email than the remembered one.
+  signInEmail,
   awaitOtp,
   blocked,
 }
@@ -193,6 +200,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// composer to plain chat so the user can ask for a change.
   bool _chatMode = false;
 
+  /// Non-secret device hint (email + first name) written after a sign-in or
+  /// sign-up on this device; sign-out keeps it so the user can sign back in.
+  final RememberedAccountStore _remembered = RememberedAccountStore();
+
+  static const _rememberedLookupLimit = Duration(seconds: 2);
+
+  /// Set while the returning-user fast path is active. Why: such an account
+  /// already passed the access gate and intake when it was created, so the
+  /// location / 18+ / VPN / intake steps are not repeated.
+  RememberedAccount? _returning;
+
+  /// Email a reset link was last sent to; switches the button to "send again".
+  String? _resetRequestedFor;
+
   /// Text of a turn the guide could not process; drives the Retry button.
   String? _failedGuideText;
   OnboardingConflict? _activeConflict;
@@ -220,7 +241,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.confirmDetails ||
       _gateStage == _AccessGateStage.password ||
       _gateStage == _AccessGateStage.existingAccount ||
+      _gateStage == _AccessGateStage.signIn ||
+      _gateStage == _AccessGateStage.signInEmail ||
       _gateStage == _AccessGateStage.awaitOtp;
+
+  /// Stages whose input is an email or a secret: no autocorrect/suggestions.
+  bool get _isCredentialStage =>
+      _gateStage == _AccessGateStage.email ||
+      _gateStage == _AccessGateStage.password ||
+      _gateStage == _AccessGateStage.existingAccount ||
+      _gateStage == _AccessGateStage.signIn ||
+      _gateStage == _AccessGateStage.signInEmail;
 
   bool get _needsClarifyComposer =>
       _gateStage == _AccessGateStage.clarifyProfile;
@@ -245,8 +276,75 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _welcomeDone || !_inWelcome) return;
-      _scheduleWelcomeBeat(0);
+      _beginOnboarding();
     });
+  }
+
+  /// A remembered account skips the welcome sequence and goes straight to
+  /// sign-in; anyone else gets the normal welcome.
+  Future<void> _beginOnboarding() async {
+    // Why: a slow or stuck storage read must never leave the user on a blank
+    // screen — past the limit they simply get the normal welcome.
+    final remembered = await _remembered
+        .load()
+        .timeout(_rememberedLookupLimit, onTimeout: () => null);
+    if (!mounted || _welcomeDone || !_inWelcome) return;
+    if (remembered == null) {
+      _scheduleWelcomeBeat(0);
+      return;
+    }
+    _enterSignIn(remembered);
+  }
+
+  void _enterSignIn(RememberedAccount account) {
+    widget.session.patchProfile((p) => p.copyWith(email: account.email));
+    setState(() {
+      _returning = account;
+      _welcomeDone = true;
+      welcomeBusy = false;
+      step = 0;
+      _gateStage = _AccessGateStage.signIn;
+    });
+    final greeting = account.firstName.isEmpty
+        ? 'Welcome back.'
+        : 'Welcome back, ${account.firstName}.';
+    _pushAi('$greeting Enter your password to sign in as ${account.email}.');
+  }
+
+  /// "Not you?" — forget this device, wipe the transcript (it shows someone's
+  /// name and email) and run the normal onboarding for a new person/account.
+  Future<void> _startFresh() async {
+    if (_accountBusy) return;
+    setState(() => _accountBusy = true);
+    try {
+      await _remembered.forget();
+    } catch (e, st) {
+      // Why: never claim the device is cleared when it is not.
+      debugPrint('Forget remembered account failed: $e\n$st');
+      if (mounted) {
+        _pushAi('I couldn’t clear this device just now. Please try again.');
+        setState(() => _accountBusy = false);
+      }
+      return;
+    }
+    if (!mounted) return;
+    widget.session.patchProfile((p) => p.copyWith(email: ''));
+    _composer.clear();
+    setState(() {
+      _returning = null;
+      _resetRequestedFor = null;
+      _chatMode = false;
+      _failedGuideText = null;
+      _accountBusy = false;
+      messages.clear();
+      _gateStage = _AccessGateStage.location;
+      step = -1;
+      _welcomeDone = false;
+      welcomeBusy = true;
+      _welcomeIndex = 0;
+      _revealingMessageIndex = -1;
+    });
+    _scheduleWelcomeBeat(0);
   }
 
   @override
@@ -563,6 +661,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // must be shown (and handled) as chat, never masked as a password.
     final isSecretInput = !_chatMode &&
         (stage == _AccessGateStage.password ||
+            stage == _AccessGateStage.signIn ||
             (stage == _AccessGateStage.existingAccount &&
                 !_looksLikeEmail(text)));
     final display = isSecretInput ? '••••••••' : text;
@@ -596,6 +695,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         } else {
           await _onExistingAccountInput(text);
         }
+      } else if (stage == _AccessGateStage.signIn) {
+        if (_chatMode) {
+          await _onGuideTurn(text);
+        } else {
+          await _onSignInInput(text);
+        }
+      } else if (stage == _AccessGateStage.signInEmail) {
+        await _onSignInEmailInput(text);
       } else if (stage == _AccessGateStage.awaitOtp) {
         await _onOtp(text);
       }
@@ -1024,7 +1131,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           await _resendOtp(aiText);
           return;
         case OnboardingActionType.changeEmail:
+          if (_returning != null) {
+            // Why: this account was made on an earlier visit. Re-running
+            // sign-up would delete it and ask for details we never collected.
+            _pushAi(
+              'This account was created earlier, so I can’t change its email '
+              'here. Tap “Not you? Start fresh” to sign up with a different '
+              'address.',
+            );
+            return;
+          }
           await _restartSignupWithEmail(action.value!, aiText);
+          return;
+        case OnboardingActionType.requestReset:
+          // Why: the guide's own wording is dropped — a reset reply must be
+          // identical for every address, which only the fixed text guarantees.
+          await _requestPasswordReset();
+          return;
+        case OnboardingActionType.switchSignInEmail:
+          _useSignInEmail(action.value!, aiText);
           return;
         case OnboardingActionType.block:
           _enterUnder18Block(userBubble: false);
@@ -1211,11 +1336,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _onPassword(String password) async {
-    if (password.length < 8) {
-      _pushAi('Password must be at least 8 characters.');
+    final email = InputValidators.normalizeEmail(widget.session.profile.email);
+    final passwordCheck = InputValidators.newPassword(password, email: email);
+    if (!passwordCheck.isOk) {
+      _pushAi(passwordCheck.message ?? 'Choose a stronger password.');
       return;
     }
-    final email = widget.session.profile.email.trim().toLowerCase();
     try {
       await _auth.registerWithEmailPassword(
         session: widget.session,
@@ -1297,22 +1423,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _pushAi(text);
         return;
       }
-      final text = await _narrateAuth(
-        stage: 'existingAccount',
-        guidanceMessage:
-            'Sign-in failed with Auth code ${e.code} after the email was already '
-            'registered. Explain the error and offer retry password or a new email.',
-        authEvent: {
-          'outcome': 'sign_in_failed',
-          'code': e.code,
-          'email': email,
-        },
-        fallback:
-            'I couldn’t sign you in (${e.code}). Try the correct password, or '
-            'use a different email to create a new account.',
+      setState(() => _gateStage = _AccessGateStage.existingAccount);
+      final text = await _narrateGuidance(
+        AuthGuidance.forSignInError(e.code),
+        email: email,
+        code: e.code,
       );
       if (!mounted) return;
-      setState(() => _gateStage = _AccessGateStage.existingAccount);
       _pushAi(text);
     } catch (e) {
       if (!mounted) return;
@@ -1378,15 +1495,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       await _afterSignedInExistingAccount();
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+      if (!_isWrongPasswordCode(e.code)) {
+        final text = await _narrateGuidance(
+          AuthGuidance.forSignInError(e.code),
+          email: email,
+          code: e.code,
+        );
+        if (!mounted) return;
+        _pushAi(text);
+        return;
+      }
       final textOut = await _narrateAuth(
         stage: 'existingAccount',
-        guidanceMessage: _isWrongPasswordCode(e.code)
-            ? 'Password retry failed. Ask again for the correct password or a different email.'
-            : 'Sign-in failed with Auth code ${e.code}. Explain and offer password retry or a new email.',
+        guidanceMessage:
+            'Password retry failed. Ask again for the correct password or a different email.',
         authEvent: {
-          'outcome': _isWrongPasswordCode(e.code)
-              ? 'wrong_password'
-              : 'sign_in_failed',
+          'outcome': 'wrong_password',
           'code': e.code,
           'email': email,
         },
@@ -1401,6 +1525,154 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         'I couldn’t sign you in: $e. Try the correct password, or a different email.',
       );
     }
+  }
+
+  /// Narrates an [AuthGuidance] outcome; the structured text is the fallback.
+  Future<String> _narrateGuidance(
+    AuthGuidance guidance, {
+    required String email,
+    String? code,
+  }) {
+    return _narrateAuth(
+      stage: _gateStage.name,
+      guidanceMessage: guidance.instruction,
+      authEvent: guidance.toAuthEvent(email: email, code: code),
+      fallback: guidance.message,
+    );
+  }
+
+  Future<void> _pushSignInFailure(
+    AuthGuidance guidance,
+    String email, {
+    String? code,
+  }) async {
+    final text = await _narrateGuidance(guidance, email: email, code: code);
+    if (!mounted) return;
+    _pushAi(text);
+  }
+
+  /// Password step of the returning-user fast path.
+  Future<void> _onSignInInput(String text) async {
+    final email = widget.session.profile.email.trim().toLowerCase();
+    // Why: the box is masked, so an email typed here is a misplaced switch —
+    // not a password to try against Auth.
+    if (_looksLikeEmail(text)) {
+      _pushAi(
+        'That looks like an email address. To sign in with a different email, '
+        'tap “Use a different email”; otherwise type your password.',
+      );
+      return;
+    }
+    // Why: sign-up enforces 8+, so a shorter entry is certainly wrong and
+    // would only burn one of the few attempts Auth allows.
+    if (text.length < 8) {
+      await _pushSignInFailure(AuthGuidance.passwordTooShort, email);
+      return;
+    }
+    try {
+      await _auth.signInWithEmailPassword(
+        session: widget.session,
+        email: email,
+        password: text,
+      );
+    } on FirebaseAuthException catch (e) {
+      await _pushSignInFailure(
+        AuthGuidance.forSignInError(e.code),
+        email,
+        code: e.code,
+      );
+      return;
+    }
+    if (!mounted) return;
+    await _afterReturningSignIn();
+  }
+
+  Future<void> _afterReturningSignIn() async {
+    // Why: sign-in already restored a completed account, so AppShell is
+    // replacing this screen with the app; nothing more to say here.
+    if (widget.session.onboardingComplete) return;
+    if (widget.session.profile.emailVerified) {
+      widget.session.restoreCompletedOnboarding();
+      return;
+    }
+    // Unverified account: same confirmation-code step as a fresh sign-up.
+    await _afterSignedInExistingAccount();
+  }
+
+  Future<void> _onSignInEmailInput(String text) async {
+    if (_looksLikeEmail(text)) {
+      _useSignInEmail(text.trim().toLowerCase(), '');
+      return;
+    }
+    await _onGuideTurn(text);
+  }
+
+  /// Point sign-in at [email] (an existing account, not a new sign-up).
+  void _useSignInEmail(String email, String aiText) {
+    widget.session.patchProfile((p) => p.copyWith(email: email));
+    setState(() {
+      _gateStage = _AccessGateStage.signIn;
+      _chatMode = false;
+      _resetRequestedFor = null;
+    });
+    _pushAi(
+      [aiText, 'Enter the password for $email.']
+          .where((s) => s.isNotEmpty)
+          .join('\n\n'),
+    );
+  }
+
+  void _chooseDifferentSignInEmail() {
+    _pushUser('Use a different email');
+    setState(() {
+      _gateStage = _AccessGateStage.signInEmail;
+      _chatMode = false;
+    });
+    _pushAi('Which email do you sign in with?');
+  }
+
+  Future<void> _onForgotPasswordTap() async {
+    if (_accountBusy) return;
+    _pushUser(
+      _resetRequestedFor == null ? 'Forgot password?' : 'Send the reset link again',
+    );
+    setState(() => _accountBusy = true);
+    try {
+      await _requestPasswordReset();
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  /// Emails a reset link to the address on screen. The success reply is fixed
+  /// and identical for every address so it cannot reveal whether one exists.
+  Future<void> _requestPasswordReset() async {
+    final email = widget.session.profile.email.trim().toLowerCase();
+    String? failureCode;
+    try {
+      await _auth.sendPasswordResetEmail(email);
+    } on FirebaseAuthException catch (e) {
+      failureCode = e.code;
+    } catch (e, st) {
+      debugPrint('Password reset request failed: $e\n$st');
+      failureCode = 'unknown';
+    }
+    if (!mounted) return;
+    if (failureCode != null) {
+      final text = await _narrateGuidance(
+        AuthGuidance.forPasswordResetError(failureCode),
+        email: email,
+        code: failureCode,
+      );
+      if (!mounted) return;
+      _pushAi(text);
+      return;
+    }
+    setState(() {
+      _resetRequestedFor = email;
+      _chatMode = false;
+    });
+    _pushAi(AuthGuidance.passwordResetRequested.message);
   }
 
   Future<void> _afterRegisteredAccount() async {
@@ -1533,6 +1805,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _pushAi(text);
       return;
     }
+    if (_returning != null) {
+      // Why: a returning account finished the access gate and intake when it
+      // was created, so confirming its email completes onboarding.
+      widget.session.restoreCompletedOnboarding();
+      return;
+    }
     final text = await _narrateAuth(
       stage: 'accountAuth',
       guidanceMessage:
@@ -1554,8 +1832,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _pushAi('$text $_aiPromptForStep');
   }
 
-  bool _looksLikeEmail(String value) =>
-      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim());
+  bool _looksLikeEmail(String value) => InputValidators.looksLikeEmail(value);
 
   String get _composerHint => switch (_gateStage) {
         _AccessGateStage.clarifyProfile =>
@@ -1569,6 +1846,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _AccessGateStage.existingAccount => _chatMode
             ? 'Tell me what to change…'
             : 'Correct password, or a different email…',
+        _AccessGateStage.signIn =>
+          _chatMode ? 'Tell me what’s going wrong…' : 'Type your password…',
+        _AccessGateStage.signInEmail => 'Type the email you sign in with…',
         _AccessGateStage.awaitOtp => 'Type the email code, or ask me…',
         _ => 'Type your reply…',
       };
@@ -2077,7 +2357,60 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// read-back confirmation, and the chat-mode switch on secret inputs.
   List<Widget> _accountQuickActions() {
     final onSecretStage = _gateStage == _AccessGateStage.password ||
+        _gateStage == _AccessGateStage.existingAccount ||
+        _gateStage == _AccessGateStage.signIn;
+    final canResetPassword = _gateStage == _AccessGateStage.signIn ||
         _gateStage == _AccessGateStage.existingAccount;
+    final canStartFresh = _returning != null &&
+        (_gateStage == _AccessGateStage.signIn ||
+            _gateStage == _AccessGateStage.signInEmail ||
+            _gateStage == _AccessGateStage.awaitOtp);
+    // Why: text links share one wrapping row. Stacked buttons would push the
+    // composer below this panel's height cap on short screens / with the
+    // keyboard open, hiding Send.
+    final links = <Widget>[
+      if (canResetPassword)
+        TextButton(
+          onPressed: _accountBusy ? null : _onForgotPasswordTap,
+          child: Text(
+            _resetRequestedFor == null
+                ? 'Forgot password?'
+                : 'Send the reset link again',
+          ),
+        ),
+      if (_gateStage == _AccessGateStage.signIn)
+        TextButton(
+          onPressed: _accountBusy ? null : _chooseDifferentSignInEmail,
+          child: const Text('Use a different email'),
+        ),
+      if (_gateStage == _AccessGateStage.signInEmail && _returning != null)
+        TextButton(
+          onPressed: _accountBusy
+              ? null
+              : () => _useSignInEmail(_returning!.email, ''),
+          child: Text('Back to ${_returning!.email}'),
+        ),
+      if (canStartFresh)
+        TextButton(
+          onPressed: _accountBusy ? null : _startFresh,
+          child: const Text('Not you? Start fresh'),
+        ),
+      if (onSecretStage)
+        TextButton(
+          onPressed: _accountBusy
+              ? null
+              : () => setState(() => _chatMode = !_chatMode),
+          child: Text(
+            _chatMode
+                ? (_gateStage == _AccessGateStage.password
+                    ? 'Back to password'
+                    : 'Back to sign in')
+                : _gateStage == _AccessGateStage.signIn
+                    ? 'I need help signing in'
+                    : 'Change my name or email',
+          ),
+        ),
+    ];
     return [
       ..._retryActions(),
       if (_gateStage == _AccessGateStage.confirmDetails)
@@ -2088,21 +2421,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: const Text('Yes, that’s right'),
           ),
         ),
-      if (onSecretStage)
+      if (links.isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: _accountBusy
-                ? null
-                : () => setState(() => _chatMode = !_chatMode),
-            child: Text(
-              _chatMode
-                  ? (_gateStage == _AccessGateStage.password
-                      ? 'Back to password'
-                      : 'Back to sign in')
-                  : 'Change my name or email',
-            ),
-          ),
+          child: Wrap(spacing: 4, children: links),
         ),
     ];
   }
@@ -2212,21 +2534,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _inWelcome
-                        ? 'Welcome · ${_welcomeIndex + 1} of ${_welcomeBeats.length}'
-                        : 'Step $_displayStepNumber of $_displayStepTotal',
+                    _returning != null
+                        ? 'Welcome back'
+                        : _inWelcome
+                            ? 'Welcome · ${_welcomeIndex + 1} of ${_welcomeBeats.length}'
+                            : 'Step $_displayStepNumber of $_displayStepTotal',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 6,
-                      backgroundColor: scheme.outline.withValues(alpha: 0.25),
-                      color: scheme.primary,
+                  // Why: sign-in is one step — a progress bar would imply an
+                  // intake the returning user is not doing.
+                  if (_returning == null) ...[
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor: scheme.outline.withValues(alpha: 0.25),
+                        color: scheme.primary,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -2324,23 +2652,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               // @ and other symbols are on the keyboard. Chat mode
                               // is plain text the user may read back.
                               obscureText:
-                                  _gateStage == _AccessGateStage.password &&
+                                  (_gateStage == _AccessGateStage.password ||
+                                          _gateStage ==
+                                              _AccessGateStage.signIn) &&
                                       !_chatMode,
-                              autocorrect: _chatMode ||
-                                  (_gateStage != _AccessGateStage.password &&
-                                      _gateStage !=
-                                          _AccessGateStage.existingAccount &&
-                                      _gateStage != _AccessGateStage.email),
+                              autocorrect: _chatMode || !_isCredentialStage,
                               enableSuggestions:
-                                  _gateStage != _AccessGateStage.password ||
+                                  (_gateStage != _AccessGateStage.password &&
+                                          _gateStage !=
+                                              _AccessGateStage.signIn) ||
                                       _chatMode,
                               // Why: the confirmation step also accepts words
                               // ("didn't get it", "wrong email"), so no number pad.
                               keyboardType: _chatMode ||
                                       _gateStage == _AccessGateStage.password ||
+                                      _gateStage == _AccessGateStage.signIn ||
                                       _gateStage == _AccessGateStage.awaitOtp
                                   ? TextInputType.text
                                   : _gateStage == _AccessGateStage.email ||
+                                          _gateStage ==
+                                              _AccessGateStage.signInEmail ||
                                           _gateStage ==
                                               _AccessGateStage.existingAccount
                                       ? TextInputType.emailAddress
@@ -2448,6 +2779,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         case _AccessGateStage.confirmDetails:
         case _AccessGateStage.password:
         case _AccessGateStage.existingAccount:
+        case _AccessGateStage.signIn:
+        case _AccessGateStage.signInEmail:
         case _AccessGateStage.awaitOtp:
           return const [];
         case _AccessGateStage.vpn:

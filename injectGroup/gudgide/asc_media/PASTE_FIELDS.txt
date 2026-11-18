@@ -53,3 +53,4 @@ Education
 
 === APP REVIEW NOTES ===
 Demo sign-in: create a fresh email/password account in-app, or use a Firebase Auth test user on project gudgide. Location permission is required for corridor routing (Nigeria/UK). Core flows: Onboarding → Chat → Journey → Discover → Profile. Advisor/HITL features require elevated identity as documented in-app. Contact: team@gudgide.com
+

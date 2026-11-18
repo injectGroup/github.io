@@ -2,6 +2,7 @@
 
 **Product:** gudgide Community  
 **Status:** Implemented — contact-sharing violations only (see [Triggers](#triggers))  
+**Next:** member reports, more triggers and ban-evasion risk — [reporting-and-risk.md](./reporting-and-risk.md). A ban is **chat-only** (account and other features stay).  
 **Related:** [community-trust-gamification.md](./community-trust-gamification.md) · [../architecture.md](../architecture.md) · [../operations.md](../operations.md)
 
 ## Goal
@@ -66,5 +67,5 @@ Not strike triggers yet: AI-judged `flag_moderation` tool calls (risk of false p
 ## Open follow-ups
 
 - Staff screen to review flags and reinstate without editing Firestore by hand.
-- Strike expiry (for example, one strike drops after 90 clean days) — not in this pass.
+- Strike expiry: **decided — strikes never expire**; only a staff review removes one ([reporting-and-risk.md](./reporting-and-risk.md) D2).
 - `moderationFlags` is not yet shown in the Admin dashboard from Firestore (the Admin list is session-local).

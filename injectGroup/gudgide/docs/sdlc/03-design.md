@@ -28,6 +28,7 @@ Produce HLD/LLD, information architecture, Firestore schema, RBAC/security sketc
 | Chat data tiers (cost-aware) | [chat-data-tiers.md](../design/chat-data-tiers.md) — Firestore 30d + BigQuery + communityWisdom |
 | AI verification cache | [ai-verification-cache.md](../design/ai-verification-cache.md) — two-speed gate, volatility TTL, watcher |
 | Community trust gamification | [community-trust-gamification.md](../design/community-trust-gamification.md) — dual-axis badges, peer+AI trust, Player Card, tier unlocks |
+| Legal documents and subscriptions | [legal-and-subscriptions.md](../design/legal-and-subscriptions.md) — Terms, Customer Protection, Privacy Policy, 14-day refund decision, billing requirements |
 | Shell section cards | [shell-section-cards.md](../design/shell-section-cards.md) — Profile / Journey / Discover titled `AppSectionCard` chrome (anti-flat-stream) |
 
 ## HLD summary

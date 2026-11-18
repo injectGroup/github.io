@@ -23,6 +23,10 @@ Honour the UK GDPR **Right to Erasure** without annihilating community chat cont
 | Storage `users/{uid}/`, `journeys/{uid}/` | `journeyInsights` / `communityWisdom` with anon `userId` | — |
 | `identityVerification`, OTPs, dossier invites/index, workspace notes/calendar | Feedback / escalations / moderation / reputation events with stripped PII snapshots | — |
 
+## Banned members
+
+Deleting an account must not clear a ban. For a member whose chat access was removed, keep only the `bans/{id}` record (raw IP, raw email, hashes, rule id, decision date) for the period in [reporting-and-risk.md](./reporting-and-risk.md) section 7 (ban in force plus 12 months, outer limit 6 years). `processScheduledAccountDeletions` must skip that collection when P4 ships. The member is told in Terms section 7 and Customer Protection section 5. Legal basis for the retained record needs DPO and counsel confirmation.
+
 ## Audit
 
 - Firestore `accountDeletionEvents/{id}`: `{ requestId, status, fulfilledAt }` — **no email or name**.

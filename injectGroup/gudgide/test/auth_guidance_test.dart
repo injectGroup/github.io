@@ -113,19 +113,29 @@ void main() {
   });
 
   group('toAuthEvent', () {
-    test('carries outcome, email and code but never a password', () {
-      final event = AuthGuidance.forSignInError('wrong-password')
-          .toAuthEvent(email: 'ada@example.com', code: 'wrong-password');
+    test('carries outcome, email and an operational code, never a password', () {
+      final event = AuthGuidance.forSignInError('too-many-requests')
+          .toAuthEvent(email: 'ada@example.com', code: 'too-many-requests');
 
       expect(event, {
-        'outcome': 'credentials_rejected',
-        'code': 'wrong-password',
+        'outcome': 'too_many_requests',
+        'code': 'too-many-requests',
         'email': 'ada@example.com',
       });
       expect(
         event.keys.map((k) => k.toLowerCase()),
         isNot(contains('password')),
       );
+    });
+
+    test('drops credential-mismatch codes so the guide cannot infer existence', () {
+      for (final code in AuthGuidance.credentialMismatchCodes) {
+        final event = AuthGuidance.forSignInError(code)
+            .toAuthEvent(email: 'ada@example.com', code: code);
+
+        expect(event.containsKey('code'), isFalse, reason: code);
+        expect(event.values, isNot(contains('user-not-found')), reason: code);
+      }
     });
 
     test('omits an empty code', () {

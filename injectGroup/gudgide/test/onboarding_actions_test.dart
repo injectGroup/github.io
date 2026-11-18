@@ -388,6 +388,143 @@ void main() {
       expect(map['allowedActions'], containsAll(['resend_otp', 'change_email']));
     });
   });
+
+  group('returning-user sign-in', () {
+    const reset = OnboardingAction(type: OnboardingActionType.requestReset);
+
+    OnboardingAction switchTo(String email) => OnboardingAction(
+          type: OnboardingActionType.switchSignInEmail,
+          value: email,
+        );
+
+    test('the sign-in stages offer only the recovery moves', () {
+      expect(
+        OnboardingPolicy.allowedActions(_at('signIn', email: 'ada@example.com')),
+        {
+          OnboardingActionType.requestReset,
+          OnboardingActionType.switchSignInEmail,
+          OnboardingActionType.none,
+        },
+      );
+      expect(
+        OnboardingPolicy.allowedActions(_at('signInEmail')),
+        {OnboardingActionType.switchSignInEmail, OnboardingActionType.none},
+      );
+    });
+
+    test('sign-in is not account creation: nothing is editable or reachable', () {
+      final map = _at('signIn', email: 'ada@example.com').toMap();
+      expect(map['editableFields'], isEmpty);
+      expect(map['gotoStages'], isEmpty);
+      expect(map['allowedActions'], isNot(contains('set_field')));
+      expect(map['allowedActions'], isNot(contains('goto_stage')));
+    });
+
+    test('request_reset is accepted for the address on screen', () {
+      final review = OnboardingPolicy.review(
+        [reset],
+        _at('signIn', email: 'ada@example.com'),
+        userMessage: 'I forgot my password',
+      );
+      expect(review.rejected, isEmpty);
+      expect(review.accepted.single.type, OnboardingActionType.requestReset);
+      expect(review.accepted.single.value, isNull);
+    });
+
+    test('request_reset carries no address, so it cannot target someone else', () {
+      final review = OnboardingPolicy.review(
+        [
+          const OnboardingAction(
+            type: OnboardingActionType.requestReset,
+            value: 'victim@example.com',
+          ),
+        ],
+        _at('signIn', email: 'ada@example.com'),
+        userMessage: 'reset victim@example.com please',
+      );
+      expect(review.accepted.single.value, isNull);
+    });
+
+    test('request_reset needs an address to send to', () {
+      final review = OnboardingPolicy.review(
+        [reset],
+        _at('signIn'),
+        userMessage: 'forgot my password',
+      );
+      expect(review.accepted, isEmpty);
+      expect(review.rejected.single.reason, 'no_email');
+    });
+
+    test('request_reset is also allowed when sign-up hit an existing account', () {
+      final review = OnboardingPolicy.review(
+        [reset],
+        _at('existingAccount', email: 'ada@example.com'),
+        userMessage: 'I forgot it',
+      );
+      expect(review.accepted, hasLength(1));
+    });
+
+    test('request_reset is refused on an unrelated stage', () {
+      final review = OnboardingPolicy.review(
+        [reset],
+        _at('firstName'),
+        userMessage: 'I forgot my password',
+      );
+      expect(review.rejected.single.reason, 'not_allowed_in_stage');
+    });
+
+    test('switch_sign_in_email takes the address from the user message', () {
+      final review = OnboardingPolicy.review(
+        [switchTo('Other@Example.com')],
+        _at('signIn', email: 'ada@example.com'),
+        userMessage: 'I actually use other@example.com',
+      );
+      expect(review.accepted.single.value, 'other@example.com');
+    });
+
+    test('switch_sign_in_email refuses an address the user never typed', () {
+      final review = OnboardingPolicy.review(
+        [switchTo('other@example.com')],
+        _at('signIn', email: 'ada@example.com'),
+        userMessage: 'use my other email',
+      );
+      expect(review.rejected.single.reason, 'value_not_in_user_message');
+    });
+
+    test('switch_sign_in_email refuses the same or a malformed address', () {
+      final same = OnboardingPolicy.review(
+        [switchTo('ada@example.com')],
+        _at('signIn', email: 'ada@example.com'),
+        userMessage: 'ada@example.com',
+      );
+      expect(same.rejected.single.reason, 'same_email');
+
+      final bad = OnboardingPolicy.review(
+        [switchTo('not-an-email')],
+        _at('signInEmail', email: 'ada@example.com'),
+        userMessage: 'not-an-email',
+      );
+      expect(bad.rejected.single.reason, 'invalid_email');
+    });
+
+    test('a guide cannot use sign-in moves to edit names or jump stages', () {
+      final review = OnboardingPolicy.review(
+        [_set('firstName', 'Mallory'), proposesGoto('nationalities')],
+        _at('signIn', email: 'ada@example.com'),
+        userMessage: 'my name is Mallory, go back to nationalities',
+      );
+      expect(review.accepted, isEmpty);
+      expect(
+        review.rejected.map((r) => r.reason),
+        everyElement('not_allowed_in_stage'),
+      );
+    });
+
+    test('the sign-in snapshot never carries a password', () {
+      final map = _at('signIn', email: 'ada@example.com').toMap();
+      expect(map.toString().toLowerCase(), isNot(contains('password')));
+    });
+  });
 }
 
 OnboardingAction proposesGoto(String stage) => OnboardingAction(

@@ -142,9 +142,33 @@ class HelpSupportScreen extends StatelessWidget {
                   answer:
                       'Cancel any time from Profile → Plan or through in-app support. '
                       'You keep paid features until the end of the period you paid for. '
-                      'If you were charged by mistake, tell support in the app. '
-                      'UK customers also have a 14-day right to cancel a new online '
-                      'subscription. Full details are in Legal → Customer Protection.',
+                      'Everyone, in the UK and Nigeria, can cancel a new subscription '
+                      'within 14 days of subscribing for a refund, less the cost of the '
+                      'days already used because Plus starts straight away. After 14 '
+                      'days, cancelling stops the next renewal but the period you '
+                      'already paid for is not refunded. If you were charged by '
+                      'mistake, twice, or after cancelling, we refund that charge in '
+                      'full. Details are in Legal → Customer Protection, section 7.',
+                ),
+                _FaqTile(
+                  question: 'What data does gudgide keep about me?',
+                  answer:
+                      'Your account and profile, the identity details you confirm, '
+                      'your chat messages, Workspace notes, and Journey answers, plus '
+                      'payment records and security signals such as your IP address. '
+                      'We never sell your data or use it for advertising. Legal → '
+                      'Privacy Policy lists everything, who sees it, and how long we '
+                      'keep it.',
+                ),
+                _FaqTile(
+                  question: 'How do I delete my account?',
+                  answer:
+                      'Open Settings → Delete account and confirm with your password. '
+                      'You have 30 days to change your mind: sign in again and the '
+                      'deletion is cancelled. After that your profile, identity '
+                      'details, and files are erased and your chat messages stay '
+                      'without your name. Ban records and payment records are kept as '
+                      'the Privacy Policy explains.',
                 ),
                 _FaqTile(
                   question: 'How am I protected as a customer?',
@@ -259,6 +283,17 @@ class HelpSupportScreen extends StatelessWidget {
                     context,
                     LegalDocKind.customerProtection,
                   ),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const AppIcon(GudgideIcon.lock),
+                  title: const Text('Privacy Policy'),
+                  subtitle: const Text(
+                    'What we collect, who sees it, and deleting your account',
+                  ),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
+                  onTap: () =>
+                      LegalDocumentScreen.open(context, LegalDocKind.privacy),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,

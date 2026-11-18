@@ -24,11 +24,18 @@ class AuthGuidance {
   final String instruction;
 
   /// `authEvent` for `ragChat`. Never includes a password.
-  Map<String, String> toAuthEvent({required String email, String? code}) => {
-        'outcome': outcome,
-        if (code != null && code.isNotEmpty) 'code': code,
-        'email': email,
-      };
+  ///
+  /// Why: the raw code is dropped for credential mismatches — `user-not-found`
+  /// would let the guide infer that no account exists for the email.
+  Map<String, String> toAuthEvent({required String email, String? code}) {
+    final sendCode =
+        code != null && code.isNotEmpty && !credentialMismatchCodes.contains(code);
+    return {
+      'outcome': outcome,
+      if (sendCode) 'code': code,
+      'email': email,
+    };
+  }
 
   /// Codes Firebase uses for "this email + password pair is not valid".
   /// Why: with email-enumeration protection on, an unknown email and a wrong

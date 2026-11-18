@@ -69,3 +69,37 @@ test("legacyExtractToActions converts old extract fields on account stages", () 
   const otpState = sanitizeOnboardingState({ stage: "awaitOtp" });
   assert.deepEqual(legacyExtractToActions({ firstName: "Ada" }, otpState), []);
 });
+
+const signInState = sanitizeOnboardingState({
+  stage: "signIn",
+  collected: { email: "ada@example.com", password: "hunter2" },
+  allowedActions: ["request_reset", "switch_sign_in_email", "none", "set_field"],
+});
+
+test("sign-in actions pass through when the client allows them", () => {
+  const actions = normalizeOnboardingActions(
+    [
+      { type: "request_reset" },
+      { type: "switch_sign_in_email", value: " Other@Example.com " },
+    ],
+    signInState,
+  );
+  assert.deepEqual(actions, [
+    { type: "request_reset" },
+    { type: "switch_sign_in_email", value: "Other@Example.com" },
+  ]);
+});
+
+test("sign-in actions are dropped on stages that never offered them", () => {
+  assert.deepEqual(
+    normalizeOnboardingActions(
+      [{ type: "request_reset" }, { type: "switch_sign_in_email", value: "a@b.co" }],
+      lastNameState,
+    ),
+    [],
+  );
+});
+
+test("a password in the sign-in snapshot never reaches the prompt state", () => {
+  assert.equal(JSON.stringify(signInState).includes("hunter2"), false);
+});

@@ -123,10 +123,44 @@ void main() {
     expect(protection, contains('cancel at any time'));
   });
 
+  test('subscriptions carry a 14-day refund in both corridors', () {
+    final terms = _flatten(LegalDocuments.termsAndConditions);
+    final protection = _flatten(LegalDocuments.customerProtection);
+
+    expect(terms, contains('within 14 days of subscribing, wherever you live'));
+    expect(terms, contains('less the cost of the days you have already used'));
+    expect(
+      protection,
+      contains('We cannot make a subscription non-refundable'),
+    );
+    expect(
+      protection,
+      contains('same 14-day cancellation right as UK customers'),
+    );
+  });
+
+  test('privacy policy matches the platform design', () {
+    final privacy = _flatten(LegalDocuments.privacyPolicy);
+
+    expect(privacy, contains(GudGideLegal.ukCompanyNumber));
+    expect(privacy, contains(GudGideLegal.ngRcNumber));
+    expect(privacy, contains('Google Vertex AI'));
+    expect(privacy, contains('never sent to the guide'));
+    expect(privacy, contains('about 30 days'));
+    expect(privacy, contains('30-day cooling-off'));
+    expect(privacy, contains('Former Member'));
+    expect(privacy, contains('We do not sell it'));
+    expect(privacy, contains('up to 90 days'));
+    expect(privacy, contains('six years'));
+    expect(privacy, isNot(contains('@')));
+    expect(privacy, isNot(contains('#')));
+  });
+
   test('legal docs exclude email and non-essential filings', () {
     final terms = _flatten(LegalDocuments.termsAndConditions);
     final protection = _flatten(LegalDocuments.customerProtection);
-    final combined = '$terms\n$protection';
+    final privacy = _flatten(LegalDocuments.privacyPolicy);
+    final combined = '$terms\n$protection\n$privacy';
 
     expect(combined, isNot(contains('@')));
     expect(combined, isNot(contains('gmail.com')));

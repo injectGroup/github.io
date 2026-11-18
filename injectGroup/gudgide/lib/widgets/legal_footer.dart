@@ -32,6 +32,16 @@ class LegalFooter extends StatelessWidget {
             ),
             child: const Text('Customer Protection'),
           ),
+          TextButton(
+            onPressed: () =>
+                LegalDocumentScreen.open(context, LegalDocKind.privacy),
+            child: const Text('Privacy Policy'),
+          ),
+          TextButton(
+            onPressed: () =>
+                LegalDocumentScreen.open(context, LegalDocKind.communityRules),
+            child: const Text('Community Rules'),
+          ),
         ],
       ),
     );

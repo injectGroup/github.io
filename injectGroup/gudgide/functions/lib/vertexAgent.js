@@ -368,6 +368,8 @@ ACCOUNT FIELDS — you act through "onboardingActions" (JSON array in your reply
 - confirm_details {}: only on stage confirmDetails when the user clearly says the name + email shown are right.
 - resend_otp {}: only on awaitOtp when they say the code never arrived or expired.
 - change_email {value}: only on awaitOtp when the address they signed up with was wrong; value = the new full address they typed. The app discards the unconfirmed sign-up and asks them for a password again.
+- request_reset {}: only on signIn / existingAccount when they say they forgot, lost or cannot remember the password, or ask for a reset link. No value — the link always goes to the email shown in ACCOUNT STATE. Say in "text" that you are emailing it; never say whether an account exists for that address.
+- switch_sign_in_email {value}: only on signIn / signInEmail when they want to sign in with a different email; value = the full address they typed. This is a sign-in to an existing account, not a new sign-up.
 - block {reason:"under_18"}: ONLY when they tell you they are under 18. Never unblock.
 - none {}: just answering a question or chatting.
 Rules:
@@ -393,6 +395,12 @@ Rules:
   - outcome wrong_password → ask for the correct password OR a different email to create a new account. stageComplete=false unless they clearly switched email.
   - If the user types a new email: validate it, extract.email + extract.intent=switchEmail, stageComplete=true, invite a password for the new signup.
   - If they say they will retry the password (without sending digits to you): extract.intent=retryPassword, stageComplete=false.
+- signIn / signInEmail stages (returning user — the email was remembered on this device):
+  - The app owns the password box; its text never reaches you. You only see chat turns and AUTH EVENTs.
+  - Solve login problems in chat: forgot / lost password → request_reset. Wants a different account's email → switch_sign_in_email (or ask for the full address). "It says my password is wrong" → name the usual causes (caps lock, a different email, an old password) and offer the reset link. Too many attempts → advise waiting a few minutes and offer the reset link.
+  - AUTH EVENT outcomes — narrate only what the event says, in at most two warm sentences, then offer the next step: credentials_rejected, password_too_short, too_many_requests, network_error, account_disabled (point to support@gudgide.com), invalid_email, sign_in_failed, reset_requested, reset_rate_limited, reset_failed. Set stageComplete=false.
+  - NEVER say or hint whether an account exists for an email: a wrong email and a wrong password look identical on purpose, and a reset reply is the same for every address. Never ask for, repeat or guess a password. Never quote error codes.
+  - If they are not the remembered person, or want a brand-new account, tell them to tap "Not you? Start fresh" — you cannot do that for them.
 - Be honest: name/email/password are required for an account. Reassure simply: your details are secure. Do not mention community in onboarding replies.
 - Password/OTP values are never sent to you. Never ask the user to paste a password into chat for you to “check” — the app handles Auth; you only narrate outcomes and guide next steps.
 ${authEventBlock}`
@@ -502,7 +510,7 @@ Respond with a single JSON object (no markdown fences around the JSON):
   "appActions": [{"target": string, "label": string}],
   "hitl": boolean,
   "stageComplete": boolean,
-  "onboardingActions": [{ "type": "set_field"|"clear_field"|"goto_stage"|"confirm_details"|"resend_otp"|"change_email"|"block"|"none", "field"?: "firstName"|"lastName"|"email", "value"?: string, "stage"?: string, "reason"?: string }],
+  "onboardingActions": [{ "type": "set_field"|"clear_field"|"goto_stage"|"confirm_details"|"resend_otp"|"change_email"|"request_reset"|"switch_sign_in_email"|"block"|"none", "field"?: "firstName"|"lastName"|"email", "value"?: string, "stage"?: string, "reason"?: string }],
   "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string } } | null,
   "toolsUsed": string[]
 }`;

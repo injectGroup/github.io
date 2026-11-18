@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/features/legal/legal_documents.dart';
 
-enum LegalDocKind { terms, customerProtection }
+enum LegalDocKind { terms, customerProtection, privacy, communityRules }
 
 class LegalDocumentScreen extends StatelessWidget {
   const LegalDocumentScreen({super.key, required this.kind});
@@ -10,17 +10,18 @@ class LegalDocumentScreen extends StatelessWidget {
 
   static Future<void> open(BuildContext context, LegalDocKind kind) {
     return Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => LegalDocumentScreen(kind: kind),
-      ),
+      MaterialPageRoute<void>(builder: (_) => LegalDocumentScreen(kind: kind)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final doc = kind == LegalDocKind.terms
-        ? LegalDocuments.termsAndConditions
-        : LegalDocuments.customerProtection;
+    final doc = switch (kind) {
+      LegalDocKind.terms => LegalDocuments.termsAndConditions,
+      LegalDocKind.customerProtection => LegalDocuments.customerProtection,
+      LegalDocKind.privacy => LegalDocuments.privacyPolicy,
+      LegalDocKind.communityRules => LegalDocuments.communityRules,
+    };
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
@@ -82,9 +83,7 @@ class _OperatorCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: scheme.outline.withValues(alpha: 0.28),
-        ),
+        border: Border.all(color: scheme.outline.withValues(alpha: 0.28)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
