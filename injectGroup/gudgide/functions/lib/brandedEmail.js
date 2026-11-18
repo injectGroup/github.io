@@ -528,6 +528,9 @@ function buildFeedbackOpsReportEmail(opts) {
   const menu = String(opts.menu || "App");
   const note = String(opts.note || "").slice(0, 4000);
   const feedbackId = String(opts.feedbackId || "");
+  const screenshots = Array.isArray(opts.screenshots)
+    ? opts.screenshots.map(String).filter(Boolean)
+    : [];
   const user = opts.user && typeof opts.user === "object" ? opts.user : {};
   const email = String(user.email || opts.email || "")
     .trim()
@@ -563,6 +566,9 @@ function buildFeedbackOpsReportEmail(opts) {
     "",
     "message:",
     note || "(empty)",
+    ...(screenshots.length
+      ? ["", "screenshots:", ...screenshots.map((url, i) => `${i + 1}. ${url}`)]
+      : []),
   ]);
   const text = `gudgide ops report — ${kind}\n\n${detail}`;
 

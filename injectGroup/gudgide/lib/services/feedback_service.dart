@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
@@ -14,12 +16,19 @@ class FeedbackService {
   final FirebaseFunctions _functions;
   final FirebaseFirestore _db;
 
+  /// Matches `FEEDBACK_MAX_SCREENSHOTS` in functions/index.js.
+  static const maxScreenshots = 3;
+
+  /// Raw-byte cap per screenshot; the callable rejects ~1.5MB+ (base64 limit).
+  static const maxScreenshotBytes = 1500 * 1024;
+
   /// Writes Firestore feedback and emails team@gudgide.com with full user details.
   Future<FeedbackSubmitResult> submit({
     required SessionState session,
     required String menu,
     required String note,
     String kind = 'feedback',
+    List<Uint8List> screenshots = const [],
   }) async {
     final trimmed = note.trim();
     if (trimmed.isEmpty) {
@@ -38,12 +47,18 @@ class FeedbackService {
         'pathway': session.pathway?.name,
         'readinessStage': session.readinessStage,
         'identityLevel': session.identityLevel,
+        if (screenshots.isNotEmpty)
+          'screenshots': [
+            for (final bytes in screenshots.take(maxScreenshots))
+              {'contentType': 'image/jpeg', 'bytesBase64': base64Encode(bytes)},
+          ],
       });
       final data = Map<String, dynamic>.from(response.data as Map? ?? {});
       return FeedbackSubmitResult(
         ok: data['ok'] == true,
         feedbackId: data['feedbackId']?.toString(),
         opsReported: data['opsReported'] == true,
+        screenshotsSaved: (data['screenshotsSaved'] as num?)?.toInt() ?? 0,
       );
     } on FirebaseFunctionsException catch (e) {
       if (kDebugMode) {
@@ -86,6 +101,7 @@ class FeedbackSubmitResult {
     required this.ok,
     this.feedbackId,
     this.opsReported = false,
+    this.screenshotsSaved = 0,
     this.message,
     this.localOnly = false,
   });
@@ -93,6 +109,7 @@ class FeedbackSubmitResult {
   final bool ok;
   final String? feedbackId;
   final bool opsReported;
+  final int screenshotsSaved;
   final String? message;
   final bool localOnly;
 }
@@ -109,9 +126,11 @@ class StaffFeedbackEntry {
     required this.userEmail,
     required this.createdAt,
     this.userSummary = '',
+    this.screenshotUrls = const [],
   });
 
   final String id;
+  final List<String> screenshotUrls;
   final String menu;
   final String note;
   final String kind;
@@ -158,6 +177,11 @@ class StaffFeedbackEntry {
       userEmail: email,
       createdAt: created is Timestamp ? created.toDate() : null,
       userSummary: parts.join(' · '),
+      screenshotUrls: data['screenshots'] is List
+          ? (data['screenshots'] as List)
+              .whereType<String>()
+              .toList(growable: false)
+          : const [],
     );
   }
 }

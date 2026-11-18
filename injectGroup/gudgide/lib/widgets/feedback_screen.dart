@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// Full-screen menu feedback / email-operators (replaces modal + mailto).
 class FeedbackScreen extends StatefulWidget {
@@ -46,14 +48,48 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   final _controller = TextEditingController();
   late final FeedbackService _feedback =
       widget.feedbackService ?? FeedbackService();
+  final _screenshots = <Uint8List>[];
   bool _busy = false;
+  String? _attachError;
 
   bool get _isOperators => widget.kind == 'email_operators';
+  bool get _canAttachMore =>
+      _screenshots.length < FeedbackService.maxScreenshots;
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _addScreenshot() async {
+    if (_busy || !_canAttachMore) return;
+    setState(() => _attachError = null);
+    try {
+      // Why: downscale at pick time so three shots stay under the callable payload cap.
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty) return;
+      if (bytes.lengthInBytes > FeedbackService.maxScreenshotBytes) {
+        setState(
+          () => _attachError = 'That screenshot is too large. Pick a smaller one.',
+        );
+        return;
+      }
+      setState(() => _screenshots.add(bytes));
+    } catch (e) {
+      debugPrint('feedback_screenshot_pick_failed: $e');
+      if (!mounted) return;
+      setState(
+        () => _attachError = 'Could not add that screenshot. Try again.',
+      );
+    }
   }
 
   Future<void> _submit() async {
@@ -65,20 +101,25 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       menu: widget.menu,
       note: note,
       kind: widget.kind,
+      screenshots: List.of(_screenshots),
     );
     if (!mounted) return;
     // Why: capture messenger before pop — this route's context is disposed after.
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
+    final screenshotsLost = _screenshots.length > result.screenshotsSaved;
     final okCopy = _isOperators
         ? 'Message sent — thank you'
         : 'Feedback sent — thank you';
+    final okWithShotsCopy = screenshotsLost && _screenshots.isNotEmpty
+        ? '$okCopy (some screenshots could not be attached)'
+        : okCopy;
     final failCopy = result.localOnly
         ? (result.message ??
             'Saved on this device only — team email may retry later')
         : (result.message ?? 'Could not submit. Try again.');
     messenger.showSnackBar(
-      SnackBar(content: Text(result.ok ? okCopy : failCopy)),
+      SnackBar(content: Text(result.ok ? okWithShotsCopy : failCopy)),
     );
   }
 
@@ -120,6 +161,16 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              _ScreenshotStrip(
+                screenshots: _screenshots,
+                enabled: !_busy,
+                canAddMore: _canAttachMore,
+                errorText: _attachError,
+                onAdd: _addScreenshot,
+                onRemove: (index) =>
+                    setState(() => _screenshots.removeAt(index)),
+              ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : _submit,
@@ -129,6 +180,88 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ScreenshotStrip extends StatelessWidget {
+  const _ScreenshotStrip({
+    required this.screenshots,
+    required this.enabled,
+    required this.canAddMore,
+    required this.onAdd,
+    required this.onRemove,
+    this.errorText,
+  });
+
+  final List<Uint8List> screenshots;
+  final bool enabled;
+  final bool canAddMore;
+  final String? errorText;
+  final VoidCallback onAdd;
+  final ValueChanged<int> onRemove;
+
+  static const double _thumbSize = 72;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (var i = 0; i < screenshots.length; i++)
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.memory(
+                      screenshots[i],
+                      width: _thumbSize,
+                      height: _thumbSize,
+                      fit: BoxFit.cover,
+                      semanticLabel: 'Screenshot ${i + 1}',
+                    ),
+                  ),
+                  Positioned(
+                    // Why: kept inside the thumbnail bounds so the tap target is hit-testable.
+                    top: 0,
+                    right: 0,
+                    child: IconButton.filledTonal(
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 16,
+                      tooltip: 'Remove screenshot ${i + 1}',
+                      onPressed: enabled ? () => onRemove(i) : null,
+                      icon: const Icon(Icons.close),
+                    ),
+                  ),
+                ],
+              ),
+            if (canAddMore)
+              OutlinedButton.icon(
+                onPressed: enabled ? onAdd : null,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(
+                  screenshots.isEmpty ? 'Add screenshot' : 'Add another',
+                ),
+              ),
+          ],
+        ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              errorText!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

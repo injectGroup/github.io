@@ -165,6 +165,8 @@ class _AdminScreenState extends State<AdminScreen> {
                         [
                           if (f.userSummary.isNotEmpty) f.userSummary,
                           f.note,
+                          if (f.screenshotUrls.isNotEmpty)
+                            'Screenshots:\n${f.screenshotUrls.join('\n')}',
                           if (f.createdAt != null)
                             f.createdAt!.toIso8601String(),
                         ].join('\n'),

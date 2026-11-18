@@ -472,6 +472,8 @@ async function redactSecondaryCollections(db, uid, anonId, email) {
       if (collection === "feedback") {
         patch.user = FieldValue.delete();
         patch.email = FieldValue.delete();
+        // Why: files live under users/{uid}/ and are deleted below — drop dead links.
+        patch.screenshots = FieldValue.delete();
       }
       if (collection === "escalations") {
         patch.transcriptSnippet = maskPii(

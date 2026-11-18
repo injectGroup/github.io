@@ -1,0 +1,60 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/widgets/feedback_screen.dart';
+
+/// Records submit arguments; avoids touching Firebase.
+class _FakeFeedbackService implements FeedbackService {
+  List<Uint8List>? lastScreenshots;
+
+  @override
+  Future<FeedbackSubmitResult> submit({
+    required SessionState session,
+    required String menu,
+    required String note,
+    String kind = 'feedback',
+    List<Uint8List> screenshots = const [],
+  }) async {
+    lastScreenshots = screenshots;
+    return FeedbackSubmitResult(
+      ok: true,
+      screenshotsSaved: screenshots.length,
+    );
+  }
+
+  @override
+  Stream<List<StaffFeedbackEntry>> watchInbox({int limit = 50}) =>
+      const Stream.empty();
+}
+
+void main() {
+  testWidgets('feedback screen offers screenshot attach and text-only submit',
+      (tester) async {
+    final service = _FakeFeedbackService();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FeedbackScreen(
+          session: SessionState(),
+          menu: 'Profile',
+          feedbackService: service,
+        ),
+      ),
+    );
+
+    expect(find.text('Add screenshot'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Button overlaps text');
+    await tester.tap(find.text('Submit'));
+    await tester.pump();
+
+    expect(service.lastScreenshots, isEmpty);
+  });
+
+  test('screenshot limits mirror the callable contract', () {
+    expect(FeedbackService.maxScreenshots, 3);
+    expect(FeedbackService.maxScreenshotBytes, lessThan(1600 * 1024));
+  });
+}

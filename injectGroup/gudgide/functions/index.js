@@ -1422,12 +1422,81 @@ exports.verifyRegistrationOtp = onCall(
   }
 );
 
+const FEEDBACK_MAX_SCREENSHOTS = 3;
+// Why: callables are JSON — ~1.5MB raw per screenshot keeps three well under the 10MB request cap.
+const FEEDBACK_MAX_SCREENSHOT_BASE64 = 2_100_000;
+
+/** Validates the client `screenshots` payload before anything is written. */
+function parseFeedbackScreenshots(raw) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) {
+    throw new HttpsError("invalid-argument", "screenshots must be a list");
+  }
+  if (raw.length > FEEDBACK_MAX_SCREENSHOTS) {
+    throw new HttpsError(
+      "invalid-argument",
+      `At most ${FEEDBACK_MAX_SCREENSHOTS} screenshots`,
+    );
+  }
+  return raw.map((item) => {
+    const contentType = String(item?.contentType || "image/jpeg")
+      .trim()
+      .toLowerCase();
+    const base64 = String(item?.bytesBase64 || "").trim();
+    if (!contentType.startsWith("image/") || !base64) {
+      throw new HttpsError("invalid-argument", "Invalid screenshot");
+    }
+    if (base64.length > FEEDBACK_MAX_SCREENSHOT_BASE64) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Screenshot too large — pick a smaller one",
+      );
+    }
+    return { contentType, buffer: Buffer.from(base64, "base64") };
+  });
+}
+
+/**
+ * Stores screenshots under users/{uid}/feedback/{feedbackId}/ and returns
+ * token download URLs. Under users/{uid}/ so account deletion wipes them.
+ * Per-file failures are logged and skipped so the text feedback is never lost.
+ */
+async function saveFeedbackScreenshots(uid, feedbackId, screenshots) {
+  const bucket = getStorage().bucket("gudgide.firebasestorage.app");
+  const urls = [];
+  for (const [index, shot] of screenshots.entries()) {
+    if (!shot.buffer.length) continue;
+    const path = `users/${uid}/feedback/${feedbackId}/shot_${index + 1}.jpg`;
+    const token = randomUUID();
+    try {
+      await bucket.file(path).save(shot.buffer, {
+        metadata: {
+          contentType: shot.contentType,
+          metadata: { uploadedBy: uid, firebaseStorageDownloadTokens: token },
+        },
+        resumable: false,
+        validation: false,
+      });
+      urls.push(
+        `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`,
+      );
+    } catch (err) {
+      console.error("feedback_screenshot_save_failed", {
+        feedbackId,
+        index,
+        message: err?.message || String(err),
+      });
+    }
+  }
+  return urls;
+}
+
 /**
  * In-app feedback / Email operators → Firestore staff inbox + team@gudgide.com.
  * Why: local-only session feedback and blank mailto left ops without user context.
  */
 exports.submitFeedback = onCall(
-  { secrets: [mailPass], timeoutSeconds: 30 },
+  { secrets: [mailPass], timeoutSeconds: 60, memory: "512MiB" },
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in required");
@@ -1437,6 +1506,7 @@ exports.submitFeedback = onCall(
     if (!note) {
       throw new HttpsError("invalid-argument", "note required");
     }
+    const screenshots = parseFeedbackScreenshots(request.data?.screenshots);
     const menu = String(request.data?.menu || "App").trim().slice(0, 120);
     const kindRaw = String(request.data?.kind || "feedback")
       .trim()
@@ -1483,13 +1553,21 @@ exports.submitFeedback = onCall(
       passportNumber: String(userDoc.passportNumber || "").trim(),
     };
 
-    const ref = await db.collection("feedback").add({
+    // Why: id first so screenshots can live under the feedback id in Storage.
+    const ref = db.collection("feedback").doc();
+    const screenshotUrls = await saveFeedbackScreenshots(
+      uid,
+      ref.id,
+      screenshots,
+    );
+    await ref.set({
       userId: uid,
       menu,
       note: note.slice(0, 4000),
       kind,
       status: "open",
       user: userSnapshot,
+      screenshots: screenshotUrls,
       createdAt: FieldValue.serverTimestamp(),
     });
 
@@ -1506,6 +1584,7 @@ exports.submitFeedback = onCall(
         menu,
         note,
         feedbackId: ref.id,
+        screenshots: screenshotUrls,
         user: userSnapshot,
         uid,
         email,
@@ -1525,6 +1604,7 @@ exports.submitFeedback = onCall(
     return {
       ok: true,
       feedbackId: ref.id,
+      screenshotsSaved: screenshotUrls.length,
       opsReported,
       reportingEmail: REPORTING_EMAIL,
     };
