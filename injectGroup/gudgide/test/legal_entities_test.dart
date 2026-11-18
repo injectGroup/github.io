@@ -50,10 +50,7 @@ void main() {
   });
 
   test('onboarding trust copy exposes dual registry numbers and links', () {
-    expect(
-      GudGideLegal.onboardingTrustMessage,
-      contains('You are protected'),
-    );
+    expect(GudGideLegal.onboardingTrustMessage, contains('You are protected'));
     expect(
       GudGideLegal.onboardingTrustMessage,
       contains(GudGideLegal.ukCompanyNumber),
@@ -72,6 +69,58 @@ void main() {
       GudGideLegal.registryVerifyLinks.map((l) => l.label).toList(),
       containsAll(['Companies House (UK)', 'CAC (Nigeria)']),
     );
+  });
+
+  test('community rules list R1 to R11 and the chat-only ban', () {
+    final rules = _flatten(LegalDocuments.communityRules);
+
+    for (var n = 1; n <= 11; n++) {
+      expect(rules, contains('R$n ·'), reason: 'rule R$n missing');
+    }
+    expect(rules, contains('Strikes do not expire'));
+    expect(rules, contains('Your account stays open'));
+    expect(rules, isNot(contains('@')));
+    expect(rules, isNot(contains('#')));
+  });
+
+  test('terms disclose security signals, ban record and appeals', () {
+    final terms = _flatten(LegalDocuments.termsAndConditions);
+    final protection = _flatten(LegalDocuments.customerProtection);
+
+    expect(terms, contains('IP address'));
+    expect(terms, contains('identifier created for your installation'));
+    expect(terms, contains('even if you delete your account'));
+    expect(terms, contains('review any strike, restriction, or ban'));
+    expect(protection, contains('limited record of the ban'));
+  });
+
+  test('terms make subscription the basis of general use', () {
+    final terms = _flatten(LegalDocuments.termsAndConditions);
+
+    expect(
+      terms,
+      contains('general use of gudgide is on a subscription basis'),
+    );
+    expect(terms, contains('Subscriptions, fees and payments'));
+    expect(terms, contains('renews every month until you cancel it'));
+    expect(terms, contains('You can cancel at any time'));
+  });
+
+  test('customer protection covers UK and Nigeria rights and reporting', () {
+    final protection = _flatten(LegalDocuments.customerProtection);
+
+    expect(protection, contains('Consumer Rights Act 2015'));
+    expect(protection, contains('Consumer Contracts Regulations 2013'));
+    expect(protection, contains('Information Commissioner'));
+    expect(
+      protection,
+      contains('Federal Competition and Consumer Protection Act 2018'),
+    );
+    expect(protection, contains('Nigeria Data Protection Act 2023'));
+    expect(protection, contains('fccpc.gov.ng'));
+    expect(protection, contains('ndpc.gov.ng'));
+    expect(protection, contains('Reporting a problem or reporting us'));
+    expect(protection, contains('cancel at any time'));
   });
 
   test('legal docs exclude email and non-essential filings', () {

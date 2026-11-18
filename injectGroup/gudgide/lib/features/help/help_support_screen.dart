@@ -87,9 +87,8 @@ class HelpSupportScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 12, bottom: 4),
                     child: Text(
                       menu,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: scheme.primary,
-                          ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(color: scheme.primary),
                     ),
                   ),
                   for (final entry in AppNavCatalog.forMenu(menu))
@@ -128,6 +127,70 @@ class HelpSupportScreen extends StatelessWidget {
                   answer:
                       'Prices follow your corridor (UK GBP or Nigeria NGN). '
                       'Open Profile → Plan for Plus and adviser booking.',
+                ),
+                _FaqTile(
+                  question: 'Is gudgide a subscription?',
+                  answer:
+                      'Yes. Using gudgide is on a subscription basis. Every account '
+                      'has a plan: Free, or gudgide Plus (paid monthly). Plus renews '
+                      'every month until you cancel. We show the price and renewal '
+                      'before you subscribe. Adviser sessions are separate one-off '
+                      'payments, not part of a subscription.',
+                ),
+                _FaqTile(
+                  question: 'How do I cancel or get a refund?',
+                  answer:
+                      'Cancel any time from Profile → Plan or through in-app support. '
+                      'You keep paid features until the end of the period you paid for. '
+                      'If you were charged by mistake, tell support in the app. '
+                      'UK customers also have a 14-day right to cancel a new online '
+                      'subscription. Full details are in Legal → Customer Protection.',
+                ),
+                _FaqTile(
+                  question: 'How am I protected as a customer?',
+                  answer:
+                      'gudgide is run by one company registered in both the UK '
+                      '(Recapture Me Ltd) and Nigeria (RECAPTURE LTD), and you can '
+                      'verify both registrations. Prices are shown before you pay, '
+                      'job seekers are never charged for placement, AI answers are '
+                      'general information only, and strikes or bans can be reviewed '
+                      'by a different member of staff. Legal → Customer Protection '
+                      'has the full list.',
+                ),
+                _FaqTile(
+                  question: 'What are my rights in the UK?',
+                  answer:
+                      'You have the right to services that are as described and of '
+                      'satisfactory quality (Consumer Rights Act 2015), a 14-day right '
+                      'to cancel a new online subscription (Consumer Contracts '
+                      'Regulations 2013), and data-protection rights to access, '
+                      'correct, erase, restrict, move, and object (UK GDPR). You can '
+                      'complain to the Information Commissioner’s Office (ico.org.uk) '
+                      'about how your data is used, and get free advice from '
+                      'Citizens Advice.',
+                ),
+                _FaqTile(
+                  question: 'What are my rights in Nigeria?',
+                  answer:
+                      'You are protected against misleading claims, unfair contract '
+                      'terms, and poor-quality services, and you have the right to a '
+                      'fair remedy (Federal Competition and Consumer Protection Act '
+                      '2018). You also have data-protection rights to access, correct, '
+                      'erase, restrict, move, and object (Nigeria Data Protection Act '
+                      '2023). You can complain to the FCCPC (fccpc.gov.ng) about a '
+                      'consumer issue and to the NDPC (ndpc.gov.ng) about your data.',
+                ),
+                _FaqTile(
+                  question: 'How do I report a problem or report gudgide?',
+                  answer:
+                      'First, use in-app chat or Send feedback to support below. If '
+                      'you are not happy with the answer, ask for a review and a '
+                      'different member of staff will look at it. You can also go to '
+                      'a regulator at any time without using our process first: in '
+                      'the UK, Citizens Advice, the ICO, or the Immigration Advice '
+                      'Authority; in Nigeria, the FCCPC or the NDPC. Report scams to '
+                      'the police, or in Nigeria to the EFCC. See Legal → Customer '
+                      'Protection, sections 10 and 11.',
                 ),
               ],
             ),
@@ -189,12 +252,23 @@ class HelpSupportScreen extends StatelessWidget {
                   leading: const AppIcon(GudgideIcon.verifiedUser),
                   title: const Text('Customer Protection'),
                   subtitle: const Text(
-                    'Safeguards, complaints, and your rights',
+                    'Safeguards, UK and Nigeria rights, subscriptions, and reporting',
                   ),
                   trailing: const AppIcon(GudgideIcon.chevronRight),
                   onTap: () => LegalDocumentScreen.open(
                     context,
                     LegalDocKind.customerProtection,
+                  ),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const AppIcon(GudgideIcon.forum),
+                  title: const Text('Community Rules'),
+                  subtitle: const Text('What is allowed, strikes, and appeals'),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
+                  onTap: () => LegalDocumentScreen.open(
+                    context,
+                    LegalDocKind.communityRules,
                   ),
                 ),
               ],
@@ -244,10 +318,7 @@ class _TutorialTile extends StatelessWidget {
               Text(entry.howToUse),
               if (entry.tip != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  'Tip',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
+                Text('Tip', style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 4),
                 Text(entry.tip!),
               ],
