@@ -62,27 +62,56 @@ class AiConsentRecord {
 ///
 /// Only the current [aiConsentVersion] counts. An older decision is ignored, so
 /// a changed notice asks the member again.
+///
+/// Why: device storage can be unavailable (for example an iOS build whose
+/// native plugin is not linked yet: `PlatformException(channel-error)`). That
+/// must not break every onboarding turn, so storage errors are logged and the
+/// decision is held in memory for this app session instead.
 class AiConsentStore {
+  AiConsentStore({Future<SharedPreferences> Function()? preferencesLoader})
+      : _preferencesLoader = preferencesLoader ?? SharedPreferences.getInstance;
+
   static const _key = 'ai_consent_record_v1';
+
+  final Future<SharedPreferences> Function() _preferencesLoader;
+
+  /// Set only while the device copy could not be written or removed.
+  AiConsentRecord? _sessionRecord;
 
   /// Null when there is no decision for the current version.
   Future<AiConsentRecord?> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_key);
-    if (raw == null) return null;
-    final record = _decode(raw);
-    if (record == null || record.version != aiConsentVersion) return null;
-    return record;
+    try {
+      final prefs = await _preferencesLoader();
+      final raw = prefs.getString(_key);
+      if (raw == null) return null;
+      final record = _decode(raw);
+      if (record == null || record.version != aiConsentVersion) return null;
+      return record;
+    } catch (e) {
+      debugPrint('ai_consent_store_load_failed: $e');
+      return _sessionRecord;
+    }
   }
 
   Future<void> save(AiConsentRecord record) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode(record.toJson()));
+    try {
+      final prefs = await _preferencesLoader();
+      await prefs.setString(_key, jsonEncode(record.toJson()));
+      _sessionRecord = null;
+    } catch (e) {
+      debugPrint('ai_consent_store_save_failed: $e');
+      _sessionRecord = record;
+    }
   }
 
   Future<void> clear() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_key);
+    _sessionRecord = null;
+    try {
+      final prefs = await _preferencesLoader();
+      await prefs.remove(_key);
+    } catch (e) {
+      debugPrint('ai_consent_store_clear_failed: $e');
+    }
   }
 
   static AiConsentRecord? _decode(String raw) {

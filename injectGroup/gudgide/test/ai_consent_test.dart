@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/ai_consent_store.dart';
@@ -166,6 +167,39 @@ void main() {
       );
       await store.clear();
       expect(await store.load(), isNull);
+    });
+
+    group('when device storage is unavailable', () {
+      Future<SharedPreferences> unavailable() =>
+          Future<SharedPreferences>.error(
+            PlatformException(code: 'channel-error'),
+          );
+
+      final decision = AiConsentRecord(
+        granted: true,
+        version: aiConsentVersion,
+        decidedAt: DateTime.utc(2026, 11, 19),
+      );
+
+      test('load returns no decision instead of throwing', () async {
+        final store = AiConsentStore(preferencesLoader: unavailable);
+        expect(await store.load(), isNull);
+      });
+
+      test('save and clear do not throw', () async {
+        final store = AiConsentStore(preferencesLoader: unavailable);
+        await store.save(decision);
+        await store.clear();
+      });
+
+      test('a decision made this session still applies until cleared', () async {
+        final store = AiConsentStore(preferencesLoader: unavailable);
+        await store.save(decision);
+        expect((await store.load())?.granted, isTrue);
+
+        await store.clear();
+        expect(await store.load(), isNull);
+      });
     });
   });
 }
