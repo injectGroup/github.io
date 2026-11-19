@@ -34,7 +34,8 @@ Confirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gate
 ## Non-goals (planning)
 
 - Full ISO 27001 / 42001 certification programmes
-- Live IAA-regulated adviser marketplace
+- Live IAA-regulated adviser marketplace (hidden in v1 until the Apple App Store gate)
+- Company / partner directory listings in v1 (hidden until the Apple gate)
 - Live Meet & Greet venues
 - Remittance / cargo / investments cross-sell
 
@@ -58,7 +59,7 @@ Confirm gudgide MVP scope, non-goals, timeline, corporate/compliance launch gate
 | Dimension | Finding |
 | --- | --- |
 | Technical | Flutter multi-platform + Firebase Auth/Firestore/Functions/Hosting is viable; site already exists |
-| Financial | MVP uses existing Firebase project; paid advisor / Plus corridor billing later |
+| Financial | MVP uses existing Firebase project; AI cost is metered per member (free starter credits, Plus allowance) — see [pricing-and-billing.md](../design/pricing-and-billing.md); advisor billing waits for the Apple gate |
 | Risk | Identity/VPN, moderation, RAG hallucination, compliance (ICO/DPIA) |
 | Decision | **GO** |
 

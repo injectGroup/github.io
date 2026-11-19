@@ -148,6 +148,8 @@ class UserProfile {
   String passportImageUrl;
 
   GuideCompanion preferredCompanion;
+  /// Read-only on the client: written by Functions only (firestore.rules), so
+  /// it is deliberately absent from [toFirestore].
   PlanTier planTier;
   bool notificationsEnabled;
 
@@ -348,7 +350,6 @@ class UserProfile {
         'passportNumber': passportNumber,
         'passportImageUrl': passportImageUrl,
         'preferredCompanion': preferredCompanion.name,
-        'planTier': planTier.name,
         'notificationsEnabled': notificationsEnabled,
         'shellTourComplete': shellTourComplete,
         'secondaryResidenceRequired': secondaryResidenceRequired,

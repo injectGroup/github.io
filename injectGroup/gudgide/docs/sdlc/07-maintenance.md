@@ -42,7 +42,9 @@ Operate the live gudgide system: monitoring, support/flagged review path, patch 
 ## Revenue-gated backlog
 
 - ISO 27001 / 42001 certification programme  
-- IAA-regulated adviser partnership contracts  
+- IAA-regulated adviser partnership contracts (after the Apple App Store gate)  
+- B2B offering (after the Apple App Store gate)  
+- Live checkout: Paystack, Stripe, Play Billing, iOS IAP; App Check  
 - University recruitment referral agreements  
 - Companies House SIC adds: 85609, 78109, 78300  
 - Live Meet & Greet venues; remittance/cargo/investments (from SRS Won’t)

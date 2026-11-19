@@ -97,7 +97,7 @@ Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner r
 
 - Consistency streak on `workspaceMeta` (Functions): check off calendar tasks on time + weekly notes activity
 - Missed deliverable → event red + streak pause
-- `criticalMissCount >= 2` → falling-behind banner → `PlanScreen` / HITL advisor path
+- `criticalMissCount >= 2` → falling-behind banner → reset dates and ask the guide to re-plan (advisor path hidden in v1; `PlanScreen` for plans)
 
 ## Related
 

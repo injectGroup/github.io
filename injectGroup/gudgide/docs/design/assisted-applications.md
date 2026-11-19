@@ -1,6 +1,6 @@
 # Assisted applications — ID pause, subscribe-first, guided registration
 
-**Status:** Proposed — design only (no code, no new dependencies)  
+**Status:** Proposed — design only (no code, no new dependencies). **Deferred until after the Apple App Store gate** (paid assisted services are hidden in v1; see [pricing-and-billing.md](./pricing-and-billing.md)). B2B is a future goal after the same gate.  
 **Stack:** Flutter + Cloud Firestore + Cloud Functions + Vertex Gemini  
 **Related:** [architecture.md](../architecture.md) · [workspace.md](./workspace.md) · [journey-curriculum.md](./journey-curriculum.md) · [account-deletion.md](./account-deletion.md) · [notification-center.md](./notification-center.md)
 

@@ -706,6 +706,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       } else if (stage == _AccessGateStage.awaitOtp) {
         await _onOtp(text);
       }
+    } on RagLimitReachedException catch (e) {
+      _showGuideLimitReached(e);
     } on RagUnavailableException {
       _showGuideUnavailable(text);
     } catch (e, st) {
@@ -732,6 +734,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  /// A per-session or per-device limit: retrying cannot help, so say so and
+  /// do not offer Retry.
+  void _showGuideLimitReached(RagLimitReachedException e) {
+    if (!mounted) return;
+    setState(() => _failedGuideText = null);
+    _pushAi(
+      e.userMessage.isNotEmpty
+          ? e.userMessage
+          : 'You have reached the limit for registration messages from this '
+              'device today. Please try again tomorrow, or contact support.',
+    );
+  }
+
   Future<void> _retryFailedGuideTurn() async {
     final text = _failedGuideText;
     if (text == null || _accountBusy) return;
@@ -748,6 +763,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       } else {
         await _onGuideTurn(text);
       }
+    } on RagLimitReachedException catch (e) {
+      _showGuideLimitReached(e);
     } on RagUnavailableException {
       if (!mounted) return;
       setState(() => _failedGuideText = text);

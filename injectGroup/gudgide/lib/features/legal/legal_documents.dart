@@ -115,12 +115,11 @@ class LegalDocuments {
         LegalSection(
           heading: '5. Subscriptions, fees and payments',
           paragraphs: [
-            'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, Journey milestones, Discover listings, and general AI facts. $name Plus is a paid monthly plan that adds priority access to the Agency desk and discounts on advisor booking. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
+            'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, a small number of one-time starter AI credits, Journey milestones, Discover listings, and general AI facts. $name Plus is a paid plan that adds a monthly allowance of AI guide messages, document checks, notes and reminders. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
             'Before you subscribe, we show the price, the billing period, and how often it renews. United Kingdom corridor charges are in GBP. Nigeria corridor charges are in NGN.',
             'A paid subscription renews every month until you cancel it. You can cancel at any time from the Plan screen or through in-app support. After you cancel, you keep the paid features until the end of the period you have already paid for, and we do not charge you again.',
             'Refunds: you can cancel a new subscription within 14 days of subscribing, wherever you live. Plus starts as soon as you subscribe, so we refund what you paid less the cost of the days you have already used. After the 14 days, cancelling stops the next renewal but we do not refund the period you have already paid for. If you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full.',
             'If we change the price of a plan, we give you notice in the app before the new price applies to you, and you may cancel before then. If a payment fails, we may move your account to the Free plan. Your account and your data stay in place.',
-            'Advisor sessions are separate, one-off paid services. They are not part of a subscription. The price is shown before you confirm. You can cancel a booking for a full refund within 14 days of booking and before the session takes place. Once the session has taken place at your request, the right to cancel ends.',
             'Job seekers are not charged by $name for job placement.',
             'If you subscribe through an app store, the store takes the payment and its own refund process also applies. Your rights under this section stay the same. Your statutory rights are set out in the Customer Protection Policy and nothing in this section limits them.',
           ],
@@ -186,7 +185,7 @@ class LegalDocuments {
           bullets: [
             'Clear company identity — UK and Nigeria registration details for the same Recapture company, trading as $name, are shown in this Policy and the Terms;',
             'No job-placement fees for job seekers;',
-            'AI guidance is general information only; personalised or high-risk cases are escalated to human support or regulated partners where required;',
+            'AI guidance is general information only; personalised or high-risk cases are pointed to official sources and, where required, regulated professionals;',
             'Community moderation for solicitation, fraud patterns, and misuse of personal data;',
             'Transparent pricing before any paid charge; UK corridor in GBP and Nigeria corridor in NGN;',
             'Subscriptions you can cancel at any time, with the price and renewal shown before you subscribe;',
@@ -231,7 +230,6 @@ class LegalDocuments {
             'You keep paid features until the end of the period you have paid for;',
             'You can cancel a new subscription within 14 days of subscribing, wherever you live. Plus starts straight away, so we refund what you paid less the cost of the days you have used. After 14 days, cancelling stops the next renewal and the period already paid for is not refunded;',
             'If you were charged by mistake, charged twice, or charged after you cancelled, tell in-app support and we will refund that charge in full;',
-            'An advisor session can be cancelled for a full refund within 14 days of booking and before the session takes place;',
             'Cancelling a paid plan does not delete your account or your data;',
             'The rights in sections 8 and 9 apply in addition to this section.',
           ],
@@ -356,7 +354,6 @@ class LegalDocuments {
           bullets: [
             'Service providers that run $name for us, including Google Cloud and Firebase for hosting, database, file storage, and AI, and email delivery;',
             'Payment providers, to take and refund payments;',
-            'A human adviser or partner when you book one or when your case is passed to them, and only the details needed;',
             'People you invite to see your Journey dossier. You choose who and can remove them;',
             'Courts, regulators, and law-enforcement bodies when the law requires it.',
           ],

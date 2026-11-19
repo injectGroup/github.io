@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -254,60 +255,64 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                                 },
                               ),
                       ),
-                      _UnlockCard(
-                        locked:
-                            rep.tier != ReputationTier.gold &&
-                            rep.tier != ReputationTier.sovereign,
-                        title: 'Gold · ask a human advisor',
-                        body:
-                            (rep.tier == ReputationTier.gold ||
-                                rep.tier == ReputationTier.sovereign)
-                            ? 'Unlocked — use the support icon in Chat to reach an advisor.'
-                            : 'Reach 250 points for direct advisor support.',
-                      ),
-                      _UnlockCard(
-                        locked: rep.tier != ReputationTier.sovereign,
-                        title: 'Sovereign · Verified Partner listing',
-                        body: rep.tier == ReputationTier.sovereign
-                            ? 'List paid 1:1 mentorship (Gudgide 10% platform cut when payouts go live).'
-                            : 'Reach 1,000 points for Verified Partner status.',
-                        trailing: rep.tier != ReputationTier.sovereign
-                            ? null
-                            : Switch(
-                                value: profile.mentorshipListingActive,
-                                onChanged: (v) async {
-                                  widget.session.patchProfile(
-                                    (cur) => cur.copyWith(
-                                      mentorshipListingActive: v,
-                                      mentorshipTitle:
-                                          cur.mentorshipTitle.isEmpty
-                                          ? '1:1 mentorship'
-                                          : cur.mentorshipTitle,
-                                      mentorshipRateLabel:
-                                          cur.mentorshipRateLabel.isEmpty
-                                          ? 'From £49'
-                                          : cur.mentorshipRateLabel,
-                                      mentorshipBlurb:
-                                          cur.mentorshipBlurb.isEmpty
-                                          ? 'CV review, interview prep, corridor coaching.'
-                                          : cur.mentorshipBlurb,
-                                    ),
-                                  );
-                                  await AuthService().persistProfile(
-                                    widget.session,
-                                  );
-                                  setState(() {});
-                                },
-                              ),
-                      ),
-                      if (profile.mentorshipListingActive) ...[
-                        const SizedBox(height: 4),
-                        _InfoCallout(
-                          text:
-                              '${profile.mentorshipTitle} · ${profile.mentorshipRateLabel}\n'
-                              '${profile.mentorshipBlurb}\n'
-                              'Platform fee: 10% (payouts coming soon — interest listing is live).',
+                      // Why: human advisor support and paid mentorship are hidden in v1
+                      // (FeatureFlags.advisors) until the Apple gate is passed.
+                      if (FeatureFlags.advisors) ...[
+                        _UnlockCard(
+                          locked:
+                              rep.tier != ReputationTier.gold &&
+                              rep.tier != ReputationTier.sovereign,
+                          title: 'Gold · ask a human advisor',
+                          body:
+                              (rep.tier == ReputationTier.gold ||
+                                  rep.tier == ReputationTier.sovereign)
+                              ? 'Unlocked — use the support icon in Chat to reach an advisor.'
+                              : 'Reach 250 points for direct advisor support.',
                         ),
+                        _UnlockCard(
+                          locked: rep.tier != ReputationTier.sovereign,
+                          title: 'Sovereign · Verified Partner listing',
+                          body: rep.tier == ReputationTier.sovereign
+                              ? 'List paid 1:1 mentorship (Gudgide 10% platform cut when payouts go live).'
+                              : 'Reach 1,000 points for Verified Partner status.',
+                          trailing: rep.tier != ReputationTier.sovereign
+                              ? null
+                              : Switch(
+                                  value: profile.mentorshipListingActive,
+                                  onChanged: (v) async {
+                                    widget.session.patchProfile(
+                                      (cur) => cur.copyWith(
+                                        mentorshipListingActive: v,
+                                        mentorshipTitle:
+                                            cur.mentorshipTitle.isEmpty
+                                            ? '1:1 mentorship'
+                                            : cur.mentorshipTitle,
+                                        mentorshipRateLabel:
+                                            cur.mentorshipRateLabel.isEmpty
+                                            ? 'From £49'
+                                            : cur.mentorshipRateLabel,
+                                        mentorshipBlurb:
+                                            cur.mentorshipBlurb.isEmpty
+                                            ? 'CV review, interview prep, corridor coaching.'
+                                            : cur.mentorshipBlurb,
+                                      ),
+                                    );
+                                    await AuthService().persistProfile(
+                                      widget.session,
+                                    );
+                                    setState(() {});
+                                  },
+                                ),
+                        ),
+                        if (profile.mentorshipListingActive) ...[
+                          const SizedBox(height: 4),
+                          _InfoCallout(
+                            text:
+                                '${profile.mentorshipTitle} · ${profile.mentorshipRateLabel}\n'
+                                '${profile.mentorshipBlurb}\n'
+                                'Platform fee: 10% (payouts coming soon — interest listing is live).',
+                          ),
+                        ],
                       ],
                       const SizedBox(height: 22),
                       _SectionLabel(

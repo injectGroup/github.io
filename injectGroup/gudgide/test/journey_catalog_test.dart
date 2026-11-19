@@ -1,10 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
 void main() {
+  test('advisor checkpoints are hidden while advisors are off (Apple v1)', () {
+    expect(FeatureFlags.advisors, isFalse);
+    final seeded = JourneyCatalog.tasksFor(pathway: MigrationPathway.workers);
+    expect(
+      seeded.where((t) => t.kind == JourneyTaskKind.advisorCheckpoint),
+      isEmpty,
+    );
+
+    // Why: a task persisted before the flag existed must not block its stage.
+    final advisorDef = JourneyCatalog.allTasks
+        .firstWhere((t) => t.kind == JourneyTaskKind.advisorCheckpoint);
+    final progress = JourneyProgress(
+      tasks: [
+        JourneyTaskState(id: advisorDef.id, def: advisorDef),
+      ],
+    );
+    expect(progress.tasksForStage(advisorDef.stageId), isEmpty);
+  });
+
   test('britishCitizen pack spans stages 1–7 and hides visa dossiers', () {
     final tasks = JourneyCatalog.tasksFor(
       pathway: MigrationPathway.britishCitizen,

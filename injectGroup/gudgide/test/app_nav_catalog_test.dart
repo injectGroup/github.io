@@ -25,7 +25,7 @@ void main() {
       'profile.identity',
       'profile.notifications',
       'settings.guide',
-      'plan.advisor',
+      'plan.home',
       'help.home',
     ]) {
       expect(AppNavCatalog.byId(id), isNotNull, reason: id);
@@ -40,8 +40,17 @@ void main() {
         .map((e) => '${e.whyItExists} ${e.howToUse} ${e.tip ?? ''}')
         .join(' ');
     expect(blob.contains('personalised'), isTrue);
-    expect(blob.contains('adviser'), isTrue);
     expect(blob.toLowerCase().contains('personalized'), isFalse);
+  });
+
+  test('advisor entries stay hidden while FeatureFlags.advisors is off', () {
+    expect(AppNavCatalog.byId('plan.advisor'), isNull);
+    final blob = AppNavCatalog.all
+        .map((e) => '${e.whyItExists} ${e.howToUse} ${e.tip ?? ''}')
+        .join(' ')
+        .toLowerCase();
+    expect(blob.contains('book an adviser'), isFalse);
+    expect(blob.contains('adviser booking'), isFalse);
   });
 
   test('asGuideMaps filters by menu topic', () {

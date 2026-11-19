@@ -12,6 +12,15 @@ const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestor
 const { getStorage } = require("firebase-admin/storage");
 const { randomUUID } = require("crypto");
 const { companionHintForMessage } = require("./lib/companionRouter");
+const { ADVISORS_ENABLED } = require("./lib/featureFlags");
+const {
+  consumeAiAllowance,
+  consumeOnboardingTurn,
+  peekAiAllowance,
+  quotaMessage,
+  recordGroundedUse,
+  refundAiAllowance,
+} = require("./lib/aiQuota");
 const {
   retrieveSources,
   retrieveCommunityWisdom,
@@ -93,6 +102,49 @@ const {
 
 initializeApp();
 const db = getFirestore();
+
+// Why: human advisors are hidden in v1 (see lib/featureFlags.js). Until they
+// exist the AI must not promise one; copy lives here so both modes stay in one place.
+const HUMAN_HANDOFF = ADVISORS_ENABLED
+  ? {
+      adviceText:
+        "I am an AI and cannot give personalised immigration advice. Connecting you to a human adviser. Meanwhile, review official GOV.UK guidance using the citations below.",
+      adviceChecklist: [
+        "Use GOV.UK for general route facts only",
+        "A human adviser will review your request",
+      ],
+      gapText:
+        "I do not have a verified internal document for that regulatory question, " +
+        "and I could not confirm it on an allowlisted official source. " +
+        "An adviser is reviewing your case — please wait for a human follow-up. " +
+        "Meanwhile, check GOV.UK visas guidance directly.",
+      notifyTitle: "Advisor support opened",
+      notifyBody:
+        "We opened a human support ticket for your request. An adviser will follow up.",
+    }
+  : {
+      adviceText:
+        "I am an AI and cannot give personalised immigration advice. Please use the official GOV.UK guidance below. For your own circumstances, speak to an adviser regulated by the Immigration Advice Authority. Our support team has been notified of your question.",
+      adviceChecklist: [
+        "Use GOV.UK for general route facts only",
+        "For your own case, use an adviser regulated by the Immigration Advice Authority",
+      ],
+      gapText:
+        "I do not have a verified internal document for that regulatory question, " +
+        "and I could not confirm it on an allowlisted official source. " +
+        "Please check the official GOV.UK visas guidance directly, and use an " +
+        "adviser regulated by the Immigration Advice Authority for your own case.",
+      notifyTitle: "Support request opened",
+      notifyBody:
+        "We opened a support ticket for your request. Our team has been notified.",
+    };
+
+function quotaError(reason, creditsLeft = 0) {
+  return new HttpsError("resource-exhausted", quotaMessage(reason), {
+    reason,
+    creditsLeft,
+  });
+}
 
 /** Gmail App Password for team@gudgide.com (smtp.gmail.com). Never commit the value. */
 const mailPass = defineSecret("MAIL_PASS");
@@ -182,9 +234,8 @@ async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) 
     await createUserNotification(db, {
       uid,
       type: "hitl_status",
-      title: "Advisor support opened",
-      body:
-        "We opened a human support ticket for your request. An adviser will follow up.",
+      title: HUMAN_HANDOFF.notifyTitle,
+      body: HUMAN_HANDOFF.notifyBody,
       deepLink: "help.home",
       sourceId: `escalation_${ref.id}`,
     }).catch((err) =>
@@ -490,6 +541,16 @@ exports.ragChat = onCall(
     if (!message) {
       throw new HttpsError("invalid-argument", "message required");
     }
+    // Why: onboarding runs before sign-in, so anyone can call it. Cap it per
+    // session and per IP before any Vertex cost is incurred.
+    if (isOnboarding) {
+      const gate = await consumeOnboardingTurn(db, {
+        message,
+        sessionId: String(request.data?.sessionId || "").slice(0, 80),
+        rawRequest: request.rawRequest,
+      });
+      if (!gate.allowed) throw quotaError(gate.reason);
+    }
     const roomIdRaw = String(request.data?.roomId || "").trim();
     const roomId = ALLOWED_CHAT_ROOMS.has(roomIdRaw) ? roomIdRaw : "";
     const roomMeta = roomId ? ROOM_META[roomId] || {} : {};
@@ -700,18 +761,24 @@ exports.ragChat = onCall(
           companion: "agency",
           hitl: true,
           escalationId,
-          text:
-            "I am an AI and cannot give personalised immigration advice. Connecting you to a human adviser. Meanwhile, review official GOV.UK guidance using the citations below.",
+          text: HUMAN_HANDOFF.adviceText,
           citations: GOVUK_SOURCES.slice(0, 2),
-          checklist: [
-            "Use GOV.UK for general route facts only",
-            "A human adviser will review your request",
-          ],
+          checklist: HUMAN_HANDOFF.adviceChecklist,
           extract: null,
           toolsUsed: ["create_escalation"],
         },
         roomPublishOpts
       );
+    }
+
+    // Why: meter after the free early exits above (moderation, escalation) and
+    // before retrieval + generation, which is where the cost is.
+    let allowance = null;
+    if (uid && !isOnboarding) {
+      allowance = await consumeAiAllowance(db, uid);
+      if (!allowance.allowed) {
+        throw quotaError(allowance.reason, allowance.creditsLeft);
+      }
     }
 
     const companionHint = companionHintForMessage(message);
@@ -720,8 +787,16 @@ exports.ragChat = onCall(
     // Why: two-speed — live Search only on miss / expired volatility TTL.
     // Journey used to always enable Search; with JSON mime that often hit
     // MAX_TOKENS and returned an empty companion reply.
+    // Why: live Search is about 7x a normal turn. Only Plus members with
+    // grounding allowance left get it; onboarding and Free never do (they answer
+    // from the verified corpus and flag anything stale as possibly outdated).
     const enableGoogleSearch =
-      surface === "onboarding" || Boolean(retrieved.needsLiveVerify);
+      Boolean(allowance?.allowGrounding) && Boolean(retrieved.needsLiveVerify);
+    if (enableGoogleSearch) {
+      await recordGroundedUse(db, uid).catch((err) =>
+        console.warn("record_grounded_use_failed", err?.message || String(err))
+      );
+    }
     // Why: merge harvested Journey wisdom for community + journey companion (cheap).
     if (surface === "community" || surface === "journey") {
       try {
@@ -848,6 +923,12 @@ exports.ragChat = onCall(
       // Why: offline fallback hides Vertex outages — log full detail for ops.
       const vertexError = String(err?.message || err).slice(0, 500);
       console.error("vertex_agent_failed", vertexError);
+      // Why: a failed generation must not cost the member a credit.
+      if (allowance?.allowed) {
+        await refundAiAllowance(db, uid).catch((refundErr) =>
+          console.warn("ai_refund_failed", refundErr?.message || String(refundErr))
+        );
+      }
       agent = offlineAgentReply({
         message,
         companionHint,
@@ -913,11 +994,7 @@ exports.ragChat = onCall(
       );
       agent.hitl = true;
       agent.escalationId = escalationId;
-      agent.text =
-        "I do not have a verified internal document for that regulatory question, " +
-        "and I could not confirm it on an allowlisted official source. " +
-        "An adviser is reviewing your case — please wait for a human follow-up. " +
-        "Meanwhile, check GOV.UK visas guidance directly.";
+      agent.text = HUMAN_HANDOFF.gapText;
       citations = GOVUK_SOURCES.slice(0, 2);
     }
 
@@ -1994,10 +2071,13 @@ exports.auditJourneyTask = onCall(
       await createUserNotification(db, {
         uid: request.auth.uid,
         type: "journey_task",
-        title: "Journey task needs an adviser",
-        body:
-          "Automation paused on personalised immigration advice. Open Help or Plan to book a checkpoint.",
-        deepLink: "plan.advisor",
+        title: ADVISORS_ENABLED
+          ? "Journey task needs an adviser"
+          : "Journey task needs a regulated adviser",
+        body: ADVISORS_ENABLED
+          ? "Automation paused on personalised immigration advice. Open Help or Plan to book a checkpoint."
+          : "Automation paused on personalised immigration advice. Use an adviser regulated by the Immigration Advice Authority for your own case.",
+        deepLink: ADVISORS_ENABLED ? "plan.advisor" : "help.home",
         sourceId: `journey_freeze_${taskKey}`,
       }).catch((err) =>
         console.warn("notif_journey_freeze_failed", err?.message || String(err))
@@ -2007,7 +2087,9 @@ exports.auditJourneyTask = onCall(
         freeze: true,
         feedback:
           "This looks like a request for personalised immigration advice. " +
-          "Automation is paused — book an advisor checkpoint or ask for human support. " +
+          (ADVISORS_ENABLED
+            ? "Automation is paused — book an advisor checkpoint or ask for human support. "
+            : "Automation is paused — use an adviser regulated by the Immigration Advice Authority for your own case. ") +
           "General GOV.UK facts remain available in Chat.",
       };
     }
@@ -2183,7 +2265,12 @@ exports.extractJourneyInsight = onCall(
     };
 
     // Optional Flash pass only when heuristic is weak (cost control).
-    const needsModel = !insight.bank && !insight.processingDays;
+    // Why: background extraction is cheap but still Vertex; skip it when the
+    // member has no AI allowance left (it never consumes credits itself).
+    const needsModel =
+      !insight.bank &&
+      !insight.processingDays &&
+      (await peekAiAllowance(getFirestore(), uid).catch(() => false));
     if (needsModel) {
       try {
         const { GoogleGenAI } = require("@google/genai");
@@ -2477,6 +2564,10 @@ exports.requestContributorHitl = onCall(
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    // Why: human advisor support is hidden in v1 (lib/featureFlags.js).
+    if (!ADVISORS_ENABLED) {
+      throw new HttpsError("failed-precondition", "advisor_support_unavailable");
     }
     const uid = request.auth.uid;
     const userSnap = await db.collection("users").doc(uid).get();
@@ -3045,9 +3136,11 @@ exports.organizeWorkspaceNote = onCall(
       ? String(request.data.noteId).trim()
       : null;
     try {
+      const allowance = await consumeAiAllowance(db, request.auth.uid);
       return await organizeWorkspaceNote(db, request.auth.uid, {
         draftText,
         noteId,
+        useModel: allowance.allowed,
       });
     } catch (err) {
       console.error(

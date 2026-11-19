@@ -18,7 +18,7 @@ Section numbers are cited across documents (Terms 7, Customer Protection 5 and 7
 
 ## Subscription decision
 
-Free and gudgide Plus sit side by side. Plus is a monthly subscription; advisor sessions are separate one-off purchases.
+Free and gudgide Plus sit side by side. Plus is a monthly subscription or a prepaid pass (the Nigeria default). Tiers, AI allowances and costs: [pricing-and-billing.md](./pricing-and-billing.md). Advisor sessions are **hidden in v1** until the Apple App Store gate is passed; the advisor rows below apply only once they return.
 
 | Question | Decision | Why |
 | --- | --- | --- |

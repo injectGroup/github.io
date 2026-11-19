@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/services/ai_usage_service.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
-/// Plus subscription and paid advisor billing (UK GBP / Nigeria NGN).
-class PlanScreen extends StatelessWidget {
+/// Plan comparison (UK GBP / Nigeria NGN). Plus checkout is not live yet, and
+/// the plan tier is written by Functions only — this screen never sets it.
+class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key, required this.session});
 
   final SessionState session;
@@ -19,6 +22,18 @@ class PlanScreen extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  State<PlanScreen> createState() => _PlanScreenState();
+}
+
+class _PlanScreenState extends State<PlanScreen> {
+  // Why: created once — recreating the stream on every session notify would
+  // resubscribe and flicker the credits line.
+  late final Stream<Map<String, dynamic>?> _usage =
+      AiUsageService().watchUsage();
+
+  SessionState get session => widget.session;
 
   @override
   Widget build(BuildContext context) {
@@ -53,20 +68,18 @@ class PlanScreen extends StatelessWidget {
               Card(
                 child: ListTile(
                   title: const Text('Free'),
-                  subtitle: const Text(
-                    'Onboarding, Journey milestones, Discover directory, and General AI facts.',
+                  subtitle: Text(
+                    'Onboarding, Journey milestones, Discover directory, general '
+                    'AI facts, and ${AiAllowance.starterCredits} one-time starter '
+                    'AI credits.',
                   ),
+                  isThreeLine: true,
                   // Why: gold Filled style marks the active tier — Free when current,
                   // not the Plus Upgrade CTA.
                   trailing: _PlanActionSwap(
                     duration: animDuration,
                     child: isPlus
-                        ? OutlinedButton(
-                            key: const ValueKey('free-select'),
-                            onPressed: () =>
-                                session.setPlanTier(PlanTier.free),
-                            child: const Text('Select'),
-                          )
+                        ? const SizedBox.shrink(key: ValueKey('free-hidden'))
                         : _goldCurrentButton(
                             key: const ValueKey('free-current'),
                           ),
@@ -78,9 +91,9 @@ class PlanScreen extends StatelessWidget {
                 child: ListTile(
                   title: const Text('gudgide Plus'),
                   subtitle: Text(
-                    session.paymentRegion == 'UK'
-                        ? 'Priority Agency desk, advisor booking discounts · £9.99/mo'
-                        : 'Priority Agency desk, advisor booking discounts · ₦7,500/mo',
+                    '${AiAllowance.plusMonthlyMessages} AI guide messages a '
+                    'month, document checks, Smart Notes and reminders · '
+                    '${session.paymentRegion == 'UK' ? '£7.99/mo' : '₦5,000/mo'}',
                   ),
                   isThreeLine: true,
                   trailing: _PlanActionSwap(
@@ -89,51 +102,70 @@ class PlanScreen extends StatelessWidget {
                         ? _goldCurrentButton(
                             key: const ValueKey('plus-current'),
                           )
-                        : OutlinedButton(
-                            key: const ValueKey('plus-upgrade'),
-                            onPressed: () => _upgradeToPlus(context),
-                            child: const Text('Upgrade'),
+                        : const OutlinedButton(
+                            key: ValueKey('plus-soon'),
+                            onPressed: null,
+                            child: Text('Coming soon'),
                           ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              Text(
-                'Advisor session',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Book a paid human advisor checkpoint for personalised route questions. '
-                'This is separate from Plus.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
               const SizedBox(height: 12),
-              FilledButton.tonal(
-                onPressed: () async {
-                  final intent = PaymentsService.createCheckoutIntent(
-                    region: session.paymentRegion,
-                    product: 'advisor_session',
-                    amountMinor:
-                        session.paymentRegion == 'UK' ? 9900 : 7500000,
+              StreamBuilder<Map<String, dynamic>?>(
+                stream: _usage,
+                builder: (context, snap) {
+                  final left = AiAllowance.creditsLeft(
+                    session.profile.planTier,
+                    snap.data,
+                    now: DateTime.now(),
                   );
-                  await PaymentsService().reportCheckoutEvent(
-                    intent: intent,
-                    email: session.profile.email,
-                    status: 'recorded',
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Advisor intent ready · ${intent['currency']} ${intent['amountMinor']}. '
-                        'Team notified at team@gudgide.com.',
-                      ),
-                    ),
+                  return Text(
+                    isPlus
+                        ? 'AI messages left this month: $left'
+                        : 'Starter AI credits left: $left',
+                    style: Theme.of(context).textTheme.titleSmall,
                   );
                 },
-                child: const Text('Book advisor'),
               ),
+              if (FeatureFlags.advisors) ...[
+                const SizedBox(height: 24),
+                Text(
+                  'Advisor session',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Book a paid human advisor checkpoint for personalised route questions. '
+                  'This is separate from Plus.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                  onPressed: () async {
+                    final intent = PaymentsService.createCheckoutIntent(
+                      region: session.paymentRegion,
+                      product: 'advisor_session',
+                      amountMinor:
+                          session.paymentRegion == 'UK' ? 9900 : 7500000,
+                    );
+                    await PaymentsService().reportCheckoutEvent(
+                      intent: intent,
+                      email: session.profile.email,
+                      status: 'recorded',
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Advisor intent ready · ${intent['currency']} ${intent['amountMinor']}. '
+                          'Team notified at team@gudgide.com.',
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Book advisor'),
+                ),
+              ],
               const SizedBox(height: 24),
               Text(
                 'Billing corridor',
@@ -168,29 +200,6 @@ class PlanScreen extends StatelessWidget {
           child: const Text('Current'),
         );
       },
-    );
-  }
-
-  Future<void> _upgradeToPlus(BuildContext context) async {
-    final intent = PaymentsService.createCheckoutIntent(
-      region: session.paymentRegion,
-      product: 'gudgide_plus_monthly',
-      amountMinor: session.paymentRegion == 'UK' ? 999 : 750000,
-    );
-    session.setPlanTier(PlanTier.plus);
-    await PaymentsService().reportCheckoutEvent(
-      intent: intent,
-      email: session.profile.email,
-      status: 'recorded',
-    );
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Plus activated (checkout ${intent['status']}). '
-          'Receipt emailed; team notified.',
-        ),
-      ),
     );
   }
 }

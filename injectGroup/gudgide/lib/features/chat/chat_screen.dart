@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
@@ -566,9 +567,10 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                     ),
-                  if (session.profile.reputation.tier == ReputationTier.gold ||
-                      session.profile.reputation.tier ==
-                          ReputationTier.sovereign)
+                  if (FeatureFlags.advisors &&
+                      (session.profile.reputation.tier == ReputationTier.gold ||
+                          session.profile.reputation.tier ==
+                              ReputationTier.sovereign))
                     IconButton(
                       tooltip: 'Ask a human advisor (Gold+)',
                       onPressed: () async {

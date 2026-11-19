@@ -2,6 +2,7 @@ import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_chrome.dart';
@@ -265,23 +266,26 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                 child: Text(
                                   meta.rescueCopy ??
                                       'You have missed critical calendar deadlines. '
-                                          'Book a short rescue call with a Gudgide Advisor '
-                                          'to adjust your timeline.',
+                                          'Move the dates that slipped and ask the guide '
+                                          'to help you re-plan.',
                                   style:
                                       Theme.of(context).textTheme.bodyMedium,
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              FilledButton.icon(
-                                onPressed: () => PlanScreen.open(
-                                  context,
-                                  session,
+                              // Why: the rescue call is an advisor booking, hidden in v1.
+                              if (FeatureFlags.advisors) ...[
+                                const SizedBox(height: 10),
+                                FilledButton.icon(
+                                  onPressed: () => PlanScreen.open(
+                                    context,
+                                    session,
+                                  ),
+                                  icon: const AppIcon(GudgideIcon.supportAgent),
+                                  label: const Text(
+                                    'Book 15-minute rescue call',
+                                  ),
                                 ),
-                                icon: const AppIcon(GudgideIcon.supportAgent),
-                                label: const Text(
-                                  'Book 15-minute rescue call',
-                                ),
-                              ),
+                              ],
                             ],
                           ),
                         ),

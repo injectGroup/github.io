@@ -13,6 +13,7 @@ const {
 } = require("@firebase/rules-unit-testing");
 const {
   doc,
+  getDoc,
   setDoc,
   updateDoc,
   serverTimestamp,
@@ -252,4 +253,48 @@ test("UK ID type locks together with the confirmed number", async () => {
     fieldMeta: { ukIdNumber: { confirmedAt: daysAgo(2), changeCount: 1 } },
   });
   await assertFails(updateDoc(userDoc(), { ukIdType: "drivingLicence" }));
+});
+
+test("members cannot grant themselves Plus", async () => {
+  await seed({ fullLegalName: "Ada Lovelace" });
+  await assertFails(updateDoc(userDoc(), { planTier: "plus" }));
+  await assertFails(
+    updateDoc(userDoc(), {
+      planTier: "plus",
+      planExpiresAt: Timestamp.fromMillis(Date.now() + 30 * DAY_MS),
+    }),
+  );
+});
+
+test("rewriting the current planTier is not a change", async () => {
+  await seed({ planTier: "plus", fullLegalName: "Ada Lovelace" });
+  await assertSucceeds(updateDoc(userDoc(), { planTier: "plus" }));
+});
+
+test("a new profile may only start on Free", async () => {
+  const fresh = (data) => setDoc(doc(owner().firestore(), "users/u1"), data);
+  await assertFails(fresh({ planTier: "plus" }));
+  await assertFails(
+    fresh({
+      planTier: "free",
+      planExpiresAt: Timestamp.fromMillis(Date.now() + DAY_MS),
+    }),
+  );
+  await assertSucceeds(fresh({ planTier: "free" }));
+});
+
+test("members can read but never write their AI usage balance", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "users/u1/usage/ai"), {
+      starterCreditsRemaining: 7,
+    });
+  });
+  const usage = doc(owner().firestore(), "users/u1/usage/ai");
+  await assertSucceeds(getDoc(usage));
+  await assertFails(setDoc(usage, { starterCreditsRemaining: 10 }));
+  const other = doc(
+    env.authenticatedContext("u2").firestore(),
+    "users/u1/usage/ai",
+  );
+  await assertFails(getDoc(other));
 });

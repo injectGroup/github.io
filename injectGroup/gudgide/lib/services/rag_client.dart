@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gudgide/core/onboarding_actions.dart';
@@ -15,6 +17,17 @@ class RagUnavailableException implements Exception {
 
   @override
   String toString() => 'RagUnavailableException($cause)';
+}
+
+/// Onboarding hit a per-session or per-device limit (not an outage).
+///
+/// Why: retrying cannot help, so the UI must say so instead of offering Retry.
+class RagLimitReachedException extends RagUnavailableException {
+  const RagLimitReachedException(this.userMessage)
+      : super('resource-exhausted');
+
+  /// Server-written copy, safe to show to the member.
+  final String userMessage;
 }
 
 /// Pending or applied Workspace mutation suggested by the Vertex agent.
@@ -194,6 +207,18 @@ class RagClient {
   /// Give Vertex time to reason; offline only after this.
   static const onboardingTimeout = Duration(seconds: 40);
 
+  /// Why: ties registration turns together so the server can cap a session.
+  /// Not a secret — the per-IP cap bounds anyone who rotates it.
+  static final String _onboardingSessionId = _newSessionId();
+
+  static String _newSessionId() {
+    final random = Random.secure();
+    return List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+  }
+
   static const communityTimeout = Duration(seconds: 55);
 
   static const sources = [
@@ -249,6 +274,7 @@ class RagClient {
         'message': message,
         'surface': context.surface,
         'companionHint': companionHint.name,
+        if (isOnboarding) 'sessionId': _onboardingSessionId,
         if (context.stage != null) 'stage': context.stage,
         if (context.corridor != null) 'corridor': context.corridor,
         if (context.pathway != null) 'pathway': context.pathway,
@@ -300,6 +326,11 @@ class RagClient {
       final data = Map<String, dynamic>.from(result.data as Map);
       return _fromFunctionData(data, fallbackCompanion: companionHint);
     } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'resource-exhausted') {
+        final copy = e.message?.trim() ?? '';
+        if (isOnboarding) throw RagLimitReachedException(copy);
+        return _allowanceReply(copy, companionHint);
+      }
       if (isOnboarding) {
         return _onboardingUnavailable(
           message,
@@ -537,6 +568,23 @@ class RagClient {
     return null;
   }
 
+  /// Shown as the guide's bubble when the AI allowance is used up, with a
+  /// chip to the Plan screen. Why a reply (not an exception): every caller
+  /// already renders a [RagReply], so the member sees it in place.
+  RagReply _allowanceReply(String serverCopy, GuideCompanion companion) {
+    return RagReply(
+      companion: companion,
+      text: serverCopy.isNotEmpty
+          ? serverCopy
+          : 'You have used your AI allowance. See Plan for options.',
+      citations: sources.take(2).toList(),
+      appActions: const [
+        {'target': 'plan.home', 'label': 'See plans'},
+      ],
+      mode: 'quota',
+    );
+  }
+
   RagReply _offlineCommunity(
     String message,
     GuideCompanion companion, {
@@ -546,7 +594,7 @@ class RagClient {
       return RagReply(
         companion: GuideCompanion.agency,
         text:
-            '$note I am an AI and cannot give personalised immigration advice. A human adviser should review this. Use official GOV.UK sources below.',
+            '$note I am an AI and cannot give personalised immigration advice. For your own circumstances, use an adviser regulated by the Immigration Advice Authority. Use official GOV.UK sources below.',
         citations: sources.take(2).toList(),
         hitl: true,
         escalationId: 'local-esc-${DateTime.now().millisecondsSinceEpoch}',
@@ -559,9 +607,9 @@ class RagClient {
       return RagReply(
         companion: GuideCompanion.agency,
         text:
-            '$note Agency desk — travel bookings, biometrics/TB appointments, and pre-departure logistics. Case-specific immigration advice escalates to a human.',
+            '$note Travel logistics — biometrics/TB appointments and pre-departure planning. Case-specific immigration advice needs a regulated adviser.',
         checklist: const [
-          'Share the booking or appointment you need',
+          'Note the appointment you need and its deadline',
           'Keep passport / CoS or CAS details ready',
           'Use only official VFS/TLS / GOV.UK channels',
         ],

@@ -4,6 +4,8 @@
 /// the written manual and tappable `appActions` chips.
 library;
 
+import 'package:gudgide/core/feature_flags.dart';
+
 /// How the shell should open this surface after switching tabs if needed.
 enum AppNavOpen {
   /// Bottom-nav tab only (no pushed route).
@@ -97,7 +99,7 @@ abstract final class AppNavCatalog {
           'unlocks. Type a question, or mention @gudgide / @ai when you want the '
           'guide to reply in the room.',
       tip: 'Keep phone numbers and WhatsApp out of chat — we escalate personalised '
-          'immigration advice to a human adviser.',
+          'immigration advice to official sources.',
       tabIndex: 0,
     ),
     AppNavEntry(
@@ -216,7 +218,7 @@ abstract final class AppNavCatalog {
       title: 'Stages and tasks',
       whyItExists:
           'Seven stages take you from route clarity through arrival and later life. '
-          'Tasks teach, collect proof, or book an adviser when needed.',
+          'Tasks teach, collect proof, or check your work against official sources.',
       howToUse:
           'Expand a stage under Journey → Stages. Tap a task to open the workspace '
           'sheet: the companion explains why it matters in chat, then submit or mark learn-complete.',
@@ -239,7 +241,7 @@ abstract final class AppNavCatalog {
       menu: 'Journey',
       title: 'Share relocation dossier',
       whyItExists:
-          'A dossier packages progress so family, mentors, or advisers can review '
+          'A dossier packages progress so family or partners can review '
           'without full account access.',
       howToUse:
           'From Journey → Actions choose Share dossier, or use Dossiers on Profile. '
@@ -303,11 +305,11 @@ abstract final class AppNavCatalog {
       menu: 'Workspace',
       title: 'Falling behind / rescue',
       whyItExists:
-          'If deadlines pile up, we surface a rescue path so you can book human help '
+          'If deadlines pile up, we surface a rescue path so you can reset dates '
           'instead of silently failing the plan.',
       howToUse:
-          'When the “Falling behind” card appears on Workspace, read the summary and '
-          'use Book rescue call — it opens Plan for adviser booking.',
+          'When the “Falling behind” card appears on Workspace, read the summary, '
+          'then move the dates that slipped and ask the guide to help you re-plan.',
       tabIndex: 3,
     ),
     AppNavEntry(
@@ -470,27 +472,28 @@ abstract final class AppNavCatalog {
       menu: 'Plan',
       title: 'Plan and Plus',
       whyItExists:
-          'Plan shows Free vs gudgide Plus and adviser booking, with prices in GBP or '
-          'NGN for your corridor.',
+          'Plan shows Free vs gudgide Plus, with prices in GBP or NGN for your '
+          'corridor.',
       howToUse:
-          'Profile → Plan (or Journey / Workspace rescue). Compare Free and Plus, then '
-          'upgrade or book an adviser session when you need a human checkpoint.',
+          'Profile → Plan (or Journey / Workspace rescue). Compare Free and Plus and '
+          'see how many starter AI credits you have left.',
       tabIndex: 4,
       open: AppNavOpen.plan,
     ),
-    AppNavEntry(
-      id: 'plan.advisor',
-      menu: 'Plan',
-      title: 'Adviser session',
-      whyItExists:
-          'Some Journey gates and rescue moments need a human adviser — Plan is where '
-          'you book that time.',
-      howToUse:
-          'Open Plan → Adviser session and follow Book adviser. Payment follows your '
-          'billing corridor.',
-      tabIndex: 4,
-      open: AppNavOpen.plan,
-    ),
+    if (FeatureFlags.advisors)
+      AppNavEntry(
+        id: 'plan.advisor',
+        menu: 'Plan',
+        title: 'Adviser session',
+        whyItExists:
+            'Some Journey gates and rescue moments need a human adviser — Plan is where '
+            'you book that time.',
+        howToUse:
+            'Open Plan → Adviser session and follow Book adviser. Payment follows your '
+            'billing corridor.',
+        tabIndex: 4,
+        open: AppNavOpen.plan,
+      ),
 
     // ——— Help ———
     AppNavEntry(

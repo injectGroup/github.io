@@ -1,0 +1,297 @@
+/**
+ * AI allowance metering (docs/design/pricing-and-billing.md).
+ *
+ * Why: every Vertex call costs money. Free members get a small one-time pool of
+ * starter credits; Plus gets a monthly allowance. The decisions here are pure so
+ * they can be unit-tested; the Firestore transactions below only apply them.
+ *
+ * Source of truth for plan tier is `users/{uid}.planTier` (+ optional
+ * `planExpiresAt` for prepaid passes). Both are Functions-owned (firestore.rules).
+ */
+const { Timestamp, FieldValue } = require("firebase-admin/firestore");
+const { createHash } = require("crypto");
+
+const AI_QUOTA = Object.freeze({
+  starterCredits: 10,
+  plusMonthlyMessages: 150,
+  // Why: live Google Search grounding costs about 7x a normal turn.
+  plusMonthlyGrounded: 10,
+  onboardingMaxMessageChars: 600,
+  // Why: legitimate registration (names, email, OTP retries) stays well below this.
+  onboardingSessionTurns: 30,
+  // Why: mobile carriers share IPs across many people, so this is generous.
+  onboardingIpTurnsPerDay: 300,
+});
+
+const QUOTA_REASON = Object.freeze({
+  starterExhausted: "starter_exhausted",
+  monthlyExhausted: "monthly_exhausted",
+  onboardingTooLong: "onboarding_message_too_long",
+  onboardingSessionCap: "onboarding_session_cap",
+  onboardingIpCap: "onboarding_ip_cap",
+});
+
+function monthKeyFor(date) {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
+function dayKeyFor(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function toDate(value) {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value.toDate === "function") return value.toDate();
+  return null;
+}
+
+/** Plus only counts while a prepaid pass (if any) has not expired. */
+function effectiveTier(userData, now) {
+  const user = userData || {};
+  if (String(user.planTier || "free") !== "plus") return "free";
+  const expires = toDate(user.planExpiresAt);
+  const passExpired = expires !== null && expires.getTime() <= now.getTime();
+  return passExpired ? "free" : "plus";
+}
+
+function normalizeUsage(raw, now) {
+  const usage = raw || {};
+  const starter = Number.isFinite(usage.starterCreditsRemaining)
+    ? Math.max(0, usage.starterCreditsRemaining)
+    : AI_QUOTA.starterCredits;
+  const sameMonth = usage.monthKey === monthKeyFor(now);
+  return {
+    starterCreditsRemaining: starter,
+    monthKey: monthKeyFor(now),
+    monthlyUsed: sameMonth ? Math.max(0, Number(usage.monthlyUsed) || 0) : 0,
+    groundedUsed: sameMonth ? Math.max(0, Number(usage.groundedUsed) || 0) : 0,
+  };
+}
+
+function creditsLeftFor(tier, usage) {
+  return tier === "plus"
+    ? Math.max(0, AI_QUOTA.plusMonthlyMessages - usage.monthlyUsed)
+    : usage.starterCreditsRemaining;
+}
+
+/**
+ * Decide whether one AI turn is allowed and what usage looks like afterwards.
+ * `allowGrounding` is capacity only; callers record it via recordGroundedUse
+ * when a live Search call is actually made.
+ */
+function decideAiQuota({ tier, usage, cost = 1 }) {
+  const left = creditsLeftFor(tier, usage);
+  if (left < cost) {
+    return {
+      allowed: false,
+      reason:
+        tier === "plus"
+          ? QUOTA_REASON.monthlyExhausted
+          : QUOTA_REASON.starterExhausted,
+      allowGrounding: false,
+      next: usage,
+      creditsLeft: left,
+    };
+  }
+  const next =
+    tier === "plus"
+      ? { ...usage, monthlyUsed: usage.monthlyUsed + cost }
+      : {
+          ...usage,
+          starterCreditsRemaining: usage.starterCreditsRemaining - cost,
+        };
+  return {
+    allowed: true,
+    reason: null,
+    allowGrounding:
+      tier === "plus" && usage.groundedUsed < AI_QUOTA.plusMonthlyGrounded,
+    next,
+    creditsLeft: creditsLeftFor(tier, next),
+  };
+}
+
+/** User-facing copy for a denied turn (also shown by the client as the AI bubble). */
+function quotaMessage(reason) {
+  switch (reason) {
+    case QUOTA_REASON.starterExhausted:
+      return (
+        "You have used your starter AI credits. gudgide Plus gives you a monthly " +
+        "allowance of guide messages. Official GOV.UK sources are still linked below."
+      );
+    case QUOTA_REASON.monthlyExhausted:
+      return (
+        "You have reached this month's AI allowance. It resets at the start of " +
+        "next month. Official GOV.UK sources are still linked below."
+      );
+    case QUOTA_REASON.onboardingTooLong:
+      return "That message is too long. Please keep it short.";
+    default:
+      return (
+        "You have reached the limit for registration messages from this device " +
+        "today. Please try again tomorrow, or contact support if you need help."
+      );
+  }
+}
+
+/** Pure check for the unauthenticated onboarding surface. */
+function decideOnboardingTurn({ message, sessionTurns, ipTurnsToday }) {
+  if (String(message || "").length > AI_QUOTA.onboardingMaxMessageChars) {
+    return { allowed: false, reason: QUOTA_REASON.onboardingTooLong };
+  }
+  if (sessionTurns >= AI_QUOTA.onboardingSessionTurns) {
+    return { allowed: false, reason: QUOTA_REASON.onboardingSessionCap };
+  }
+  if (ipTurnsToday >= AI_QUOTA.onboardingIpTurnsPerDay) {
+    return { allowed: false, reason: QUOTA_REASON.onboardingIpCap };
+  }
+  return { allowed: true, reason: null };
+}
+
+function hashKey(value) {
+  return createHash("sha256").update(String(value)).digest("hex").slice(0, 40);
+}
+
+function usageRef(db, uid) {
+  return db.collection("users").doc(uid).collection("usage").doc("ai");
+}
+
+/**
+ * Consume `cost` credits for a signed-in member. Returns the decision plus the
+ * tier it was made under. Never throws on denial.
+ */
+async function consumeAiAllowance(db, uid, { cost = 1, now = new Date() } = {}) {
+  const userRef = db.collection("users").doc(uid);
+  const ref = usageRef(db, uid);
+  return db.runTransaction(async (tx) => {
+    const [userSnap, usageSnap] = await Promise.all([tx.get(userRef), tx.get(ref)]);
+    const tier = effectiveTier(userSnap.exists ? userSnap.data() : {}, now);
+    const usage = normalizeUsage(usageSnap.exists ? usageSnap.data() : null, now);
+    const decision = decideAiQuota({ tier, usage, cost });
+    if (decision.allowed) {
+      tx.set(
+        ref,
+        {
+          ...decision.next,
+          creditsLeft: decision.creditsLeft,
+          tier,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+    return { ...decision, tier };
+  });
+}
+
+/** Read-only allowance check for cheap background calls that do not consume credits. */
+async function peekAiAllowance(db, uid, { cost = 1, now = new Date() } = {}) {
+  const [userSnap, usageSnap] = await Promise.all([
+    db.collection("users").doc(uid).get(),
+    usageRef(db, uid).get(),
+  ]);
+  const tier = effectiveTier(userSnap.exists ? userSnap.data() : {}, now);
+  const usage = normalizeUsage(usageSnap.exists ? usageSnap.data() : null, now);
+  return creditsLeftFor(tier, usage) >= cost;
+}
+
+/** Give credits back when generation failed after a successful consume. */
+async function refundAiAllowance(db, uid, { cost = 1, now = new Date() } = {}) {
+  const userRef = db.collection("users").doc(uid);
+  const ref = usageRef(db, uid);
+  await db.runTransaction(async (tx) => {
+    const [userSnap, usageSnap] = await Promise.all([tx.get(userRef), tx.get(ref)]);
+    if (!usageSnap.exists) return;
+    const tier = effectiveTier(userSnap.exists ? userSnap.data() : {}, now);
+    const usage = normalizeUsage(usageSnap.data(), now);
+    const next =
+      tier === "plus"
+        ? { ...usage, monthlyUsed: Math.max(0, usage.monthlyUsed - cost) }
+        : {
+            ...usage,
+            starterCreditsRemaining: Math.min(
+              AI_QUOTA.starterCredits,
+              usage.starterCreditsRemaining + cost
+            ),
+          };
+    tx.set(
+      ref,
+      {
+        ...next,
+        creditsLeft: creditsLeftFor(tier, next),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  });
+}
+
+async function recordGroundedUse(db, uid, { now = new Date() } = {}) {
+  const ref = usageRef(db, uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const usage = normalizeUsage(snap.exists ? snap.data() : null, now);
+    tx.set(
+      ref,
+      { ...usage, groundedUsed: usage.groundedUsed + 1 },
+      { merge: true }
+    );
+  });
+}
+
+/** Best-effort client address; behind Cloud Run the first x-forwarded-for hop wins. */
+function clientIpFrom(rawRequest) {
+  const forwarded = String(rawRequest?.headers?.["x-forwarded-for"] || "")
+    .split(",")[0]
+    .trim();
+  return forwarded || String(rawRequest?.ip || "unknown");
+}
+
+/**
+ * Count one onboarding turn against the per-session and per-IP caps. Only hashes
+ * are stored. `expireAt` is for a Firestore TTL policy on both collections.
+ */
+async function consumeOnboardingTurn(
+  db,
+  { message, sessionId, rawRequest, now = new Date() }
+) {
+  const ipRef = db
+    .collection("onboardingThrottle")
+    .doc(`${dayKeyFor(now)}_${hashKey(clientIpFrom(rawRequest))}`);
+  const sessionRef = db
+    .collection("onboardingSessions")
+    .doc(hashKey(sessionId || clientIpFrom(rawRequest)));
+  const expireAt = Timestamp.fromMillis(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+  return db.runTransaction(async (tx) => {
+    const [ipSnap, sessionSnap] = await Promise.all([tx.get(ipRef), tx.get(sessionRef)]);
+    const ipTurnsToday = ipSnap.exists ? Number(ipSnap.data().count) || 0 : 0;
+    const sessionTurns = sessionSnap.exists
+      ? Number(sessionSnap.data().count) || 0
+      : 0;
+    const decision = decideOnboardingTurn({ message, sessionTurns, ipTurnsToday });
+    if (decision.allowed) {
+      tx.set(ipRef, { count: ipTurnsToday + 1, expireAt }, { merge: true });
+      tx.set(sessionRef, { count: sessionTurns + 1, expireAt }, { merge: true });
+    }
+    return decision;
+  });
+}
+
+module.exports = {
+  AI_QUOTA,
+  QUOTA_REASON,
+  consumeAiAllowance,
+  consumeOnboardingTurn,
+  creditsLeftFor,
+  decideAiQuota,
+  decideOnboardingTurn,
+  effectiveTier,
+  monthKeyFor,
+  normalizeUsage,
+  peekAiAllowance,
+  quotaMessage,
+  recordGroundedUse,
+  refundAiAllowance,
+};

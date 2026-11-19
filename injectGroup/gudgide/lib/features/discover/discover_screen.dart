@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/discover/listing_detail_screen.dart';
@@ -126,7 +127,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       padding: EdgeInsets.only(top: 12),
                       child: LinearProgressIndicator(minHeight: 2),
                     ),
-                  if (gated) ...[
+                  if (FeatureFlags.companyListings && gated) ...[
                     const SizedBox(height: 8),
                     const Text(
                       'Browse freely. Contact / booking actions unlock at 100% identity.',

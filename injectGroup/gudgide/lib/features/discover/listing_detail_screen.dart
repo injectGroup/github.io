@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/services/directory_service.dart';
 
 /// Full-screen Discover listing detail (replaces modal bottom sheet).
@@ -45,19 +46,23 @@ class ListingDetailScreen extends StatelessWidget {
                   child: Text(listing.blurb, style: text.bodyLarge),
                 ),
               ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () {
-                  // Why: capture messenger before pop — this route's context is disposed after.
-                  final messenger = ScaffoldMessenger.of(context);
-                  final message = gated
-                      ? 'Complete identity verification to request contact / booking.'
-                      : 'Request noted for ${listing.name}. Agency desk will follow up.';
-                  Navigator.of(context).pop();
-                  messenger.showSnackBar(SnackBar(content: Text(message)));
-                },
-                child: Text(gated ? 'Verify to contact' : 'Request intro'),
-              ),
+              // Why: contact/booking requests route to the Agency desk, which is
+              // hidden in v1 (FeatureFlags.companyListings) until after the Apple gate.
+              if (FeatureFlags.companyListings) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () {
+                    // Why: capture messenger before pop — this route's context is disposed after.
+                    final messenger = ScaffoldMessenger.of(context);
+                    final message = gated
+                        ? 'Complete identity verification to request contact / booking.'
+                        : 'Request noted for ${listing.name}. Agency desk will follow up.';
+                    Navigator.of(context).pop();
+                    messenger.showSnackBar(SnackBar(content: Text(message)));
+                  },
+                  child: Text(gated ? 'Verify to contact' : 'Request intro'),
+                ),
+              ],
             ],
           ),
         ),

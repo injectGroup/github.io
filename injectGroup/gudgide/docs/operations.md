@@ -12,6 +12,13 @@
 - Authorized domains include `localhost` (Chrome `flutter run`), `gudgide.web.app`, `gudgide.firebaseapp.com`, `gudgide.com`, `gudgide.app`
 - `CONFIGURATION_NOT_FOUND` on `accounts:signUp` means Auth was never initialized — run Identity Platform `initializeAuth` then enable `signIn.email`
 
+## AI cost controls
+- Free members get 10 one-time starter credits; Plus gets 150 messages and 10 grounded turns per month — see [design/pricing-and-billing.md](./design/pricing-and-billing.md).
+- Set a GCP budget alert on `gudgide`; review Vertex spend monthly against active Plus members.
+- Add Firestore TTL policies on `onboardingThrottle` and `onboardingSessions` (field `expireAt`).
+- Grant or revoke Plus manually (until payments exist): `node functions/scripts/grantPlan.js <uid> plus [days]`.
+- Deploy `firestore.rules` together with Functions so clients cannot write `planTier`.
+
 ## Support path
 - In-app feedback / Email operators → callable `submitFeedback` → Firestore `feedback` + Admin staff inbox
 - Each submission emails a branded ops report to **`team@gudgide.com`** with the user's full details (name, email, phones, addresses, corridor/pathway, identity level, ID numbers when present, message)
@@ -162,6 +169,8 @@ await functions.httpsCallable('partnerUpsertRule')({
 
 ## Backlog (revenue-gated)
 - ISO 27001 / 42001 certification programme
-- IAA-regulated adviser partnership contracts
+- IAA-regulated adviser partnership contracts (after the Apple App Store gate)
+- B2B offering (after the Apple App Store gate)
+- Live checkout (Paystack, Stripe, Play Billing, iOS IAP) and App Check
 - University recruitment referral agreements
 - Companies House SIC adds: 85609, 78109, 78300

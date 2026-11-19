@@ -1,4 +1,5 @@
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/feature_flags.dart';
 
 /// Journey task kinds (learn → submit → AI verify, or advisor HITL).
 enum JourneyTaskKind {
@@ -348,8 +349,17 @@ class JourneyProgress {
   JourneyStageUiStatus statusFor(String stageId) =>
       stageStatus[stageId] ?? JourneyStageUiStatus.locked;
 
-  List<JourneyTaskState> tasksForStage(String stageId) =>
-      tasks.where((t) => t.def.stageId == stageId).toList();
+  /// Why: advisor checkpoints are hidden in v1 (see [FeatureFlags.advisors]).
+  /// Filtering here (not only at seed time) also covers tasks already persisted,
+  /// and keeps stage completion from waiting on a task nobody can see.
+  List<JourneyTaskState> tasksForStage(String stageId) => tasks
+      .where(
+        (t) =>
+            t.def.stageId == stageId &&
+            (FeatureFlags.advisors ||
+                t.def.kind != JourneyTaskKind.advisorCheckpoint),
+      )
+      .toList();
 
   bool get hasSkippedUnverified =>
       stageStatus.values.contains(JourneyStageUiStatus.skippedUnverified);

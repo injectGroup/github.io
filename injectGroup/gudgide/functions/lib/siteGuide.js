@@ -3,6 +3,8 @@
  * Keep ids and British English copy aligned with the Flutter catalog.
  */
 
+const { ADVISORS_ENABLED } = require("./featureFlags");
+
 const SECTIONS = [
   {
     id: "chat.home",
@@ -12,7 +14,7 @@ const SECTIONS = [
       "Chat is where you ask questions, get GOV.UK facts from the gudgide AI, and learn from other members on the same corridor.",
     howToUse:
       "Open the Chat tab. Finish identity on Profile first (100%) so the room unlocks. Type a question, or mention @gudgide / @ai when you want the guide to reply in the room.",
-    tip: "Keep phone numbers and WhatsApp out of chat — we escalate personalised immigration advice to a human adviser.",
+    tip: "Keep phone numbers and WhatsApp out of chat — we point personalised immigration advice to official sources and regulated advisers.",
   },
   {
     id: "chat.rooms",
@@ -95,7 +97,7 @@ const SECTIONS = [
     menu: "Journey",
     title: "Stages and tasks",
     whyItExists:
-      "Seven stages from route clarity through arrival and later life. Tasks teach, collect proof, or book an adviser.",
+      "Seven stages from route clarity through arrival and later life. Tasks teach, collect proof, or check your work against official sources.",
     howToUse:
       "Expand a stage under Journey → Stages. Tap a task for companion help, learn content, and submit.",
     tip: "Stages 6–7 are education-only for now.",
@@ -112,7 +114,7 @@ const SECTIONS = [
     menu: "Journey",
     title: "Share relocation dossier",
     whyItExists:
-      "A dossier packages progress for family, mentors, or advisers.",
+      "A dossier packages progress for family or partners.",
     howToUse: "From Journey → Actions choose Share dossier, or use Dossiers on Profile.",
   },
   {
@@ -122,7 +124,7 @@ const SECTIONS = [
     whyItExists:
       "Task-aware help inside the worksheet — companion may ask or answer.",
     howToUse:
-      "Open any Journey task and message the companion. Learn briefings complete when the companion finishes (or use Finish briefing with confirm). Other tasks use Submit for a check or Plan / book advisor. A completed stage unlocks the next stage.",
+      "Open any Journey task and message the companion. Learn briefings complete when the companion finishes (or use Finish briefing with confirm). Other tasks use Submit for a check. A completed stage unlocks the next stage.",
   },
   {
     id: "workspace.home",
@@ -152,8 +154,8 @@ const SECTIONS = [
     id: "workspace.rescue",
     menu: "Workspace",
     title: "Falling behind / rescue",
-    whyItExists: "Surfaces a rescue path when deadlines pile up.",
-    howToUse: "When Falling behind appears, use Book rescue call to open Plan.",
+    whyItExists: "Surfaces a rescue path when deadlines pile up so you can reset dates.",
+    howToUse: "When Falling behind appears, move the dates that slipped and ask the guide to help you re-plan.",
   },
   {
     id: "workspace.day_chat",
@@ -240,16 +242,21 @@ const SECTIONS = [
     id: "plan.home",
     menu: "Plan",
     title: "Plan and Plus",
-    whyItExists: "Free vs gudgide Plus and adviser booking in GBP or NGN.",
-    howToUse: "Profile → Plan. Compare tiers and upgrade or book an adviser.",
+    whyItExists: "Free vs gudgide Plus in GBP or NGN, with your remaining AI credits.",
+    howToUse: "Profile → Plan. Compare tiers and see how many AI credits you have left.",
   },
-  {
-    id: "plan.advisor",
-    menu: "Plan",
-    title: "Adviser session",
-    whyItExists: "Human adviser booking for Journey gates and rescue moments.",
-    howToUse: "Plan → Adviser session → Book adviser.",
-  },
+  // Why: adviser booking is hidden in v1 (lib/featureFlags.js).
+  ...(ADVISORS_ENABLED
+    ? [
+        {
+          id: "plan.advisor",
+          menu: "Plan",
+          title: "Adviser session",
+          whyItExists: "Human adviser booking for Journey gates and rescue moments.",
+          howToUse: "Plan → Adviser session → Book adviser.",
+        },
+      ]
+    : []),
   {
     id: "help.home",
     menu: "Help",

@@ -146,6 +146,11 @@ service cloud.firestore {
             || request.resource.data.roles.size() == 0)
         // Why: reputation points are Functions-owned — clients must not seed fake scores.
         && !('reputation' in request.resource.data)
+        // Why: plan tier is entitlement — only Functions (payment webhooks / staff
+        // script) may grant Plus, so a new profile can only start on Free.
+        && (!('planTier' in request.resource.data)
+            || request.resource.data.planTier == 'free')
+        && !('planExpiresAt' in request.resource.data)
         // Why: strikes and bans are Functions-owned (docs/design/moderation-strikes.md).
         && !('banStrikes' in request.resource.data)
         && !('banned' in request.resource.data);
@@ -167,6 +172,8 @@ service cloud.firestore {
                 .hasAny([
                   'roles',
                   'reputation',
+                  'planTier',
+                  'planExpiresAt',
                   'banStrikes',
                   'banned',
                   'bannedAt',
@@ -189,6 +196,13 @@ service cloud.firestore {
             ))
       );
       allow delete: if hasRole('superAdmin');
+
+      // AI allowance counters — Functions-owned (lib/aiQuota.js); members may only
+      // read their own balance so the Plan screen can show credits left.
+      match /usage/{usageDoc} {
+        allow read: if signedIn() && uid() == userId;
+        allow write: if false;
+      }
 
       // Workspace calendar — owner CRUD; month docs keep event arrays small.
       match /workspaceCalendar/{monthId} {

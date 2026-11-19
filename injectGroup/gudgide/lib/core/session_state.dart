@@ -498,11 +498,6 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setPlanTier(PlanTier tier) {
-    profile.planTier = tier;
-    notifyListeners();
-  }
-
   void setNotificationsEnabled(bool value) {
     profile.notificationsEnabled = value;
     notifyListeners();

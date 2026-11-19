@@ -1,4 +1,5 @@
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
 /// Static Journey curriculum: all pathways × stages 1–7 (stubs for scaffold).
@@ -33,7 +34,7 @@ class JourneyCatalog {
       number: 3,
       title: 'Application, visa and pre-departure',
       summary:
-          'File the application, pass the pre-visa advisor check, and prepare arrival.',
+          'File the application, run your pre-visa self-check, and prepare arrival.',
     ),
     JourneyStageDef(
       id: 'stage-4',
@@ -84,7 +85,13 @@ class JourneyCatalog {
     Map<String, String> selectedTracks = const {},
   }) {
     return allTasks
-        .where((t) => t.matchesPathway(pathway) && t.matchesTracks(selectedTracks))
+        .where(
+          (t) =>
+              (FeatureFlags.advisors ||
+                  t.kind != JourneyTaskKind.advisorCheckpoint) &&
+              t.matchesPathway(pathway) &&
+              t.matchesTracks(selectedTracks),
+        )
         .toList();
   }
 
@@ -656,7 +663,7 @@ class JourneyCatalog {
       whyItMatters: 'Mistakes at this stage waste non-refundable fees.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Assemble your dossier, book the pre-visa advisor checkpoint, then '
+          'Assemble your dossier, run your pre-visa self-check, then '
           'plan TB tests, flights, and first-90-days cash. If processing or '
           'appointments slip for reasons outside your control, move calendar dates.',
       excludedPathways: ['britishCitizen'],
@@ -779,7 +786,7 @@ class JourneyCatalog {
       pathwayScope: 'other',
       title: 'Application dossier stub',
       whyItMatters:
-          'Keep every document you will show an advisor or officer in one vault.',
+          'Keep every document you will show an officer in one vault.',
       kind: JourneyTaskKind.submitFile,
       learnBody: 'List what belongs in the dossier, then upload files.',
     ),
@@ -828,8 +835,8 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Mark yourself as arrived to unlock this stage. Complete digital '
-          'status, GP, bank and tax ID, and a lease review. Book the lease or '
-          'contract advisor checkpoint for high-stakes documents. If landlords '
+          'status, GP, bank and tax ID, and a lease review. Check high-stakes '
+          'documents against official guidance. If landlords '
           'or the NHS delay you, move calendar dates.',
       excludedPathways: ['britishCitizen'],
     ),
@@ -844,8 +851,8 @@ class JourneyCatalog {
       learnBody:
           'Mark yourself as arrived. Reclaim or confirm your National Insurance '
           'number, register with a GP, open a UK bank account, and review any '
-          'lease before you sign. Book the lease advisor checkpoint for '
-          'high-stakes contracts.',
+          'lease before you sign. Check high-stakes contracts against '
+          'official guidance.',
     ),
     const JourneyTaskDef(
       id: 's4-arrival-track',
@@ -911,7 +918,7 @@ class JourneyCatalog {
       stageId: 'stage-4',
       title: 'Scam-free housing and lease review',
       whyItMatters:
-          'Risky clauses need catching early; advisors review high-stakes leases.',
+          'Risky clauses need catching early, before you sign a lease.',
       kind: JourneyTaskKind.submitFile,
       learnBody: 'Summarise the lease concerns, then upload it for review.',
     ),
@@ -1112,7 +1119,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Track monthly support after UK bills, sponsor thresholds, and '
-          'absence days for ILR. Book an advisor for personalised strategy.',
+          'absence days for ILR. Check current rules on GOV.UK.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -1126,8 +1133,8 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Track monthly support after UK bills, sponsor income thresholds, '
-          'and evidence of relationship and accommodation. Book an advisor for '
-          'personalised strategy.',
+          'and evidence of relationship and accommodation. Check current rules '
+          'on GOV.UK.',
     ),
   ];
 

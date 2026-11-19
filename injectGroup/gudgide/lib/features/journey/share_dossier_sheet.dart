@@ -1,3 +1,4 @@
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
@@ -41,7 +42,9 @@ class ShareDossierSheet extends StatefulWidget {
 class _ShareDossierSheetState extends State<ShareDossierSheet> {
   final _journey = JourneyService();
   final _email = TextEditingController();
-  DossierShareRole _role = DossierShareRole.advisor;
+  // Why: advisor sharing is hidden in v1 (FeatureFlags.advisors).
+  DossierShareRole _role =
+      FeatureFlags.advisors ? DossierShareRole.advisor : DossierShareRole.family;
   List<DossierShare> _outgoing = const [];
   List<DossierShare> _incoming = const [];
   bool _loading = true;
@@ -172,8 +175,11 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Invite advisors, family, or partners to view your live progress on Gudgide. '
-                    'Export is for people who will not join the platform.',
+                    FeatureFlags.advisors
+                        ? 'Invite advisors, family, or partners to view your live progress on Gudgide. '
+                            'Export is for people who will not join the platform.'
+                        : 'Invite family or partners to view your live progress on Gudgide. '
+                            'Export is for people who will not join the platform.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 16),
@@ -182,7 +188,9 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                   ValidatedTextField(
                     controller: _email,
                     label: 'Email',
-                    hint: 'advisor@example.com',
+                    hint: FeatureFlags.advisors
+                        ? 'advisor@example.com'
+                        : 'family@example.com',
                     validator: InputValidators.email,
                     keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
@@ -196,7 +204,13 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
-                    children: DossierShareRole.values.map((role) {
+                    children: DossierShareRole.values
+                        .where(
+                          (role) =>
+                              FeatureFlags.advisors ||
+                              role != DossierShareRole.advisor,
+                        )
+                        .map((role) {
                       return ChoiceChip(
                         label: Text(role.label),
                         selected: _role == role,

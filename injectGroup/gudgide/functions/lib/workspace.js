@@ -4,6 +4,7 @@
  */
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { randomUUID } = require("crypto");
+const { ADVISORS_ENABLED } = require("./featureFlags");
 
 function monthIdFor(date) {
   const y = date.getUTCFullYear();
@@ -92,6 +93,9 @@ async function rebuildWorkspaceCalendar(db, uid) {
   for (const doc of tasksSnap.docs) {
     const t = doc.data() || {};
     if (t.stageId && t.stageId !== activeStageId) continue;
+    // Why: advisor checkpoints are hidden in v1; a missed hidden task must not
+    // push the member into "falling behind".
+    if (t.kind === "advisorCheckpoint" && !ADVISORS_ENABLED) continue;
     const mapped = taskStatusToEvent(t.status);
     let due = parseDate(t.completedAt) || parseDate(t.dueAt);
     if (!due) {
@@ -212,7 +216,9 @@ async function rebuildWorkspaceCalendar(db, uid) {
       (targetArrival
         ? ` for your ${journey.targetRelocationLabel || "relocation"} target.`
         : ".") +
-      " Book a 15-minute rescue call with a Gudgide Advisor to adjust your timeline."
+      (ADVISORS_ENABLED
+        ? " Book a 15-minute rescue call with a Gudgide Advisor to adjust your timeline."
+        : " Move the dates that slipped and ask the guide to help you re-plan.")
     : null;
 
   // Streak: increment only when no critical misses and notes activity within 7d.
@@ -276,14 +282,28 @@ function hashCode(str) {
 /**
  * Organize note with Gemini Flash: topic, tags, PII redact, links.
  */
-async function organizeWorkspaceNote(db, uid, { draftText, noteId }) {
+async function organizeWorkspaceNote(
+  db,
+  uid,
+  { draftText, noteId, useModel = true }
+) {
   const masked = maskPii(draftText);
   let topic = null;
   let tags = [];
   let body = masked;
   let usedModel = false;
 
-  try {
+  // Why: members without AI allowance still get PII redaction and links;
+  // only the Gemini tidy-up is skipped.
+  const applyHeuristic = () => {
+    const firstLine = masked.split("\n").find((l) => l.trim()) || "Research note";
+    topic = firstLine.slice(0, 80);
+    tags = ["research"];
+  };
+
+  if (!useModel) {
+    applyHeuristic();
+  } else try {
     const { GoogleGenAI } = require("@google/genai");
     const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
     const location = process.env.VERTEX_LOCATION || "global";
@@ -315,10 +335,7 @@ async function organizeWorkspaceNote(db, uid, { draftText, noteId }) {
     }
   } catch (err) {
     console.error("organize_workspace_note_model", err?.message || String(err));
-    // Heuristic fallback
-    const firstLine = masked.split("\n").find((l) => l.trim()) || "Research note";
-    topic = firstLine.slice(0, 80);
-    tags = ["research"];
+    applyHeuristic();
   }
 
   const links = extractUrls(body);
