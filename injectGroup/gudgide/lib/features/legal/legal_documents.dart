@@ -335,7 +335,7 @@ class LegalDocuments {
         LegalSection(
           heading: '4. The AI guide',
           paragraphs: [
-            'The guide runs on Google Vertex AI. Your messages to the guide, and the profile details needed to answer them, are processed there to write a reply. Your password and verification codes are never sent to the guide. Personal identifiers are removed from Workspace notes before the guide organises them.',
+            'The guide runs on Google Vertex AI. Before the guide replies to you for the first time, it asks for your permission in the chat. Until you agree, it does not reply and sends nothing to Google Vertex AI. Once you agree, your messages to the guide, and the profile details needed to answer them, are processed there to write a reply. You can turn the guide off at any time in Settings under AI guide; while it is off, the guide stays silent. Your password and verification codes are never sent to the guide. Personal identifiers are removed from Workspace notes before the guide organises them.',
             'AI answers are general information only. We check them against verified official sources, and cases that need personal advice are passed to a person. See the Terms and Conditions, section 2.',
           ],
         ),

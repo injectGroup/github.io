@@ -12,6 +12,7 @@ const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestor
 const { getStorage } = require("firebase-admin/storage");
 const { randomUUID } = require("crypto");
 const { companionHintForMessage } = require("./lib/companionRouter");
+const { AI_CONSENT_REQUIRED, decideAiConsent, memberAllowsAi } = require("./lib/aiConsent");
 const { ADVISORS_ENABLED } = require("./lib/featureFlags");
 const {
   consumeAiAllowance,
@@ -540,6 +541,21 @@ exports.ragChat = onCall(
     const message = String(request.data?.message || "").trim();
     if (!message) {
       throw new HttpsError("invalid-argument", "message required");
+    }
+    // Why: no AI call without the member's consent (Apple 5.1.2(i)). Checked
+    // before the onboarding quota is spent or any Vertex cost is incurred.
+    const consentUid = request.auth?.uid || null;
+    const storedConsent =
+      consentUid && !isOnboarding
+        ? (await db.collection("users").doc(consentUid).get()).data()?.aiConsent
+        : null;
+    const aiConsent = decideAiConsent({
+      surface,
+      attestedVersion: request.data?.aiConsentVersion,
+      storedConsent,
+    });
+    if (!aiConsent.allowed) {
+      throw new HttpsError("failed-precondition", AI_CONSENT_REQUIRED);
     }
     // Why: onboarding runs before sign-in, so anyone can call it. Cap it per
     // session and per IP before any Vertex cost is incurred.
@@ -2266,11 +2282,16 @@ exports.extractJourneyInsight = onCall(
 
     // Optional Flash pass only when heuristic is weak (cost control).
     // Why: background extraction is cheap but still Vertex; skip it when the
-    // member has no AI allowance left (it never consumes credits itself).
+    // member has no AI allowance left (it never consumes credits itself), or
+    // has not agreed to AI processing (Apple 5.1.2(i)).
     const needsModel =
       !insight.bank &&
       !insight.processingDays &&
-      (await peekAiAllowance(getFirestore(), uid).catch(() => false));
+      (await peekAiAllowance(getFirestore(), uid).catch(() => false)) &&
+      (await memberAllowsAi(getFirestore(), uid, "journey").catch((err) => {
+        console.warn("ai_consent_check_failed", err?.message || String(err));
+        return false;
+      }));
     if (needsModel) {
       try {
         const { GoogleGenAI } = require("@google/genai");
@@ -3136,7 +3157,12 @@ exports.organizeWorkspaceNote = onCall(
       ? String(request.data.noteId).trim()
       : null;
     try {
-      const allowance = await consumeAiAllowance(db, request.auth.uid);
+      // Why: without AI consent the note is organised without the model, and
+      // no allowance credit is spent on a call that never happens.
+      const aiAllowed = await memberAllowsAi(db, request.auth.uid, "workspace");
+      const allowance = aiAllowed
+        ? await consumeAiAllowance(db, request.auth.uid)
+        : { allowed: false };
       return await organizeWorkspaceNote(db, request.auth.uid, {
         draftText,
         noteId,

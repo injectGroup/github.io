@@ -1,8 +1,82 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/ai_consent.dart';
+import 'package:gudgide/services/ai_consent_store.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  // Why: the offline and outage tests below check what happens after consent,
+  // so the member starts with consent granted. The consent gate has its own
+  // group further down.
+  setUp(() {
+    final granted = AiConsentRecord(
+      granted: true,
+      version: aiConsentVersion,
+      decidedAt: DateTime.utc(2026, 11, 19),
+      synced: true,
+    );
+    SharedPreferences.setMockInitialValues({
+      'ai_consent_record_v1': jsonEncode(granted.toJson()),
+    });
+  });
+
+  group('AI consent gate', () {
+    test('the first question gets the fixed prompt and no model answer', () async {
+      SharedPreferences.setMockInitialValues({});
+      final reply = await RagClient().ask(
+        'Can I get a visa to work in London?',
+        context: const RagAskContext(surface: 'community'),
+      );
+      expect(reply.text, AiConsentCopy.prompt);
+      expect(reply.offline, isFalse);
+    });
+
+    test('agreeing answers the question that was held back', () async {
+      SharedPreferences.setMockInitialValues({});
+      final client = RagClient();
+      await client.ask(
+        'Can I get a visa to work in London?',
+        context: const RagAskContext(surface: 'community'),
+      );
+
+      // Firebase is not running in tests, so the held question reaches the
+      // offline fallback. What matters is that it was answered, not prompted again.
+      final reply = await client.ask(
+        'I agree',
+        context: const RagAskContext(surface: 'community'),
+      );
+      expect(reply.text, isNot(AiConsentCopy.prompt));
+      expect(reply.offline, isTrue);
+      expect(await client.aiConsentGranted(), isTrue);
+    });
+
+    test('refusing keeps the guide silent and sends nothing to the model',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final client = RagClient();
+      await client.ask(
+        'Can I get a visa?',
+        context: const RagAskContext(surface: 'community'),
+      );
+      final refusal = await client.ask(
+        "I don't agree",
+        context: const RagAskContext(surface: 'community'),
+      );
+      expect(refusal.text, AiConsentCopy.declined);
+
+      final later = await client.ask(
+        'Can I still ask a question?',
+        context: const RagAskContext(surface: 'community'),
+      );
+      expect(later.text, AiConsentCopy.declined);
+      expect(later.offline, isFalse);
+      expect(await client.aiConsentGranted(), isFalse);
+    });
+  });
+
   test('CompanionRouter agency hint for booking language', () {
     expect(
       CompanionRouter.forMessage(

@@ -9,6 +9,10 @@ library;
 /// again. The server checks this same value (functions/lib/aiConsent.js).
 const String aiConsentVersion = '2026-11-19';
 
+/// Error message the server sends when a call arrives without valid consent.
+/// Must match `AI_CONSENT_REQUIRED` in functions/lib/aiConsent.js.
+const String aiConsentRequiredMessage = 'ai_consent_required';
+
 /// Companion display name used in the consent prompt.
 const String aiConsentCompanionName = 'gudgide companion AI';
 

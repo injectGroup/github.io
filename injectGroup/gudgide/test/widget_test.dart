@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/services/ai_consent_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/discover/discover_screen.dart';
 import 'package:gudgide/main.dart';
@@ -200,6 +205,18 @@ void main() {
 
   testWidgets('GPS UK + Nigeria residence triggers clarification',
       (tester) async {
+    // Why: this clarification is the first AI turn, so the consent prompt would
+    // appear first. This test covers the step after consent (see ai_consent_test).
+    SharedPreferences.setMockInitialValues({
+      'ai_consent_record_v1': jsonEncode(
+        AiConsentRecord(
+          granted: true,
+          version: aiConsentVersion,
+          decidedAt: DateTime.utc(2026, 11, 19),
+          synced: true,
+        ).toJson(),
+      ),
+    });
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,

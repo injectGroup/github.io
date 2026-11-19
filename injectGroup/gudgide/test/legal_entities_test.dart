@@ -154,6 +154,8 @@ void main() {
     expect(privacy, contains(GudGideLegal.ngRcNumber));
     expect(privacy, contains('Google Vertex AI'));
     expect(privacy, contains('never sent to the guide'));
+    expect(privacy, contains('asks for your permission in the chat'));
+    expect(privacy, contains('AI guide'));
     expect(privacy, contains('about 30 days'));
     expect(privacy, contains('30-day cooling-off'));
     expect(privacy, contains('Former Member'));

@@ -17,6 +17,7 @@ import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
@@ -61,6 +62,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _deletingAccount = false;
   bool _adminBusy = false;
   bool _signingOut = false;
+  late final RagClient _guide = RagClient();
+
+  /// Null while the saved decision is still loading.
+  bool? _aiGuideOn;
 
   SessionState get session => widget.session;
   ThemeController get themeController => widget.themeController;
@@ -71,6 +76,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Why: refresh claim/invite visibility whenever Settings opens.
     _adminAccess.refreshAccess(session);
     unawaited(_syncEmail());
+    unawaited(_loadAiGuide());
+  }
+
+  Future<void> _loadAiGuide() async {
+    final granted = await _guide.aiConsentGranted();
+    if (mounted) setState(() => _aiGuideOn = granted);
+  }
+
+  /// Why: the switch is the way to withdraw AI consent as easily as it was
+  /// given. A failed save reverts the switch so it never shows a false state.
+  Future<void> _onAiGuideSwitch(bool enabled) async {
+    setState(() => _aiGuideOn = enabled);
+    try {
+      await _guide.setAiConsent(granted: enabled);
+    } catch (e) {
+      debugPrint('settings_ai_consent_failed: ${e.runtimeType}');
+      if (mounted) setState(() => _aiGuideOn = !enabled);
+    }
   }
 
   /// Why: a verified email change completes in the user's inbox, outside the
@@ -264,6 +287,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 value: session.profile.notificationsEnabled,
                 onChanged: session.setNotificationsEnabled,
+              ),
+              SwitchListTile(
+                title: const Text('AI guide'),
+                subtitle: const Text(
+                  'Your messages go to Google Vertex AI so the gudgide companion '
+                  'AI can reply. Off means the guide stays silent.',
+                ),
+                value: _aiGuideOn ?? false,
+                onChanged: _aiGuideOn == null ? null : _onAiGuideSwitch,
               ),
               ListTile(
                 leading: const AppIcon(GudgideIcon.notifications),

@@ -2,7 +2,10 @@ import 'dart:math';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/core/onboarding_actions.dart';
+import 'package:gudgide/services/ai_consent_store.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
 
@@ -188,16 +191,34 @@ class RagAskContext {
   final String? replyClientId;
 }
 
+/// A question the member asked before agreeing to AI processing.
+class _PendingQuestion {
+  const _PendingQuestion({required this.message, required this.context});
+
+  final String message;
+  final RagAskContext context;
+}
+
 /// Calls Cloud Function `ragChat` (Vertex Gemini). Conversational — not a form parser.
 class RagClient {
   RagClient({
     FirebaseFunctions? functions,
     FirebaseAuth? auth,
+    AiConsentStore? consentStore,
+    AiConsentProfileStore? consentProfile,
   })  : _functionsOverride = functions,
-        _authOverride = auth;
+        _authOverride = auth,
+        _consentStore = consentStore ?? AiConsentStore(),
+        _consentProfile = consentProfile ?? AiConsentProfileStore();
 
   final FirebaseFunctions? _functionsOverride;
   final FirebaseAuth? _authOverride;
+  final AiConsentStore _consentStore;
+  final AiConsentProfileStore _consentProfile;
+
+  /// Why: the member's first question waits here while the consent prompt is
+  /// answered, so it is answered after "I agree" rather than lost.
+  _PendingQuestion? _pendingQuestion;
 
   FirebaseFunctions get _functions =>
       _functionsOverride ?? FirebaseFunctions.instance;
@@ -257,10 +278,126 @@ class RagClient {
     return _questionLike.hasMatch(text);
   }
 
+  /// Every AI turn goes through here. The member must agree to AI processing
+  /// first; until then the guide sends only fixed copy and no model call.
+  ///
+  /// Why: Apple 5.1.2(i) needs explicit permission before personal data goes to
+  /// a third-party AI, and a refusal must stop the calls, not just hide them.
   Future<RagReply> ask(
     String message, {
     RagAskContext context = const RagAskContext(),
   }) async {
+    final uid = _currentUid();
+    final record = await _loadConsentRecord(uid);
+    final reply = classifyAiConsentReply(message);
+    final pending = _pendingQuestion;
+    _pendingQuestion = null;
+    final action = nextAiConsentAction(
+      status: record?.status ?? AiConsentStatus.unknown,
+      hasPendingQuestion: pending != null,
+      reply: reply,
+    );
+
+    switch (action) {
+      case AiConsentAction.answer:
+        return _callRagChat(message, context);
+      case AiConsentAction.acceptAndAnswerPending:
+        await _recordConsentDecision(granted: true, uid: uid);
+        return _callRagChat(pending!.message, pending.context);
+      case AiConsentAction.acceptOnly:
+        await _recordConsentDecision(granted: true, uid: uid);
+        return _consentReply(AiConsentCopy.agreed);
+      case AiConsentAction.declineAck:
+        await _recordConsentDecision(granted: false, uid: uid);
+        return _consentReply(AiConsentCopy.declined);
+      case AiConsentAction.declinedSilence:
+        return _consentReply(AiConsentCopy.declined);
+      case AiConsentAction.unclearAskAgain:
+        _pendingQuestion = pending;
+        return _consentReply(AiConsentCopy.unclear);
+      case AiConsentAction.promptMember:
+        // Why: only a real question is held. A bare "yes" is not a question.
+        _pendingQuestion = reply == AiConsentReply.unclear
+            ? _PendingQuestion(message: message, context: context)
+            : null;
+        return _consentReply(AiConsentCopy.prompt);
+    }
+  }
+
+  /// Settings switch: the member turns the AI guide on or off.
+  Future<void> setAiConsent({required bool granted}) =>
+      _recordConsentDecision(granted: granted, uid: _currentUid());
+
+  /// Why: without a signed-in user (or before Firebase starts) the decision is
+  /// kept on the device only and copied to the account on a later message.
+  String? _currentUid() {
+    try {
+      return _auth.currentUser?.uid;
+    } catch (e) {
+      debugPrint('ai_consent: auth unavailable (${e.runtimeType})');
+      return null;
+    }
+  }
+
+  /// Whether the member has agreed for the current notice version.
+  Future<bool> aiConsentGranted() async =>
+      (await _consentStore.load())?.granted == true;
+
+  /// Reads the device decision, or the saved one on the account when this is a
+  /// new device. Pushes a decision that has not reached the account yet.
+  Future<AiConsentRecord?> _loadConsentRecord(String? uid) async {
+    var record = await _consentStore.load();
+    if (record == null && uid != null) {
+      try {
+        final remote = await _consentProfile.read(uid);
+        if (remote != null) {
+          await _consentStore.save(remote);
+          record = remote;
+        }
+      } catch (e) {
+        debugPrint('ai_consent: could not read account copy (${e.runtimeType})');
+      }
+    }
+    if (record != null && !record.synced && uid != null) {
+      record = await _syncConsent(uid, record);
+    }
+    return record;
+  }
+
+  Future<void> _recordConsentDecision({
+    required bool granted,
+    required String? uid,
+  }) async {
+    final record = AiConsentRecord(
+      granted: granted,
+      version: aiConsentVersion,
+      decidedAt: DateTime.now(),
+    );
+    await _consentStore.save(record);
+    if (uid != null) await _syncConsent(uid, record);
+  }
+
+  /// Returns the synced record, or the unsynced one if the write failed. The
+  /// failure is logged and retried on the next message, so it is not hidden.
+  Future<AiConsentRecord> _syncConsent(String uid, AiConsentRecord record) async {
+    try {
+      await _consentProfile.write(uid, record);
+    } catch (e) {
+      debugPrint('ai_consent: account sync failed (${e.runtimeType}); will retry');
+      return record;
+    }
+    final synced = record.markSynced();
+    await _consentStore.save(synced);
+    return synced;
+  }
+
+  RagReply _consentReply(String text) => RagReply(
+        text: text,
+        citations: const [],
+        companion: GuideCompanion.general,
+      );
+
+  Future<RagReply> _callRagChat(String message, RagAskContext context) async {
     final companionHint = CompanionRouter.forMessage(message);
     final isOnboarding = context.surface == 'onboarding';
     final timeout = isOnboarding ? onboardingTimeout : communityTimeout;
@@ -274,6 +411,8 @@ class RagClient {
         'message': message,
         'surface': context.surface,
         'companionHint': companionHint.name,
+        // Why: the server refuses the call unless this matches its own version.
+        'aiConsentVersion': aiConsentVersion,
         if (isOnboarding) 'sessionId': _onboardingSessionId,
         if (context.stage != null) 'stage': context.stage,
         if (context.corridor != null) 'corridor': context.corridor,
@@ -326,6 +465,14 @@ class RagClient {
       final data = Map<String, dynamic>.from(result.data as Map);
       return _fromFunctionData(data, fallbackCompanion: companionHint);
     } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'failed-precondition' &&
+          e.message == aiConsentRequiredMessage) {
+        // Why: the server's copy of consent is missing, so the member is asked
+        // again. Falling back to the offline guide would answer without consent.
+        await _consentStore.clear();
+        _pendingQuestion = _PendingQuestion(message: message, context: context);
+        return _consentReply(AiConsentCopy.consentNotConfirmed);
+      }
       if (e.code == 'resource-exhausted') {
         final copy = e.message?.trim() ?? '';
         if (isOnboarding) throw RagLimitReachedException(copy);
