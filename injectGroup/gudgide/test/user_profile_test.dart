@@ -21,8 +21,13 @@ void main() {
     expect(profile.isComplete(Corridor.uk), isTrue);
   });
 
-  test('NG identity requires NIN and passport images', () {
-    final profile = UserProfile(
+  UserProfile ngProfile({
+    String nin = '',
+    String ninImageUrl = '',
+    String passportNumber = '',
+    String passportImageUrl = '',
+  }) {
+    return UserProfile(
       uid: 'u2',
       fullLegalName: 'Chioma Okeke',
       email: 'chioma@example.com',
@@ -31,13 +36,51 @@ void main() {
       phoneNg: '+2348012345678',
       fullAddress: '24 Moleye Street, Yaba, Lagos',
       ngFullAddress: '24 Moleye Street, Yaba, Lagos',
+      nin: nin,
+      ninImageUrl: ninImageUrl,
+      passportNumber: passportNumber,
+      passportImageUrl: passportImageUrl,
+    );
+  }
+
+  test('NG identity completes with a NIN and its image', () {
+    final profile = ngProfile(
       nin: '12345678901',
       ninImageUrl: 'https://example.com/nin.jpg',
+    );
+    expect(profile.computeIdentityLevel(Corridor.nigeria), 100);
+    expect(profile.ngIdentityComplete(), isTrue);
+  });
+
+  test('NG identity completes with a passport and its image', () {
+    final profile = ngProfile(
       passportNumber: 'A12345678',
       passportImageUrl: 'https://example.com/pp.jpg',
     );
     expect(profile.computeIdentityLevel(Corridor.nigeria), 100);
     expect(profile.ngIdentityComplete(), isTrue);
+  });
+
+  test('NG identity completes when both documents are given', () {
+    final profile = ngProfile(
+      nin: '12345678901',
+      ninImageUrl: 'https://example.com/nin.jpg',
+      passportNumber: 'A12345678',
+      passportImageUrl: 'https://example.com/pp.jpg',
+    );
+    expect(profile.ngIdentityComplete(), isTrue);
+  });
+
+  test('NG identity needs a photo for the document given', () {
+    final numberWithoutPhoto = ngProfile(
+      nin: '12345678901',
+      passportNumber: 'A12345678',
+    );
+    expect(numberWithoutPhoto.ngIdentityComplete(), isFalse);
+    expect(
+      numberWithoutPhoto.computeIdentityLevel(Corridor.nigeria),
+      lessThan(100),
+    );
   });
 
   test('email verified without contact stays at 60', () {

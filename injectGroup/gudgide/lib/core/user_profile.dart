@@ -274,11 +274,14 @@ class UserProfile {
     return ukIdType != null && hasId;
   }
 
+  /// Nigeria identity is one document: a NIN or a passport, each with its photo.
+  /// Why: a customer who holds only one of them must not be blocked, and the
+  /// form does not ask for both.
   bool ngIdentityDocsOnly() {
-    return nin.trim().isNotEmpty &&
-        ninImageUrl.trim().isNotEmpty &&
-        passportNumber.trim().isNotEmpty &&
-        passportImageUrl.trim().isNotEmpty;
+    final hasNin = nin.trim().isNotEmpty && ninImageUrl.trim().isNotEmpty;
+    final hasPassport =
+        passportNumber.trim().isNotEmpty && passportImageUrl.trim().isNotEmpty;
+    return hasNin || hasPassport;
   }
 
   bool ukIdentityComplete() =>

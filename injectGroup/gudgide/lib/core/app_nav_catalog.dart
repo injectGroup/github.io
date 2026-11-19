@@ -347,7 +347,7 @@ abstract final class AppNavCatalog {
       howToUse:
           'On Profile, complete primary UK or Nigeria details (phone, address, ID with '
           'photos). Add secondary country details if you also live or relocate there.',
-      tip: 'UK: driving licence or passport. Nigeria: NIN and passport. Photos required.',
+      tip: 'UK: driving licence or passport. Nigeria: NIN or passport. Photo required.',
       tabIndex: 4,
     ),
     AppNavEntry(
