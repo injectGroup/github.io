@@ -123,28 +123,25 @@ void main() {
     expect(protection, contains('cancel at any time'));
   });
 
-  test('subscriptions carry a 14-day refund in both corridors', () {
+  test('refund text follows store policy and never names a web checkout', () {
     final terms = _flatten(LegalDocuments.termsAndConditions);
     final protection = _flatten(LegalDocuments.customerProtection);
 
-    expect(
-      terms,
-      contains('Purchases through our UK web checkout: you can cancel a new subscription within 14 days'),
-    );
-    expect(
-      terms,
-      contains('Purchases through our Nigeria web checkout: there is no refund for a change of mind'),
-    );
+    // Why: Apple guideline 3.1.1(a) bars promoting other purchase routes in
+    // the app for UK and Nigeria storefronts, so no legal text may name one.
+    final privacy = _flatten(LegalDocuments.privacyPolicy);
+    for (final text in [terms, protection, privacy]) {
+      expect(text.toLowerCase(), isNot(contains('web checkout')));
+      expect(text.toLowerCase(), isNot(contains('web purchase')));
+      expect(text.toLowerCase(), isNot(contains('web customers')));
+    }
     expect(terms, contains('are refunded under the store\'s own policy'));
-    expect(terms, contains('less the cost of the days you have already used'));
+    expect(terms, contains('Nothing in this section limits your statutory rights'));
     expect(
       protection,
-      contains('we cannot make the subscription non-refundable'),
+      contains('Where we are the seller, we cannot make the subscription non-refundable'),
     );
-    expect(
-      protection,
-      contains('do not carry a 14-day cancellation right'),
-    );
+    expect(protection, contains('billing errors and faulty services are refunded'));
   });
 
   test('privacy policy matches the platform design', () {

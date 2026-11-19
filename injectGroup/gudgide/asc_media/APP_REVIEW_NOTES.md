@@ -26,4 +26,4 @@ gudgide is a free community and AI guide for people moving between Nigeria and t
 - Subscriptions and in-app purchases are not in this release.
 
 ## Contact
-team@gudgide.com · Recapture Me Ltd (operator) · RECAPTURE LTD (Nigeria) serves Nigeria web customers.
+team@gudgide.com · Recapture Me Ltd (operator) · RECAPTURE LTD (Nigeria) supports Nigeria customers locally.
