@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/app_nav_catalog.dart';
+import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/services/directory_service.dart';
 
 void main() {
   test('catalog covers every member menu with unique ids', () {
@@ -51,6 +53,18 @@ void main() {
         .toLowerCase();
     expect(blob.contains('book an adviser'), isFalse);
     expect(blob.contains('adviser booking'), isFalse);
+  });
+
+  test('Meet & Greet and partner desks stay hidden while companies are off', () {
+    expect(FeatureFlags.companyListings, isFalse);
+    expect(AppNavCatalog.byId('discover.meet_greet'), isNull);
+    final travelDesk = DirectoryService.ngFallback
+        .firstWhere((l) => DirectoryService.isPartnerListing(l));
+    expect(travelDesk.blurb.toLowerCase().contains('booking later'), isFalse);
+    expect(
+      DirectoryService.ukFallback.any(DirectoryService.isPartnerListing),
+      isFalse,
+    );
   });
 
   test('asGuideMaps filters by menu topic', () {

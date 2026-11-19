@@ -3,7 +3,7 @@
  * Keep ids and British English copy aligned with the Flutter catalog.
  */
 
-const { ADVISORS_ENABLED } = require("./featureFlags");
+const { ADVISORS_ENABLED, COMPANY_LISTINGS_ENABLED } = require("./featureFlags");
 
 const SECTIONS = [
   {
@@ -57,17 +57,22 @@ const SECTIONS = [
     menu: "Discover",
     title: "Listings",
     whyItExists: "Listings are directory entries you can open for detail and intros.",
-    howToUse: "In Discover → Listings, tap a row to open detail and request an intro when verified.",
+    howToUse: "In Discover → Listings, tap a row to read its details.",
   },
-  {
-    id: "discover.meet_greet",
-    menu: "Discover",
-    title: "Meet & Greet",
-    whyItExists:
-      "Meet & Greet will offer arrival hospitality later. The waitlist captures interest while venues are coming soon.",
-    howToUse: "In Discover → Meet & Greet, join the waitlist or send interest feedback.",
-    tip: "This is not a live booking product yet.",
-  },
+  // Why: Meet & Greet is a partner/venue feature, hidden in v1 (featureFlags.js).
+  ...(COMPANY_LISTINGS_ENABLED
+    ? [
+    {
+      id: "discover.meet_greet",
+      menu: "Discover",
+      title: "Meet & Greet",
+      whyItExists:
+        "Meet & Greet will offer arrival hospitality later. The waitlist captures interest while venues are coming soon.",
+      howToUse: "In Discover → Meet & Greet, join the waitlist or send interest feedback.",
+      tip: "This is not a live booking product yet.",
+    }
+      ]
+    : []),
   {
     id: "discover.categories",
     menu: "Discover",

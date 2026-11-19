@@ -90,8 +90,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     return FutureBuilder<List<DirectoryListing>>(
       future: _listings,
       builder: (context, snap) {
-        final items = snap.data ??
-            (uk ? DirectoryService.ukFallback : DirectoryService.ngFallback);
+        final items = (snap.data ??
+                (uk ? DirectoryService.ukFallback : DirectoryService.ngFallback))
+            .where(
+              (l) =>
+                  FeatureFlags.companyListings ||
+                  !DirectoryService.isPartnerListing(l),
+            )
+            .toList();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
@@ -191,59 +197,61 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 ],
               ),
             ),
-            AppSectionCard(
-              title: 'Meet & Greet',
-              bottomPadding: 14,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Coming soon — gudgide hosted meet-ups for Nigerians in the UK.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Join the interest waitlist. We will notify you when venues go live.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton.tonal(
-                        onPressed: () async {
-                          await FeedbackService().submit(
-                            session: session,
-                            menu: 'Meet & Greet',
-                            note: 'Waitlist interest from Discover',
-                          );
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'You are on the Meet & Greet waitlist',
+            // Why: Meet & Greet venues are partner hospitality, hidden in v1.
+            if (FeatureFlags.companyListings)
+              AppSectionCard(
+                title: 'Meet & Greet',
+                bottomPadding: 14,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Coming soon — gudgide hosted meet-ups for Nigerians in the UK.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Join the interest waitlist. We will notify you when venues go live.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.tonal(
+                          onPressed: () async {
+                            await FeedbackService().submit(
+                              session: session,
+                              menu: 'Meet & Greet',
+                              note: 'Waitlist interest from Discover',
+                            );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'You are on the Meet & Greet waitlist',
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                        child: const Text('Join waitlist'),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => showMenuFeedback(
-                          context,
-                          session,
-                          'Meet & Greet',
+                            );
+                          },
+                          child: const Text('Join waitlist'),
                         ),
-                        child: const Text('Interest feedback'),
-                      ),
-                    ],
-                  ),
-                ],
+                        OutlinedButton(
+                          onPressed: () => showMenuFeedback(
+                            context,
+                            session,
+                            'Meet & Greet',
+                          ),
+                          child: const Text('Interest feedback'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
             AppSectionCard(
               title: 'Categories',
               bottomPadding: 14,
@@ -279,13 +287,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     ),
                     label: const Text('Support'),
                   ),
-                  Chip(
-                    avatar: const AppBrandIcon(
-                      GudgideBrandIcon.discoverTravel,
-                      size: 20,
+                  if (FeatureFlags.companyListings)
+                    Chip(
+                      avatar: const AppBrandIcon(
+                        GudgideBrandIcon.discoverTravel,
+                        size: 20,
+                      ),
+                      label: const Text('Travel'),
                     ),
-                    label: const Text('Travel'),
-                  ),
                 ],
               ),
             ),

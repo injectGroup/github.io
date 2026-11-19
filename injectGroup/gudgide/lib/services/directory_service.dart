@@ -112,7 +112,7 @@ class DirectoryService {
       name: 'Travel agency partner desk',
       category: 'Travel',
       area: 'Abuja',
-      blurb: 'Flight and document pack coordination (Agency booking later).',
+      blurb: 'Flight and document pack coordination.',
       corridor: 'NG',
     ),
     DirectoryListing(
@@ -124,6 +124,10 @@ class DirectoryService {
       corridor: 'NG',
     ),
   ];
+
+  /// Why: travel desks are partner listings; hidden in v1 with FeatureFlags.companyListings.
+  static bool isPartnerListing(DirectoryListing listing) =>
+      listing.category == 'Travel';
 
   Future<List<DirectoryListing>> loadForCorridor(Corridor corridor) async {
     final want = corridor == Corridor.uk ? 'UK' : 'NG';

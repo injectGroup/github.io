@@ -49,7 +49,8 @@ class HelpSupportScreen extends StatelessWidget {
             'why we built it, and how to use it. The AI guide can also send you '
             'straight to a section with an “Open in gudgide” chip.\n\n'
             'gudgide AI shares general GOV.UK facts only. For personalised '
-            'immigration advice we escalate to a human adviser.',
+            'immigration advice, use an adviser regulated by the Immigration '
+            'Advice Authority.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
@@ -126,7 +127,7 @@ class HelpSupportScreen extends StatelessWidget {
                   question: 'How do payments work?',
                   answer:
                       'Prices follow your corridor (UK GBP or Nigeria NGN). '
-                      'Open Profile → Plan for Plus and adviser booking.',
+                      'Open Profile → Plan to compare Free and Plus.',
                 ),
                 _FaqTile(
                   question: 'Is gudgide a subscription?',
@@ -134,8 +135,7 @@ class HelpSupportScreen extends StatelessWidget {
                       'Yes. Using gudgide is on a subscription basis. Every account '
                       'has a plan: Free, or gudgide Plus (paid monthly). Plus renews '
                       'every month until you cancel. We show the price and renewal '
-                      'before you subscribe. Adviser sessions are separate one-off '
-                      'payments, not part of a subscription.',
+                      'before you subscribe.',
                 ),
                 _FaqTile(
                   question: 'How do I cancel or get a refund?',

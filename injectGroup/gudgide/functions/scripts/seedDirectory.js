@@ -145,7 +145,7 @@ const LISTINGS = [
     area: "Abuja",
     hub: "ABV",
     corridor: "NG",
-    blurb: "Flight and document pack coordination (Agency booking later).",
+    blurb: "Flight and document pack coordination.",
   },
   {
     id: "ng-ph-docs",

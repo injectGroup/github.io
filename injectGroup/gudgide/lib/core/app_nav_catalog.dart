@@ -147,8 +147,7 @@ abstract final class AppNavCatalog {
           'Discover helps you find churches, mosques, African grocers, and community '
           'groups near UK hubs (and Nigeria mirrors) so you are not starting from zero.',
       howToUse:
-          'Open the Discover tab. Read “About this directory”, then browse Listings. '
-          'Contact and booking unlock when identity is 100% on Profile.',
+          'Open the Discover tab. Read “About this directory”, then browse Listings.',
       tabIndex: 1,
     ),
     AppNavEntry(
@@ -158,23 +157,24 @@ abstract final class AppNavCatalog {
       whyItExists:
           'Listings are the practical directory entries you can open for detail and intros.',
       howToUse:
-          'In Discover → Listings, tap a row to open the detail screen. Request an '
-          'intro when your identity is complete.',
+          'In Discover → Listings, tap a row to read its details.',
       tabIndex: 1,
     ),
-    AppNavEntry(
-      id: 'discover.meet_greet',
-      menu: 'Discover',
-      title: 'Meet & Greet',
-      whyItExists:
-          'Meet & Greet will offer arrival hospitality later. The waitlist captures '
-          'interest while venues are still coming soon.',
-      howToUse:
-          'In Discover → Meet & Greet, join the waitlist or send interest feedback '
-          'so we know which cities matter most.',
-      tip: 'This is not a live booking product yet.',
-      tabIndex: 1,
-    ),
+    // Why: Meet & Greet is a partner/venue feature, hidden in v1 (FeatureFlags.companyListings).
+    if (FeatureFlags.companyListings)
+      AppNavEntry(
+        id: 'discover.meet_greet',
+        menu: 'Discover',
+        title: 'Meet & Greet',
+        whyItExists:
+            'Meet & Greet will offer arrival hospitality later. The waitlist captures '
+            'interest while venues are still coming soon.',
+        howToUse:
+            'In Discover → Meet & Greet, join the waitlist or send interest feedback '
+            'so we know which cities matter most.',
+        tip: 'This is not a live booking product yet.',
+        tabIndex: 1,
+      ),
     AppNavEntry(
       id: 'discover.categories',
       menu: 'Discover',
