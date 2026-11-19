@@ -352,15 +352,18 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
-    if (ModerationService.looksLikeMentorshipOffer(text) &&
-        !session.canOfferMentorship) {
+    // Why: paid mentorship is a human advice feature, hidden in v1 — nobody may
+    // post mentorship or paid offers until FeatureFlags.advisors is back on.
+    final mentorshipBlocked =
+        ModerationService.looksLikeMentorshipOffer(text) &&
+        (!FeatureFlags.advisors || !session.canOfferMentorship);
+    if (mentorshipBlocked) {
+      final message = FeatureFlags.advisors
+          ? 'Finish catching up on skipped Journey stages and complete your '
+                'identity profile before posting mentorship or paid offers.'
+          : 'Mentorship and paid offers are not available in community chat yet.';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Finish catching up on skipped Journey stages and complete your '
-            'identity profile before posting mentorship or paid offers.',
-          ),
-        ),
+        SnackBar(content: Text(message)),
       );
       return;
     }
