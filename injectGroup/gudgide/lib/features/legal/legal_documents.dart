@@ -415,8 +415,8 @@ class LegalDocuments {
   }
 
   /// Rule ids (R1-R11) match `docs/design/reporting-and-risk.md`; strike
-  /// notices will cite them. Member reports are not live yet, so they are
-  /// described here only once the reporting task ships.
+  /// notices will cite them. Section 6 describes member reports and blocks,
+  /// which the chat screen offers (functions/lib/memberReports.js).
   static LegalDocumentModel get communityRules {
     const name = GudGideLegal.tradingName;
     return LegalDocumentModel(
@@ -468,6 +468,15 @@ class LegalDocuments {
           heading: '5. Repeat accounts and security',
           paragraphs: [
             'To stop people returning after a ban, we may record limited technical and identity information. What we record, why, and how long we keep it is set out in section 7 of the Terms and Conditions.',
+          ],
+        ),
+        LegalSection(
+          heading: '6. Reporting and blocking',
+          paragraphs: [
+            'To report a community chat message, tap Report under it, or press and hold it. Choose the rule that fits best and add a note if you like. Our team reviews every report.',
+            'The message is hidden for you as soon as you report it. If it breaks R7 (threats, harm to children, sexual exploitation, or doxxing), we also hide it for everyone and alert our team at once.',
+            'You can block a member from the same menu. You will stop seeing their community chat messages. They are not told, and other members still see them.',
+            'Reporting in good faith is always fine. Making a false or malicious report breaks R11.',
           ],
         ),
       ],

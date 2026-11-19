@@ -10,12 +10,14 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/moderation.dart';
+import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/services/moderation_client.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
@@ -57,6 +59,13 @@ class _ChatScreenState extends State<ChatScreen> {
   StreamSubscription<List<RoomMessage>>? _liveSub;
   List<WorkspaceAiAction> _workspaceActions = const [];
 
+  final _memberReports = MemberReportService();
+  StreamSubscription<Set<String>>? _blockedSub;
+  Set<String> _blockedAuthorIds = const {};
+
+  /// Messages this member reported or blocked, hidden for them at once.
+  final Set<String> _hiddenByReport = {};
+
   static const _profileNudgeText =
       'To join community chat, complete your registration on Profile — '
       'add your phone, address, and ID documents there. '
@@ -92,6 +101,7 @@ class _ChatScreenState extends State<ChatScreen> {
     widget.session.removeListener(_onSessionChanged);
     scrollController.removeListener(_onScroll);
     _liveSub?.cancel();
+    _blockedSub?.cancel();
     controller.dispose();
     scrollController.dispose();
     super.dispose();
@@ -146,8 +156,23 @@ class _ChatScreenState extends State<ChatScreen> {
     return canWriteToRoom(userStage: _userStageNumber, room: room);
   }
 
+  /// Why: blocked members come from the member's own user doc, so a block made
+  /// on another device also hides that member here.
+  void _watchBlockedMembers(String uid) {
+    _blockedSub ??= _memberReports.watchBlockedIds(uid).listen(
+      (ids) {
+        if (mounted) setState(() => _blockedAuthorIds = ids);
+      },
+      onError: (Object e) {
+        debugPrint('member_blocks_watch_failed: ${e.runtimeType}');
+      },
+    );
+  }
+
   Future<void> _bootstrapRoom() async {
     if (!_useRooms || _bootstrapping) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) _watchBlockedMembers(uid);
     _bootstrapping = true;
     setState(() => loadingRoom = true);
     try {
@@ -501,6 +526,34 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _openReport(RoomMessage m, String? blockerUid) async {
+    final room = roomId;
+    if (room == null || blockerUid == null) return;
+    final outcome = await MemberReportSheet.open(
+      context,
+      message: m,
+      roomId: room,
+      blockerUid: blockerUid,
+      reports: _memberReports,
+    );
+    if (!mounted || outcome == null) return;
+    setState(() {
+      _hiddenByReport.add(m.id);
+      if (outcome == MemberReportOutcome.blocked) {
+        _blockedAuthorIds = {..._blockedAuthorIds, m.authorId};
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          outcome == MemberReportOutcome.blocked
+              ? 'Member blocked. You will not see their messages.'
+              : 'Thank you. The team will review this report.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _react(RoomMessage m, String type) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || m.authorId == uid || roomId == null) return;
@@ -751,19 +804,26 @@ class _ChatScreenState extends State<ChatScreen> {
       );
     }
     final uid = FirebaseAuth.instance.currentUser?.uid;
+    final visible = MemberReportService.visibleMessages(
+      roomMessages,
+      blockedAuthorIds: _blockedAuthorIds,
+      hiddenMessageIds: _hiddenByReport,
+    );
     return ListView.builder(
       controller: scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: roomMessages.length,
+      itemCount: visible.length,
       itemBuilder: (context, i) {
-        final m = roomMessages[i];
-        return _RoomBubble(
+        final m = visible[i];
+        final canReport = uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
+        final bubble = _RoomBubble(
           message: m,
           isMine: m.authorId == uid,
           sessionPhotoUrl: widget.session.profile.profilePhotoUrl,
           sessionPhotoBytes: widget.session.profilePhotoBytes,
           onReactHelpful: () => _react(m, 'helpful'),
           onReactVerified: () => _react(m, 'verified'),
+          onReport: canReport ? () => _openReport(m, uid) : null,
           onOpenCard: m.fromAi || m.isSystem
               ? null
               : () => PlayerCardSheet.open(
@@ -771,6 +831,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     session: widget.session,
                     photoBytes: widget.session.profilePhotoBytes,
                   ),
+        );
+        if (!canReport) return bubble;
+        // Why: long-press is a shortcut to the same sheet as the visible Report button.
+        return GestureDetector(
+          onLongPress: () => _openReport(m, uid),
+          child: bubble,
         );
       },
     );
@@ -882,6 +948,7 @@ class _RoomBubble extends StatelessWidget {
     this.sessionPhotoUrl = '',
     this.sessionPhotoBytes,
     this.onOpenCard,
+    this.onReport,
   });
 
   final RoomMessage message;
@@ -891,6 +958,9 @@ class _RoomBubble extends StatelessWidget {
   final VoidCallback onReactHelpful;
   final VoidCallback onReactVerified;
   final VoidCallback? onOpenCard;
+
+  /// Null for the member's own, AI and system messages.
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -1064,6 +1134,12 @@ class _RoomBubble extends StatelessWidget {
                         icon: const AppIcon(GudgideIcon.verified, size: 16),
                         label: Text('Verified ${message.verifiedCount}'),
                       ),
+                      if (onReport != null)
+                        TextButton.icon(
+                          onPressed: onReport,
+                          icon: const Icon(Icons.flag_outlined, size: 16),
+                          label: const Text('Report'),
+                        ),
                     ],
                   ),
                 ] else if (!isAi &&

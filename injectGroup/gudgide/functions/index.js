@@ -13,6 +13,11 @@ const { getStorage } = require("firebase-admin/storage");
 const { randomUUID } = require("crypto");
 const { companionHintForMessage } = require("./lib/companionRouter");
 const { AI_CONSENT_REQUIRED, decideAiConsent, memberAllowsAi } = require("./lib/aiConsent");
+const {
+  parseMemberReport,
+  checkReportable,
+  buildMemberReportCase,
+} = require("./lib/memberReports");
 const { ADVISORS_ENABLED } = require("./lib/featureFlags");
 const {
   consumeAiAllowance,
@@ -1224,6 +1229,79 @@ exports.moderateMessage = onCall(
     };
   }
 );
+
+/**
+ * Member report on a chat message. Creates a case in the staff queue
+ * (`escalations`) and emails team@gudgide.com. R7 (severe) also hides the
+ * message for everyone and sends an urgent alert.
+ */
+exports.reportChatMessage = onCall({ secrets: [mailPass] }, async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const parsed = parseMemberReport({
+    data: request.data,
+    reporterUid: request.auth.uid,
+    allowedRooms: ALLOWED_CHAT_ROOMS,
+  });
+  if (!parsed.ok) {
+    throw new HttpsError("invalid-argument", parsed.error);
+  }
+  const report = parsed.value;
+  const messageRef = db
+    .collection("chatRooms")
+    .doc(report.roomId)
+    .collection("messages")
+    .doc(report.messageId);
+  const messageSnap = await messageRef.get();
+  const reportable = checkReportable({
+    target: messageSnap.exists ? messageSnap.data() : undefined,
+    reporterUid: report.reporterUid,
+  });
+  if (!reportable.ok) {
+    throw new HttpsError("failed-precondition", reportable.error);
+  }
+
+  const targetAuthorId = String(messageSnap.data()?.authorId || "");
+  const caseDoc = buildMemberReportCase(report, targetAuthorId);
+  const caseRef = db.collection("escalations").doc(caseDoc.caseId);
+  try {
+    await caseRef.create({
+      ...caseDoc.doc,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (err) {
+    // Why: gRPC ALREADY_EXISTS (6) means this member already reported this message.
+    if (err?.code === 6) {
+      return { reportId: caseDoc.caseId, duplicate: true, hidden: false };
+    }
+    throw err;
+  }
+
+  if (report.severe) {
+    await messageRef.update({
+      status: "hidden",
+      hiddenReason: "member_report_severe",
+      hiddenAt: FieldValue.serverTimestamp(),
+    });
+  }
+
+  let pass = null;
+  try {
+    pass = mailPass.value();
+  } catch (_) {
+    pass = null;
+  }
+  await notifyImportantAlert(pass, {
+    kind: report.severe ? "urgent_member_report" : "member_report",
+    reason: report.ruleId,
+    uid: report.reporterUid,
+    snippet: String(messageSnap.data()?.text || ""),
+    escalationId: caseDoc.caseId,
+  });
+
+  return { reportId: caseDoc.caseId, duplicate: false, hidden: report.severe };
+});
 
 /**
  * Mark in-app notifications read (owner only). Safe unreadCount decrement.
