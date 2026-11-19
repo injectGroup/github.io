@@ -20,22 +20,25 @@ enum AiConsentReply { agree, decline, unclear }
 
 /// Fixed copy shown in chat. None of it is written by the model.
 abstract final class AiConsentCopy {
+  /// Typed-reply version, shown in chat when a member has not agreed yet.
+  /// Why: no vendor name here. The privacy policy names the AI provider.
   static const String prompt =
-      "Hi, I'm the $aiConsentCompanionName. Before I can answer you, I need your "
-      'permission. If you agree, I send what you type to me, and the profile '
-      'details I need to answer, to Google Vertex AI, which writes my replies. '
-      'Your password and verification codes are never sent to me.\n\n'
+      'I need your agreement before I can answer you.\n\n'
+      "If you agree, I'll send your messages and the profile details I need to "
+      'answer you to a third-party AI service. It writes my replies.\n\n'
+      'Your password and verification codes never go to the AI.\n\n'
       'Reply "I agree" to continue, or "I don\'t agree". If you don\'t agree, I '
       'will stay silent until you turn me on in Settings.';
 
   /// Shown once after the welcome intro, with Agree / Don't agree buttons.
   /// Why: asked up front so it never interrupts a later step such as the
-  /// location confirmation. Same facts as [prompt], without typed-reply wording.
+  /// location confirmation. No greeting: the welcome beats already introduced
+  /// the guide.
   static const String onboardingPrompt =
-      "Before we start: I'm the $aiConsentCompanionName. If you agree, I send "
-      'what you type to me, and the profile details I need to answer, to Google '
-      'Vertex AI, which writes my replies. Your password and verification codes '
-      'are never sent to me.\n\n'
+      'I need your agreement.\n\n'
+      "If you agree, I'll send your messages and the profile details I need to "
+      'answer you to a third-party AI service. It writes my replies.\n\n'
+      'Your password and verification codes never go to the AI.\n\n'
       'Do you agree?';
 
   /// Registration is chat with the guide, so a refusal cannot continue it.
