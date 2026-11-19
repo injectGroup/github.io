@@ -26,8 +26,31 @@ const GOLD = {
 const CID = {
   logo: "gudgide-logo@cid",
   hero: "gudgide-bots-hero@cid",
+  heroSecurity: "gudgide-warriors-hero@cid",
   copy: "gudgide-copy-icon@cid",
 };
+
+/**
+ * Security mail (reset, email change, confirmation codes, deletion) swaps the
+ * cube bots for guardian shapes so members can tell account-protection mail
+ * apart at a glance.
+ */
+const HERO_VARIANTS = {
+  default: {
+    cid: CID.hero,
+    filename: "gudgide-email-bots-hero.jpg",
+    alt: "gudgide guide bots celebrating Nigerian cultural diversity on the journey",
+  },
+  security: {
+    cid: CID.heroSecurity,
+    filename: "gudgide-email-warriors-hero.jpg",
+    alt: "gudgide guardian shapes dressed as African warriors with shields and spears, protecting your account",
+  },
+};
+
+function heroVariantFor(name) {
+  return name === "security" ? HERO_VARIANTS.security : HERO_VARIANTS.default;
+}
 
 function escapeHtml(value) {
   return String(value || "")
@@ -37,14 +60,11 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-function emailAttachments({ includeCopyIcon = false } = {}) {
+function emailAttachments({ includeCopyIcon = false, heroVariant } = {}) {
+  const hero = heroVariantFor(heroVariant);
   const files = [
     { filename: "gudgide_logo.png", cid: CID.logo, contentType: "image/png" },
-    {
-      filename: "gudgide-email-bots-hero.jpg",
-      cid: CID.hero,
-      contentType: "image/jpeg",
-    },
+    { filename: hero.filename, cid: hero.cid, contentType: "image/jpeg" },
   ];
   if (includeCopyIcon) {
     files.push({
@@ -85,9 +105,11 @@ function emailAttachments({ includeCopyIcon = false } = {}) {
  *   footerNote?: string,
  *   text: string,
  *   includeCopyIcon?: boolean,
+ *   heroVariant?: "default" | "security",
  * }} opts
  */
 function buildBrandedShell(opts) {
+  const hero = heroVariantFor(opts.heroVariant);
   const subject = opts.subject;
   const preheader = opts.preheader || opts.lead;
   const ctaLabel = opts.ctaLabel || "Open gudgide";
@@ -148,7 +170,7 @@ function buildBrandedShell(opts) {
           </tr>
           <tr>
             <td style="padding:8px 20px 0 20px;">
-              <img src="cid:${CID.hero}" width="560" alt="gudgide guide bots celebrating Nigerian cultural diversity on the journey" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
+              <img src="cid:${hero.cid}" width="560" alt="${escapeHtml(hero.alt)}" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
             </td>
           </tr>
           <tr>
@@ -210,6 +232,7 @@ function buildBrandedShell(opts) {
     html,
     attachments: emailAttachments({
       includeCopyIcon: Boolean(opts.includeCopyIcon),
+      heroVariant: opts.heroVariant,
     }),
   };
 }
@@ -634,6 +657,158 @@ function buildAccountDeletionCoolingOffEmail(opts) {
     ctaLabel: "Open gudgide to cancel",
     ctaUrl: APP_URL,
     ctaHint: "Log in before the due date to keep your account.",
+    heroVariant: "security",
+    text,
+  });
+}
+
+/** Why: shared by reset + email-change so both read as the same safety family. */
+function securityNoteSection(paragraph, fallbackUrl) {
+  return `<tr>
+            <td style="padding:8px 28px 8px 28px;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
+                ${escapeHtml(paragraph)}
+              </p>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#807667;word-break:break-all;">
+                Button not working? Paste this link into your browser:<br>
+                <a href="${escapeHtml(fallbackUrl)}" style="color:${GOLD.primary};">${escapeHtml(fallbackUrl)}</a>
+              </p>
+            </td>
+          </tr>`;
+}
+
+const SECURITY_FOOTER_NOTE =
+  "Your guardians never ask for your password by email or chat.<br>If this wasn't you, ignore this email or contact support.";
+
+/**
+ * Password-reset link (customer only — the link is a credential, never BCC'd).
+ * @param {{ email?: string, resetUrl: string, expiresMinutes?: number }} opts
+ */
+function buildPasswordResetEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const resetUrl = String(opts.resetUrl || "");
+  const expiresMinutes = Number(opts.expiresMinutes || 60);
+  const expiresLabel =
+    expiresMinutes % 60 === 0
+      ? `${expiresMinutes / 60} hour${expiresMinutes === 60 ? "" : "s"}`
+      : `${expiresMinutes} minutes`;
+  const subject = "Reset your gudgide password";
+  const text = [
+    "Reset your password",
+    "",
+    "We got a request to reset the password for your gudgide account.",
+    email ? `Account: ${email}` : "",
+    "",
+    `Choose a new password (link works for ${expiresLabel}):`,
+    resetUrl,
+    "",
+    "If you didn't ask for this, ignore this email — your password stays the same.",
+    `Need help? ${SUPPORT_EMAIL}`,
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  return buildBrandedShell({
+    subject,
+    preheader: `Choose a new gudgide password. The link works for ${expiresLabel}.`,
+    headline: "Reset your password",
+    lead: "We got a request to reset the password for your gudgide account. Tap the button to choose a new one.",
+    metaLine: email ? `Account ${email}` : "Password reset",
+    highlightTitle: "Link expires in",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:700;color:#ffffff;">${escapeHtml(expiresLabel)}</p>`,
+    highlightHint: "For your safety the link works once.",
+    sectionsHtml: securityNoteSection(
+      "If you didn't ask for this, you can safely ignore this email — your password will not change.",
+      resetUrl
+    ),
+    ctaLabel: "Choose a new password",
+    ctaUrl: resetUrl,
+    footerNote: SECURITY_FOOTER_NOTE,
+    heroVariant: "security",
+    text,
+  });
+}
+
+/**
+ * Verify-and-change sign-in email link (sent to the NEW address).
+ * @param {{ currentEmail?: string, newEmail: string, verifyUrl: string }} opts
+ */
+function buildEmailChangeEmail(opts) {
+  const currentEmail = String(opts.currentEmail || "").trim().toLowerCase();
+  const newEmail = String(opts.newEmail || "").trim().toLowerCase();
+  const verifyUrl = String(opts.verifyUrl || "");
+  const subject = "Confirm your new gudgide sign-in email";
+  const text = [
+    "Confirm your new sign-in email",
+    "",
+    currentEmail
+      ? `Your gudgide sign-in email will change from ${currentEmail} to ${newEmail}.`
+      : `Your gudgide sign-in email will change to ${newEmail}.`,
+    "It only changes after you open this link:",
+    verifyUrl,
+    "",
+    "If you didn't ask for this, ignore this email — nothing changes.",
+    `Need help? ${SUPPORT_EMAIL}`,
+  ].join("\n");
+
+  return buildBrandedShell({
+    subject,
+    preheader: "Open the link to finish changing your gudgide sign-in email.",
+    headline: "Confirm your new email",
+    lead: "Open the link below to make this address your gudgide sign-in email. Until you do, nothing changes.",
+    metaLine: currentEmail ? `${currentEmail} → ${newEmail}` : newEmail,
+    highlightTitle: "New sign-in email",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:700;color:#ffffff;word-break:break-all;">${escapeHtml(newEmail)}</p>`,
+    highlightHint: "Your current sign-in email stays active until you confirm.",
+    sectionsHtml: securityNoteSection(
+      "If you didn't ask to change your email, ignore this message and consider changing your password.",
+      verifyUrl
+    ),
+    ctaLabel: "Confirm new email",
+    ctaUrl: verifyUrl,
+    footerNote: SECURITY_FOOTER_NOTE,
+    heroVariant: "security",
+    text,
+  });
+}
+
+/** Heads-up 3 days before a prepaid Plus pass ends (planExpiry sweep). */
+function buildPlanExpiryReminderEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const expiresLabel = String(opts.expiresLabel || "in 3 days").trim();
+  const subject = "Your gudgide Plus pass ends in 3 days";
+  const text = [
+    "Your Plus pass is ending soon",
+    "",
+    `Your gudgide Plus pass ends ${expiresLabel}.`,
+    "After it ends, your account moves to Free. Stage 1 of the Journey stays free. Stages 2–7 and the Journey chat rooms pause until you renew.",
+    "Your progress and past messages are kept.",
+    email ? `Account: ${email}` : "",
+    "",
+    `Open the app: ${APP_URL}`,
+    `Need help? ${SUPPORT_EMAIL}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return buildBrandedShell({
+    subject,
+    headline: "Plus ends soon",
+    lead: `Your Plus pass ends ${expiresLabel}. Renew to keep Stages 2–7 and the Journey chat rooms.`,
+    metaLine: email ? `Account ${email}` : "Plus pass",
+    highlightTitle: "Pass ending",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#ffffff;">3 days left</p>`,
+    highlightHint: "Your progress and past messages are kept after the pass ends.",
+    sectionsHtml: `<tr>
+            <td style="padding:8px 28px 8px 28px;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
+                After the pass ends, your account moves to Free. Stage 1 of the Journey stays free. Stages 2–7 and the Journey chat rooms pause until you renew.
+              </p>
+            </td>
+          </tr>`,
+    ctaLabel: "Open gudgide",
+    ctaUrl: APP_URL,
+    ctaHint: "Renew from Plan before the pass ends.",
     text,
   });
 }
@@ -657,4 +832,7 @@ module.exports = {
   buildAlertEmail,
   buildFeedbackOpsReportEmail,
   buildAccountDeletionCoolingOffEmail,
+  buildPlanExpiryReminderEmail,
+  buildPasswordResetEmail,
+  buildEmailChangeEmail,
 };

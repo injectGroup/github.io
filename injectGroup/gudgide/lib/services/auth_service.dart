@@ -23,6 +23,21 @@ String? normalizeRegistrationOtp(String raw) {
   return match?.group(0);
 }
 
+/// Maps a security-mail callable failure to the [FirebaseAuthException] codes
+/// the screens already understand (see `describeAuthError`).
+@visibleForTesting
+FirebaseAuthException authErrorFromCallable(FirebaseFunctionsException e) {
+  final code = switch (e.code) {
+    'invalid-argument' => 'invalid-email',
+    'resource-exhausted' => 'too-many-requests',
+    'already-exists' => 'email-already-in-use',
+    'failed-precondition' || 'unauthenticated' => 'requires-recent-login',
+    'unavailable' || 'deadline-exceeded' => 'network-request-failed',
+    _ => 'unknown',
+  };
+  return FirebaseAuthException(code: code, message: e.message);
+}
+
 /// Account create + email OTP used by onboarding (and Fake for widget tests).
 abstract class AccountAuthClient {
   Future<void> registerWithEmailPassword({
@@ -612,7 +627,16 @@ class AuthService implements AccountAuthClient {
       throw StateError('email_change_cooldown');
     }
     final user = await reauthenticate(session: session, password: password);
-    await user.verifyBeforeUpdateEmail(newEmail.trim().toLowerCase());
+    // Why: the server requires a recent `auth_time`, and the cached ID token
+    // predates the re-authentication above until it is force-refreshed.
+    await user.getIdToken(true);
+    try {
+      await _functions.httpsCallable('sendEmailChangeVerification').call(
+        <String, dynamic>{'newEmail': newEmail.trim().toLowerCase()},
+      );
+    } on FirebaseFunctionsException catch (e) {
+      throw authErrorFromCallable(e);
+    }
   }
 
   /// Replaces the password after re-authentication.
@@ -628,8 +652,7 @@ class AuthService implements AccountAuthClient {
     await user.updatePassword(newPassword);
   }
 
-  Future<void> sendPasswordReset(String email) =>
-      _auth.sendPasswordResetEmail(email: email.trim());
+  Future<void> sendPasswordReset(String email) => sendPasswordResetEmail(email);
 
   /// Pulls the verified sign-in email from Firebase Auth into the profile.
   ///
@@ -869,13 +892,14 @@ class AuthService implements AccountAuthClient {
 
   @override
   Future<void> sendPasswordResetEmail(String email) async {
+    // Why: Functions send the branded email (Firebase's default template cannot
+    // be styled) and answer identically for known and unknown addresses.
     try {
-      await _auth.sendPasswordResetEmail(email: email.trim());
-    } on FirebaseAuthException catch (e) {
-      // Why: with email-enumeration protection off, Auth reports unknown
-      // addresses. Swallow it so the reply is identical for every address.
-      if (e.code == 'user-not-found') return;
-      rethrow;
+      await _functions.httpsCallable('sendPasswordResetEmail').call(
+        <String, dynamic>{'email': email.trim()},
+      );
+    } on FirebaseFunctionsException catch (e) {
+      throw authErrorFromCallable(e);
     }
   }
 

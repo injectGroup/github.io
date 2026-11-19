@@ -15,7 +15,7 @@
 ## AI cost controls
 - Free members get 10 one-time starter credits; Plus gets 150 messages and 10 grounded turns per month — see [design/pricing-and-billing.md](./design/pricing-and-billing.md).
 - Set a GCP budget alert on `gudgide`; review Vertex spend monthly against active Plus members.
-- Add Firestore TTL policies on `onboardingThrottle` and `onboardingSessions` (field `expireAt`).
+- Add Firestore TTL policies on `onboardingThrottle`, `onboardingSessions` and `passwordResetThrottle` (field `expireAt`).
 - Grant or revoke Plus manually (until payments exist): `node functions/scripts/grantPlan.js <uid> plus [days]`.
 - Deploy `firestore.rules` together with Functions so clients cannot write `planTier`.
 
@@ -30,17 +30,25 @@
 
 All important outbound mail shares the **gold** branded HTML shell (`functions/lib/brandedEmail.js` + registration OTP builder) with CID assets from `functions/assets/email/` (logo, Nigerian cultural-hat travel bots, copy icon).
 
+**Security mail** (reset, email change, confirmation codes, deletion notice) uses a different hero — guardian shapes dressed as African warriors with shields and spears (`gudgide-email-warriors-hero.jpg`, `heroVariant: "security"`). Everything else keeps the bots hero.
+
+Firebase Auth's default templates are **not used**: Functions mint the action link with the Admin SDK (`generatePasswordResetLink`, `generateVerifyAndChangeEmailLink`) and send it through our SMTP. Links open Firebase's hosted action page; only the email is branded. Firebase still sends its own "your email was changed" recovery notice, which cannot be restyled from code.
+
 | Event | User mail | team@gudgide.com |
 | --- | --- | --- |
-| Registration OTP | Branded confirmation (`sendRegistrationOtp`) | Separate `[otp-sent]` ops report (no code, no customer replica) |
+| Password reset | Branded reset link (`sendPasswordResetEmail`, public callable, security hero) | — (the link is a credential, never BCC'd) |
+| Sign-in email change | Branded verify link to the new address (`sendEmailChangeVerification`, needs re-auth within 10 min, security hero) | — |
+| Registration OTP | Branded confirmation (`sendRegistrationOtp`, security hero) | Separate `[otp-sent]` ops report (no code, no customer replica) |
 | Signup verified | Welcome after `verifyRegistrationOtp` | Separate `[signup]` ops report |
 | Payment / Plus / advisor | Branded receipt via `reportPaymentEvent` | Separate `[payment]` ops report |
 | HITL escalation / distress | — | Branded `[alert:escalation]` |
 | Moderation strike 2 (final warning) / strike 3 (ban) | In-app inbox notice | Branded `[alert:moderation]` |
 | Feedback / Email operators | — | Branded `[feedback]` / `[email_operators]` via `submitFeedback` |
-| Account deletion scheduled | Cooling-off (`requestAccountDeletion`) | — (audit is Firestore/BQ, not ops mail) |
+| Account deletion scheduled | Cooling-off (`requestAccountDeletion`, security hero) | — (audit is Firestore/BQ, not ops mail) |
 
 Customer marketing HTML is **never BCC’d** to team@. Ops mails are dedicated reports with user details. Confirmation codes are omitted from ops mail.
+
+**Reset abuse controls:** `sendPasswordResetEmail` answers `{ sent: true }` for every well-formed address (known, unknown, per-email throttled, SMTP failure) so it cannot reveal accounts; only a per-IP flood returns `resource-exhausted`. Limits: 3 per email and 10 per IP per hour, counted in `passwordResetThrottle` (hashed keys, `expireAt` — add a Firestore TTL policy like `onboardingThrottle`). Watch Functions logs for `password_reset_mail_failed`.
 
 ## Account deletion (GDPR)
 

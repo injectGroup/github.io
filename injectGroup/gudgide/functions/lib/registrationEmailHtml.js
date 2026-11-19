@@ -26,7 +26,9 @@ const GOLD = {
 
 const CID = {
   logo: "gudgide-logo@cid",
-  hero: "gudgide-bots-hero@cid",
+  // Why: a confirmation code is a security mail, so it uses the guardian hero
+  // (see HERO_VARIANTS.security in brandedEmail.js), not the cube bots.
+  hero: "gudgide-warriors-hero@cid",
   copy: "gudgide-copy-icon@cid",
 };
 
@@ -148,7 +150,7 @@ function emailAttachments() {
   const files = [
     { filename: "gudgide_logo.png", cid: CID.logo, contentType: "image/png" },
     {
-      filename: "gudgide-email-bots-hero.jpg",
+      filename: "gudgide-email-warriors-hero.jpg",
       cid: CID.hero,
       contentType: "image/jpeg",
     },
@@ -254,7 +256,7 @@ function buildRegistrationConfirmationEmail(opts) {
           </tr>
           <tr>
             <td style="padding:8px 20px 0 20px;">
-              <img src="cid:${CID.hero}" width="560" alt="gudgide guide bots in Nigerian cultural hats ready to travel with you" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
+              <img src="cid:${CID.hero}" width="560" alt="gudgide guardian shapes dressed as African warriors with shields and spears, protecting your account" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
             </td>
           </tr>
           <tr>

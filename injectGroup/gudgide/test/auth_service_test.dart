@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -198,6 +199,21 @@ void main() {
       await auth.sendPasswordResetEmail('ada@example.com');
 
       expect(auth.passwordResetsSentTo, ['ada@example.com']);
+    });
+  });
+
+  group('authErrorFromCallable', () {
+    String codeFor(String functionsCode) => authErrorFromCallable(
+          FirebaseFunctionsException(message: 'm', code: functionsCode),
+        ).code;
+
+    test('maps security-mail callable failures to Auth codes the UI knows', () {
+      expect(codeFor('invalid-argument'), 'invalid-email');
+      expect(codeFor('resource-exhausted'), 'too-many-requests');
+      expect(codeFor('already-exists'), 'email-already-in-use');
+      expect(codeFor('failed-precondition'), 'requires-recent-login');
+      expect(codeFor('unavailable'), 'network-request-failed');
+      expect(codeFor('internal'), 'unknown');
     });
   });
 }

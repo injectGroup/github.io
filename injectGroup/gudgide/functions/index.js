@@ -85,6 +85,12 @@ const {
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 const {
   assessVpnRisk,
+const {
+  isRecentLogin,
+  normalizeEmail,
+  sendBrandedEmailChange,
+  sendBrandedPasswordReset,
+} = require("./lib/accountSecurityMail");
   clientIpFromRequest,
 } = require("./lib/vpnRisk");
 const {
@@ -1667,6 +1673,101 @@ function parseFeedbackScreenshots(raw) {
     throw new HttpsError(
       "invalid-argument",
       `At most ${FEEDBACK_MAX_SCREENSHOTS} screenshots`,
+/**
+ * Branded password-reset email (replaces Firebase's default template).
+ * Public callable: replies `{ sent: true }` for every well-formed address —
+ * known, unknown, per-email throttled or SMTP-failed — so it cannot be used to
+ * discover accounts. Only a per-IP flood returns `resource-exhausted`.
+ * The reset link is a credential, so it is never BCC'd to team@.
+ */
+exports.sendPasswordResetEmail = onCall(
+  { secrets: [mailPass], timeoutSeconds: 30 },
+  async (request) => {
+    const email = normalizeEmail(request.data?.email);
+    if (!email) {
+      throw new HttpsError("invalid-argument", "valid email required");
+    }
+    let pass;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    if (!pass) {
+      console.error("password_reset_mail_unconfigured");
+      throw new HttpsError("unavailable", "mail_unavailable");
+    }
+
+    const outcome = await sendBrandedPasswordReset({
+      db,
+      auth: getAuth(),
+      deliver: (mail) =>
+        sendMail({ mailPass: pass, bccReporting: false, ...mail }),
+      email,
+      ip: clientIpFromRequest(request) || "unknown",
+    });
+    if (outcome === "ip_throttled") {
+      throw new HttpsError("resource-exhausted", "too_many_requests");
+    }
+    return { sent: true };
+  }
+);
+
+/**
+ * Branded verify-and-change sign-in email link, sent to the NEW address.
+ * The client re-authenticates first; we also require a recent `auth_time` so a
+ * stolen session cannot redirect the account's email.
+ */
+exports.sendEmailChangeVerification = onCall(
+  { secrets: [mailPass], timeoutSeconds: 30 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    if (!isRecentLogin(request.auth.token.auth_time, Date.now())) {
+      throw new HttpsError("failed-precondition", "requires_recent_login");
+    }
+    const currentEmail = normalizeEmail(request.auth.token.email);
+    const newEmail = normalizeEmail(request.data?.newEmail);
+    if (!currentEmail || !newEmail) {
+      throw new HttpsError("invalid-argument", "valid email required");
+    }
+    let pass;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    if (!pass) {
+      console.error("email_change_mail_unconfigured");
+      throw new HttpsError("unavailable", "mail_unavailable");
+    }
+
+    try {
+      await sendBrandedEmailChange({
+        auth: getAuth(),
+        deliver: (mail) =>
+          sendMail({ mailPass: pass, bccReporting: false, ...mail }),
+        currentEmail,
+        newEmail,
+      });
+    } catch (err) {
+      if (err?.code === "email_in_use") {
+        throw new HttpsError("already-exists", "email_in_use");
+      }
+      if (err?.code === "email_unchanged") {
+        throw new HttpsError("invalid-argument", "email_unchanged");
+      }
+      console.error("email_change_mail_failed", {
+        uid: request.auth.uid,
+        error: err?.message || String(err),
+      });
+      throw new HttpsError("internal", "email_change_failed");
+    }
+    return { sent: true };
+  }
+);
+
     );
   }
   return raw.map((item) => {

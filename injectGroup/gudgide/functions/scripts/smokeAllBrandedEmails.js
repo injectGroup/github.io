@@ -21,6 +21,9 @@ const {
   buildPaymentEmail,
   buildAlertEmail,
   buildFeedbackOpsReportEmail,
+  buildPasswordResetEmail,
+  buildEmailChangeEmail,
+  buildAccountDeletionCoolingOffEmail,
 } = require(path.join(__dirname, "..", "lib", "brandedEmail"));
 
 async function main() {
@@ -50,6 +53,35 @@ async function main() {
         expiresMinutes: 15,
       }),
       subjectPrefix: "[preview · otp-customer] ",
+    },
+    {
+      key: "password-reset",
+      ...buildPasswordResetEmail({
+        email: "customer@example.com",
+        resetUrl:
+          "https://gudgide.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=PREVIEW",
+        expiresMinutes: 60,
+      }),
+      subjectPrefix: "[preview · password-reset] ",
+    },
+    {
+      key: "email-change",
+      ...buildEmailChangeEmail({
+        currentEmail: "customer@example.com",
+        newEmail: "customer.new@example.com",
+        verifyUrl:
+          "https://gudgide.firebaseapp.com/__/auth/action?mode=verifyAndChangeEmail&oobCode=PREVIEW",
+      }),
+      subjectPrefix: "[preview · email-change] ",
+    },
+    {
+      key: "account-deletion",
+      ...buildAccountDeletionCoolingOffEmail({
+        email: "customer@example.com",
+        dueLabel: "on 19 Dec 2026 (UTC)",
+        requestId: "preview-request",
+      }),
+      subjectPrefix: "[preview · account-deletion] ",
     },
     {
       key: "otp-ops",
