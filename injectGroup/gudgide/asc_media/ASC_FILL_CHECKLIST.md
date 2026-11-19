@@ -35,4 +35,8 @@ Paste from `listing_copy.json`:
 
 ## App Review
 - Contact: team@gudgide.com / Recapture Me Ltd
-- Sign-in: create a TestFlight reviewer account or provide demo credentials
+- Sign-in: enter the demo account email and password in App Review Information (do not commit them to this repo)
+- Notes for review: paste the `reviewNotes` value from `listing_copy.json`; the full reviewer walkthrough is in `APP_REVIEW_NOTES.md`
+- UGC (guideline 1.2): report and block tools are in community chat; Community Rules section 6 describes them
+- AI consent (guideline 5.1.2(i)): the AI guide asks permission in chat before it sends messages to Google Vertex AI
+- App Privacy labels: declare contact info, name, identifiers, precise location, photos or ID images, user content (chat and Workspace), and third-party AI processing (Google Vertex AI)
