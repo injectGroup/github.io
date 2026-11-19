@@ -2,7 +2,7 @@
 
 AI-native migration, settlement, and cultural integration companion for the African/Nigerian diaspora relocating to the UK.
 
-**Legal (one company · dual registration):** Recapture Me Ltd (UK) and RECAPTURE LTD (Nigeria) are the same company, registered in both countries to meet legal requirements and serve customers properly. Trading name: **gudgide**.
+**Legal:** Recapture Me Ltd (UK) operates gudgide and holds the Apple and Google store accounts. RECAPTURE LTD (Nigeria) is a separate company that serves Nigeria web customers. Trading name: **gudgide**.
 - **UK:** Recapture Me Ltd (Company No. 15110753), Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE.
 - **Nigeria:** RECAPTURE LTD (RC 7734270), 24 Moleye Street, Yaba, Lagos State, Nigeria.
 

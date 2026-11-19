@@ -35,8 +35,8 @@ void main() {
     expect(terms, contains('Recapture Me Ltd'));
     expect(terms, contains('RECAPTURE LTD'));
     expect(terms, contains('Yaba'));
-    expect(terms, contains('one and the same company'));
-    expect(terms, contains('registered in both countries'));
+    expect(terms, contains('RECAPTURE LTD (Nigeria) is a separate company'));
+    expect(terms, contains('holds the Apple App Store and Google Play accounts'));
     expect(terms, contains(GudGideLegal.tradingName));
     expect(terms, contains('trading name'));
     expect(GudGideLegal.tradingName, 'gudgide');
@@ -45,7 +45,7 @@ void main() {
     expect(protection, contains(GudGideLegal.ngRcNumber));
     expect(protection, contains('in-app chat'));
     expect(protection, contains(GudGideLegal.ngRegisteredAddress));
-    expect(protection, contains('one and the same company'));
+    expect(protection, contains('RECAPTURE LTD (Nigeria) is a separate company'));
     expect(protection, contains(GudGideLegal.tradingName));
   });
 
@@ -127,15 +127,23 @@ void main() {
     final terms = _flatten(LegalDocuments.termsAndConditions);
     final protection = _flatten(LegalDocuments.customerProtection);
 
-    expect(terms, contains('within 14 days of subscribing, wherever you live'));
+    expect(
+      terms,
+      contains('Purchases through our UK web checkout: you can cancel a new subscription within 14 days'),
+    );
+    expect(
+      terms,
+      contains('Purchases through our Nigeria web checkout: there is no refund for a change of mind'),
+    );
+    expect(terms, contains('are refunded under the store\'s own policy'));
     expect(terms, contains('less the cost of the days you have already used'));
     expect(
       protection,
-      contains('We cannot make a subscription non-refundable'),
+      contains('we cannot make the subscription non-refundable'),
     );
     expect(
       protection,
-      contains('same 14-day cancellation right as UK customers'),
+      contains('do not carry a 14-day cancellation right'),
     );
   });
 
@@ -162,7 +170,8 @@ void main() {
     final privacy = _flatten(LegalDocuments.privacyPolicy);
     final combined = '$terms\n$protection\n$privacy';
 
-    expect(combined, isNot(contains('@')));
+    expect(terms, contains(GudGideLegal.contactEmail));
+    expect('$protection$privacy', isNot(contains('@')));
     expect(combined, isNot(contains('gmail.com')));
     expect(combined, isNot(contains('Share capital')));
     expect(combined, isNot(contains('director')));

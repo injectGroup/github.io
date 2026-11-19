@@ -76,9 +76,9 @@ class LegalDocuments {
         LegalSection(
           heading: '1. Contracting parties',
           paragraphs: [
-            'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are one and the same company. We are registered in both countries to meet legal requirements and to serve customers properly in each market.',
-            'The registrations listed above are that single company\'s UK and Nigeria filings. Your corridor (United Kingdom or Nigeria) determines which registration and registered office apply for local compliance and customer support — not separate unrelated businesses.',
-            '$name is the trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria) for this product.',
+            'Recapture Me Ltd (United Kingdom) is the operator of $name. It holds the Apple App Store and Google Play accounts, and it contracts with you when you buy through those stores.',
+            'RECAPTURE LTD (Nigeria) is a separate company. It contracts with customers who subscribe through our Nigeria web checkout, and it supports Nigeria customers locally. Your corridor (United Kingdom or Nigeria) determines which company, registration and registered office apply to your purchase and local support.',
+            '$name is the trading name used for this product by Recapture Me Ltd and, for Nigeria web purchases, by RECAPTURE LTD.',
           ],
         ),
         LegalSection(
@@ -118,16 +118,16 @@ class LegalDocuments {
             'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, a small number of one-time starter AI credits, Journey milestones, Discover listings, and general AI facts. $name Plus is a paid plan that adds a monthly allowance of AI guide messages, document checks, notes and reminders. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
             'Before you subscribe, we show the price, the billing period, and how often it renews. United Kingdom corridor charges are in GBP. Nigeria corridor charges are in NGN.',
             'A paid subscription renews every month until you cancel it. You can cancel at any time from the Plan screen or through in-app support. After you cancel, you keep the paid features until the end of the period you have already paid for, and we do not charge you again.',
-            'Refunds: you can cancel a new subscription within 14 days of subscribing, wherever you live. Plus starts as soon as you subscribe, so we refund what you paid less the cost of the days you have already used. After the 14 days, cancelling stops the next renewal but we do not refund the period you have already paid for. If you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full.',
+            'Refunds depend on where you bought your subscription. Purchases through the Apple App Store or Google Play are refunded under the store\'s own policy, and we cannot issue those refunds ourselves. Purchases through our UK web checkout: you can cancel a new subscription within 14 days of subscribing. Plus starts as soon as you subscribe, so we refund what you paid less the cost of the days you have already used. Purchases through our Nigeria web checkout: there is no refund for a change of mind once a subscription or pass has started. In every case, if you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full, and if a service does not work as described, we will put it right or refund you.',
             'If we change the price of a plan, we give you notice in the app before the new price applies to you, and you may cancel before then. If a payment fails, we may move your account to the Free plan. Your account and your data stay in place.',
             'Job seekers are not charged by $name for job placement.',
-            'If you subscribe through an app store, the store takes the payment and its own refund process also applies. Your rights under this section stay the same. Your statutory rights are set out in the Customer Protection Policy and nothing in this section limits them.',
+            'The store takes payment for App Store and Google Play purchases, and Apple or Google decide refunds for them under their own policies. Nothing in this section limits your statutory rights, which are set out in the Customer Protection Policy.',
           ],
         ),
         LegalSection(
           heading: '6. Liability',
           paragraphs: [
-            'To the fullest extent permitted by law, $name and Recapture (under either registration) are not liable for losses arising from reliance on general information in the app, from third-party services, or from events outside our reasonable control.',
+            'To the fullest extent permitted by law, $name, Recapture Me Ltd and RECAPTURE LTD are not liable for losses arising from reliance on general information in the app, from third-party services, or from events outside our reasonable control.',
             'Nothing in these Terms excludes or limits liability that cannot be excluded or limited under applicable law, including liability for death or personal injury caused by negligence, or for fraud or fraudulent misrepresentation.',
             'Additional customer-protection commitments are set out in the Customer Protection Policy.',
           ],
@@ -150,14 +150,14 @@ class LegalDocuments {
         LegalSection(
           heading: '9. Support and notices',
           paragraphs: [
-            'For questions, complaints, or notices about these Terms, use in-app chat or the support channels available in your account. Staff and administrators respond through the $name dashboard. Do not rely on external email for service of support requests.',
+            'For questions, complaints, or support requests, use in-app chat or the support channels available in your account. Staff and administrators respond through the $name dashboard. For formal legal notices about these Terms you can also write to ${GudGideLegal.contactEmail}.',
             'You may also contact a regulator or take legal action at any time. Section 11 of the Customer Protection Policy lists the regulators for the United Kingdom and Nigeria.',
           ],
         ),
         LegalSection(
           heading: '10. Governing law',
           paragraphs: [
-            'These Terms are governed by the laws of England and Wales for all users, including those whose corridor is the United Kingdom or Nigeria. Dual UK and Nigeria registration of the same Recapture company remains for local compliance and customer support; it does not change this governing law. Nothing in this clause affects mandatory consumer protections that apply where you live.',
+            'These Terms are governed by the laws of England and Wales for all users, including those whose corridor is the United Kingdom or Nigeria. The Nigeria company\'s registration exists for local compliance and customer support; it does not change this governing law. Nothing in this clause affects mandatory consumer protections that apply where you live.',
           ],
         ),
       ],
@@ -176,14 +176,14 @@ class LegalDocuments {
         LegalSection(
           heading: '1. Accountability',
           paragraphs: [
-            'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are one and the same company, registered in both countries to meet legal requirements and serve customers properly. That company trades as $name and is accountable for the service. Your corridor identifies which registration and office apply for your experience and local compliance.',
+            'Recapture Me Ltd (United Kingdom) operates $name and is accountable for the service. RECAPTURE LTD (Nigeria) is a separate company that contracts with Nigeria web customers and supports them locally. Your corridor identifies which company, registration and office apply to your purchase and local support.',
           ],
         ),
         LegalSection(
           heading: '2. Core protections',
           paragraphs: ['We apply the following safeguards when you use $name:'],
           bullets: [
-            'Clear company identity — UK and Nigeria registration details for the same Recapture company, trading as $name, are shown in this Policy and the Terms;',
+            'Clear company identity — the UK and Nigeria companies and their registration details, trading as $name, are shown in this Policy and the Terms;',
             'No job-placement fees for job seekers;',
             'AI guidance is general information only; personalised or high-risk cases are pointed to official sources and, where required, regulated professionals;',
             'Community moderation for solicitation, fraud patterns, and misuse of personal data;',
@@ -228,7 +228,7 @@ class LegalDocuments {
             'We show the price, billing period, and renewal before you subscribe;',
             'You can cancel at any time from the Plan screen or through in-app support, and you will not be charged again after you cancel;',
             'You keep paid features until the end of the period you have paid for;',
-            'You can cancel a new subscription within 14 days of subscribing, wherever you live. Plus starts straight away, so we refund what you paid less the cost of the days you have used. After 14 days, cancelling stops the next renewal and the period already paid for is not refunded;',
+            'Refunds depend on the channel you bought through, as set out in section 5 of the Terms and Conditions. App Store and Google Play purchases are refunded under the store\'s policy. UK web purchases can be cancelled within 14 days of subscribing, less the days already used. Nigeria web purchases have no refund for a change of mind once started. Billing errors and faulty services are refunded in every case;',
             'If you were charged by mistake, charged twice, or charged after you cancelled, tell in-app support and we will refund that charge in full;',
             'Cancelling a paid plan does not delete your account or your data;',
             'The rights in sections 8 and 9 apply in addition to this section.',
@@ -241,7 +241,7 @@ class LegalDocuments {
           ],
           bullets: [
             'Consumer Rights Act 2015: digital services must be as described, of satisfactory quality, and provided with reasonable care and skill. If they are not, you may be entitled to have the problem fixed, a price reduction, or a refund. Terms that are unfair do not bind you.',
-            'Consumer Contracts Regulations 2013: when you subscribe online, you have 14 days from the day you subscribe to change your mind and cancel. If you ask us to start the service within those 14 days, you pay only for the days you have used and we refund the rest. We cannot make a subscription non-refundable in that period.',
+            'Consumer Contracts Regulations 2013: when you subscribe online, you have 14 days from the day you subscribe to change your mind and cancel. If you ask us to start the service within those 14 days, you pay only for the days you have used and we refund the rest. For subscriptions bought on our UK web checkout, we cannot make the subscription non-refundable in that period.',
             'UK GDPR and the Data Protection Act 2018: you have the right to be told how we use your data, and to access, correct, erase, restrict, move, and object to our use of it. You also have rights about decisions made only by automated means. Section 5 explains how to ask.',
             'The Information Commissioner’s Office (ICO) regulates data protection. If you think we have misused your data, you can complain to the ICO at ico.org.uk. We would like the chance to put it right first, but you do not have to wait.',
             'Free, impartial consumer advice is available from Citizens Advice.',
@@ -254,7 +254,7 @@ class LegalDocuments {
             'These rights apply if you live in Nigeria or use the Nigeria corridor. They come from law. We cannot take them away, and nothing in our Terms limits them.',
           ],
           bullets: [
-            'Federal Competition and Consumer Protection Act 2018: you are protected against misleading claims, unfair contract terms, and unsafe or poor-quality services. You have the right to clear information about price and terms, to be heard, and to a fair remedy, which can include a refund. We also give Nigeria customers the same 14-day cancellation right as UK customers (section 7).',
+            'Federal Competition and Consumer Protection Act 2018: you are protected against misleading claims, unfair contract terms, and unsafe or poor-quality services. You have the right to clear information about price and terms, to be heard, and to a fair remedy, which can include a refund. Nigeria web purchases do not carry a 14-day cancellation right for a change of mind, but billing errors and faulty services are still refunded (section 7).',
             'The Federal Competition and Consumer Protection Commission (FCCPC) enforces consumer protection in Nigeria. You can take a complaint to the FCCPC at fccpc.gov.ng.',
             'Nigeria Data Protection Act 2023: you have the right to be told how we use your data, and to access, correct, erase, restrict, move, and object to our use of it. You also have rights about decisions made only by automated means. Section 5 explains how to ask.',
             'The Nigeria Data Protection Commission (NDPC) regulates data protection. If you think we have misused your data, you can complain to the NDPC at ndpc.gov.ng. We would like the chance to put it right first, but you do not have to wait.',
@@ -299,7 +299,7 @@ class LegalDocuments {
         LegalSection(
           heading: '1. Who is responsible',
           paragraphs: [
-            'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are one and the same company. It trades as $name and decides how your personal data is used. We process data under UK data-protection law for the United Kingdom corridor and under Nigerian data-protection law for the Nigeria corridor.',
+            'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are separate companies. Each decides how it uses your personal data for the customers it serves, and both trade as $name. We process data under UK data-protection law for the United Kingdom corridor and under Nigerian data-protection law for the Nigeria corridor.',
             'To ask a question about your data, use in-app chat or the support tools in your account.',
           ],
         ),

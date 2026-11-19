@@ -1,7 +1,8 @@
-/// Legal and brand constants for gudgide — one Recapture company, dual registration.
+/// Legal and brand constants for gudgide: Recapture Me Ltd (UK operator) and
+/// RECAPTURE LTD (Nigeria, separate company for Nigeria web customers).
 ///
-/// Why: UK and Nigeria filings are the same company (legal requirements + local
-/// customer service). Public surfaces only need name, registration, and office.
+/// Why: each contracting party must be named accurately for consumer law and
+/// store accounts. Public surfaces only need name, registration, and office.
 /// Filings detail and personal contacts stay out of in-app legal copy.
 class GudGideLegal {
   /// Stylised product mark used in casual UI (domains/package remain `gudgide`).
@@ -28,10 +29,13 @@ class GudGideLegal {
       'into a clear, step-by-step roadmap—blending AI guidance, real community '
       'wisdom, and human experts so you can land, settle, and thrive.';
 
-  /// Legal trading name used by Recapture Me Ltd / RECAPTURE LTD (Nigeria).
+  /// Legal trading name used by Recapture Me Ltd and, for Nigeria web, RECAPTURE LTD.
   static const tradingName = 'gudgide';
 
-  /// United Kingdom registration (same Recapture company).
+  /// Formal legal notices contact (UK ECR 2002 needs an easy email contact).
+  static const contactEmail = 'team@gudgide.com';
+
+  /// United Kingdom registration (operator, holds store accounts).
   static const ukCompanyName = 'Recapture Me Ltd';
   static const ukCompanyNumber = '15110753';
   static const ukJurisdiction = 'England and Wales';
@@ -42,7 +46,7 @@ class GudGideLegal {
   static const ukCompaniesHouseUrl =
       'https://find-and-update.company-information.service.gov.uk/company/$ukCompanyNumber';
 
-  /// Nigeria registration / CAC (same Recapture company).
+  /// Nigeria registration / CAC (separate company, Nigeria web customers).
   static const ngCompanyName = 'RECAPTURE LTD';
   static const ngDisplayName = 'Recapture Ltd (Nigeria)';
   static const ngRcNumber = '7734270';

@@ -142,11 +142,11 @@ class HelpSupportScreen extends StatelessWidget {
                   answer:
                       'Cancel any time from Profile → Plan or through in-app support. '
                       'You keep paid features until the end of the period you paid for. '
-                      'Everyone, in the UK and Nigeria, can cancel a new subscription '
-                      'within 14 days of subscribing for a refund, less the cost of the '
-                      'days already used because Plus starts straight away. After 14 '
-                      'days, cancelling stops the next renewal but the period you '
-                      'already paid for is not refunded. If you were charged by '
+                      'Refunds depend on how you bought: App Store and Google Play '
+                      'purchases follow the store\'s refund policy. UK web purchases '
+                      'can be cancelled within 14 days of subscribing, less the cost '
+                      'of the days already used. Nigeria web purchases have no refund '
+                      'for a change of mind once started. If you were charged by '
                       'mistake, twice, or after cancelling, we refund that charge in '
                       'full. Details are in Legal → Customer Protection, section 7.',
                 ),
@@ -173,9 +173,9 @@ class HelpSupportScreen extends StatelessWidget {
                 _FaqTile(
                   question: 'How am I protected as a customer?',
                   answer:
-                      'gudgide is run by one company registered in both the UK '
-                      '(Recapture Me Ltd) and Nigeria (RECAPTURE LTD), and you can '
-                      'verify both registrations. Prices are shown before you pay, '
+                      'gudgide is operated by Recapture Me Ltd (UK), with RECAPTURE LTD '
+                      '(Nigeria) serving Nigeria web customers. You can verify both '
+                      'registrations. Prices are shown before you pay, '
                       'job seekers are never charged for placement, AI answers are '
                       'general information only, and strikes or bans can be reviewed '
                       'by a different member of staff. Legal → Customer Protection '
