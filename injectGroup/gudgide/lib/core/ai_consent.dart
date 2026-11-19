@@ -28,6 +28,22 @@ abstract final class AiConsentCopy {
       'Reply "I agree" to continue, or "I don\'t agree". If you don\'t agree, I '
       'will stay silent until you turn me on in Settings.';
 
+  /// Shown once after the welcome intro, with Agree / Don't agree buttons.
+  /// Why: asked up front so it never interrupts a later step such as the
+  /// location confirmation. Same facts as [prompt], without typed-reply wording.
+  static const String onboardingPrompt =
+      "Before we start: I'm the $aiConsentCompanionName. If you agree, I send "
+      'what you type to me, and the profile details I need to answer, to Google '
+      'Vertex AI, which writes my replies. Your password and verification codes '
+      'are never sent to me.\n\n'
+      'Do you agree?';
+
+  /// Registration is chat with the guide, so a refusal cannot continue it.
+  static const String onboardingDeclined =
+      "That's fine, I have not sent anything. I need your agreement to take "
+      'your details in chat, so I cannot set up your account without it. If you '
+      'change your mind, tap "I agree".';
+
   static const String agreed =
       'Thank you, I am on now. Ask me anything.';
 

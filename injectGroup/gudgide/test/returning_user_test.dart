@@ -1,13 +1,17 @@
+import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/core/auth_guidance.dart';
 import 'package:gudgide/core/onboarding_actions.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
+import 'package:gudgide/services/ai_consent_store.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart' show FakeLocationGate;
 import 'package:gudgide/services/rag_client.dart';
@@ -49,8 +53,21 @@ Future<SessionState> _openSignIn(
   required FakeAccountAuth auth,
   RagClient? guide,
   bool remembered = true,
+  bool consentOnFile = true,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  // Why: a device that remembers an account has already been through the
+  // permission step, so sign-in tests start with consent saved.
+  SharedPreferences.setMockInitialValues({
+    if (consentOnFile)
+      'ai_consent_record_v1': jsonEncode(
+        AiConsentRecord(
+          granted: true,
+          version: aiConsentVersion,
+          decidedAt: DateTime.utc(2026, 11, 19),
+          synced: true,
+        ).toJson(),
+      ),
+  });
   if (remembered) {
     await tester.runAsync(
       () => RememberedAccountStore().remember(email: _ada, firstName: 'Ada'),
@@ -116,6 +133,34 @@ void main() {
 
       expect(find.text('Share my location'), findsNothing);
       expect(find.textContaining('Hey — welcome to gudgide'), findsNothing);
+      expect(find.byTooltip('Send'), findsOneWidget);
+    });
+
+    testWidgets('asks for AI permission before the password when none is saved',
+        (tester) async {
+      await _openSignIn(tester, auth: _authWithAda(), consentOnFile: false);
+
+      expect(find.textContaining('Do you agree?'), findsOneWidget);
+      expect(find.byTooltip('Send'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'I agree'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        find.textContaining('Enter your password to sign in as $_ada'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Send'), findsOneWidget);
+    });
+
+    testWidgets('declining AI permission still lets a returning member sign in',
+        (tester) async {
+      await _openSignIn(tester, auth: _authWithAda(), consentOnFile: false);
+
+      await _tap(tester, 'I don’t agree');
+
+      expect(find.textContaining('companion AI stays off'), findsOneWidget);
       expect(find.byTooltip('Send'), findsOneWidget);
     });
 

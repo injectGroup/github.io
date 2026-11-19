@@ -1,11 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/core/constants.dart';
-import 'package:gudgide/services/ai_consent_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/discover/discover_screen.dart';
@@ -50,11 +46,26 @@ Future<void> _passAiLaunch(WidgetTester tester) async {
 }
 
 /// Welcome uses Timer delays; advance the test clock until the access gate.
+/// The AI permission step comes first when no consent is saved, so it is
+/// answered with "I agree" on the way (see the consent tests for other paths).
 Future<void> _passWelcomeIntro(WidgetTester tester) async {
   expect(find.text('Skip intro'), findsNothing);
+  await _waitForWelcomeEnd(tester);
+  if (find.widgetWithText(FilledButton, 'I agree').evaluate().isNotEmpty) {
+    await tester.tap(find.widgetWithText(FilledButton, 'I agree'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(find.textContaining('Share my location'), findsOneWidget);
+}
+
+/// Advances the clock until the first step after the welcome is on screen:
+/// the AI permission step, or the location step when consent is already saved.
+Future<void> _waitForWelcomeEnd(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
     await tester.pump(const Duration(seconds: 1));
-    if (find.textContaining('Share my location').evaluate().isNotEmpty) {
+    if (find.widgetWithText(FilledButton, 'I agree').evaluate().isNotEmpty ||
+        find.textContaining('Share my location').evaluate().isNotEmpty) {
       return;
     }
   }
@@ -164,6 +175,7 @@ void main() {
 
   testWidgets('shows AI launch then onboarding brand and access gate',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,
@@ -205,18 +217,10 @@ void main() {
 
   testWidgets('GPS UK + Nigeria residence triggers clarification',
       (tester) async {
-    // Why: this clarification is the first AI turn, so the consent prompt would
-    // appear first. This test covers the step after consent (see ai_consent_test).
-    SharedPreferences.setMockInitialValues({
-      'ai_consent_record_v1': jsonEncode(
-        AiConsentRecord(
-          granted: true,
-          version: aiConsentVersion,
-          decidedAt: DateTime.utc(2026, 11, 19),
-          synced: true,
-        ).toJson(),
-      ),
-    });
+    // Regression: permission used to be asked on this first AI turn, which
+    // replaced the clarification with the consent prompt. It is now asked once
+    // after the intro (answered by _passWelcomeIntro), so no prompt appears here.
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,
@@ -255,12 +259,63 @@ void main() {
       find.textContaining('don’t quite match'),
       findsOneWidget,
     );
+    expect(find.textContaining('Do you agree?'), findsOneWidget);
+    expect(find.textContaining('I need your permission'), findsNothing);
     expect(find.text('I mistapped — change answer'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'United Kingdom'), findsNothing);
     await tester.tap(find.text('I’m helping someone else'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.widgetWithText(FilledButton, 'United Kingdom'), findsOneWidget);
+  });
+
+  testWidgets('AI permission is asked right after the intro, before location',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    await _passAiLaunch(tester);
+    await _waitForWelcomeEnd(tester);
+
+    expect(find.textContaining('Do you agree?'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'I agree'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'I don’t agree'), findsOneWidget);
+    expect(find.text('Share my location'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'I agree'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Share my location'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'I agree'), findsNothing);
+  });
+
+  testWidgets('declining AI permission keeps the choice open', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    await _passAiLaunch(tester);
+    await _waitForWelcomeEnd(tester);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'I don’t agree'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.textContaining('cannot set up your account'), findsOneWidget);
+    expect(find.text('Share my location'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'I agree'), findsOneWidget);
   });
 
   testWidgets('onboarding advances through pathway choices', (tester) async {

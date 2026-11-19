@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/core/auth_guidance.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
@@ -35,9 +36,14 @@ enum _RevealPhase { typing, text, image }
 /// Sequential hard gate, structured profile, pathway, then account.
 /// Why: passport nationality is an explicit declaration; confirmation email
 /// is pathway-aware.
-/// Order: location → age → VPN → nationality → residence → destination →
-/// corridor → pathway → readiness → journey pin → household → account → OTP.
+/// Order: AI permission → location → age → VPN → nationality → residence →
+/// destination → corridor → pathway → readiness → journey pin → household →
+/// account → OTP.
 enum _AccessGateStage {
+  /// Asked once right after the welcome, before any guide turn. Why: the first
+  /// guide turn used to be the location clarification, so the permission prompt
+  /// replaced it mid-step. Skipped when consent is already on this device.
+  aiConsent,
   location,
   age,
   vpn,
@@ -182,6 +188,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _revealingMessageIndex = -1;
   Timer? _welcomeTimer;
   _AccessGateStage _gateStage = _AccessGateStage.location;
+
+  /// True once the member agreed to the current notice version on this device.
+  bool _aiConsentOnFile = false;
+  bool _consentBusy = false;
   bool _locationBusy = false;
   /// Why location last failed — drives “Open location settings” + copy.
   LocationAccessBlock? _locationBlock;
@@ -289,6 +299,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         .load()
         .timeout(_rememberedLookupLimit, onTimeout: () => null);
     if (!mounted || _welcomeDone || !_inWelcome) return;
+    final consentOnFile = await _rag
+        .aiConsentGranted()
+        .timeout(_rememberedLookupLimit, onTimeout: () => false);
+    if (!mounted || _welcomeDone || !_inWelcome) return;
+    _aiConsentOnFile = consentOnFile;
     if (remembered == null) {
       _scheduleWelcomeBeat(0);
       return;
@@ -303,12 +318,60 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _welcomeDone = true;
       welcomeBusy = false;
       step = 0;
-      _gateStage = _AccessGateStage.signIn;
+      _gateStage =
+          _aiConsentOnFile ? _AccessGateStage.signIn : _AccessGateStage.aiConsent;
     });
     final greeting = account.firstName.isEmpty
         ? 'Welcome back.'
         : 'Welcome back, ${account.firstName}.';
-    _pushAi('$greeting Enter your password to sign in as ${account.email}.');
+    _pushAi(
+      _aiConsentOnFile
+          ? '$greeting ${_signInPrompt(account)}'
+          : '$greeting ${AiConsentCopy.onboardingPrompt}',
+    );
+  }
+
+  String _signInPrompt(RememberedAccount account) =>
+      'Enter your password to sign in as ${account.email}.';
+
+  /// Agree / Don't agree buttons on the permission step.
+  ///
+  /// Why: a returning member can sign in without the guide, so a refusal lets
+  /// them on; a new member's registration is chat with the guide, so a refusal
+  /// keeps the choice open instead of dropping them into a dead end later.
+  Future<void> _answerAiConsent({required bool granted}) async {
+    if (_gateStage != _AccessGateStage.aiConsent || _consentBusy) return;
+    setState(() => _consentBusy = true);
+    _pushUser(granted ? 'I agree' : 'I don’t agree');
+    try {
+      await _rag.setAiConsent(granted: granted);
+    } catch (e, st) {
+      debugPrint('AI consent save failed: $e\n$st');
+      if (!mounted) return;
+      _pushAi('I couldn’t save your choice just now. Please try again.');
+      setState(() => _consentBusy = false);
+      return;
+    }
+    if (!mounted) return;
+    final returning = _returning;
+    if (!granted && returning == null) {
+      _pushAi(AiConsentCopy.onboardingDeclined);
+      setState(() => _consentBusy = false);
+      return;
+    }
+    setState(() {
+      _consentBusy = false;
+      _aiConsentOnFile = granted;
+      _gateStage = returning == null
+          ? _AccessGateStage.location
+          : _AccessGateStage.signIn;
+    });
+    final lead = granted
+        ? 'Thank you, I am on now.'
+        : 'No problem, the companion AI stays off.';
+    _pushAi(
+      '$lead ${returning == null ? _accessGatePrompt : _signInPrompt(returning)}',
+    );
   }
 
   /// "Not you?" — forget this device, wipe the transcript (it shows someone's
@@ -500,11 +563,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _welcomeDone = true;
       welcomeBusy = false;
       step = 0;
-      if (messages.isEmpty || messages.last.text != _accessGatePrompt) {
+      _gateStage = _aiConsentOnFile
+          ? _AccessGateStage.location
+          : _AccessGateStage.aiConsent;
+      final nextPrompt =
+          _aiConsentOnFile ? _accessGatePrompt : AiConsentCopy.onboardingPrompt;
+      if (messages.isEmpty || messages.last.text != nextPrompt) {
         messages.add(
-          const _ChatTurn(
+          _ChatTurn(
             fromAi: true,
-            text: _accessGatePrompt,
+            text: nextPrompt,
             phase: _RevealPhase.text,
           ),
         );
@@ -1027,6 +1095,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required Map<String, String> authEvent,
     required String fallback,
   }) async {
+    // Why: sign-in outcomes are facts the app already knows. Without consent the
+    // guide would answer with its permission copy, so use the fixed fallback.
+    if (!_aiConsentOnFile) return fallback;
     final RagReply reply;
     try {
       reply = await _askOnboarding(
@@ -2748,6 +2819,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   List<Widget> _options() {
     if (step == 0) {
       switch (_gateStage) {
+        case _AccessGateStage.aiConsent:
+          return [
+            FilledButton(
+              onPressed:
+                  _consentBusy ? null : () => _answerAiConsent(granted: true),
+              child: const Text('I agree'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed:
+                  _consentBusy ? null : () => _answerAiConsent(granted: false),
+              child: const Text('I don’t agree'),
+            ),
+          ];
         case _AccessGateStage.location:
           return [
             FilledButton(
