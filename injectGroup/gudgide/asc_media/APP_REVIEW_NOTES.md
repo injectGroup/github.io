@@ -15,13 +15,13 @@ gudgide is a free community and AI guide for people moving between Nigeria and t
 ## The gates a reviewer may meet
 | Gate | What it checks | What to do |
 | --- | --- | --- |
-| Location | GPS, to route the UK or Nigeria corridor | Allow location. Denying it keeps you on the access step. |
-| VPN | A server check that fails closed | Turn off any VPN before you sign up. |
+| Location | GPS. Any country is accepted; the corridor defaults to Nigeria if the UK is not detected | Allow location. Denying it keeps you on the access step. |
+| VPN | A server check on the internet address. It stops a device that shows a VPN, proxy or Tor signal, or whose GPS country differs from its internet address country | Turn off any VPN, proxy, or private relay before you sign up. |
 | Identity | UK: driving licence or passport. Nigeria: NIN or passport. Each needs a photo. | Use the demo account. Before submission, its identity documents must be completed (not yet done). |
 
 ## Known limits
-- A reviewer outside the UK and Nigeria may be stopped at the location and VPN gates. Contact team@gudgide.com if that happens.
-- The reviewer-access exception for the demo account is not built yet. It is tracked on Yuzu card `task-1795077702990`.
+- A device with a VPN, proxy or private relay, or with location and internet address in different countries, may be stopped at the VPN step. Contact team@gudgide.com if that happens.
+- There is no reviewer-only exception in the app. The gates run before sign-in, so a demo flag cannot be checked yet. A US device test is planned before submission (Yuzu card `task-1795077702990`).
 - AI replies are general information only and point to official sources.
 - Subscriptions and in-app purchases are not in this release.
 
