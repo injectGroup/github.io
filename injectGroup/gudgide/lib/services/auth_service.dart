@@ -367,8 +367,9 @@ class AuthService implements AccountAuthClient {
 
   /// Requests a confirmation number emailed to the user.
   ///
-  /// When SMTP is not configured on Functions, the callable may return
-  /// `debugCode` so onboarding can confirm the email.
+  /// Debug builds may receive a `debugCode` (local Functions with
+  /// OTP_RETURN_CODE=true). Release builds never accept or generate a code on
+  /// the device: the email is the only proof of ownership.
   @override
   Future<String?> sendRegistrationOtp(SessionState session) async {
     final user = _auth.currentUser;
@@ -390,15 +391,21 @@ class AuthService implements AccountAuthClient {
         'corridor': session.corridor.name,
       });
       final data = Map<String, dynamic>.from(result.data as Map);
-      final debugCode = data['debugCode'] as String?;
+      final debugCode = kDebugMode ? data['debugCode'] as String? : null;
       session.setPendingDebugOtp(debugCode);
       return debugCode;
     } on FirebaseFunctionsException catch (e) {
       // Why: allow local Chrome MVP when Functions are not deployed yet.
-      if (kDebugMode || e.code == 'unavailable' || e.code == 'not-found') {
+      if (kDebugMode) {
         final code = _localOtpFallback();
         session.setPendingDebugOtp(code);
         return code;
+      }
+      // Why: the user can ask for a new code in the chat; never fall back to a
+      // code made on the device, which would let anyone verify any email.
+      if (e.code == 'unavailable' || e.code == 'not-found') {
+        debugPrint('registration_otp_unavailable: ${e.code} ${e.message}');
+        return null;
       }
       rethrow;
     } catch (_) {

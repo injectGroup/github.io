@@ -12,7 +12,7 @@
   "primaryCategory": "Lifestyle",
   "secondaryCategory": "Education",
   "whatsNew": "Welcome to gudgide 1.0 — AI companion, community chat, Journey milestones, Discover directory, and Workspace for your UK diaspora path.",
-  "reviewNotes": "Demo account: the sign-in details are in App Store Connect under App Review Information. gudgide serves people in the UK and Nigeria. On sign-up it asks for location to route the corridor and checks for VPN, proxy or private relay use, and a device whose location and internet address are in different countries may be stopped at that step. If that happens, contact team@gudgide.com and we will help within the review window. Community chat has report and block tools (Community Rules, section 6). The AI guide asks the user for permission in chat before it replies.",
+  "reviewNotes": "No demo account is needed: create an account in the app with an email and the code we send. gudgide serves people in the UK and Nigeria. On sign-up it offers to use location to suggest a country (optional, you can choose a country instead) and checks for VPN, proxy or private relay use. If a VPN is detected, turn it off and re-check, or contact team@gudgide.com. Community chat has report and block tools (Community Rules, section 6). The AI guide asks the user for permission in chat before it replies.",
   "screenshotCaptions": [
     {
       "id": "01_hero",

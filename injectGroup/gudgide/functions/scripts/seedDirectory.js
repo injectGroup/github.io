@@ -17,7 +17,7 @@ const LISTINGS = [
   // London WC1
   {
     id: "uk-wc1-rccg",
-    name: "RCCG parish (Bloomsbury area)",
+    name: "Community church (Bloomsbury area)",
     category: "Religious",
     area: "London WC1",
     hub: "WC1",
@@ -55,7 +55,7 @@ const LISTINGS = [
   // Birmingham B1
   {
     id: "uk-b1-mfm",
-    name: "MFM fellowship",
+    name: "Prayer fellowship",
     category: "Religious",
     area: "Birmingham B1",
     hub: "B1",

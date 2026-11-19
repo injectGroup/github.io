@@ -30,10 +30,8 @@ final class LocationGateChannel: NSObject, FlutterPlugin, CLLocationManagerDeleg
       result(Self.statusString(for: locationManager.authorizationStatus))
     case "requestWhenInUsePermission":
       requestWhenInUsePermission(result: result)
-    case "openAppSettings":
-      openSettings(preferSystemLocationServices: false, result: result)
-    case "openLocationServicesSettings":
-      openSettings(preferSystemLocationServices: true, result: result)
+    case "openAppSettings", "openLocationServicesSettings":
+      openAppSettings(result: result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -74,47 +72,17 @@ final class LocationGateChannel: NSObject, FlutterPlugin, CLLocationManagerDeleg
     locationManager.requestWhenInUseAuthorization()
   }
 
-  private func openSettings(
-    preferSystemLocationServices: Bool,
-    result: @escaping FlutterResult
-  ) {
-    // Why: Apple does not publish a stable public deep link. On newer
-    // simulators `UIApplication.openSettingsURLString` ("app-settings:") can
-    // fail with no navigation, while App-Prefs → Privacy → Location still
-    // opens. Prefer the destination that matches the failure mode, then fall
-    // back so the button never no-ops.
-    let locationServices = "App-Prefs:root=Privacy&path=LOCATION"
-    let locationServicesAlt = "Prefs:root=Privacy&path=LOCATION"
-    let appSettings = UIApplication.openSettingsURLString
-
-    let candidates: [String]
-    if preferSystemLocationServices {
-      candidates = [locationServices, locationServicesAlt, appSettings]
-    } else {
-      candidates = [appSettings, locationServices, locationServicesAlt]
-    }
-
-    openFirstAvailable(urls: candidates, result: result)
-  }
-
-  private func openFirstAvailable(urls: [String], result: @escaping FlutterResult) {
-    guard let raw = urls.first, let url = URL(string: raw) else {
+  /// Why: App Review (guideline 2.5.1) rejects the private `App-Prefs:` and
+  /// `Prefs:` schemes. `openSettingsURLString` is the only public deep link, so
+  /// both Settings actions open the app's own Settings page, where Location
+  /// is one tap away.
+  private func openAppSettings(result: @escaping FlutterResult) {
+    guard let url = URL(string: UIApplication.openSettingsURLString) else {
       result(false)
       return
     }
-
-    let remaining = Array(urls.dropFirst())
-    // Why: canOpenURL is unreliable for App-Prefs; attempt open and fall back.
     UIApplication.shared.open(url, options: [:]) { success in
-      if success {
-        result(true)
-        return
-      }
-      if remaining.isEmpty {
-        result(false)
-        return
-      }
-      self.openFirstAvailable(urls: remaining, result: result)
+      result(success)
     }
   }
 

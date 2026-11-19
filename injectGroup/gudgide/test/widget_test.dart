@@ -654,11 +654,36 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(
-      find.textContaining('We need your location to continue'),
+      find.textContaining('We couldn’t read your location'),
       findsOneWidget,
     );
     expect(find.widgetWithText(FilledButton, 'Share my location'), findsOneWidget);
     expect(find.text('Yes — I’m 18 or older'), findsNothing);
+  });
+
+  testWidgets('declining location lets the user choose a country instead', (
+    tester,
+  ) async {
+    final session = SessionState();
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        session: session,
+        locationGate: FakeLocationGate(fix: null),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    await _passAiLaunch(tester);
+    await _passWelcomeIntro(tester);
+    await tester.tap(find.text('Share my location'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.ensureVisible(find.text('I’m in the United Kingdom'));
+    await tester.tap(find.text('I’m in the United Kingdom'));
+    await tester.pump();
+    expect(session.locationGranted, isTrue);
+    expect(find.text('Yes — I’m 18 or older'), findsOneWidget);
   });
 
   testWidgets('under-18 keeps Yes option and can recover', (tester) async {
@@ -772,7 +797,7 @@ void main() {
     session.updateGuide(corridor: Corridor.uk);
     await tester.pumpAndSettle();
     expect(find.text('Discover near you (UK hubs)'), findsOneWidget);
-    expect(find.text('RCCG parish'), findsOneWidget);
+    expect(find.text('Community church'), findsOneWidget);
     expect(find.text('UK visa info hub'), findsNothing);
   });
 

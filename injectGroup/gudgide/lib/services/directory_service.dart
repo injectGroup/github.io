@@ -44,7 +44,7 @@ class DirectoryService {
   static const ukFallback = [
     DirectoryListing(
       id: 'local-wc1-rccg',
-      name: 'RCCG parish',
+      name: 'Community church',
       category: 'Religious',
       area: 'London WC1',
       blurb: 'Sunday services and community welcome for Nigerian diaspora.',
@@ -53,7 +53,7 @@ class DirectoryService {
     ),
     DirectoryListing(
       id: 'local-b1-mfm',
-      name: 'MFM fellowship',
+      name: 'Prayer fellowship',
       category: 'Religious',
       area: 'Birmingham B1',
       blurb: 'Prayer meetings and settlement support circles.',

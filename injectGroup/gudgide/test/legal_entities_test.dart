@@ -36,7 +36,7 @@ void main() {
     expect(terms, contains('RECAPTURE LTD'));
     expect(terms, contains('Yaba'));
     expect(terms, contains('RECAPTURE LTD (Nigeria) is a separate company'));
-    expect(terms, contains('holds the Apple App Store and Google Play accounts'));
+    expect(terms, contains('holds the Apple App Store developer account'));
     expect(terms, contains(GudGideLegal.tradingName));
     expect(terms, contains('trading name'));
     expect(GudGideLegal.tradingName, 'gudgide');
@@ -135,7 +135,11 @@ void main() {
       expect(text.toLowerCase(), isNot(contains('web purchase')));
       expect(text.toLowerCase(), isNot(contains('web customers')));
     }
-    expect(terms, contains('are refunded under the store\'s own policy'));
+    expect(terms, contains('are refunded under Apple\'s own policy'));
+    // Why: guideline 2.3.10 bars naming other mobile platforms in the app.
+    for (final text in [terms, protection, privacy]) {
+      expect(text, isNot(contains('Google Play')));
+    }
     expect(terms, contains('Nothing in this section limits your statutory rights'));
     expect(
       protection,

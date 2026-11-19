@@ -18,6 +18,7 @@ const {
   checkReportable,
   buildMemberReportCase,
 } = require("./lib/memberReports");
+const { parseAiReplyReport, buildAiReplyReportCase } = require("./lib/aiReplyReports");
 const { ADVISORS_ENABLED } = require("./lib/featureFlags");
 const {
   consumeAiAllowance,
@@ -1304,6 +1305,51 @@ exports.reportChatMessage = onCall({ secrets: [mailPass] }, async (request) => {
 });
 
 /**
+ * Member report on an AI guide reply. The reply is not a chat-room message, so
+ * the app sends its text; the case lands in the same staff queue as member
+ * reports and emails the team.
+ */
+exports.reportAiReply = onCall({ secrets: [mailPass] }, async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const parsed = parseAiReplyReport({
+    data: request.data,
+    reporterUid: request.auth.uid,
+  });
+  if (!parsed.ok) {
+    throw new HttpsError("invalid-argument", parsed.error);
+  }
+  const caseDoc = buildAiReplyReportCase(parsed.value);
+  try {
+    await db.collection("escalations").doc(caseDoc.caseId).create({
+      ...caseDoc.doc,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (err) {
+    // Why: gRPC ALREADY_EXISTS (6) means this member already reported this reply.
+    if (err?.code === 6) return { reportId: caseDoc.caseId, duplicate: true };
+    throw err;
+  }
+
+  let pass = null;
+  try {
+    pass = mailPass.value();
+  } catch (_) {
+    pass = null;
+  }
+  await notifyImportantAlert(pass, {
+    kind: "ai_reply_report",
+    reason: parsed.value.reason,
+    uid: parsed.value.reporterUid,
+    snippet: parsed.value.replyText,
+    escalationId: caseDoc.caseId,
+  });
+
+  return { reportId: caseDoc.caseId, duplicate: false };
+});
+
+/**
  * Mark in-app notifications read (owner only). Safe unreadCount decrement.
  */
 exports.markNotificationsRead = onCall(async (request) => {
@@ -1406,7 +1452,7 @@ function generateOtp() {
  * Emails a 6-digit registration confirmation number via Gmail SMTP.
  * Secret: MAIL_PASS. Customer gets branded OTP; team@ gets a separate ops report
  * (not a BCC replica; confirmation code omitted from ops mail).
- * When MAIL_PASS is missing at runtime, returns debugCode for MVP chat only.
+ * debugCode is returned only when OTP_RETURN_CODE=true (local development).
  */
 exports.sendRegistrationOtp = onCall(
   {
@@ -1491,9 +1537,10 @@ exports.sendRegistrationOtp = onCall(
       console.error("sendRegistrationOtp_mail_failed", mailError);
     }
 
-    // Why: keep onboarding unblocked in MVP when App Password is not set yet.
+    // Why: returning the code lets anyone verify an email they do not own, so
+    // it is opt-in for local development only (OTP_RETURN_CODE=true).
     const returnCode =
-      process.env.OTP_RETURN_CODE !== "false" && emailed === false;
+      process.env.OTP_RETURN_CODE === "true" && emailed === false;
     return {
       sent: true,
       emailed,

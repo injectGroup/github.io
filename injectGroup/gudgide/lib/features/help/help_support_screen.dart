@@ -142,7 +142,7 @@ class HelpSupportScreen extends StatelessWidget {
                   answer:
                       'Cancel any time from Profile → Plan or through in-app support. '
                       'You keep paid features until the end of the period you paid for. '
-                      'App Store and Google Play purchases follow the store\'s '
+                      'App Store purchases follow Apple\'s '
                       'refund policy, and your statutory rights are not affected. '
                       'If you were charged by '
                       'mistake, twice, or after cancelling, we refund that charge in '

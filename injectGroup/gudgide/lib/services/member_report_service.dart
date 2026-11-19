@@ -39,6 +39,20 @@ class MemberReportService {
     });
   }
 
+  /// Reports an AI guide reply. [reason] is a server-side key
+  /// (`inaccurate`, `unsafe`, `offensive`, `other`). Throws when not accepted.
+  Future<void> reportAiReply({
+    required String replyText,
+    required String reason,
+    required String note,
+  }) async {
+    await _functions.httpsCallable('reportAiReply').call(<String, dynamic>{
+      'replyText': replyText,
+      'reason': reason,
+      'note': note,
+    });
+  }
+
   /// Adds [targetUid] to the blocker's list. Idempotent.
   Future<void> blockMember({
     required String blockerUid,

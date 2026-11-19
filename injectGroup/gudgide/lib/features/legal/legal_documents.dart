@@ -76,7 +76,7 @@ class LegalDocuments {
         LegalSection(
           heading: '1. Contracting parties',
           paragraphs: [
-            'Recapture Me Ltd (United Kingdom) is the operator of $name. It holds the Apple App Store and Google Play accounts, and it contracts with you when you buy through those stores.',
+            'Recapture Me Ltd (United Kingdom) is the operator of $name. It holds the Apple App Store developer account, and it contracts with you when you buy through the App Store.',
             'RECAPTURE LTD (Nigeria) is a separate company that supports Nigeria customers locally. Your corridor (United Kingdom or Nigeria) determines which company, registration and registered office apply to local support.',
             '$name is the trading name used for this product by Recapture Me Ltd and, in Nigeria, by RECAPTURE LTD.',
           ],
@@ -86,6 +86,7 @@ class LegalDocuments {
           paragraphs: [
             '$name provides information, settlement guidance, community features, journey tools, and related services for people relocating between Nigeria and the United Kingdom.',
             'AI-generated content is general information only. It is not personalised immigration, legal, financial, or medical advice. Decisions that depend on your personal circumstances should be confirmed with a suitably qualified human adviser or regulated professional.',
+            '$name is an independent service. It is not part of, run by, or endorsed by the UK Government, the Government of Nigeria, or any embassy, high commission, or visa authority.',
             'Your general use of $name is on a subscription basis. The plan on your account decides which features you can use. Section 5 explains plans, billing, and cancellation.',
           ],
         ),
@@ -115,13 +116,13 @@ class LegalDocuments {
         LegalSection(
           heading: '5. Subscriptions, fees and payments',
           paragraphs: [
-            'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, a small number of one-time starter AI credits, Journey milestones, Discover listings, and general AI facts. $name Plus is a paid plan that adds a monthly allowance of AI guide messages, document checks, notes and reminders. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
+            'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, a small number of one-time starter AI credits, Journey Stage 1, Discover listings, and general AI facts. $name Plus is a paid plan that adds Journey Stages 2 to 7, the Journey chat rooms, a monthly allowance of AI guide messages, document checks, notes and reminders. A prepaid Plus pass ends on its expiry date; after that date your account moves to the Free plan and your data stays in place. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
             'Before you subscribe, we show the price, the billing period, and how often it renews. United Kingdom corridor charges are in GBP. Nigeria corridor charges are in NGN.',
             'A paid subscription renews every month until you cancel it. You can cancel at any time from the Plan screen or through in-app support. After you cancel, you keep the paid features until the end of the period you have already paid for, and we do not charge you again.',
-            'Purchases through the Apple App Store or Google Play are refunded under the store\'s own policy, and we cannot issue those refunds ourselves. Nothing in this section limits your statutory rights, including any right to cancel that applies where you live. In every case, if you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full, and if a service does not work as described, we will put it right or refund you.',
+            'Purchases through the Apple App Store are refunded under Apple\'s own policy, and we cannot issue those refunds ourselves. Nothing in this section limits your statutory rights, including any right to cancel that applies where you live. In every case, if you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full, and if a service does not work as described, we will put it right or refund you.',
             'If we change the price of a plan, we give you notice in the app before the new price applies to you, and you may cancel before then. If a payment fails, we may move your account to the Free plan. Your account and your data stay in place.',
             'Job seekers are not charged by $name for job placement.',
-            'The store takes payment for App Store and Google Play purchases, and Apple or Google decide refunds for them under their own policies. Nothing in this section limits your statutory rights, which are set out in the Customer Protection Policy.',
+            'Apple takes payment for App Store purchases and decides refunds for them under its own policy. Nothing in this section limits your statutory rights, which are set out in the Customer Protection Policy.',
           ],
         ),
         LegalSection(
@@ -228,7 +229,7 @@ class LegalDocuments {
             'We show the price, billing period, and renewal before you subscribe;',
             'You can cancel at any time from the Plan screen or through in-app support, and you will not be charged again after you cancel;',
             'You keep paid features until the end of the period you have paid for;',
-            'Refunds are set out in section 5 of the Terms and Conditions. App Store and Google Play purchases are refunded under the store\'s policy. Your statutory rights are not affected, and billing errors and faulty services are refunded in every case;',
+            'Refunds are set out in section 5 of the Terms and Conditions. App Store purchases are refunded under Apple\'s policy. Your statutory rights are not affected, and billing errors and faulty services are refunded in every case;',
             'If you were charged by mistake, charged twice, or charged after you cancelled, tell in-app support and we will refund that charge in full;',
             'Cancelling a paid plan does not delete your account or your data;',
             'The rights in sections 8 and 9 apply in addition to this section.',
@@ -241,7 +242,7 @@ class LegalDocuments {
           ],
           bullets: [
             'Consumer Rights Act 2015: digital services must be as described, of satisfactory quality, and provided with reasonable care and skill. If they are not, you may be entitled to have the problem fixed, a price reduction, or a refund. Terms that are unfair do not bind you.',
-            'Consumer Contracts Regulations 2013: when you subscribe online, you have 14 days from the day you subscribe to change your mind and cancel. If you ask us to start the service within those 14 days, you pay only for the days you have used and we refund the rest. Where we are the seller, we cannot make the subscription non-refundable in that period. For App Store and Google Play purchases, the store\'s refund process applies.',
+            'Consumer Contracts Regulations 2013: when you subscribe online, you have 14 days from the day you subscribe to change your mind and cancel. If you ask us to start the service within those 14 days, you pay only for the days you have used and we refund the rest. Where we are the seller, we cannot make the subscription non-refundable in that period. For App Store purchases, Apple\'s refund process applies.',
             'UK GDPR and the Data Protection Act 2018: you have the right to be told how we use your data, and to access, correct, erase, restrict, move, and object to our use of it. You also have rights about decisions made only by automated means. Section 5 explains how to ask.',
             'The Information Commissioner’s Office (ICO) regulates data protection. If you think we have misused your data, you can complain to the ICO at ico.org.uk. We would like the chance to put it right first, but you do not have to wait.',
             'Free, impartial consumer advice is available from Citizens Advice.',
@@ -312,7 +313,7 @@ class LegalDocuments {
             'What you tell the guide: your onboarding conversation, questions in chat, Journey task answers, and files you attach;',
             'Your content: community chat messages and photos, reactions, Workspace calendar entries and notes, relocation vault documents, and feedback you send us;',
             'Payments: your plan, the product, amount, currency, date, and status of each payment. Payments are taken by payment providers. We keep a record of the payment, not your full card number;',
-            'Location at sign-up: a one-time check that confirms you are 18 or over and which country you are in, and whether a VPN is in use;',
+            'Location at sign-up (optional): if you allow it, a one-time check of your device location to suggest which country guidance to show and to spot a VPN. You can decline and choose your country yourself; we do not track your location afterwards;',
             'Safety and security signals: your IP address, a random identifier created for your installation of the app, device and browser type, sign-in times, and one-way coded versions of your email address, phone number, and identity number;',
             'Community activity: strikes, Community Trust Score, badges, and helpful reactions.',
           ],

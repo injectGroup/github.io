@@ -232,7 +232,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _vpnCheckBusy = false;
 
   static const _accessGatePrompt =
-      'Quick check before we start. We need your real location, a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live.';
+      'Quick check before we start. We’ll ask to use your location once, or you can choose your country yourself. Then a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live.';
 
   bool get _needsAccountComposer =>
       _gateStage == _AccessGateStage.firstName ||
@@ -543,15 +543,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _locationBlockMessage(LocationAccessBlock block) {
     switch (block) {
       case LocationAccessBlock.servicesDisabled:
-        return 'Location Services is off on this device. Tap Open location settings, turn Location Services on, allow gudgide, switch off any VPN, then try again.';
+        return 'Location Services is off on this device. You can turn it on in Settings and try again, or choose your country below.';
       case LocationAccessBlock.permissionDeniedForever:
-        return 'Location access for gudgide is blocked. Tap Open location settings → gudgide → Location, allow While Using, switch off any VPN, then try again.';
+        return 'Location access for gudgide is off. You can allow it in Settings → gudgide → Location, or choose your country below.';
       case LocationAccessBlock.permissionDenied:
-        return 'We need location permission to continue. Tap Share my location again for the system prompt, or Open location settings → gudgide → Location if you don’t see one.';
+        return 'No problem. You can tap Share my location to try again, or choose your country below.';
       case LocationAccessBlock.timedOut:
-        return 'Permission may be fine, but we couldn’t get a GPS fix in time. Tap Open location settings to check Location Services, set a Simulator location if you’re testing, switch off any VPN, then try again.';
+        return 'We couldn’t get a location fix in time. You can try again, or choose your country below.';
       case LocationAccessBlock.unavailable:
-        return 'We need your location to continue. Turn location on, allow access, switch off any VPN, then try again.';
+        return 'We couldn’t read your location. You can try again, or choose your country below.';
     }
   }
 
@@ -593,18 +593,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _locationBlock = block;
           _locationBusy = false;
         });
-        // Why: denied-forever / services-off never re-prompts — open Settings now.
-        final shouldAutoOpen = block == LocationAccessBlock.servicesDisabled ||
-            block == LocationAccessBlock.permissionDeniedForever;
-        if (shouldAutoOpen && !kIsWeb) {
-          final opened =
-              await _locationGate.openDeviceLocationSettings(block: block);
-          if (mounted && opened) {
-            _pushAi(
-              'Opened your device settings. Allow Location for gudgide, then come back and tap Share my location.',
-            );
-          }
-        }
         return;
       }
       final fix = result.fix!;
@@ -622,14 +610,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (e, st) {
       debugPrint('Location gate failed: $e\n$st');
       if (!mounted) return;
-      _pushAi(
-        'We couldn’t read your location. Allow access and try again — and keep any VPN off.',
-      );
+      _pushAi(_locationBlockMessage(LocationAccessBlock.unavailable));
       setState(() {
         _locationBlock = LocationAccessBlock.unavailable;
         _locationBusy = false;
       });
     }
+  }
+
+  /// Why: App Review guideline 5.1.1(iv) — declining location must not block
+  /// the app, so people can say where they are instead. The 18+ and VPN steps
+  /// still follow; without a GPS fix the VPN check uses the connection alone.
+  void _chooseCountryManually(Corridor chosen, String label) {
+    if (_locationBusy || _gateStage != _AccessGateStage.location) return;
+    widget.session.markLocationGranted();
+    setState(() {
+      _locationFix = null;
+      _locationBlock = null;
+      corridor = chosen;
+      _gateStage = _AccessGateStage.age;
+    });
+    _pushUser(label);
+    _pushAi(
+      'Thanks — I’ll start with ${chosen == Corridor.uk ? 'the United Kingdom' : 'Nigeria'}. You can change this later. Next: confirm you’re 18 or older. We can’t continue without that.',
+    );
   }
 
   void _confirmLegalAge() {
@@ -641,7 +645,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     widget.session.markLegalAgeConfirmed();
     final nextPrompt = widget.session.vpnLocked
         ? 'Thanks. We spotted a VPN — turn it off, then confirm below.'
-        : 'Thanks. Confirm you’re not on a VPN so we can trust your real location.';
+        : 'Thanks. Confirm you’re not on a VPN so we can trust your connection.';
     // Why: one setState for user bubble + stage + AI reply — fewer web rasters
     // than chained _pushUser/_pushAi around the age tap that was blanking Chrome.
     _reactToCommunication(nextPrompt);
@@ -2759,6 +2763,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: const Text('Open location settings'),
               ),
             ],
+            const SizedBox(height: 8),
+            Text(
+              'Or choose your country yourself:',
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _locationBusy
+                  ? null
+                  : () => _chooseCountryManually(
+                        Corridor.uk,
+                        'I’m in the United Kingdom',
+                      ),
+              child: const Text('I’m in the United Kingdom'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _locationBusy
+                  ? null
+                  : () => _chooseCountryManually(
+                        Corridor.nigeria,
+                        'I’m in Nigeria',
+                      ),
+              child: const Text('I’m in Nigeria'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _locationBusy
+                  ? null
+                  : () => _chooseCountryManually(
+                        Corridor.nigeria,
+                        'I’m somewhere else',
+                      ),
+              child: const Text('I’m somewhere else'),
+            ),
           ];
         case _AccessGateStage.age:
           return [

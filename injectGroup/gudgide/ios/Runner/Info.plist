@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>gudgide needs your location to route Nigeria and UK guidance correctly. We cannot continue without it, and VPN use is not allowed.</string>
+	<string>gudgide uses your location once at sign-up to suggest whether to show Nigeria or UK guidance and to check that your device location matches your internet connection. You can decline and choose your country yourself.</string>
 	<!-- Why: geolocator links Always APIs Apple scans for; app only requests WhenInUse, but ITMS-90683 still requires this purpose string. -->
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>gudgide needs your location to route Nigeria and UK guidance correctly during onboarding. We only use location while you use the app; VPN use is not allowed.</string>
+	<string>gudgide uses your location once during onboarding to suggest Nigeria or UK guidance. We only use location while you use the app. You can decline and choose your country yourself.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>gudgide uses the camera so you can attach photos to your profile and journey workspace tasks.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -20,12 +20,6 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_dartVmService._tcp</string>
-	</array>
-	<!-- Why: allow probing App-Prefs / Prefs schemes when opening Location Services. -->
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>App-Prefs</string>
-		<string>Prefs</string>
 	</array>
 	<!-- Why: ios_liquid_glass native UIGlassEffect + Impeller liquid-lens tier. -->
 	<key>io.flutter.embedded_views_preview</key>
@@ -94,15 +88,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 </dict>
 </plist>

@@ -10,6 +10,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
@@ -557,6 +558,18 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  Future<void> _openAiReport(String replyText) async {
+    final sent = await AiReplyReportSheet.open(
+      context,
+      replyText: replyText,
+      reports: _memberReports,
+    );
+    if (!mounted || sent != true) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Thank you. The team will review this report.')),
+    );
+  }
+
   Future<void> _react(RoomMessage m, String type) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || m.authorId == uid || roomId == null) return;
@@ -827,6 +840,9 @@ class _ChatScreenState extends State<ChatScreen> {
           onReactHelpful: () => _react(m, 'helpful'),
           onReactVerified: () => _react(m, 'verified'),
           onReport: canReport ? () => _openReport(m, uid) : null,
+          onReportReply: uid != null && m.fromAi && !m.isSystem
+              ? () => _openAiReport(m.text)
+              : null,
           onOpenCard: m.fromAi || m.isSystem
               ? null
               : () => PlayerCardSheet.open(
@@ -922,6 +938,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         child: body,
                       ),
                     ),
+                    if (isAi)
+                      TextButton.icon(
+                        onPressed: () => _openAiReport(m.text),
+                        icon: const Icon(Icons.flag_outlined, size: 16),
+                        label: const Text('Report this reply'),
+                      ),
                   ],
                 ),
               ),
@@ -952,6 +974,7 @@ class _RoomBubble extends StatelessWidget {
     this.sessionPhotoBytes,
     this.onOpenCard,
     this.onReport,
+    this.onReportReply,
   });
 
   final RoomMessage message;
@@ -964,6 +987,9 @@ class _RoomBubble extends StatelessWidget {
 
   /// Null for the member's own, AI and system messages.
   final VoidCallback? onReport;
+
+  /// Flags an AI guide reply for the team; null on member and system messages.
+  final VoidCallback? onReportReply;
 
   @override
   Widget build(BuildContext context) {
@@ -1122,6 +1148,12 @@ class _RoomBubble extends StatelessWidget {
                         ),
                   ),
                 ],
+                if (onReportReply != null)
+                  TextButton.icon(
+                    onPressed: onReportReply,
+                    icon: const Icon(Icons.flag_outlined, size: 16),
+                    label: const Text('Report this reply'),
+                  ),
                 if (!isAi && !isMine) ...[
                   const SizedBox(height: 4),
                   Row(
