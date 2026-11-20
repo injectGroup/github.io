@@ -56,7 +56,7 @@ const HERO_VARIANTS = {
     cid: CID.heroDeletion,
     filename: "gudgide-email-panic-office-hero.gif",
     contentType: "image/gif",
-    alt: "gudgide shapes in Nigerian traditional hats panicking and running around an office with papers flying",
+    alt: "Red alert: gudgide shapes in Nigerian traditional hats panicking and running around an office with papers flying under a warning sign",
   },
 };
 
