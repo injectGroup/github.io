@@ -12,18 +12,46 @@ const MEMBER_REPORT_NOTE_MAX = 500;
 /**
  * `severe` (R7) hides the message for everyone and raises an urgent alert.
  * Other rules only create a case; the reporter stops seeing the message in-app.
+ * `label` is the plain-English reason shown to staff; it matches the app's
+ * report sheet (lib/core/member_report_rules.dart).
  */
 const MEMBER_REPORT_RULES = Object.freeze({
-  R1: { trigger: "contact_exfiltration", severe: false },
-  R2: { trigger: "safety.scam_finance", severe: false },
-  R3: { trigger: "safety.scam_immigration", severe: false },
-  R4: { trigger: "health.spam", severe: false },
-  R5: { trigger: "health.harassment", severe: false },
-  R6: { trigger: "health.pii", severe: false },
-  R7: { trigger: "report.severe", severe: true },
-  R8: { trigger: "account.impersonation", severe: false },
-  R10: { trigger: "advice.unverified", severe: false },
+  R1: { trigger: "contact_exfiltration", severe: false, label: "Asking me to talk off gudgide" },
+  R2: { trigger: "safety.scam_finance", severe: false, label: "A scam or a request for upfront payment" },
+  R3: { trigger: "safety.scam_immigration", severe: false, label: "Fake documents or selling visas" },
+  R4: { trigger: "health.spam", severe: false, label: "Spam or unauthorised promotion" },
+  R5: { trigger: "health.harassment", severe: false, label: "Harassment or disrespect" },
+  R6: { trigger: "health.pii", severe: false, label: "Sharing someone else's personal details" },
+  R7: {
+    trigger: "report.severe",
+    severe: true,
+    label: "Threats, harm to children, sexual exploitation or doxxing",
+  },
+  R8: { trigger: "account.impersonation", severe: false, label: "Pretending to be someone else" },
+  R10: {
+    trigger: "advice.unverified",
+    severe: false,
+    label: "Personal immigration or legal advice stated as fact",
+  },
 });
+
+/**
+ * Human room name for staff mail, e.g. `uk_launchpad` -> `UK · Launchpad`.
+ * Why: staff should not have to decode room ids.
+ *
+ * @param {string} roomId
+ * @returns {string}
+ */
+function memberReportRoomLabel(roomId) {
+  const [corridor = "", ...topicParts] = String(roomId || "").split("_");
+  if (!corridor) return "Unknown room";
+  const topic = topicParts
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  const corridorLabel = corridor.toUpperCase();
+  return topic ? `${corridorLabel} · ${topic}` : corridorLabel;
+}
 
 /**
  * Validates a member report request. Returns the normalized fields, or an
@@ -105,6 +133,7 @@ function buildMemberReportCase(report, targetAuthorId) {
 module.exports = {
   MEMBER_REPORT_NOTE_MAX,
   MEMBER_REPORT_RULES,
+  memberReportRoomLabel,
   parseMemberReport,
   checkReportable,
   buildMemberReportCase,

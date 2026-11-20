@@ -2,6 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   MEMBER_REPORT_NOTE_MAX,
+  MEMBER_REPORT_RULES,
+  memberReportRoomLabel,
   parseMemberReport,
   checkReportable,
   buildMemberReportCase,
@@ -92,6 +94,21 @@ test("the case id is deterministic per reporter and message", () => {
   const second = buildMemberReportCase(parsed, "u2");
   assert.equal(first.caseId, "member_uk_launchpad_msg123_u1");
   assert.equal(first.caseId, second.caseId);
+});
+
+test("every member rule has a plain-English label for the staff email", () => {
+  for (const [ruleId, rule] of Object.entries(MEMBER_REPORT_RULES)) {
+    assert.ok(rule.label && rule.label.length > 10, ruleId);
+    assert.doesNotMatch(rule.label, /^R\d+$/, ruleId);
+  }
+  assert.equal(MEMBER_REPORT_RULES.R4.label, "Spam or unauthorised promotion");
+});
+
+test("room ids read as room names for staff", () => {
+  assert.equal(memberReportRoomLabel("uk_launchpad"), "UK · Launchpad");
+  assert.equal(memberReportRoomLabel("ng_arrival"), "NG · Arrival");
+  assert.equal(memberReportRoomLabel("uk_general"), "UK · General");
+  assert.equal(memberReportRoomLabel(""), "Unknown room");
 });
 
 test("the case records who reported what, and whether it hid the message", () => {

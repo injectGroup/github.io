@@ -554,6 +554,146 @@ function buildAlertEmail(opts) {
   });
 }
 
+function formatUtcDateTime(date) {
+  const day = date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const time = date.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "UTC",
+  });
+  return `${day}, ${time} UTC`;
+}
+
+/** Person block for staff mail. Blank fields read "Not on file", never blank. */
+function memberReportPersonRows(person) {
+  return [
+    ["Full name", person.fullName || "Not on file"],
+    ["Name shown in chat", person.chatName || "Not set"],
+    ["Email", person.email || "Not on file"],
+    ["User ID", person.uid || "Not on file"],
+  ];
+}
+
+function memberReportDetailSectionHtml(title, rows) {
+  const rowsHtml = rows
+    .map(
+      ([label, value]) => `<tr>
+                  <td style="padding:5px 12px 5px 0;width:40%;vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:${GOLD.muted};">${escapeHtml(label)}</td>
+                  <td style="padding:5px 0;vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:${GOLD.ink};word-break:break-word;">${escapeHtml(value)}</td>
+                </tr>`
+    )
+    .join("");
+  return `<tr>
+            <td style="padding:18px 28px 0 28px;">
+              <p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:${GOLD.primary};font-weight:700;">${escapeHtml(title)}</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rowsHtml}</table>
+            </td>
+          </tr>`;
+}
+
+/**
+ * Staff email for a member report on a chat message.
+ * Why: the team acts on these emails, so they name the people, quote the
+ * message, and state the reason in plain English. Raw ids are kept only as a
+ * reference line at the bottom.
+ *
+ * @param {{
+ *   severe: boolean,
+ *   ruleLabel: string,
+ *   roomLabel: string,
+ *   reporter: {uid: string, fullName: string, chatName: string, email: string},
+ *   reported: {uid: string, fullName: string, chatName: string, email: string},
+ *   messageText: string,
+ *   note: string,
+ *   ticketId: string,
+ *   reportedAt: Date,
+ * }} opts
+ */
+function buildMemberReportEmail(opts) {
+  const severe = opts.severe === true;
+  const ruleLabel = String(opts.ruleLabel || "Reported message").trim();
+  const roomLabel = String(opts.roomLabel || "Unknown room").trim();
+  const reporter = opts.reporter;
+  const reported = opts.reported;
+  const messageText = String(opts.messageText || "").slice(0, 1500).trim();
+  const note = String(opts.note || "").trim();
+  const ticketId = String(opts.ticketId || "").trim();
+  const reportedAt = formatUtcDateTime(opts.reportedAt);
+  const headline = severe ? "Urgent member report" : "Member report";
+  const subject = `${headline}: ${ruleLabel} · message by ${reported.chatName}`;
+  const lead = `${reporter.chatName} reported a message from ${reported.chatName} in ${roomLabel}.`;
+  const hiddenLine = severe
+    ? "Message hidden for everyone: Yes"
+    : "Message hidden for everyone: No";
+  const messageBody = messageText || "(no text)";
+  const noteBody = note || "No note added.";
+
+  const text = [
+    headline,
+    "",
+    lead,
+    "",
+    `Reason: ${ruleLabel}`,
+    hiddenLine,
+    `Reported at: ${reportedAt}`,
+    "",
+    "Reported by",
+    ...memberReportPersonRows(reporter).map(([label, value]) => `  ${label}: ${value}`),
+    "",
+    "Reported member (wrote the message)",
+    ...memberReportPersonRows(reported).map(([label, value]) => `  ${label}: ${value}`),
+    "",
+    "Message reported",
+    `"${messageBody}"`,
+    "",
+    `Reporter's note: ${noteBody}`,
+    "",
+    ticketId ? `Reference: ${ticketId}` : null,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+
+  const sectionsHtml = [
+    memberReportDetailSectionHtml("Reported by", memberReportPersonRows(reporter)),
+    memberReportDetailSectionHtml(
+      "Reported member (wrote the message)",
+      memberReportPersonRows(reported)
+    ),
+    `<tr>
+            <td style="padding:18px 28px 0 28px;">
+              <p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:${GOLD.primary};font-weight:700;">Message reported</p>
+              <p style="margin:0;padding:12px 14px;border-radius:12px;background:${GOLD.cream};font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:${GOLD.ink};white-space:pre-wrap;word-break:break-word;">${escapeHtml(messageBody)}</p>
+            </td>
+          </tr>`,
+    memberReportDetailSectionHtml("Reporter's note", [["Note", noteBody]]),
+    ticketId
+      ? memberReportDetailSectionHtml("Reference", [["Ticket", ticketId]])
+      : "",
+  ].join("");
+
+  return buildBrandedShell({
+    subject,
+    headline,
+    lead,
+    metaLine: `${ruleLabel} · ${reportedAt}`,
+    highlightTitle: "Reason",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:1.35;font-weight:700;color:#ffffff;">${escapeHtml(ruleLabel)}</p>`,
+    highlightHint: severe
+      ? "This message is hidden for everyone. Review it urgently."
+      : undefined,
+    sectionsHtml,
+    ctaLabel: "Open Admin dashboard",
+    ctaUrl: APP_URL,
+    text,
+  });
+}
+
 /**
  * Ops report for in-app feedback / email-operators (To team only).
  * Why: CS needs the message plus full contact/profile context, not a blank mailto.
@@ -925,6 +1065,7 @@ module.exports = {
   buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
+  buildMemberReportEmail,
   buildFeedbackOpsReportEmail,
   buildAccountDeletionCoolingOffEmail,
   buildAccountDeletionOpsReportEmail,

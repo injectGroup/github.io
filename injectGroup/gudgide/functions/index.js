@@ -14,6 +14,8 @@ const { randomUUID } = require("crypto");
 const { companionHintForMessage } = require("./lib/companionRouter");
 const { AI_CONSENT_REQUIRED, decideAiConsent, memberAllowsAi } = require("./lib/aiConsent");
 const {
+  MEMBER_REPORT_RULES,
+  memberReportRoomLabel,
   parseMemberReport,
   checkReportable,
   buildMemberReportCase,
@@ -84,6 +86,7 @@ const {
   buildPaymentOpsReportEmail,
   buildPaymentEmail,
   buildAlertEmail,
+  buildMemberReportEmail,
   buildFeedbackOpsReportEmail,
   buildAccountDeletionCoolingOffEmail,
   buildAccountDeletionOpsReportEmail,
@@ -190,6 +193,47 @@ async function safeSendMail(mailPassValue, payload) {
 async function notifyImportantAlert(mailPassValue, opts) {
   if (!mailPassValue) return null;
   const branded = buildAlertEmail(opts);
+  return safeSendMail(mailPassValue, {
+    to: REPORTING_EMAIL,
+    subject: branded.subject,
+    text: branded.text,
+    html: branded.html,
+    attachments: branded.attachments,
+    bccReporting: false,
+  });
+}
+
+/**
+ * Name and email for a member, read from their user doc. Staff mail only.
+ * Why: the team must know who reported and who wrote the message. A failed
+ * read logs a code and the report still goes out, using the email from the
+ * sign-in token where we have it.
+ */
+async function loadMemberContact(uid, fallbackEmail = "") {
+  const fallback = String(fallbackEmail || "").trim().toLowerCase();
+  if (!uid) {
+    return { uid: "", fullName: "", email: fallback, chatName: "Member" };
+  }
+  try {
+    const snap = await db.collection("users").doc(uid).get();
+    const data = snap.exists ? snap.data() || {} : {};
+    const fullName = String(data.fullLegalName || "").trim();
+    const email = String(data.email || fallback).trim().toLowerCase();
+    // Why: same rule the chat uses for a member's name (community_chat_service.dart).
+    const chatName = fullName || email.split("@")[0] || "Member";
+    return { uid, fullName, email, chatName };
+  } catch (err) {
+    console.warn(
+      "member_report_contact_read_failed",
+      JSON.stringify({ uid, code: err?.code || "unknown" })
+    );
+    return { uid, fullName: "", email: fallback, chatName: fallback.split("@")[0] || "Member" };
+  }
+}
+
+async function notifyMemberReport(mailPassValue, opts) {
+  if (!mailPassValue) return null;
+  const branded = buildMemberReportEmail(opts);
   return safeSendMail(mailPassValue, {
     to: REPORTING_EMAIL,
     subject: branded.subject,
@@ -1382,13 +1426,26 @@ exports.reportChatMessage = onCall({ secrets: [mailPass] }, async (request) => {
   } catch (_) {
     pass = null;
   }
-  await notifyImportantAlert(pass, {
-    kind: report.severe ? "urgent_member_report" : "member_report",
-    reason: report.ruleId,
-    uid: report.reporterUid,
-    snippet: String(messageSnap.data()?.text || ""),
-    escalationId: caseDoc.caseId,
-  });
+  if (pass) {
+    const messageData = messageSnap.data() || {};
+    const [reporter, reported] = await Promise.all([
+      loadMemberContact(report.reporterUid, request.auth.token?.email),
+      loadMemberContact(targetAuthorId),
+    ]);
+    // Why: the name in chat is what the team sees on screen, so prefer it when present.
+    const nametagName = String(messageData.authorNametag?.displayName || "").trim();
+    await notifyMemberReport(pass, {
+      severe: report.severe,
+      ruleLabel: MEMBER_REPORT_RULES[report.ruleId]?.label || report.ruleId,
+      roomLabel: memberReportRoomLabel(report.roomId),
+      reporter,
+      reported: { ...reported, chatName: nametagName || reported.chatName },
+      messageText: String(messageData.text || ""),
+      note: report.note,
+      ticketId: caseDoc.caseId,
+      reportedAt: new Date(),
+    });
+  }
 
   return { reportId: caseDoc.caseId, duplicate: false, hidden: report.severe };
 });
