@@ -175,7 +175,10 @@ service cloud.firestore {
         && !('planExpiresAt' in request.resource.data)
         // Why: strikes and bans are Functions-owned (docs/design/moderation-strikes.md).
         && !('banStrikes' in request.resource.data)
-        && !('banned' in request.resource.data);
+        && !('banned' in request.resource.data)
+        // Why: partnerId decides whose Tier 2 rules a user may write, so it is
+        // assigned by Functions from the invite, never by the client.
+        && !('partnerId' in request.resource.data);
       // Why: customers may update their profile but not self-assign roles,
       // except first-claimer superAdmin after config/adminBootstrap exists for them,
       // or invited staff accepting an adminInvites/{email} doc.
@@ -189,6 +192,11 @@ service cloud.firestore {
         hasRole('superAdmin')
         || (uid() == userId
             && protectedProfileFieldsOk()
+            // Why: see the create rule — partnerId is Functions-owned, and this
+            // clause sits outside the invite branch below so an invite cannot
+            // be used to set it alongside roles.
+            && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['partnerId'])
             && (
               !request.resource.data.diff(resource.data).affectedKeys()
                 .hasAny([
@@ -339,9 +347,25 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
+    // Why: listings are a projection of an activated partner (Functions write
+    // them in partnerSetStatus). Client writes were open to any partner-role
+    // user, who could then edit any organisation's listing.
     match /directoryListings/{id} {
       allow read: if signedIn();
-      allow write: if isStaff() || hasRole('partner');
+      allow write: if false;
+    }
+
+    // Private partner CRM (negotiation state, contacts, notes). Staff read;
+    // every write goes through a callable so transitions and audit rows are
+    // enforced in one place (partnerStatus.js). Never visible to members.
+    match /partners/{partnerId} {
+      allow read: if isStaff();
+      allow write: if false;
+
+      match /activity/{activityId} {
+        allow read: if isStaff();
+        allow write: if false;
+      }
     }
 
     // Corpus / rules / versions are Admin-SDK write only (ISO Document Control).
@@ -352,6 +376,13 @@ service cloud.firestore {
 
     match /verifiedRules/{id} {
       allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Which websites the AI may cite. Staff read it in the knowledge library;
+    // only Functions write it (partner activation merges domains in).
+    match /config/aiAllowlist {
+      allow read: if isStaff();
       allow write: if false;
     }
 

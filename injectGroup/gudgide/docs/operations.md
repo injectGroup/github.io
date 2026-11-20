@@ -123,6 +123,7 @@ flutter run -d <UDID>
 cd functions
 npm run seed:corpus      # ragCorpus GOV.UK / NHS / credit
 npm run seed:directory   # directoryListings for WC1/EC1/B1/M1/EH1/CF10 + NG
+npm run seed:partners    # researched ecosystem orgs as unverified partner prospects (dry run; add -- --apply to write)
 ```
 
 ## Cost / platform runbooks (when wired)
@@ -132,13 +133,14 @@ npm run seed:directory   # directoryListings for WC1/EC1/B1/M1/EH1/CF10 + NG
 | Firestore TTL on `messages.expireAt` | TTL policy enabled; archive stream healthy before purge |
 | Stream Firestore → BigQuery | Extension/job lag; soft-delete rows present |
 | Nightly GCS archive | Export succeeded; retention / Bucket Lock only post-DPIA |
-| Corpus watcher (`watchCorpus`) | Scheduler fired; Tier 1 material changes → `pending_review` + plain-English `escalations` / alert email; unchanged → cheap `lastVerifiedAt` bump. Staff act in **Admin → Knowledge reviews** (`approveKnowledgeDoc` / `deferKnowledgeReview`) |
+| Corpus watcher (`watchCorpus`) | Scheduler fired; Tier 1 material changes keep the last approved text `active`, set `reviewState: "pending"` and open a plain-English `escalations` / alert email; unchanged → cheap `lastVerifiedAt` bump. Staff act in **Admin → Knowledge reviews** (`approveKnowledgeDoc` / `deferKnowledgeReview`) |
 | Knowledge versions | `knowledgeVersions` grows on overwrite; mirrored to BigQuery `gudgide_iso.knowledge_versions` via `onKnowledgeVersionCreated` |
 | Topic research (`refreshTopicResearchDue`) | Daily 03:00 UTC; researches up to 8 never-researched or due chat topics with live search into `topicResearch/{tag}`. Failures show as `lastError` in **Admin → Topic research** and retry after 24h. See [design/topic-research.md](./design/topic-research.md) |
 | Knowledge GCS export | Nightly `exportKnowledgeArchive` → `gs://gudgide-knowledge-archive/…` (Bucket Lock deferred until DPIA) |
 | Vector retrieve | Vertex `text-embedding-004` on `ragCorpus.embedding`; backfill `npm run embed:corpus` or staff callable `embedKnowledgeDocs`. Create the vector index once (CLI currently rejects vectorConfig in `firestore.indexes.json`): `gcloud firestore indexes composite create --project=gudgide --collection-group=ragCorpus --query-scope=COLLECTION --field-config=field-path=embedding,vector-config='{"dimension":"768","flat":"{}"}'` |
-| Partner Tier 2 | Callable `partnerUpsertRule` (partner role / staff); >15% price jump → HITL |
-| Allowlist | `config/aiAllowlist` domains match product corridors |
+| Partner Tier 2 | Callable `partnerUpsertRule` (invited partner user with verified email, or staff). Partner must be `integrating`/`active` with rule pushes enabled; >15% price jump → HITL |
+| Partner CRM | **Admin → Partners**. Staff negotiate; only a super admin activates, pauses or ends. Callables `partnerUpsert`, `partnerSetStatus`, `partnerAddNote`, `partnerInviteUser`, `partnerSendRequest`, `partnerTestConnection`; HTTP `partnerWebhook`. Design: [design/partners.md](./design/partners.md) |
+| Allowlist | `config/aiAllowlist` domains match product corridors. Seeded with the built-in defaults the first time a partner is activated; partner domains come and go with activation |
 | Tier 3 quarterly audit | Staff review top 50 evergreen guides every 90 days |
 
 ### Seed / embed / partner curl
@@ -151,6 +153,35 @@ cd functions
 npm run seed:corpus
 npm run embed:corpus   # needs Vertex AI API enabled
 ```
+
+### Partner secrets (API checks and webhooks)
+
+Keys live only in Secret Manager, named `partner-<something>` (the admin refuses other names). The partner record stores the name, never the value.
+
+```bash
+# Create the secret (paste the key when prompted, then Ctrl-D):
+gcloud secrets create partner-acme-key --project=gudgide --replication-policy=automatic
+gcloud secrets versions add partner-acme-key --project=gudgide --data-file=-
+
+# Let the Functions service account read it (once per secret):
+gcloud secrets add-iam-policy-binding partner-acme-key --project=gudgide \
+  --member="serviceAccount:771833180978-compute@developer.gserviceaccount.com" \
+  --role="roles/secretmanager.secretAccessor"
+```
+
+Check the service account in the Cloud Run service for `partnerTestConnection` if reads are refused. For a webhook partner, share the same secret with them out of band; they sign `<timestamp>.<raw body>` with HMAC-SHA256 (protocol in [design/partners.md](./design/partners.md)). The webhook URL is the `partnerWebhook` function URL from `firebase deploy` output.
+
+### One-off: repair Tier 1 sources the old watcher hid from chat
+
+Run **after** the new Functions, rules and app are deployed (an older app would not list the repaired documents in Knowledge reviews):
+
+```bash
+cd functions
+node scripts/migrateReviewState.js            # dry run: lists what would change
+node scripts/migrateReviewState.js --apply    # writes
+```
+
+Then trigger the watcher once so pending text is re-fetched cleanly, and have staff approve each source in **Admin → Knowledge reviews**.
 
 **BigQuery audit sample** (after first `knowledgeVersions` write):
 

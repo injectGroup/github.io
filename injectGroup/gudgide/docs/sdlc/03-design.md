@@ -51,7 +51,7 @@ Payments: UK (GBP) · Nigeria (NGN)
 
 ## Data model (collections)
 
-`users` (+ `reputation` snapshot / `pinnedBadgeIds`), `reputationEvents`, `identityVerification`, `chatRooms` (+ `messages` with soft-delete + `expireAt` + reactions/aiAudit later), `moderationFlags`, `directoryListings`, `ragCorpus`, `verifiedRules`, `communityWisdom`, `config/aiAllowlist`, `journeys`, `feedback`, `escalations`, `adminInvites`, keyword analytics collections — see architecture.md. Off-Firestore: BigQuery message stream, GCS archive.
+`users` (+ `reputation` snapshot / `pinnedBadgeIds`), `reputationEvents`, `identityVerification`, `chatRooms` (+ `messages` with soft-delete + `expireAt` + reactions/aiAudit later), `moderationFlags`, `directoryListings`, `partners` (+ `activity`; staff-read, Functions-write — [design/partners.md](../design/partners.md)), `ragCorpus`, `verifiedRules`, `communityWisdom`, `config/aiAllowlist`, `journeys`, `feedback`, `escalations`, `adminInvites`, keyword analytics collections — see architecture.md. Off-Firestore: BigQuery message stream, GCS archive.
 
 ## RAG + HITL (contract)
 
@@ -61,7 +61,7 @@ Payments: UK (GBP) · Nigeria (NGN)
 4. Every reply includes clickable citations + checklist steps; high-stakes claims need verified date
 5. Onboarding: stage machine authoritative; LLM reply + field extract only (no password/OTP to model)
 6. **Freeze + escalate** on tailored legal advice, prior refusal, distress, low confidence, or corpus conflict quarantine → `escalations`
-7. Discover reads seeded `directoryListings` (5 UK hubs + NG)
+7. Discover reads `directoryListings`; partner rows appear only when a super admin activates the partner
 
 
 ## Security sketch

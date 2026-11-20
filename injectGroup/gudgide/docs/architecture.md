@@ -61,8 +61,10 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `chatRooms/{roomId}` | sharded community rooms (`corridor`, `macroPhase` / `topic`, `stageMin`/`stageMax`, `memberPolicy`); live topology = 3 Journey macro-phases per corridor — [design/chat-macro-phases.md](./design/chat-macro-phases.md) |
 | `chatRooms/{roomId}/messages/{id}` | hot messages; soft-delete `status`; `expireAt` TTL (~30d); moderation meta |
 | `moderationFlags/{id}` | keyword/fraud flags for CS |
-| `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG) |
-| `ragCorpus/{id}` | GOV.UK/NHS/credit snippets + ISO control fields (`isoTier`, `documentId`, `versionNumber`, `ownerId`, `approvedBy`, `lastVerifiedAt`, `nextReviewDate`, `volatilityTtlDays`, `contentHash`, `status`) |
+| `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG); Functions-only writes — `partner_<id>` rows are published when a partner is activated |
+| `partners/{partnerId}` | private partner CRM record (pipeline `status`, contacts, links, agreement, compliance, integration, public profile, AI access, derived `activationChecklist`); staff read, Functions-only write — [design/partners.md](./design/partners.md) |
+| `partners/{partnerId}/activity/{id}` | append-only history (status moves, notes, outreach, API checks, invites); staff read, Functions-only write |
+| `ragCorpus/{id}` | GOV.UK/NHS/credit snippets + ISO control fields (`isoTier`, `documentId`, `versionNumber`, `ownerId`, `approvedBy`, `lastVerifiedAt`, `nextReviewDate`, `volatilityTtlDays`, `contentHash`, `status`; Tier 1 change awaiting review: `reviewState: "pending"` while `status` stays `active`) |
 | `verifiedRules/{id}` | structured high-stakes facts (fees/thresholds) + same ISO control fields; optional `partnerId` for Tier 2; optional Workspace scheduling (`leadTimeDays`, `anchor`, `critical`, `appliesToPathways`) |
 | `users/{uid}/workspaceCalendar/{yyyy-MM}` | month event arrays for Workspace calendar (owner-only) |
 | `users/{uid}/workspaceNotes/{noteId}` | Smart Notes docs (owner-only; PII-redacted body) |
@@ -71,7 +73,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `users/{uid}/notificationMeta/state` | Functions-owned `unreadCount` for Profile bell badge |
 | `communityWisdom/{id}` | Tier 3 distilled advice (Firestore vector later); not raw chat history |
 | `knowledgeVersions/{id}` | immutable prior approved snapshots of corpus/rules (ISO audit ledger; streamed to BigQuery `gudgide_iso.knowledge_versions` + nightly GCS export) |
-| `config/aiAllowlist` | grounding/citation domain allowlist + partner hosts |
+| `config/aiAllowlist` | grounding/citation domain allowlist (`domains`) + `partnerDomains` per active partner; staff read, Functions-only write |
 | `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, targetArrivalAt, badges |
 | `journeys/{uid}/tasks/{taskId}` | stageId, pathwayScope, trackId, title, kind, status, submissionText, attachedFileUrl, aiAuditFeedback, completedAt |
 | `journeys/{uid}/dossierShares/{shareId}` | owner-managed invite rows (email, role, token, status) |
@@ -80,7 +82,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `feedback/{id}` | per-menu feedback / email-operators (`userId`, `menu`, `note`, `kind`, `user` snapshot, `status`) — staff inbox + `team@gudgide.com` via `submitFeedback` |
 | `escalations/{id}` | HITL tickets (incl. corpus conflict quarantine) |
 | `config/adminBootstrap` | first-claimer lock (`superAdminUid`, email, `claimedAt`) |
-| `adminInvites/{email}` | staff/partner invites (doc id = lowercased email) |
+| `adminInvites/{email}` | staff/partner invites (doc id = lowercased email); partner invites carry the `partnerId` the user may write rules for |
 | `emailOtps/{uid}` | hashed registration confirmation codes (15 min TTL) |
 | `mailSmokeTests/{id}` | ops SMTP smoke results (messageId, probe code) |
 | `keywordHits/{id}` | Per-message taxonomy enrichment (bucket, subCategory, clusterId, userId, layer) |
@@ -89,16 +91,16 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 **Off-Firestore (platform):** BigQuery message stream (lifetime chat); BigQuery/GCS export of `knowledgeVersions` (ISO knowledge audit); GCS chat archive bucket (DPIA-gated retention lock).
 
-See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md).
+See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md), [design/partners.md](./design/partners.md).
 
 ## RBAC
 
 | Role | Capabilities |
 | --- | --- |
 | `user` | own profile, join chat if identity 100, discover, journey |
-| `staff` | CS dashboard, flags, feedback, corpus quarantine review |
-| `partner` | limited partner listings / referral views; future rule upserts for own `partnerId` |
-| `superAdmin` | invite roles, ban, configure; first Settings admin-switch claimer |
+| `staff` | CS dashboard, flags, feedback, corpus quarantine review; partner CRM (add, edit, note, send requests, negotiate) |
+| `partner` | rule upserts for the `partnerId` on their invite (verified email), only while the partner is integrating/active and opted in |
+| `superAdmin` | invite roles, ban, configure; activate / pause / end partners and invite partner users; first Settings admin-switch claimer |
 
 ## RAG + HITL contract
 
@@ -106,7 +108,7 @@ See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-d
 2. **Pre-flight retrieve** before generation; Tier 1 hits inject `lastVerifiedAt` + `sourceUrl` into the system prompt (ISO disclaimer).
 3. **Live grounding** only when internal record missing or TTL expired; citations must pass domain allowlist. Double miss → HITL (do not invent).
 4. Every AI reply includes clickable citations + checklist steps; high-stakes claims require `sourceUrl` + verified date (or escalate). Journey may return `extract.autofillText` from verified facts.
-5. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`; Tier 1 material change / major official-source conflict → quarantine or `pending_review`
+5. **Freeze + escalate** when: tailored legal advice requested; prior refusal disclosed; distress keywords; low confidence / agent tool `create_escalation`; Tier 1 material change / major official-source conflict → quarantine, or keep the last approved text live with `reviewState: pending` (Tier 2 price jumps use `pending_review`)
 6. Escalation writes `escalations` + notifies staff dashboard; AI discloses “connecting you to a human”
 7. Overwrites archive prior approved state to `knowledgeVersions` (BigQuery export for “what we knew on date X”)
 8. Vertex region/model: `VERTEX_LOCATION` (default `global`), `VERTEX_MODEL` (default `gemini-3.8-flash`) — retired 2.0/2.5 regional IDs 404

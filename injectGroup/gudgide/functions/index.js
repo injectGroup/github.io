@@ -2,7 +2,7 @@
  * gudgide Cloud Functions
  * Why: Vertex Gemini agent grounded on GOV.UK/NHS corpus; HITL for personalised advice.
  */
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret } = require("firebase-functions/params");
@@ -82,6 +82,10 @@ const {
 } = require("./lib/knowledgeArchive");
 const { upsertDocEmbedding } = require("./lib/embeddings");
 const { upsertPartnerRule } = require("./lib/partnerRules");
+const partnerCrm = require("./lib/partnerCrm");
+const { sendPartnerRequest } = require("./lib/partnerOutreach");
+const { testConnection: testPartnerConnection } = require("./lib/partnerConnection");
+const { handlePartnerWebhook } = require("./lib/partnerWebhook");
 const {
   applyDelta,
   emptySnapshot,
@@ -383,6 +387,28 @@ async function requireStaffUid(request) {
     throw new HttpsError("permission-denied", "Staff only");
   }
   return uid;
+}
+
+/** Staff gate for the partner CRM that also reports whether the caller is a super admin. */
+async function requirePartnerAdmin(request) {
+  const uid = await requireStaffUid(request);
+  const userSnap = await db.collection("users").doc(uid).get();
+  const roles = userSnap.data()?.roles || [];
+  return { uid, isSuperAdmin: roles.includes("superAdmin") };
+}
+
+/** Run a partnerCrm operation and turn its PartnerError into the callable error the client sees. */
+async function runPartnerCrm(operation, request) {
+  const actor = await requirePartnerAdmin(request);
+  try {
+    return await operation(db, actor, request.data || {});
+  } catch (e) {
+    if (e instanceof partnerCrm.PartnerError) {
+      throw new HttpsError(e.code, e.message, e.details);
+    }
+    console.error("partner_crm_failed", { operation: operation.name, message: e?.message || e });
+    throw new HttpsError("internal", "Partner update failed");
+  }
 }
 
 async function writeModerationFlag(uid, reason, text) {
@@ -3468,7 +3494,7 @@ exports.refreshTopicResearch = onCall(
 );
 
 /**
- * Staff: approve a pending_review knowledge doc (Tier 1 HITL overwrite).
+ * Staff: approve a knowledge doc waiting for review (Tier 1 HITL overwrite).
  */
 exports.approveKnowledgeDoc = onCall(
   { secrets: [mailPass] },
@@ -3512,6 +3538,7 @@ exports.approveKnowledgeDoc = onCall(
       {
         ...control,
         summary: approved.summary,
+        reviewState: FieldValue.delete(),
         pendingContentHash: FieldValue.delete(),
         pendingFetchedAt: FieldValue.delete(),
         pendingSummary: FieldValue.delete(),
@@ -3677,7 +3704,11 @@ exports.embedKnowledgeDocs = onCall(
 );
 
 /**
- * Partner Tier 2 upsert — partner role or staff; locked to own partnerId.
+ * Partner Tier 2 upsert — partner role or staff.
+ * Why: the partnerId a partner may write for comes from the super-admin-written
+ * invite for their verified email, never from the user document (clients used
+ * to be able to set users.partnerId themselves). The partner record must also
+ * be integrating/active and opted in to rule pushes.
  */
 exports.partnerUpsertRule = onCall(async (request) => {
   if (!request.auth?.uid) {
@@ -3691,18 +3722,20 @@ exports.partnerUpsertRule = onCall(async (request) => {
     roles.includes("staff") ||
     roles.includes("superAdmin") ||
     data.isStaff === true;
-  const isPartner = roles.includes("partner") || Boolean(data.partnerId);
-  if (!isStaff && !isPartner) {
-    throw new HttpsError("permission-denied", "Partner or staff only");
-  }
-  const partnerId = String(
-    request.data?.partnerId || data.partnerId || ""
-  ).trim();
-  if (!partnerId) {
-    throw new HttpsError("invalid-argument", "partnerId required");
-  }
-  if (!isStaff && data.partnerId && data.partnerId !== partnerId) {
-    throw new HttpsError("permission-denied", "Cannot write other partnerId");
+  let partnerId;
+  try {
+    partnerId = await partnerCrm.authorizePartnerRulePush(db, {
+      isStaff,
+      roles,
+      email: request.auth.token?.email || "",
+      emailVerified: request.auth.token?.email_verified === true,
+      requestedPartnerId: request.data?.partnerId,
+    });
+  } catch (e) {
+    if (e instanceof partnerCrm.PartnerError) {
+      throw new HttpsError(e.code, e.message);
+    }
+    throw e;
   }
   try {
     return await upsertPartnerRule(db, {
@@ -3725,6 +3758,66 @@ exports.partnerUpsertRule = onCall(async (request) => {
     console.error("partner_upsert_failed", e?.message || e);
     throw new HttpsError("internal", "Partner upsert failed");
   }
+});
+
+// Partner CRM (admin dashboard). Staff may create/edit/negotiate; super admin
+// only for activate/pause/end and invites. Rules live in lib/partnerCrm.js.
+exports.partnerUpsert = onCall((request) => runPartnerCrm(partnerCrm.upsertPartner, request));
+exports.partnerAddNote = onCall((request) => runPartnerCrm(partnerCrm.addPartnerNote, request));
+exports.partnerSetStatus = onCall((request) => runPartnerCrm(partnerCrm.setPartnerStatus, request));
+exports.partnerInviteUser = onCall((request) => runPartnerCrm(partnerCrm.invitePartnerUser, request));
+
+let secretManagerClient;
+/**
+ * Read the latest version of a partner-* secret. The client is created on first
+ * use so functions that never touch partner secrets do not load it.
+ * Needs roles/secretmanager.secretAccessor on the functions service account.
+ */
+async function readPartnerSecret(name) {
+  const { SecretManagerServiceClient } = require("@google-cloud/secret-manager");
+  secretManagerClient = secretManagerClient || new SecretManagerServiceClient();
+  const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+  const [version] = await secretManagerClient.accessSecretVersion({
+    name: `projects/${projectId}/secrets/${name}/versions/latest`,
+  });
+  return version.payload.data.toString("utf8").trim();
+}
+
+exports.partnerSendRequest = onCall({ secrets: [mailPass], timeoutSeconds: 30 }, (request) =>
+  runPartnerCrm(
+    (database, actor, data) =>
+      sendPartnerRequest(database, actor, data, {
+        send: (mail) => sendMail({ mailPass: mailPass.value(), ...mail }),
+      }),
+    request
+  )
+);
+
+exports.partnerTestConnection = onCall({ timeoutSeconds: 30 }, (request) =>
+  runPartnerCrm(
+    (database, actor, data) =>
+      testPartnerConnection(database, actor, data, { readSecret: readPartnerSecret }),
+    request
+  )
+);
+
+/** Signed rule pushes from partner servers; the protocol is documented in lib/partnerWebhook.js. */
+exports.partnerWebhook = onRequest({ timeoutSeconds: 30, cors: false }, async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "method_not_allowed" });
+    return;
+  }
+  const result = await handlePartnerWebhook(
+    db,
+    {
+      partnerId: req.get("x-gudgide-partner"),
+      timestamp: req.get("x-gudgide-timestamp"),
+      signature: req.get("x-gudgide-signature"),
+      rawBody: req.rawBody ? req.rawBody.toString("utf8") : "",
+    },
+    { readSecret: readPartnerSecret, upsertRule: upsertPartnerRule }
+  );
+  res.status(result.status).json(result.body);
 });
 
 /**

@@ -15,9 +15,17 @@ class KnowledgeReviewService {
 
   /// Pending Tier 1 knowledge docs awaiting Approve / Leave for now.
   Stream<List<PendingKnowledgeReview>> watchPendingReviews({int limit = 40}) {
+    // Why: the watcher now keeps a changed source `active` and marks the open
+    // review with reviewState; `status == pending_review` is still read for
+    // documents (and Tier 2 price jumps) written before that change.
     return _db
         .collection('ragCorpus')
-        .where('status', isEqualTo: 'pending_review')
+        .where(
+          Filter.or(
+            Filter('reviewState', isEqualTo: 'pending'),
+            Filter('status', isEqualTo: 'pending_review'),
+          ),
+        )
         .limit(limit)
         .snapshots()
         .map(

@@ -29,6 +29,7 @@ Operate the live gudgide system: monitoring, support/flagged review path, patch 
 2. Moderation flags → CS list; 3-strike ban enforcement  
 3. HITL escalations → `escalations` collection + staff review  
 4. Escalate personalised immigration cases to IAA partners **only when contracted**
+5. Partners: staff work **Admin → Partners**; a super admin activates, pauses or ends. Weekly, clear overdue follow-ups (flagged in the list) and re-check regulator registrations before they go stale. Secrets and webhook steps: [operations.md](../operations.md#partner-secrets-api-checks-and-webhooks)
 
 ## Patch cadence
 

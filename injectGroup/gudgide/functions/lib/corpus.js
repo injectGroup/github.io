@@ -256,18 +256,23 @@ async function retrieveSources(db, opts = {}) {
   };
 }
 
+// Why exported: partner activation seeds config/aiAllowlist from this list on
+// first write, because loadAllowlist uses the stored doc instead of these
+// defaults as soon as it has any domain (a partner-only doc would drop gov.uk).
+const DEFAULT_ALLOWLIST_DOMAINS = Object.freeze([
+  "gov.uk",
+  "nhs.uk",
+  "moneyhelper.org.uk",
+  "canada.ca",
+  "uscis.gov",
+]);
+
 /**
  * Load domain allowlist from config/aiAllowlist (fallback to MVP domains).
  * @param {FirebaseFirestore.Firestore} db
  */
 async function loadAllowlist(db) {
-  const defaults = [
-    "gov.uk",
-    "nhs.uk",
-    "moneyhelper.org.uk",
-    "canada.ca",
-    "uscis.gov",
-  ];
+  const defaults = [...DEFAULT_ALLOWLIST_DOMAINS];
   try {
     const snap = await db.collection("config").doc("aiAllowlist").get();
     const domains = snap.data()?.domains;
@@ -395,6 +400,7 @@ module.exports = {
   isDocFresh,
   inferTags,
   loadAllowlist,
+  DEFAULT_ALLOWLIST_DOMAINS,
   filterCitations,
   defaultVolatilityDays,
   controlFields,

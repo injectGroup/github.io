@@ -1048,7 +1048,58 @@ function buildPlanExpiryReminderEmail(opts) {
   });
 }
 
+/**
+ * Partnership request sent by staff from the admin Partners panel.
+ * `message` is the body staff previewed and may have edited; it is the only
+ * free text, and is escaped here. Replies go to the team inbox via the button.
+ */
+function buildPartnershipRequestEmail(opts) {
+  const partnerName = String(opts.partnerName || "your organisation").trim();
+  const contactName = String(opts.contactName || "").trim();
+  const senderName = String(opts.senderName || "The gudgide team").trim();
+  const message = String(opts.message || "").trim();
+  const greeting = contactName ? `Hello ${contactName},` : "Hello,";
+  const subject = `Partnership with gudgide — ${partnerName}`;
+  const text = [
+    greeting,
+    "",
+    message,
+    "",
+    `Reply to this email or write to ${REPORTING_EMAIL}.`,
+    "",
+    senderName,
+    "gudgide — AI and community support for the diaspora",
+    SITE_URL,
+  ].join("\n");
+
+  const paragraphs = message
+    .split(/\n{2,}/)
+    .map(
+      (p) =>
+        `<p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:${GOLD.ink};">${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`
+    )
+    .join("");
+
+  return buildBrandedShell({
+    subject,
+    headline: "Let's work together",
+    lead: `An invitation to partner with gudgide, for ${partnerName}.`,
+    sectionsHtml: `<tr>
+            <td style="padding:8px 28px 8px 28px;">
+              <p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:${GOLD.ink};">${escapeHtml(greeting)}</p>
+              ${paragraphs}
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:${GOLD.ink};">${escapeHtml(senderName)}</p>
+            </td>
+          </tr>`,
+    ctaLabel: "Reply to the team",
+    ctaUrl: `mailto:${REPORTING_EMAIL}?subject=${encodeURIComponent(subject)}`,
+    ctaHint: `Or write to ${REPORTING_EMAIL}.`,
+    text,
+  });
+}
+
 module.exports = {
+  buildPartnershipRequestEmail,
   GOLD,
   CID,
   APP_URL,

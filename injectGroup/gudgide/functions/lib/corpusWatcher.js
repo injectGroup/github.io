@@ -16,13 +16,34 @@ const {
 } = require("./documentControl");
 
 /**
+ * Narrow a page to its main content before text extraction.
+ * Why: staff approve this text and it then grounds chat answers, so cookie
+ * banners and site navigation (GOV.UK puts both before `<main>`) must not be
+ * in it. Limitation: regex cannot match nested non-semantic banners; pages
+ * without `<main>` fall back to dropping nav/header/footer/aside blocks.
+ */
+function mainContentHtml(html) {
+  const source = String(html || "");
+  const main = source.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  if (main && main[1].trim()) return main[1];
+  return source
+    .replace(/<(nav|header|footer|aside)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<form\b[\s\S]*?<\/form>/gi, " ");
+}
+
+/**
  * Minimal text extract from HTML for hash compare (no full browser).
  */
 function stripHtml(html) {
-  return String(html || "")
+  return mainContentHtml(html)
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 12000);
@@ -108,6 +129,22 @@ async function runCorpusWatcher(db, opts = {}) {
     }
 
     if (isoTier === 1 || ISO_TIERS[1].hitlOnChange) {
+      // Why: the same unapproved change was already raised on an earlier run;
+      // do not archive a version and open another escalation every day. This
+      // also heals documents the old watcher left on status pending_review.
+      const alreadyRaised =
+        (data.reviewState === "pending" || data.status === "pending_review") &&
+        data.pendingContentHash === newHash;
+      if (alreadyRaised) {
+        if (data.status === "pending_review") {
+          await doc.ref.set(
+            { status: "active", reviewState: "pending", updatedAt: now },
+            { merge: true }
+          );
+        }
+        results.skipped += 1;
+        continue;
+      }
       // Why: Tier 1 overwrite requires Compliance Officer approval.
       const review = buildCorpusChangeReviewCopy({
         title: data.title || doc.id,
@@ -123,9 +160,13 @@ async function runCorpusWatcher(db, opts = {}) {
         reason: "tier1_material_change_pending",
         changedBy: "system:watcher",
       });
+      // Why: status stays "active" so chat keeps grounding on the last approved
+      // text (only active documents ground answers); the open review is
+      // tracked in reviewState. A conflict still quarantines elsewhere.
       await doc.ref.set(
         {
-          status: "pending_review",
+          status: data.status === "quarantined" ? "quarantined" : "active",
+          reviewState: "pending",
           pendingContentHash: newHash,
           pendingFetchedAt: now,
           pendingSummary: String(fetched.text || "").slice(0, 4000),
@@ -224,4 +265,5 @@ module.exports = {
   runCorpusWatcher,
   fetchSourceText,
   stripHtml,
+  mainContentHtml,
 };

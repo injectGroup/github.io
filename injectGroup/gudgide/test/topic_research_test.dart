@@ -100,4 +100,18 @@ void main() {
     expect(s.lastVerifiedAt!.isAtSameMomentAs(now), isTrue);
     expect(s.nextReviewDate, isNull);
   });
+
+  test('KnowledgeSource flags an open review from reviewState', () {
+    final waiting = KnowledgeSource.fromMap('doc2', {
+      'title': 'Skilled Worker visa',
+      'status': 'active',
+      'reviewState': 'pending',
+    });
+    final settled = KnowledgeSource.fromMap('doc3', {
+      'title': 'Student visa',
+      'status': 'active',
+    });
+    expect(waiting.pendingReview, isTrue);
+    expect(settled.pendingReview, isFalse);
+  });
 }

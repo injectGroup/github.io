@@ -8,6 +8,7 @@ import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
 import 'package:gudgide/features/admin/knowledge_library_panel.dart';
 import 'package:gudgide/features/admin/knowledge_review_panel.dart';
 import 'package:gudgide/features/admin/member_reports_panel.dart';
+import 'package:gudgide/features/admin/partners_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
@@ -116,6 +117,8 @@ class _AdminScreenState extends State<AdminScreen> {
         const SizedBox(height: 24),
         const KnowledgeLibraryPanel(),
         const SizedBox(height: 24),
+        PartnersPanel(isSuperAdmin: isSuper),
+        const SizedBox(height: 8),
         const MemberReportsPanel(),
         const SizedBox(height: 24),
         const KeywordAnalyticsPanel(),
