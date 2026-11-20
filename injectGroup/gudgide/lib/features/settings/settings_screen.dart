@@ -13,7 +13,6 @@ import 'package:gudgide/features/settings/change_email_screen.dart';
 import 'package:gudgide/features/settings/change_password_screen.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
-import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/journey_service.dart';
@@ -343,15 +342,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 value: _aiGuideOn ?? false,
                 onChanged: _aiGuideOn == null ? null : _onAiGuideSwitch,
-              ),
-              ListTile(
-                leading: const AppIcon(GudgideIcon.notifications),
-                title: const Text('Open notifications'),
-                subtitle: const Text(
-                  'Journey, Workspace, dossier, and trust updates',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => NotificationsScreen.open(context),
               ),
               if (session.canSeeAdminSwitch)
                 SwitchListTile(
