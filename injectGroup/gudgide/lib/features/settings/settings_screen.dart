@@ -172,9 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'Select every nationality you hold, then each passport you will travel with',
                   ),
                   trailing: const AppIcon(GudgideIcon.chevronRight),
-                  onTap: () => session.nationalities.isEmpty
-                      ? _addNationality(context)
-                      : _addTravelPassport(context),
+                  onTap: () => _addTravelPassport(context),
                 ),
               ListTile(
                 title: const Text('Nationalities held'),
@@ -209,19 +207,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
                 ),
-              if (session.nationalities.isNotEmpty)
-                ListTile(
-                  title: const Text('Travel passports'),
-                  subtitle: Text(
-                    session.travelPassports.isEmpty
-                        ? 'Not set'
-                        : session.travelPassports
-                              .map(IsoCountries.labelFor)
-                              .join(', '),
-                  ),
-                  trailing: const AppIcon(GudgideIcon.add),
-                  onTap: () => _addTravelPassport(context),
+              ListTile(
+                title: const Text('Travel passports'),
+                subtitle: Text(
+                  session.travelPassports.isEmpty
+                      ? 'Not set'
+                      : session.travelPassports
+                            .map(IsoCountries.labelFor)
+                            .join(', '),
                 ),
+                trailing: const AppIcon(GudgideIcon.add),
+                onTap: () => _addTravelPassport(context),
+              ),
               if (session.travelPassports.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -581,25 +578,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _addTravelPassport(BuildContext context) async {
-    final candidates = session.nationalities
-        .where((c) => !session.travelPassports.contains(c))
-        .toList(growable: false);
-    if (session.nationalities.isEmpty) {
-      await _addNationality(context);
-      return;
-    }
-    if (candidates.isEmpty) return;
-    final chosen = await OptionPickerScreen.open<String>(
+    // Why: same searchable list as nationalities. Listing only held
+    // nationalities left this screen empty for most members.
+    PickerOption<String> option(IsoCountry c) =>
+        PickerOption<String>(value: c.code, label: c.label);
+    bool notYetPassport(IsoCountry c) =>
+        !session.travelPassports.contains(c.code);
+    final chosen = await SearchableOptionPickerScreen.open<String>(
       context,
       title: 'Add a travel passport',
+      searchHint: 'Search country or code…',
       selected: null,
-      options: candidates
-          .map((c) => PickerOption(value: c, label: IsoCountries.labelFor(c)))
+      options: IsoCountries.all
+          .where(notYetPassport)
+          .map(option)
+          .toList(growable: false),
+      suggested: IsoCountries.suggested
+          .where(notYetPassport)
+          .map(option)
           .toList(growable: false),
     );
     if (chosen == null) return;
+    final code = chosen.trim().toUpperCase();
+    // Why: holding a passport means holding that nationality.
     session.updateStructuredProfile(
-      travelPassports: [...session.travelPassports, chosen],
+      nationalities: [...session.nationalities, code],
+      travelPassports: [...session.travelPassports, code],
     );
     await _persistGuide();
   }

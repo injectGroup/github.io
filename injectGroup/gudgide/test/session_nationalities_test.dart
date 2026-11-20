@@ -56,6 +56,25 @@ void main() {
     expect(session.travelPassportNationality, 'NG');
   });
 
+  test(
+    'adding a passport with its nationality works from an empty profile',
+    () {
+      final session = SessionState()
+        ..updateStructuredProfile(
+          nationalities: [...const <String>[], 'NG'],
+          travelPassports: [...const <String>[], 'NG'],
+        );
+
+      session.updateStructuredProfile(
+        nationalities: [...session.nationalities, 'GB'],
+        travelPassports: [...session.travelPassports, 'GB'],
+      );
+
+      expect(session.nationalities, ['GB', 'NG']);
+      expect(session.travelPassports, ['GB', 'NG']);
+    },
+  );
+
   test('travel passports must be held nationalities', () {
     final session = SessionState()
       ..updateStructuredProfile(
@@ -64,9 +83,7 @@ void main() {
       );
     expect(session.travelPassports, ['GB']);
 
-    session.updateStructuredProfile(
-      travelPassports: ['GB', 'NG'],
-    );
+    session.updateStructuredProfile(travelPassports: ['GB', 'NG']);
     session.updateStructuredProfile(nationalities: ['NG']);
     expect(session.travelPassports, ['NG']);
   });
