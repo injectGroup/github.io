@@ -1056,6 +1056,46 @@ void main() {
     expect(find.text('Continue with AI guide'), findsOneWidget);
   });
 
+  testWidgets('welcome footer is one Legal link that lists the documents',
+      (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+
+    expect(find.text('Legal'), findsOneWidget);
+    expect(find.text('Terms and Conditions'), findsNothing);
+    expect(find.text('Privacy Policy'), findsNothing);
+
+    // Why: the launch art animates forever, so wait a fixed time, not settle.
+    await tester.tap(find.text('Legal'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    for (final title in [
+      'Terms and Conditions',
+      'Customer Protection',
+      'Privacy Policy',
+      'Community Rules',
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+
+    await tester.tap(find.text('Privacy Policy'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Privacy Policy'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   test('under-18 rejection blocks access gate completion', () {
     final s = SessionState();
     s.markLocationGranted();
