@@ -21,6 +21,14 @@ const {
   buildMemberReportCase,
 } = require("./lib/memberReports");
 const { parseAiReplyReport, buildAiReplyReportCase } = require("./lib/aiReplyReports");
+const {
+  AI_REVIEW_TIMEOUT_MS,
+  buildMemberReviewPrompt,
+  parseMemberReviewReply,
+  isMemberReportForAiReview,
+  parseStaffOutcome,
+  withTimeout,
+} = require("./lib/memberReviewDecisions");
 const { ADVISORS_ENABLED } = require("./lib/featureFlags");
 const {
   consumeAiAllowance,
@@ -42,7 +50,14 @@ const {
   loadAllowlist,
   filterCitations,
 } = require("./lib/corpus");
-const { runVertexAgent, offlineAgentReply } = require("./lib/vertexAgent");
+const {
+  runVertexAgent,
+  offlineAgentReply,
+  LOCATION,
+  MODEL,
+  PROJECT,
+} = require("./lib/vertexAgent");
+const { GoogleGenAI } = require("@google/genai");
 const { sanitizeOnboardingState } = require("./lib/onboardingActions");
 const {
   loadPriorJourneyAnswersDigest,
@@ -1397,7 +1412,11 @@ exports.reportChatMessage = onCall({ secrets: [mailPass] }, async (request) => {
   }
 
   const targetAuthorId = String(messageSnap.data()?.authorId || "");
-  const caseDoc = buildMemberReportCase(report, targetAuthorId);
+  const caseDoc = buildMemberReportCase(
+    report,
+    targetAuthorId,
+    String(messageSnap.data()?.text || "")
+  );
   const caseRef = db.collection("escalations").doc(caseDoc.caseId);
   try {
     await caseRef.create({
@@ -1448,6 +1467,167 @@ exports.reportChatMessage = onCall({ secrets: [mailPass] }, async (request) => {
   }
 
   return { reportId: caseDoc.caseId, duplicate: false, hidden: report.severe };
+});
+
+/**
+ * One model call for a reported message. Returns the parsed keep/hide reply.
+ */
+async function runMemberReviewModel(input) {
+  const ai = new GoogleGenAI({ vertexai: true, project: PROJECT, location: LOCATION });
+  const response = await ai.models.generateContent({
+    model: MODEL,
+    contents: buildMemberReviewPrompt(input),
+    config: {
+      temperature: 0,
+      maxOutputTokens: 256,
+      responseMimeType: "application/json",
+    },
+  });
+  return parseMemberReviewReply(String(response?.text || ""));
+}
+
+/**
+ * AI first pass on a member report: keep the message visible, or hide it
+ * pending staff review. Staff see the decision in the admin dashboard and can
+ * override it. The model never applies strikes or bans.
+ * Why: a failed, slow or unclear answer keeps the message visible and the case
+ * still goes to staff, so a model outage cannot hide chat silently.
+ */
+exports.reviewMemberReport = onDocumentCreated(
+  "escalations/{caseId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const caseData = snap.data() || {};
+    if (!isMemberReportForAiReview(caseData)) return;
+
+    const caseId = event.params.caseId;
+    const messageRef = db
+      .collection("chatRooms")
+      .doc(caseData.roomId)
+      .collection("messages")
+      .doc(caseData.messageId);
+    const messageSnap = await messageRef.get();
+    if (!messageSnap.exists || messageSnap.data()?.status !== "active") {
+      await snap.ref.update({
+        aiReview: {
+          status: "skipped",
+          reason: "message_not_active",
+          reviewedAt: FieldValue.serverTimestamp(),
+        },
+      });
+      return;
+    }
+
+    let parsed;
+    try {
+      parsed = await withTimeout(
+        runMemberReviewModel({
+          ruleLabel: caseData.ruleLabel || caseData.ruleId,
+          reporterNote: caseData.note,
+          messageText: messageSnap.data()?.text,
+        }),
+        AI_REVIEW_TIMEOUT_MS
+      );
+    } catch (err) {
+      parsed = { ok: false, error: String(err?.code || err?.name || "model_error") };
+    }
+    if (!parsed.ok) {
+      console.warn("member_report_ai_review_failed", JSON.stringify({ caseId, code: parsed.error }));
+      await snap.ref.update({
+        aiReview: {
+          status: "failed",
+          error: parsed.error,
+          reviewedAt: FieldValue.serverTimestamp(),
+        },
+      });
+      return;
+    }
+
+    // Why: staff may have decided while the model was running; their call wins.
+    const latest = await snap.ref.get();
+    const staffDecidedFirst = Boolean(latest.data()?.staffDecision);
+    const shouldHide = parsed.decision === "hide" && !staffDecidedFirst;
+    if (shouldHide) {
+      await messageRef.update({
+        status: "hidden",
+        hiddenReason: "ai_review",
+        hiddenAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await snap.ref.update({
+      aiReview: {
+        status: "ok",
+        decision: parsed.decision,
+        reason: parsed.reason,
+        applied: shouldHide,
+        model: MODEL,
+        reviewedAt: FieldValue.serverTimestamp(),
+      },
+    });
+    console.log(
+      "member_report_ai_review",
+      JSON.stringify({ caseId, decision: parsed.decision, applied: shouldHide })
+    );
+  }
+);
+
+/**
+ * Staff: confirm or override the visibility of a reported chat message, and
+ * close the member report. The decision is stored on the case with the staff
+ * member's uid and time.
+ */
+exports.setMemberReportOutcome = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const parsed = parseStaffOutcome(request.data);
+  if (!parsed.ok) {
+    throw new HttpsError("invalid-argument", parsed.error);
+  }
+  const { caseId, action, note, messageStatus } = parsed.value;
+
+  const caseRef = db.collection("escalations").doc(caseId);
+  const caseSnap = await caseRef.get();
+  if (!caseSnap.exists) {
+    throw new HttpsError("not-found", "Case not found");
+  }
+  const caseData = caseSnap.data() || {};
+  if (caseData.kind !== "member_report") {
+    throw new HttpsError("failed-precondition", "Not a member report");
+  }
+  if (!caseData.roomId || !caseData.messageId) {
+    throw new HttpsError("failed-precondition", "Case has no message");
+  }
+
+  const messageRef = db
+    .collection("chatRooms")
+    .doc(caseData.roomId)
+    .collection("messages")
+    .doc(caseData.messageId);
+  const messageSnap = await messageRef.get();
+  if (messageSnap.exists) {
+    await messageRef.update(
+      messageStatus === "hidden"
+        ? {
+            status: "hidden",
+            hiddenReason: "staff_override",
+            hiddenAt: FieldValue.serverTimestamp(),
+          }
+        : {
+            status: "active",
+            hiddenReason: FieldValue.delete(),
+            hiddenAt: FieldValue.delete(),
+          }
+    );
+  }
+  await caseRef.update({
+    status: "reviewed",
+    staffDecision: { action, note, by: uid, at: FieldValue.serverTimestamp() },
+  });
+  console.log(
+    "member_report_staff_outcome",
+    JSON.stringify({ caseId, action, by: uid, messageFound: messageSnap.exists })
+  );
+  return { ok: true, action, messageFound: messageSnap.exists };
 });
 
 /**

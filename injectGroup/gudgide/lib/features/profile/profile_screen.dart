@@ -229,7 +229,7 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              'Add the nationalities you hold (and the passport '
+                              'Add the nationalities you hold (and the passports '
                               'you will travel with) in Settings so Journey and '
                               'AI guidance stay accurate — especially for dual '
                               'citizens.',

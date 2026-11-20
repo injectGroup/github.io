@@ -140,6 +140,7 @@ class RagAskContext {
     this.passportNationality,
     this.nationalities,
     this.travelPassportNationality,
+    this.travelPassportNationalities,
     this.currentResidenceCountry,
     this.destinationCountry,
     this.householdStatus,
@@ -169,6 +170,7 @@ class RagAskContext {
   final String? passportNationality;
   final List<String>? nationalities;
   final String? travelPassportNationality;
+  final List<String>? travelPassportNationalities;
   final String? currentResidenceCountry;
   final String? destinationCountry;
   final String? householdStatus;
@@ -446,6 +448,9 @@ class RagClient {
           'nationalities': context.nationalities,
         if (context.travelPassportNationality != null)
           'travelPassportNationality': context.travelPassportNationality,
+        if (context.travelPassportNationalities != null &&
+            context.travelPassportNationalities!.isNotEmpty)
+          'travelPassportNationalities': context.travelPassportNationalities,
         if (context.currentResidenceCountry != null)
           'currentResidenceCountry': context.currentResidenceCountry,
         if (context.destinationCountry != null)

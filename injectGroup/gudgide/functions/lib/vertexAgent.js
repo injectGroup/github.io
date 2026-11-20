@@ -289,6 +289,7 @@ function buildSystemInstruction({
   passportNationality,
   nationalities,
   travelPassportNationality,
+  travelPassportNationalities,
   currentResidenceCountry,
   destinationCountry,
   householdStatus,
@@ -540,7 +541,7 @@ Corridor (guide market): ${corridor || "unknown"}. Pathway: ${pathway || "unknow
 ${roomContext ? `Community room context: ${roomContext}` : ""}
 MEMBER PROFILE (explicit user declarations — trust these; do not ask again unless correcting):
 - Nationalities held (ISO): ${(Array.isArray(nationalities) && nationalities.length ? nationalities.join(", ") : "unknown")}
-- Travel passport (ISO): ${travelPassportNationality || passportNationality || "unknown"}
+- Travel passports (ISO): ${(Array.isArray(travelPassportNationalities) && travelPassportNationalities.length ? travelPassportNationalities.join(", ") : travelPassportNationality || passportNationality || "unknown")}
 - Current residence (ISO): ${currentResidenceCountry || "unknown"}
 - Destination (ISO): ${destinationCountry || "unknown"}
 - Readiness: ${readinessStage || "unknown"}
@@ -724,6 +725,7 @@ async function runVertexAgent(ctx, handlers) {
     passportNationality = null,
     nationalities = null,
     travelPassportNationality = null,
+    travelPassportNationalities = null,
     currentResidenceCountry = null,
     destinationCountry = null,
     householdStatus = null,
@@ -822,6 +824,7 @@ async function runVertexAgent(ctx, handlers) {
       passportNationality,
       nationalities,
       travelPassportNationality,
+      travelPassportNationalities,
       currentResidenceCountry,
       destinationCountry,
       householdStatus,

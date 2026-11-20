@@ -91,21 +91,26 @@ class OnboardingConflicts {
     );
   }
 
-  /// Holds British citizenship but chose a non-British travel passport.
+  /// Holds British citizenship but chose travel passports without a British one.
+  ///
+  /// [OnboardingConflict.chosenValue] is the chosen codes joined with commas.
   static OnboardingConflict? travelPassportVsBritishCitizenship({
     required Iterable<String> nationalities,
-    required String travelPassportIso,
+    required Iterable<String> travelPassportIsos,
   }) {
     final codes =
         nationalities.map((c) => c.trim().toUpperCase()).toSet();
-    final travel = travelPassportIso.trim().toUpperCase();
-    if (!codes.contains('GB') || travel == 'GB') return null;
+    final travel = travelPassportIsos.map((c) => c.trim().toUpperCase()).toList();
+    if (travel.isEmpty || !codes.contains('GB') || travel.contains('GB')) {
+      return null;
+    }
+    final travelLabel = travel.join(', ');
     return OnboardingConflict(
       field: 'travelPassportNationality',
-      chosenValue: travel,
-      chosenLabel: travel,
+      chosenValue: travel.join(','),
+      chosenLabel: travelLabel,
       summary:
-          'They hold British citizenship (GB) but chose travel passport $travel. '
+          'They hold British citizenship (GB) but chose travel passport(s) $travelLabel. '
           'From February 2026 UK border rules, British dual nationals must '
           'travel on a valid British passport or Certificate of Entitlement — '
           'not another passport alone. Ask them to confirm they will travel on '

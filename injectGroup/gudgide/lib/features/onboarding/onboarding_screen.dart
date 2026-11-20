@@ -243,6 +243,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   _AccessGateStage? _clarifyReturnStage;
   String? _pendingClarifyValue;
   final Set<String> _selectedNationalities = {};
+  final Set<String> _selectedTravelPassports = {};
   final _composer = TextEditingController();
   LocationFix? _locationFix;
   late final LocationGateClient _locationGate =
@@ -939,6 +940,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         passportNationality: widget.session.travelPassportNationality,
         nationalities: widget.session.nationalities,
         travelPassportNationality: widget.session.travelPassportNationality,
+        travelPassportNationalities: widget.session.travelPassports,
         currentResidenceCountry: widget.session.currentResidenceCountry,
         destinationCountry: widget.session.destinationCountry,
         householdStatus: widget.session.householdStatus?.name,
@@ -1038,9 +1040,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         : 'Confirmed ${conflict.field}=$value despite GPS ${_gpsIso ?? "n/a"}';
 
     if (conflict.field == 'travelPassportNationality') {
+      // Why: the pending value carries every chosen passport, comma-joined.
       widget.session.updateStructuredProfile(
-        travelPassportNationality: value,
-        passportNationality: value,
+        travelPassports: value.split(','),
         locationContextNote: resolvedNote,
       );
       setState(() {
@@ -1111,7 +1113,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         widget.session.currentResidenceCountry = null;
       }
       if (returnStage == _AccessGateStage.travelPassport) {
-        widget.session.travelPassportNationality = null;
+        widget.session.travelPassports = [];
+        _selectedTravelPassports.clear();
       }
     });
     if (returnStage == _AccessGateStage.currentResidence) {
@@ -1126,8 +1129,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     } else if (returnStage == _AccessGateStage.travelPassport) {
       _pushAi(
-        'No problem — which passport will you travel with? If you hold '
-        'British citizenship, pick United Kingdom (GB) when you can.',
+        'No problem — which passports will you travel with? If you hold '
+        'British citizenship, include United Kingdom (GB) when you can.',
       );
     } else if (returnStage == _AccessGateStage.nationalities) {
       _pushAi(
@@ -2197,50 +2200,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _pushUser(labels);
     widget.session.updateStructuredProfile(nationalities: codes);
     if (codes.length == 1) {
-      await _applyTravelPassport(codes.first, announce: false);
+      await _applyTravelPassports(codes, announce: false);
       return;
     }
-    setState(() => _gateStage = _AccessGateStage.travelPassport);
+    setState(() {
+      _selectedTravelPassports.clear();
+      _gateStage = _AccessGateStage.travelPassport;
+    });
     _pushAi(
-      'Thanks. Which passport will you use to travel for this journey? '
-      'If you hold British citizenship, UK border rules generally require a '
-      'British passport (or Certificate of Entitlement).',
+      'Thanks. Which passports will you use to travel for this journey? '
+      'Select all that apply. If you hold British citizenship, UK border '
+      'rules generally require a British passport (or Certificate of '
+      'Entitlement).',
     );
   }
 
-  Future<void> _applyTravelPassport(
-    String code, {
+  void _toggleTravelPassport(String code) {
+    if (_gateStage != _AccessGateStage.travelPassport) return;
+    final upper = code.trim().toUpperCase();
+    setState(() {
+      if (!_selectedTravelPassports.remove(upper)) {
+        _selectedTravelPassports.add(upper);
+      }
+    });
+  }
+
+  Future<void> _applyTravelPassports(
+    List<String> codes, {
     bool announce = true,
   }) async {
-    final upper = code.trim().toUpperCase();
+    final chosen = (codes.map((c) => c.trim().toUpperCase()).toSet().toList()
+      ..sort());
+    if (chosen.isEmpty) return;
     if (announce) {
-      if (_gateStage != _AccessGateStage.travelPassport &&
-          _gateStage != _AccessGateStage.nationalities) {
-        return;
-      }
-      _pushUser(IsoCountries.labelFor(upper));
+      if (_gateStage != _AccessGateStage.travelPassport) return;
+      _pushUser(chosen.map(IsoCountries.labelFor).join(', '));
     }
     final conflict = OnboardingConflicts.travelPassportVsBritishCitizenship(
       nationalities: widget.session.nationalities.isNotEmpty
           ? widget.session.nationalities
           : _selectedNationalities,
-      travelPassportIso: upper,
+      travelPassportIsos: chosen,
     );
     widget.session.updateStructuredProfile(
       nationalities: widget.session.nationalities.isNotEmpty
           ? null
           : (_selectedNationalities.toList()..sort()),
-      travelPassportNationality: upper,
-      passportNationality: upper,
+      travelPassports: chosen,
     );
     if (conflict != null) {
-      _pendingClarifyValue = upper;
+      _pendingClarifyValue = conflict.chosenValue;
       _clarifyReturnStage = _AccessGateStage.travelPassport;
       await _beginClarify(
         OnboardingConflict(
           field: conflict.field,
           chosenValue: conflict.chosenValue,
-          chosenLabel: IsoCountries.labelFor(upper),
+          chosenLabel: chosen.map(IsoCountries.labelFor).join(', '),
           summary: conflict.summary,
         ),
       );
@@ -3199,12 +3214,49 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           final codes = widget.session.nationalities.isNotEmpty
               ? widget.session.nationalities
               : _selectedNationalities.toList();
+          final scheme = Theme.of(context).colorScheme;
           return [
-            ...codes.map(
-              (code) => _optionButton(
-                label: IsoCountries.labelFor(code),
-                onPressed: () => _applyTravelPassport(code),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _selectedTravelPassports.isEmpty
+                    ? 'Tap every passport you will travel with'
+                    : 'Selected: ${_selectedTravelPassports.map(IsoCountries.labelFor).join(', ')}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
               ),
+            ),
+            ...codes.map((code) {
+              final selected = _selectedTravelPassports.contains(code);
+              final label = IsoCountries.labelFor(code);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: selected
+                    ? FilledButton(
+                        onPressed: () => _toggleTravelPassport(code),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('$label ✓'),
+                        ),
+                      )
+                    : OutlinedButton(
+                        onPressed: () => _toggleTravelPassport(code),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(label),
+                        ),
+                      ),
+              );
+            }),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: _selectedTravelPassports.isEmpty
+                  ? null
+                  : () => _applyTravelPassports(
+                        _selectedTravelPassports.toList(),
+                      ),
+              child: const Text('Continue'),
             ),
           ];
         case _AccessGateStage.currentResidence:

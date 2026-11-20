@@ -8,6 +8,7 @@
  */
 
 const MEMBER_REPORT_NOTE_MAX = 500;
+const MEMBER_REPORT_MESSAGE_MAX = 1000;
 
 /**
  * `severe` (R7) hides the message for everyone and raises an urgent alert.
@@ -110,18 +111,25 @@ function checkReportable({ target, reporterUid }) {
  * Case document for the staff queue (`escalations`). The id is deterministic so
  * one member cannot file the same report twice; the caller creates it with
  * `create()`, which fails if it already exists.
+ *
+ * `kind` marks the case for the member-report queue and for the AI review
+ * trigger. `messageText` is a snapshot so staff can read the report even if
+ * the message is later deleted.
  */
-function buildMemberReportCase(report, targetAuthorId) {
+function buildMemberReportCase(report, targetAuthorId, messageText = "") {
   const caseId = `member_${report.roomId}_${report.messageId}_${report.reporterUid}`;
   return {
     caseId,
     doc: {
+      kind: "member_report",
       userId: report.reporterUid,
       reason: `member_report:${report.ruleId}`,
       ruleId: report.ruleId,
+      ruleLabel: MEMBER_REPORT_RULES[report.ruleId]?.label || report.ruleId,
       trigger: report.trigger,
       roomId: report.roomId,
       messageId: report.messageId,
+      messageText: String(messageText || "").slice(0, MEMBER_REPORT_MESSAGE_MAX),
       targetAuthorId: targetAuthorId || "",
       note: report.note,
       status: "open",
@@ -132,6 +140,7 @@ function buildMemberReportCase(report, targetAuthorId) {
 
 module.exports = {
   MEMBER_REPORT_NOTE_MAX,
+  MEMBER_REPORT_MESSAGE_MAX,
   MEMBER_REPORT_RULES,
   memberReportRoomLabel,
   parseMemberReport,

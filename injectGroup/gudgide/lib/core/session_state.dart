@@ -32,8 +32,17 @@ class SessionState extends ChangeNotifier {
   /// All nationalities held (ISO alpha-2), e.g. `['NG', 'GB']` for dual citizens.
   List<String> nationalities = [];
 
-  /// ISO alpha-2 of the passport they will travel with for this journey.
-  String? travelPassportNationality;
+  /// ISO alpha-2 of every passport they may travel with for this journey.
+  ///
+  /// Invariant: each code is also in [nationalities].
+  List<String> travelPassports = [];
+
+  /// Primary travel passport (first of [travelPassports]) for older readers.
+  ///
+  /// Why: Firestore docs, Functions and prompts predate multiple passports and
+  /// still read a single `travelPassportNationality`.
+  String? get travelPassportNationality =>
+      travelPassports.isEmpty ? null : travelPassports.first;
 
   /// Legacy alias — same as [travelPassportNationality] (older docs / prompts).
   String? get passportNationality => travelPassportNationality;
@@ -62,9 +71,7 @@ class SessionState extends ChangeNotifier {
   /// True when returning users still need to declare nationality / travel passport.
   bool get needsPassportNationality =>
       onboardingComplete &&
-      (nationalities.isEmpty ||
-          travelPassportNationality == null ||
-          travelPassportNationality!.trim().isEmpty);
+      (nationalities.isEmpty || travelPassports.isEmpty);
   int identityLevel = 0;
   int banStrikes = 0;
   bool banned = false;
@@ -235,7 +242,7 @@ class SessionState extends ChangeNotifier {
     citizenHelpFocus = null;
     citizenHelpSecondary = null;
     nationalities = [];
-    travelPassportNationality = null;
+    travelPassports = [];
     currentResidenceCountry = null;
     destinationCountry = null;
     householdStatus = null;
@@ -284,9 +291,15 @@ class SessionState extends ChangeNotifier {
   /// Explicit onboarding profile claims (nationality, residence, household).
   void updateStructuredProfile({
     List<String>? nationalities,
+
+    /// Replaces every travel passport; codes outside [nationalities] are dropped.
+    List<String>? travelPassports,
+
+    /// Legacy single setter — replaces [travelPassports] with this one code.
     String? travelPassportNationality,
 
-    /// Legacy single-nationality setter — sets travel passport and ensures list.
+    /// Legacy single setter — like [travelPassportNationality], and also adds
+    /// the code to [nationalities] when missing.
     String? passportNationality,
     String? currentResidenceCountry,
     String? destinationCountry,
@@ -295,30 +308,31 @@ class SessionState extends ChangeNotifier {
     String? locationContextNote,
     bool clearFutureFamilySponsorship = false,
 
-    /// Why: null means "leave unchanged", so removing the held nationality that
-    /// was the travel passport needs an explicit clear.
+    /// Why: null means "leave unchanged", so removing every travel passport
+    /// needs an explicit clear.
     bool clearTravelPassportNationality = false,
   }) {
     if (nationalities != null) {
-      this.nationalities =
-          nationalities
-              .map((c) => c.trim().toUpperCase())
-              .where((c) => c.isNotEmpty)
-              .toSet()
-              .toList()
-            ..sort();
+      this.nationalities = _normalizedCodes(nationalities);
+      // Why: a passport only counts while its nationality is still held.
+      this.travelPassports = this.travelPassports
+          .where(this.nationalities.contains)
+          .toList(growable: false);
     }
     if (clearTravelPassportNationality) {
-      this.travelPassportNationality = null;
+      this.travelPassports = [];
+    }
+    if (travelPassports != null) {
+      this.travelPassports = _normalizedCodes(
+        travelPassports,
+      ).where(this.nationalities.contains).toList(growable: false);
     }
     if (travelPassportNationality != null) {
-      this.travelPassportNationality = travelPassportNationality
-          .trim()
-          .toUpperCase();
+      this.travelPassports = _normalizedCodes([travelPassportNationality]);
     }
     if (passportNationality != null) {
       final code = passportNationality.trim().toUpperCase();
-      this.travelPassportNationality = code;
+      this.travelPassports = _normalizedCodes([code]);
       if (!this.nationalities.contains(code)) {
         this.nationalities = [...this.nationalities, code]..sort();
       }
@@ -342,6 +356,14 @@ class SessionState extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  static List<String> _normalizedCodes(Iterable<String> codes) =>
+      codes
+          .map((c) => c.trim().toUpperCase())
+          .where((c) => c.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort();
 
   /// Clear pathway/readiness when the user goes back during onboarding.
   /// Why: updateGuide cannot null pathway; stale Student stuck on session caused

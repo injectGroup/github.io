@@ -169,10 +169,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   title: const Text('Add nationalities'),
                   subtitle: const Text(
-                    'Select every nationality you hold, then the passport you will travel with',
+                    'Select every nationality you hold, then each passport you will travel with',
                   ),
                   trailing: const AppIcon(GudgideIcon.chevronRight),
-                  onTap: () => _addNationality(context),
+                  onTap: () => session.nationalities.isEmpty
+                      ? _addNationality(context)
+                      : _addTravelPassport(context),
                 ),
               ListTile(
                 title: const Text('Nationalities held'),
@@ -209,12 +211,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               if (session.nationalities.isNotEmpty)
                 ListTile(
-                  title: const Text('Travel passport'),
+                  title: const Text('Travel passports'),
                   subtitle: Text(
-                    IsoCountries.labelFor(session.travelPassportNationality),
+                    session.travelPassports.isEmpty
+                        ? 'Not set'
+                        : session.travelPassports
+                              .map(IsoCountries.labelFor)
+                              .join(', '),
                   ),
-                  trailing: const AppIcon(GudgideIcon.edit),
-                  onTap: () => _pickTravelPassport(context),
+                  trailing: const AppIcon(GudgideIcon.add),
+                  onTap: () => _addTravelPassport(context),
+                ),
+              if (session.travelPassports.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final code in session.travelPassports)
+                        InputChip(
+                          label: Text(IsoCountries.labelFor(code)),
+                          deleteIcon: const AppIcon(
+                            GudgideIcon.close,
+                            size: 18,
+                          ),
+                          deleteButtonTooltipMessage:
+                              'Remove ${IsoCountries.labelFor(code)} passport',
+                          onDeleted: () => _removeTravelPassport(code),
+                        ),
+                    ],
+                  ),
                 ),
               ListTile(
                 title: const Text('Current residence'),
@@ -527,59 +554,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ...session.nationalities,
       chosen.trim().toUpperCase(),
     }.toList()..sort();
-    final travel =
-        session.travelPassportNationality ??
-        (next.length == 1 ? next.first : null);
+    // Why: a sole nationality can only be the passport; with several, ask below.
     session.updateStructuredProfile(
       nationalities: next,
-      travelPassportNationality: travel,
-      passportNationality: travel,
+      travelPassports: next.length == 1 ? next : null,
     );
     await _persistGuide();
     if (!context.mounted) return;
-    if (next.length > 1 &&
-        (session.travelPassportNationality == null ||
-            !next.contains(session.travelPassportNationality))) {
-      await _pickTravelPassport(context);
+    if (session.travelPassports.isEmpty) {
+      await _addTravelPassport(context);
     }
   }
 
   Future<void> _removeNationality(BuildContext context, String code) async {
     final next = session.nationalities.where((c) => c != code).toList();
-    final travel = session.travelPassportNationality;
-    final travelStillHeld = travel != null && next.contains(travel);
-    // Why: the travel passport must be one of the held nationalities.
-    final soleRemaining = next.length == 1 ? next.first : null;
+    // Why: the session drops the removed nationality's passport with it.
     session.updateStructuredProfile(
       nationalities: next,
-      clearTravelPassportNationality: !travelStillHeld,
-      travelPassportNationality: travelStillHeld ? null : soleRemaining,
+      travelPassports: next.length == 1 ? next : null,
     );
     await _persistGuide();
     if (!context.mounted) return;
-    if (next.length > 1 && !travelStillHeld) {
-      await _pickTravelPassport(context);
+    if (next.isNotEmpty && session.travelPassports.isEmpty) {
+      await _addTravelPassport(context);
     }
   }
 
-  Future<void> _pickTravelPassport(BuildContext context) async {
-    final codes = session.nationalities;
-    if (codes.isEmpty) {
+  Future<void> _addTravelPassport(BuildContext context) async {
+    final candidates = session.nationalities
+        .where((c) => !session.travelPassports.contains(c))
+        .toList(growable: false);
+    if (session.nationalities.isEmpty) {
       await _addNationality(context);
       return;
     }
+    if (candidates.isEmpty) return;
     final chosen = await OptionPickerScreen.open<String>(
       context,
-      title: 'Travel passport for this journey',
-      selected: session.travelPassportNationality,
-      options: codes
+      title: 'Add a travel passport',
+      selected: null,
+      options: candidates
           .map((c) => PickerOption(value: c, label: IsoCountries.labelFor(c)))
-          .toList(),
+          .toList(growable: false),
     );
     if (chosen == null) return;
     session.updateStructuredProfile(
-      travelPassportNationality: chosen,
-      passportNationality: chosen,
+      travelPassports: [...session.travelPassports, chosen],
+    );
+    await _persistGuide();
+  }
+
+  Future<void> _removeTravelPassport(String code) async {
+    session.updateStructuredProfile(
+      travelPassports: session.travelPassports
+          .where((c) => c != code)
+          .toList(growable: false),
     );
     await _persistGuide();
   }

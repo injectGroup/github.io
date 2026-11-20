@@ -420,8 +420,13 @@ service cloud.firestore {
     }
 
     match /escalations/{id} {
-      allow create: if signedIn();
-      allow read, update: if isStaff() || resource.data.userId == uid();
+      // Why: `kind`, `aiReview` and `staffDecision` are written by Functions only.
+      // A member-written `kind` would let a forged case trigger the AI hide.
+      allow create: if signedIn()
+        && !request.resource.data.keys().hasAny(['kind', 'aiReview', 'staffDecision']);
+      allow read: if isStaff() || resource.data.userId == uid();
+      // Why: members must not edit their own cases; staff decisions are recorded on them.
+      allow update: if isStaff();
     }
 
     // Doc id = lowercased invite email so invitees can read their own invite.

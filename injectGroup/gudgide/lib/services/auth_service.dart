@@ -548,8 +548,9 @@ class AuthService implements AccountAuthClient {
       'citizenHelpSecondary': session.citizenHelpSecondary,
       'journeyEntryStageId': session.journeyEntryStageId,
       'nationalities': session.nationalities,
+      'travelPassportNationalities': session.travelPassports,
+      // Why: mirror the primary travel passport for older readers / prompts.
       'travelPassportNationality': session.travelPassportNationality,
-      // Why: mirror travel passport for older readers / prompts.
       'passportNationality': session.travelPassportNationality,
       'currentResidenceCountry': session.currentResidenceCountry,
       'destinationCountry': session.destinationCountry,
@@ -787,22 +788,26 @@ class AuthService implements AccountAuthClient {
         secondary: helpSecondary,
       );
     }
-    final rawNationalities = data['nationalities'];
-    List<String>? loadedNationalities;
-    if (rawNationalities is List) {
-      loadedNationalities = rawNationalities
-          .map((e) => '$e'.trim().toUpperCase())
-          .where((e) => e.isNotEmpty)
-          .toList();
-    }
-    final travelPassport = (data['travelPassportNationality'] as String?) ??
-        (data['passportNationality'] as String?);
+    List<String>? codesFrom(Object? raw) => raw is List
+        ? raw
+              .map((e) => '$e'.trim().toUpperCase())
+              .where((e) => e.isNotEmpty)
+              .toList()
+        : null;
+    final loadedNationalities = codesFrom(data['nationalities']);
+    // Why: accounts saved before multiple passports only have the single field.
+    final legacyTravelPassport =
+        ((data['travelPassportNationality'] as String?) ??
+                (data['passportNationality'] as String?))
+            ?.trim();
+    final loadedTravelPassports =
+        codesFrom(data['travelPassportNationalities']) ??
+        (legacyTravelPassport != null && legacyTravelPassport.isNotEmpty
+            ? [legacyTravelPassport]
+            : null);
     session.updateStructuredProfile(
-      nationalities: loadedNationalities ??
-          (travelPassport != null && travelPassport.trim().isNotEmpty
-              ? [travelPassport.trim().toUpperCase()]
-              : null),
-      travelPassportNationality: travelPassport,
+      nationalities: loadedNationalities ?? loadedTravelPassports,
+      travelPassports: loadedTravelPassports,
       currentResidenceCountry: data['currentResidenceCountry'] as String?,
       destinationCountry: data['destinationCountry'] as String?,
       householdStatus: _householdFromName(data['householdStatus'] as String?),

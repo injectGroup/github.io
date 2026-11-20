@@ -506,6 +506,11 @@ async function redactSecondaryCollections(db, uid, anonId, email) {
         patch.transcriptSnippet = maskPii(
           String(doc.data()?.transcriptSnippet || "")
         );
+        // Why: member-report cases keep the message text and the reporter's note.
+        if (doc.data()?.kind === "member_report") {
+          patch.messageText = maskPii(String(doc.data()?.messageText || ""));
+          patch.note = maskPii(String(doc.data()?.note || ""));
+        }
       }
       if (collection === "moderationFlags") {
         patch.text = maskPii(String(doc.data()?.text || ""));
