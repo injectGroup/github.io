@@ -119,6 +119,7 @@ class OnboardingScreen extends StatefulWidget {
     this.vpnRiskClient,
     this.accountAuth,
     this.ragClient,
+    this.startInSignIn = false,
   });
 
   final SessionState session;
@@ -129,6 +130,10 @@ class OnboardingScreen extends StatefulWidget {
 
   /// Injected in widget tests so the guide can be scripted.
   final RagClient? ragClient;
+
+  /// True when the welcome's Log in button was tapped: skip the welcome and
+  /// ask for the sign-in email.
+  final bool startInSignIn;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -293,6 +298,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// A remembered account skips the welcome sequence and goes straight to
   /// sign-in; anyone else gets the normal welcome.
   Future<void> _beginOnboarding() async {
+    if (widget.startInSignIn) {
+      _beginSignInFromLaunch();
+      return;
+    }
     // Why: a slow or stuck storage read must never leave the user on a blank
     // screen — past the limit they simply get the normal welcome.
     final remembered = await _remembered
@@ -309,6 +318,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _enterSignIn(remembered);
+  }
+
+  /// Log in tapped on the welcome: no welcome beats, no sign-up steps.
+  void _beginSignInFromLaunch() {
+    if (!mounted || _welcomeDone) return;
+    setState(() {
+      _welcomeDone = true;
+      welcomeBusy = false;
+      step = 0;
+      _gateStage = _AccessGateStage.signInEmail;
+    });
+    _pushAi('Of course. What email do you sign in with? I’ll ask for your password next.');
   }
 
   void _enterSignIn(RememberedAccount account) {
@@ -2905,11 +2926,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
             ),
+            if (_showLogInButton)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: OutlinedButton(
+                  onPressed: _accountBusy ? null : _logInFromOnboarding,
+                  child: const Text('Log in'),
+                ),
+              ),
             const LegalFooter(),
           ],
         ),
       ),
     );
+  }
+
+  /// Log in is offered until the account exists, and not again once the user
+  /// is already on a sign-in or confirmation step.
+  bool get _showLogInButton =>
+      !_inWelcome &&
+      !_accountCreated &&
+      _returning == null &&
+      _gateStage != _AccessGateStage.signIn &&
+      _gateStage != _AccessGateStage.signInEmail &&
+      _gateStage != _AccessGateStage.awaitOtp;
+
+  void _logInFromOnboarding() {
+    _pushUser('Log in');
+    _startSignInFromChat('');
   }
 
   List<Widget> _options() {

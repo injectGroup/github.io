@@ -1056,6 +1056,49 @@ void main() {
     expect(find.text('Continue with AI guide'), findsOneWidget);
   });
 
+  testWidgets('welcome Log in asks for the sign-in email, skipping sign-up',
+      (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+
+    await tester.tap(find.text('Log in'));
+    // Why: the first frame builds onboarding; its post-frame start adds the prompt.
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
+    expect(find.textContaining('Share my location'), findsNothing);
+    expect(find.textContaining('What’s your first name'), findsNothing);
+  });
+
+  testWidgets('onboarding shows Log in during sign-up and opens the email prompt',
+      (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    await _passAiLaunch(tester);
+    await _passWelcomeIntro(tester);
+
+    await tester.tap(find.text('Log in'));
+    await tester.pump();
+
+    expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
+    // Why: the tapped "Log in" also appears as the user's chat bubble, so look
+    // for the button itself.
+    expect(find.widgetWithText(OutlinedButton, 'Log in'), findsNothing);
+  });
+
   testWidgets('welcome footer is one Legal link that lists the documents',
       (tester) async {
     await tester.pumpWidget(

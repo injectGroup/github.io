@@ -59,6 +59,10 @@ class _AppShellState extends State<AppShell> {
   /// Session-only: every cold start before onboarding shows the AI launch.
   bool _aiLaunchSeen = false;
 
+  /// Set when the welcome's Log in button was tapped; onboarding then opens on
+  /// the email prompt instead of the sign-up steps.
+  bool _logInFromLaunch = false;
+
   /// False until Auth restore finishes (or is skipped when Firebase is offline).
   bool _authRestoreDone = false;
 
@@ -170,12 +174,17 @@ class _AppShellState extends State<AppShell> {
             return AiLaunchScreen(
               key: const ValueKey('gudgide-ai-launch'),
               onContinue: () => setState(() => _aiLaunchSeen = true),
+              onLogIn: () => setState(() {
+                _aiLaunchSeen = true;
+                _logInFromLaunch = true;
+              }),
             );
           }
           return OnboardingScreen(
             key: const ValueKey('gudgide-onboarding'),
             session: session,
             themeController: widget.themeController,
+            startInSignIn: _logInFromLaunch,
             locationGate: widget.locationGate,
             // Why: VPN check needs Functions; offline/widget runs use a clear fake.
             vpnRiskClient: widget.vpnRiskClient ??

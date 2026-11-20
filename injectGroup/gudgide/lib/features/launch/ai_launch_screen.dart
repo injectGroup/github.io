@@ -17,9 +17,13 @@ class AiLaunchScreen extends StatefulWidget {
   const AiLaunchScreen({
     super.key,
     required this.onContinue,
+    required this.onLogIn,
   });
 
   final VoidCallback onContinue;
+
+  /// Returning members skip the welcome and go straight to sign-in.
+  final VoidCallback onLogIn;
 
   @override
   State<AiLaunchScreen> createState() => _AiLaunchScreenState();
@@ -77,6 +81,9 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
       begin: reduceMotion ? Offset.zero : const Offset(0, 0.06),
       end: Offset.zero,
     ).animate(fade);
+    // Why: the Log in button needs ~60px more. On short screens tighten the
+    // spacing and shrink the avatar so the sign-in button still fits.
+    final compact = MediaQuery.sizeOf(context).height < 700;
 
     return Scaffold(
       body: SafeArea(
@@ -84,8 +91,8 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
           children: [
             // Why: hands-meet lives on BrandColdStartScreen; AI launch keeps the
             // compact static row (same as onboarding) so the beat is not doubled.
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, compact ? 8 : 12, 16, 0),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: GudGideBrandMark(
@@ -99,14 +106,17 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                 child: SlideTransition(
                   position: slide,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                    padding: EdgeInsets.fromLTRB(24, compact ? 12 : 20, 24, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Center(
-                          child: _GeneralAiHero(reduceMotion: reduceMotion),
+                          child: _GeneralAiHero(
+                            reduceMotion: reduceMotion,
+                            size: compact ? 64 : 96,
+                          ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: compact ? 8 : 16),
                         // Why: left-aligned copy inside a centered column keeps
                         // side margins even without a ragged centered rag.
                         Align(
@@ -123,7 +133,7 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        SizedBox(height: compact ? 8 : 14),
                         // Why: one dense diaspora pile (static) replaces the
                         // tiny animated cubes — premium first-open presence.
                         const Expanded(
@@ -138,13 +148,18 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
             // Why: keep the CTA outside the fade so it stays hittable immediately
             // (and in widget tests before the intro animation settles).
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+              padding: EdgeInsets.fromLTRB(24, compact ? 4 : 8, 24, compact ? 4 : 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   FilledButton(
                     onPressed: widget.onContinue,
                     child: const Text('Continue with AI guide'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: widget.onLogIn,
+                    child: const Text('Log in'),
                   ),
                 ],
               ),
@@ -184,9 +199,10 @@ class _DiasporaBotPileImage extends StatelessWidget {
 }
 
 class _GeneralAiHero extends StatefulWidget {
-  const _GeneralAiHero({required this.reduceMotion});
+  const _GeneralAiHero({required this.reduceMotion, this.size = 96});
 
   final bool reduceMotion;
+  final double size;
 
   @override
   State<_GeneralAiHero> createState() => _GeneralAiHeroState();
@@ -247,7 +263,7 @@ class _GeneralAiHeroState extends State<_GeneralAiHero> {
     // Why: glossy cube + idle motion come from BotAvatar; no extra scale pulse.
     return BotAvatar(
       shape: BotShape.square,
-      size: 96,
+      size: widget.size,
       animate: !widget.reduceMotion,
       mood: _mood,
     );
