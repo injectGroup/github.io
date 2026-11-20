@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
 
-/// Full-screen black brand beat that handoffs from the native splash.
+/// Full-screen gold brand beat that handoffs from the native splash.
 ///
 /// Why: iOS/Android launch screens are static. This is the first Flutter paint
 /// that continues the brand story (hands meet → medium **gudgide**) while auth
@@ -19,8 +20,8 @@ class BrandColdStartScreen extends StatelessWidget {
 
   final double logoSize;
 
-  /// Matches native `launch_background` / LaunchScreen black field.
-  static const backgroundColor = Color(0xFF000000);
+  /// Brand gold; must match native `launch_background` / LaunchScreen fill.
+  static const backgroundColor = GudGideColors.primary;
 
   @override
   Widget build(BuildContext context) {
