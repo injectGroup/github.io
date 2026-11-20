@@ -44,7 +44,7 @@ onboarding: {
 
 - One reminder after 14 days, at most one more later, then stop. A daily scheduled function (same pattern as `processScheduledAccountDeletions`) sends it, sets `reminderSentAt` in the same step so retries cannot double-send, and also writes an in-app notification.
 - Reminder content is about their own application only. No marketing. Legal confirms the email basis.
-- **Retention:** a paused profile is anonymised after a fixed period (owner decision, see open decisions), disclosed to the member, using the existing account-deletion path.
+- **Retention:** a paused profile with no activity is anonymised 12 months after its last activity (decision 1, provisional until the DPO signs off). The member gets a warning 30 days before. It uses the existing anonymisation job.
 - Do not lock everything. Paused members keep learning content and any identity steps they can already complete. Only document-dependent actions wait.
 - Always give a human route for "I can't get an ID at all" (advisor / support). The pause must never be a trap.
 
@@ -57,9 +57,9 @@ Reasons:
 - A subscription for a service we cannot yet deliver reliably is a refund and trust risk.
 
 Facts to respect:
-- `lib/services/payments.dart` is a stub (`ready_for_sdk`). There is no live checkout, so subscribing needs a real UK (GBP) and Nigeria (NGN) payment integration first. That is its own task.
-- App-store rules differ for in-app digital features and for real-world services. Confirm current Apple and Google policy before choosing in-app purchase or external checkout.
-- UK consumer law applies to subscriptions (pre-contract information, cooling-off, easy cancellation). Counsel to review.
+- `lib/services/payments.dart` is a stub (`ready_for_sdk`). Live checkout is not built (Yuzu task 1795077699483).
+- For assisted services bought in the app, we use iOS in-app purchase and Google Play Billing, not web checkout (decision 3). Plus is the subscription; each assisted service is a separate purchase.
+- UK consumer law applies (14-day cancellation and refund rules, as set out in [legal-and-subscriptions.md](./legal-and-subscriptions.md)). Counsel reviews the wording.
 
 Suggested copy shape: "We can do the online registrations with you, then plan and guide anything you need to do in person." Say what is included and what is not (we guide; you confirm and submit).
 
@@ -101,7 +101,7 @@ Owner read/write on safe fields; Functions write status changes. Admin sees **me
   status: "ready_check" | "in_progress" | "submitted" | "completed" | "needs_attention",
   startedAt, submittedAt, completedAt,
   referenceNumber?,          // only if the member chooses to record it
-  accountEmailHint?,         // optional; never the password
+  accountEmailHint?,         // opt-in, default off; never the password; not visible to admin
   activity: [ { at, actor: "member"|"ai", summary } ],
   vaultFileIds: [],          // receipts, confirmation pages
   noteId?                    // link to the Workspace note
@@ -132,25 +132,36 @@ Reuse `users/{uid}/workspaceNotes` (see workspace.md).
 - Each in-person step becomes a Journey task and a Workspace calendar event (`source: journey` or `ai_rule`), with lead times from `verifiedRules`, not invented dates.
 - AI explains the step and what to bring, using cited official sources. Reminders follow `notificationsEnabled`.
 
-## 9. Delivery slices
+## 9. Delivery
 
-| Slice | Content | Depends on |
+See the slices table under [Decisions](#delivery-slices-blockers-updated) below.
+
+## Decisions (recorded in task-1795217567598)
+
+Status key: **Decided** = engineering and product position for launch. **Provisional** = works for build, but needs sign-off before release. **Sign-off** = a legal, DPO, or owner call we cannot make from the repo.
+
+| # | Question | Decision | Status | Sign-off by |
+| --- | --- | --- | --- | --- |
+| 1 | Retention for paused profiles and applications | A paused profile with no activity is anonymised **12 months after its last activity**. The member gets a warning email **30 days before**. Application records and receipts follow the same rule, or 12 months after completion if later. Account deletion stays available at any time. Uses the existing anonymisation job. | Provisional | DPO. Matches the 12-month case-record rule in [reporting-and-risk.md](./reporting-and-risk.md) §7, which the DPO has not signed. |
+| 2 | Visa help and OISC position | **Out of scope for launch.** Tier A covers only the member completing official government forms, with information from official sources. No advice on which route or visa to choose. Gudgide does not complete forms for someone else. Anything beyond that goes to a human advisor, which is hidden in v1. We treat this as regulated. The regulator is the Immigration Advice Authority (formerly OISC), per the open items in [legal-and-subscriptions.md](./legal-and-subscriptions.md). | Decided for launch. Regulatory position open. | Counsel: does information-only help need IAA registration or an exemption? |
+| 3 | App-store payment route | For assisted services bought **in the app**: iOS in-app purchase and Google Play Billing. Web checkout (Paystack, Stripe) is not used for these in v1, because the Apple anti-steering clean-up has removed web checkout wording from the app. The per-product route is reviewed in the business plan task (task-1795041197259). | Decided (default). Store-policy check before submission. | Owner and counsel. Re-check Apple and Google guidelines at submission. |
+| 3b | Pricing | **Structure:** a fixed price per named service, shown before purchase, with no success fees. A member needs **Plus** (or a pass) before starting an assisted service, which is the "subscribe first" step. Each service is a **separate one-off purchase**, not part of Plus. **Amounts are not set.** The repo has no market data to support a number. | Structure decided. Amounts open. | Owner |
+| 4 | DPIA scope | **Launch DPIA covers:** the saved-for-later state and reminder; application records; and AI processing of text the member types into the co-pilot. Confirm the Vertex processing region before launch. **Out of scope:** screen reading and webview capture (tier B). That needs its own DPIA before any build. The reporting-and-risk DPIA covers reports and bans only, so it is not reused. No automated decisions about eligibility, so no UK GDPR Art. 22 review at launch. | Decided for scope | DPO |
+| 5 | First catalogue and written permission | **Tier A only.** Services where the member does everything on the official site. Gudgide never logs in or submits. Candidates, to verify on the official site before listing: UK passport application (GOV.UK), Nigeria international passport application, Nigeria NIN enrolment. **Written permission** is not needed for tier A, because we never access the service. It **is** required before any tier B or C work. None has been sought. | Decided for scope. Candidate list needs verification. | Owner, plus content review per corridor |
+| 6 | Opt-in for email hint and reference numbers | **Yes, both are opt-in, default off**, offered when the member saves them, with a plain reason. The member can delete either at any time. **Admin never sees either field**; admin sees status and counts only. | Decided | Owner to confirm |
+
+**Voice guidance:** not approved. Slice 6 stays blocked until the owner approves the new dependency.
+
+## Delivery slices (blockers updated)
+
+| Slice | Content | Blocked by |
 | --- | --- | --- |
-| 1 | Saved-for-later state, fixed copy, resume path, retention rule | Owner: retention period |
-| 2 | 14-day reminder (scheduled function, in-app + email) and metrics | Slice 1 |
-| 3 | Service catalogue + ready check (data-driven, reviewed content) | Legal: wording |
-| 4 | Live payments (GBP / NGN) and subscription state | Owner: pricing, store policy |
-| 5 | Guided co-pilot (tier A) + applications records + "What we did" note | 3, 4 |
-| 6 | Voice guidance (optional) | Owner: new dependency approval |
-| 7 | Tier B for individually approved services (mobile) | Per-service terms review, DPIA |
+| 1 | Saved-for-later state, fixed copy, resume path, retention rule | Apple gate (deferred per Yuzu task 1795077706947). Retention is provisional (decision 1). |
+| 2 | 14-day reminder (scheduled function, in-app + email) and metrics | Slice 1. Legal confirms the email basis. |
+| 3 | Service catalogue and ready check (tier A only) | Verified candidate list and content review (decision 5). |
+| 4 | Plus-gated purchase: iOS in-app purchase and Google Play Billing | Live billing (Yuzu task 1795077699483). Owner sets amounts. Store check (decision 3). |
+| 5 | Tier A co-pilot, applications records, and "What we did" note | Slices 3 and 4. DPIA sign-off on AI text processing (decision 4). |
+| 6 | Voice guidance (optional) | Owner approval of the new dependency. Not given. |
+| 7 | Tier B for individually approved services (mobile) | Written permission per service, and a separate DPIA. |
 
 Tier C is not scheduled.
-
-## Open decisions (owner / counsel)
-
-1. Retention period for paused profiles and applications.
-2. Whether any visa-related help is in scope, and OISC status.
-3. App-store payment route and subscription pricing per corridor.
-4. DPIA scope for screen reading and model-provider processing.
-5. Which services are in the first catalogue, and written permission status for each.
-6. Whether members may opt in to storing an account email hint and reference numbers.
