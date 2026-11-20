@@ -71,6 +71,12 @@ abstract class AccountAuthClient {
   /// failure.
   Future<void> sendPasswordResetEmail(String email);
 
+  /// Whether [email] already has an account, so onboarding can offer login
+  /// instead of sign-up. Null means the check could not run (offline,
+  /// throttled, not deployed); callers must then fall back to the
+  /// register-then-sign-in path instead of guessing.
+  Future<bool?> emailHasAccount(String email);
+
   /// Cold-start: if Auth already has a user, load profile and skip onboarding.
   Future<void> restoreSessionIfSignedIn(SessionState session);
 }
@@ -175,6 +181,15 @@ class FakeAccountAuth implements AccountAuthClient {
     // Why: unknown addresses return normally so tests can prove the UI never
     // reveals whether an account exists.
     if (_passwords.containsKey(key)) passwordResetsSentTo.add(key);
+  }
+
+  /// Set false to simulate the existence check being down or throttled.
+  bool emailCheckAvailable = true;
+
+  @override
+  Future<bool?> emailHasAccount(String email) async {
+    if (!emailCheckAvailable) return null;
+    return _passwords.containsKey(email.trim().toLowerCase());
   }
 
   @override
@@ -900,6 +915,26 @@ class AuthService implements AccountAuthClient {
       );
     } on FirebaseFunctionsException catch (e) {
       throw authErrorFromCallable(e);
+    }
+  }
+
+  @override
+  Future<bool?> emailHasAccount(String email) async {
+    try {
+      final result = await _functions
+          .httpsCallable('checkEmailRegistered')
+          .call(<String, dynamic>{'email': email.trim()});
+      final data = result.data;
+      if (data is Map && data['registered'] is bool) {
+        return data['registered'] as bool;
+      }
+      debugPrint('email_check_unexpected_response');
+      return null;
+    } on FirebaseFunctionsException catch (e) {
+      // Why: not deployed, throttled or offline must not block sign-up; the
+      // caller falls back to register-then-sign-in.
+      debugPrint('email_check_unavailable: ${e.code} ${e.message}');
+      return null;
     }
   }
 

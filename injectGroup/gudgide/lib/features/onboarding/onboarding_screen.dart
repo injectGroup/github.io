@@ -1134,6 +1134,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _signedInToExistingAccountNotice =
       'This email already has a gudgide account, so I signed you in to it instead of creating a new one.';
 
+  /// Email-first routing: a registered address takes the login path instead of
+  /// the sign-up read-back and a "create a password" prompt. Returns true when
+  /// it did, so the caller stops. Why false on an unknown answer: when the check
+  /// is down or throttled, sign-up continues and the register-then-sign-in
+  /// fallback in [_onPassword] still catches an existing account.
+  Future<bool> _routeRegisteredEmailToLogin() async {
+    final email = InputValidators.normalizeEmail(widget.session.profile.email);
+    if (email.isEmpty) return false;
+    final registered = await _auth.emailHasAccount(email);
+    if (!mounted) return true;
+    if (registered != true) return false;
+    setState(() {
+      _detailsConfirmed = false;
+      _chatMode = false;
+      _gateStage = _AccessGateStage.existingAccount;
+    });
+    // Why: fixed copy, not guide narration — this is the one place we state that
+    // an account exists, so it must read the same with the guide offline.
+    _pushAi(
+      '$email already has a gudgide account. Enter its password to sign in, '
+      'or type a different email to sign up with that one.',
+    );
+    return true;
+  }
+
   String _readBackText() {
     final email = widget.session.profile.email.trim();
     return 'Before you set a password, please check these are right:\n'
@@ -1210,16 +1235,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final previousStage = _gateStage;
     var fieldsChanged = false;
     var namesChanged = false;
+    var emailChanged = false;
     for (final action in actions) {
       switch (action.type) {
         case OnboardingActionType.setField:
           _writeAccountField(action.field!, action.value!);
           fieldsChanged = true;
           namesChanged = namesChanged || action.field != 'email';
+          emailChanged = emailChanged || action.field == 'email';
         case OnboardingActionType.clearField:
           _writeAccountField(action.field!, '');
           fieldsChanged = true;
           namesChanged = namesChanged || action.field != 'email';
+          emailChanged = emailChanged || action.field == 'email';
         case OnboardingActionType.confirmDetails:
           _detailsConfirmed = true;
         case OnboardingActionType.gotoStage:
@@ -1280,6 +1308,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         detailsConfirmed: _detailsConfirmed,
       ),
     );
+    // Why: ask before the read-back, not after the password. Also covers an
+    // email typed earlier while the names were still missing.
+    final emailNeedsCheck = next == _AccessGateStage.confirmDetails &&
+        (emailChanged || previousStage != _AccessGateStage.confirmDetails);
+    if (emailNeedsCheck && await _routeRegisteredEmailToLogin()) return;
+    if (!mounted) return;
     setState(() {
       _gateStage = next;
       _chatMode = false;
@@ -1565,6 +1599,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return;
       }
       widget.session.patchProfile((p) => p.copyWith(email: nextEmail));
+      // Why: the new address may also be registered; stay on the login path.
+      if (await _routeRegisteredEmailToLogin()) return;
+      if (!mounted) return;
       setState(() {
         _detailsConfirmed = false;
         _gateStage = _AccessGateStage.confirmDetails;

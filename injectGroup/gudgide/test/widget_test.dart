@@ -382,44 +382,138 @@ void main() {
     expect(guide.contexts.first.onboardingState?['stage'], 'firstName');
   });
 
-  testWidgets('an email that already has an account says so when signed in',
-      (tester) async {
-    // Why: unconfirmed, so onboarding stays on the code step. A confirmed
+  group('email-first routing', () {
+    // Why: unconfirmed accounts keep onboarding on the code step. A confirmed
     // account would open AppShell, whose Firebase-backed tabs are not set up in
-    // these tests; the notice is shown before that branch either way.
-    final auth = FakeAccountAuth()
+    // these tests.
+    FakeAccountAuth authWithAda() => FakeAccountAuth()
       ..seedAccount(
         email: 'ada@example.com',
         password: 'password123',
         emailVerified: false,
       );
-    await _reachFirstNameStep(tester, _happyPathGuide(), auth: auth);
 
-    await _typeComposer(tester, 'Ada Okafor');
-    await _typeComposer(tester, 'ada@example.com');
-    await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
-    await tester.pump();
-    await _typeComposer(tester, 'password123');
+    Future<void> typeNameAndEmail(
+      WidgetTester tester,
+      FakeAccountAuth auth,
+    ) async {
+      await _reachFirstNameStep(tester, _happyPathGuide(), auth: auth);
+      await _typeComposer(tester, 'Ada Okafor');
+      await _typeComposer(tester, 'ada@example.com');
+    }
 
-    expect(
-      find.textContaining(
-        'This email already has a gudgide account, so I signed you in to it',
-      ),
-      findsOneWidget,
-    );
-  });
+    testWidgets('a registered email goes to login, not the read-back',
+        (tester) async {
+      await typeNameAndEmail(tester, authWithAda());
 
-  testWidgets('a brand-new email gets no existing-account notice',
-      (tester) async {
-    await _reachFirstNameStep(tester, _happyPathGuide());
+      expect(
+        find.textContaining('ada@example.com already has a gudgide account'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Name: Ada Okafor'), findsNothing);
+      expect(
+        find.widgetWithText(FilledButton, 'Yes, that’s right'),
+        findsNothing,
+      );
+    });
 
-    await _typeComposer(tester, 'Ada Okafor');
-    await _typeComposer(tester, 'ada@example.com');
-    await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
-    await tester.pump();
-    await _typeComposer(tester, 'password123');
+    testWidgets('the password typed on the login path signs in',
+        (tester) async {
+      await typeNameAndEmail(tester, authWithAda());
 
-    expect(find.textContaining('already has a gudgide account'), findsNothing);
+      await _typeComposer(tester, 'password123');
+
+      // Signed in to an unconfirmed account: onboarding moves to the code step.
+      expect(find.textContaining('confirmation number'), findsOneWidget);
+      // A plain login is not the surprise sign-in, so no SnackBar notice.
+      expect(find.textContaining('so I signed you in to it'), findsNothing);
+    });
+
+    testWidgets('an unregistered email still gets the read-back',
+        (tester) async {
+      await typeNameAndEmail(tester, FakeAccountAuth());
+
+      expect(find.textContaining('Name: Ada Okafor'), findsOneWidget);
+      expect(
+        find.textContaining('already has a gudgide account'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a different unregistered email on the login path gets the read-back',
+        (tester) async {
+      await typeNameAndEmail(tester, authWithAda());
+
+      await _typeComposer(tester, 'new.person@example.com');
+
+      expect(
+        find.textContaining('Email: new.person@example.com'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilledButton, 'Yes, that’s right'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a different email that is also registered stays on login',
+        (tester) async {
+      final auth = authWithAda()
+        ..seedAccount(email: 'other@example.com', password: 'password456');
+      await typeNameAndEmail(tester, auth);
+
+      await _typeComposer(tester, 'other@example.com');
+
+      expect(
+        find.textContaining('other@example.com already has a gudgide account'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilledButton, 'Yes, that’s right'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('when the check is unavailable sign-up continues to the read-back',
+        (tester) async {
+      final auth = authWithAda()..emailCheckAvailable = false;
+      await typeNameAndEmail(tester, auth);
+
+      expect(find.textContaining('Name: Ada Okafor'), findsOneWidget);
+      expect(
+        find.textContaining('already has a gudgide account'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('with the check down, an existing account is still told so on sign-in',
+        (tester) async {
+      final auth = authWithAda()..emailCheckAvailable = false;
+      await typeNameAndEmail(tester, auth);
+      await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+      await tester.pump();
+      await _typeComposer(tester, 'password123');
+
+      expect(
+        find.textContaining(
+          'This email already has a gudgide account, so I signed you in to it',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a brand-new email gets no existing-account notice',
+        (tester) async {
+      await typeNameAndEmail(tester, FakeAccountAuth());
+      await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+      await tester.pump();
+      await _typeComposer(tester, 'password123');
+
+      expect(
+        find.textContaining('already has a gudgide account'),
+        findsNothing,
+      );
+    });
   });
 
   testWidgets(

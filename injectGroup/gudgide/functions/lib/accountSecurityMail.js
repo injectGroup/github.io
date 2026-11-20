@@ -208,6 +208,7 @@ module.exports = {
   RECENT_LOGIN_SECONDS,
   RESET_LIMITS,
   THROTTLE_COLLECTION,
+  consumeWindow,
   decideWindow,
   hashKey,
   isRecentLogin,
