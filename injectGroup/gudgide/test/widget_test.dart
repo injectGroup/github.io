@@ -382,6 +382,56 @@ void main() {
     expect(guide.contexts.first.onboardingState?['stage'], 'firstName');
   });
 
+  group('"I already have an account" in onboarding chat', () {
+    // Why: the guide used to answer "tap sign in" though no such control exists.
+    // The app now asks for the email, then the password, without the guide.
+    FakeAccountAuth authWithAda() => FakeAccountAuth()
+      ..seedAccount(
+        email: 'ada@example.com',
+        password: 'password123',
+        emailVerified: false,
+      );
+
+    testWidgets('asks for the email, then the password, then signs in',
+        (tester) async {
+      final guide = ScriptedRagClient([]);
+      await _reachFirstNameStep(tester, guide, auth: authWithAda());
+
+      await _typeComposer(tester, 'I already have an account');
+
+      expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
+      expect(guide.messages, isEmpty);
+      expect(find.textContaining('tap sign in'), findsNothing);
+
+      await _typeComposer(tester, 'ada@example.com');
+      expect(find.textContaining('Enter the password for ada@example.com'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+
+      await _typeComposer(tester, 'password123');
+      expect(find.textContaining('confirmation number'), findsOneWidget);
+    });
+
+    testWidgets('an email in the same message goes straight to the password',
+        (tester) async {
+      await _reachFirstNameStep(tester, ScriptedRagClient([]), auth: authWithAda());
+
+      await _typeComposer(tester, 'I already have an account, ada@example.com');
+
+      expect(find.textContaining('Enter the password for ada@example.com'), findsOneWidget);
+    });
+
+    testWidgets('a new visitor can go back to creating an account',
+        (tester) async {
+      await _reachFirstNameStep(tester, ScriptedRagClient([]), auth: authWithAda());
+      await _typeComposer(tester, 'I already have an account');
+
+      await tester.tap(find.text('I’m new — create an account'));
+      await tester.pump();
+
+      expect(find.text('Type your email…'), findsOneWidget);
+    });
+  });
+
   group('email-first routing', () {
     // Why: unconfirmed accounts keep onboarding on the code step. A confirmed
     // account would open AppShell, whose Firebase-backed tabs are not set up in

@@ -135,7 +135,9 @@ class _AppShellState extends State<AppShell> {
           .restoreSessionIfSignedIn(widget.session)
           .timeout(_authRestoreTimeout);
     } catch (e, st) {
-      // Why: never block first paint on a restore failure — fall through to onboarding.
+      // Why: never block first paint on a restore failure. A signed-in user is
+      // already marked onboarded before the profile read, so only a visitor
+      // with no Auth session falls through to onboarding.
       debugPrint('Auth session restore failed: $e\n$st');
     }
     if (mounted) setState(() => _authRestoreDone = true);

@@ -888,20 +888,34 @@ class AuthService implements AccountAuthClient {
     }
   }
 
+  /// How long to wait for Auth to deliver a persisted user on cold start.
+  static const _persistedUserWait = Duration(seconds: 4);
+
   /// Cold-start restore: any Auth account skips launch + onboarding.
   @override
   Future<void> restoreSessionIfSignedIn(SessionState session) async {
-    final user = _auth.currentUser;
+    // Why: on web (and slow devices) `currentUser` is null until Auth has read
+    // its persisted session; the first authStateChanges event is the reliable
+    // signal, so a signed-in member is not mistaken for a new visitor.
+    final user = _auth.currentUser ??
+        await _auth
+            .authStateChanges()
+            .first
+            .timeout(_persistedUserWait, onTimeout: () => null);
     if (user == null) return;
-    await loadProfileInto(session);
-    if (!session.onboardingComplete) {
-      // Why: account detected even without a Firestore profile row yet.
-      session.restoreCompletedOnboarding();
-    }
-    // Why: a persisted Auth session after soft-delete means the user returned —
-    // treat as cancel (same as signing back in during the grace period).
-    if (session.isScheduledForDeletion) {
-      await cancelAccountDeletion(session);
+    // Why: being signed in is enough to skip onboarding. Mark it before the
+    // profile read so a slow, offline or failing Firestore read can never send
+    // a signed-in member back through onboarding.
+    session.restoreCompletedOnboarding();
+    try {
+      await loadProfileInto(session);
+      // Why: a persisted Auth session after soft-delete means the user returned —
+      // treat as cancel (same as signing back in during the grace period).
+      if (session.isScheduledForDeletion) {
+        await cancelAccountDeletion(session);
+      }
+    } catch (e, st) {
+      debugPrint('restore_profile_failed: $e\n$st');
     }
   }
 

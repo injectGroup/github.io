@@ -218,6 +218,63 @@ abstract final class OnboardingPolicy {
     return _emailShape.hasMatch(value) ? value : null;
   }
 
+  static final _negatedAccount = RegExp(
+    r"\b(don'?t|do not|haven'?t|have not|never)\s+(yet\s+)?(have|got|made|created)\b.{0,12}\baccount\b|\bno\s+account\b|\bwithout\s+an?\s+account\b",
+    caseSensitive: false,
+  );
+
+  static final _existingAccountClaims = [
+    RegExp(
+      r"\b(already|previously)\b.{0,30}\b(account|registered|signed ?up|member|log ?in|sign ?in)\b",
+      caseSensitive: false,
+    ),
+    RegExp(
+      r"\b(signed ?up|registered|joined|created)\b.{0,20}\b(before|earlier|previously)\b",
+      caseSensitive: false,
+    ),
+    RegExp(
+      r"\b(i|we)\s*(do\s+|'?ve\s+)?(have|got|own|made|created|opened|registered)\s+(an?|my|the)\s+(existing\s+|old\s+)?(gudgide\s+)?(account|login)\b",
+      caseSensitive: false,
+    ),
+    RegExp(
+      r"\b(want|need|like|wanna|trying|try)\s+(to\s+)?(log|sign)\s*-?\s*in\b",
+      caseSensitive: false,
+    ),
+    RegExp(r"^\s*(please\s+)?(log|sign)\s*(me\s*)?-?\s*in\b", caseSensitive: false),
+    RegExp(r"\b(where|how)\b.{0,15}\b(log|sign)\s*-?\s*in\b", caseSensitive: false),
+    RegExp(r"\bexisting\s+(account|user|member)\b", caseSensitive: false),
+    RegExp(r"\bi'?m\s+(already\s+)?(a\s+)?(member|registered)\b", caseSensitive: false),
+  ];
+
+  /// True when the user says they already have an account (or want to log in).
+  ///
+  /// Why: the app has no sign-in button on the new-visitor path, so this is
+  /// decided on the client rather than left to the model, which used to answer
+  /// "tap sign in". The caller then asks for the email and password in chat.
+  static bool claimsExistingAccount(String message) {
+    if (_negatedAccount.hasMatch(message)) return false;
+    return _existingAccountClaims.any((p) => p.hasMatch(message));
+  }
+
+  /// First email address typed anywhere in [message], normalised; else null.
+  static String? emailIn(String message) {
+    final match = RegExp(r'[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]+')
+        .firstMatch(message);
+    if (match == null) return null;
+    return normalizeEmail(match.group(0)!.replaceAll(RegExp(r'[.!?]+$'), ''));
+  }
+
+  /// Stages where "I already have an account" switches to sign-in. Stages that
+  /// already are sign-in, the confirmation code, or tap-only steps are excluded.
+  static bool canSwitchToSignIn(String stage) => const {
+        OnboardingStageIds.firstName,
+        OnboardingStageIds.lastName,
+        OnboardingStageIds.email,
+        OnboardingStageIds.confirmDetails,
+        OnboardingStageIds.password,
+        OnboardingStageIds.existingAccount,
+      }.contains(stage);
+
   static bool _preAccount(OnboardingSnapshot s) => !s.accountCreated;
 
   static Set<String> editableFields(OnboardingSnapshot s) {

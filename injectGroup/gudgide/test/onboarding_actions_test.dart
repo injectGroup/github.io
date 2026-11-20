@@ -525,6 +525,52 @@ void main() {
       expect(map.toString().toLowerCase(), isNot(contains('password')));
     });
   });
+
+  group('existing-account intent', () {
+    test('detects people who say they already have an account', () {
+      for (final said in [
+        'I already have an account',
+        'i have an account already',
+        'Hi, I already registered with you',
+        'I want to log in',
+        'sign in please',
+        'login',
+        'how do I sign in?',
+        'I signed up before',
+        'I am an existing user',
+        "I'm already a member",
+      ]) {
+        expect(OnboardingPolicy.claimsExistingAccount(said), isTrue, reason: said);
+      }
+    });
+
+    test('ignores names, questions and people without an account', () {
+      for (final said in [
+        'Ada',
+        'Abdulkadir Yusuf',
+        'What do I do before I make an account?',
+        "I don't have an account",
+        'I have no account yet',
+        'why do I need an account',
+      ]) {
+        expect(OnboardingPolicy.claimsExistingAccount(said), isFalse, reason: said);
+      }
+    });
+
+    test('picks the email out of the same message', () {
+      expect(
+        OnboardingPolicy.emailIn('I already have an account, it is Ada@Mail.com.'),
+        'ada@mail.com',
+      );
+      expect(OnboardingPolicy.emailIn('I already have an account'), isNull);
+    });
+
+    test('only switches from sign-up stages', () {
+      expect(OnboardingPolicy.canSwitchToSignIn(OnboardingStageIds.email), isTrue);
+      expect(OnboardingPolicy.canSwitchToSignIn(OnboardingStageIds.signIn), isFalse);
+      expect(OnboardingPolicy.canSwitchToSignIn(OnboardingStageIds.awaitOtp), isFalse);
+    });
+  });
 }
 
 OnboardingAction proposesGoto(String stage) => OnboardingAction(

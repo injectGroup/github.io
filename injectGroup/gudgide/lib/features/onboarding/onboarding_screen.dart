@@ -1173,6 +1173,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// a per-stage handler, and a hallucinated value can never be saved.
   Future<void> _onGuideTurn(String text) async {
     final stage = _gateStage;
+    if (!_accountCreated &&
+        OnboardingPolicy.canSwitchToSignIn(stage.name) &&
+        OnboardingPolicy.claimsExistingAccount(text)) {
+      _startSignInFromChat(text);
+      return;
+    }
     final snapshot = _snapshot();
     var reply = await _askOnboarding(text, stage.name);
     var review = OnboardingPolicy.review(
@@ -1764,6 +1770,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       [aiText, 'Enter the password for $email.']
           .where((s) => s.isNotEmpty)
           .join('\n\n'),
+    );
+  }
+
+  /// The visitor said they already have an account. Why: there is no sign-in
+  /// button on the sign-up path, so the chat itself asks for the email and then
+  /// the password. An email typed in the same message skips the first question.
+  void _startSignInFromChat(String text) {
+    final typedEmail = OnboardingPolicy.emailIn(text);
+    if (typedEmail != null) {
+      _useSignInEmail(typedEmail, '');
+      return;
+    }
+    setState(() {
+      _gateStage = _AccessGateStage.signInEmail;
+      _chatMode = false;
+      _detailsConfirmed = false;
+    });
+    _pushAi(
+      'Of course. What email do you sign in with? I’ll ask for your password next.',
+    );
+  }
+
+  /// Escape from a chat-started sign-in back to creating a new account.
+  void _backToSignUp() {
+    _pushUser('I’m new here');
+    setState(() => _resetRequestedFor = null);
+    _reopenStage(
+      OnboardingStageIds.email,
+      'No problem. What email should we use for your new account?',
     );
   }
 
@@ -2510,6 +2545,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         (_gateStage == _AccessGateStage.signIn ||
             _gateStage == _AccessGateStage.signInEmail ||
             _gateStage == _AccessGateStage.awaitOtp);
+    final canReturnToSignUp = _returning == null &&
+        (_gateStage == _AccessGateStage.signIn ||
+            _gateStage == _AccessGateStage.signInEmail);
     // Why: text links share one wrapping row. Stacked buttons would push the
     // composer below this panel's height cap on short screens / with the
     // keyboard open, hiding Send.
@@ -2534,6 +2572,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ? null
               : () => _useSignInEmail(_returning!.email, ''),
           child: Text('Back to ${_returning!.email}'),
+        ),
+      if (canReturnToSignUp)
+        TextButton(
+          onPressed: _accountBusy ? null : _backToSignUp,
+          child: const Text('I’m new — create an account'),
         ),
       if (canStartFresh)
         TextButton(
