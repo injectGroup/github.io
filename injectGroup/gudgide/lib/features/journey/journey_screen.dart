@@ -160,7 +160,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                               label: progress.targetRelocationLabel ??
                                   'Relocation target',
                             );
-                            if (!mounted) return;
+                            if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
