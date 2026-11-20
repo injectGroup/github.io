@@ -76,6 +76,19 @@ service cloud.firestore {
         && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1);
     }
 
+    // Why: Journey macro rooms are Plus to read as well as to post in, so Free
+    // members cannot see the Journey conversation. Keep in step with
+    // kDefaultChatRooms (lib/services/community_chat_service.dart).
+    function isJourneyChatRoom(roomId) {
+      return roomId in [
+        'uk_launchpad', 'uk_arrival', 'uk_wealth',
+        'ng_launchpad', 'ng_arrival', 'ng_wealth',
+      ];
+    }
+    function canReadChatRoom(roomId) {
+      return !isJourneyChatRoom(roomId) || isPlusMember();
+    }
+
     // --- Protected profile fields (docs/design/profile-data-policy.md) ---
     // The client stamps fieldMeta.<key> in the SAME write as the value; the
     // stamp's confirmedAt must equal request.time so it cannot be forged or
@@ -309,24 +322,38 @@ service cloud.firestore {
     }
 
     match /chatRooms/{roomId} {
-      allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
+      allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100
+        && canReadChatRoom(roomId);
       allow write: if isStaff();
 
       match /messages/{messageId} {
-        allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
+        allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100
+          && canReadChatRoom(roomId);
         allow create: if signedIn()
           && userDoc().get('identityLevel', 0) == 100
           // Why: strike 3 removes community chat access.
           && userDoc().get('banned', false) != true
           && request.resource.data.authorId == uid()
           && request.resource.data.keys().hasAll(['authorId', 'text', 'clientId', 'status'])
+          // Why: these are Functions-owned. The app sends the neutral values
+          // below (fromAi/isSystem false, counts 0), so older builds still
+          // post; anything else would let a member pose as the AI guide, fake
+          // reactions, or claim a verified nametag (stampMessageNametag).
+          && request.resource.data.get('fromAi', false) == false
+          && request.resource.data.get('isSystem', false) == false
+          && request.resource.data.get('helpfulCount', 0) == 0
+          && request.resource.data.get('verifiedCount', 0) == 0
+          && !request.resource.data.keys().hasAny([
+            'nametagVerified', 'aiNote', 'aiAudit', 'citations', 'appActions',
+          ])
           && canWriteChatRoom(roomId);
         // Why: soft-delete / T&S only via staff; reaction counts via Admin SDK Functions.
         allow update, delete: if isStaff();
 
         match /reactions/{reactorUid} {
           // Why: prefer reactToMessage callable; keep direct writes locked.
-          allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100;
+          allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100
+            && canReadChatRoom(roomId);
           allow write: if false;
         }
       }

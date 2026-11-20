@@ -21,6 +21,7 @@ import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
+import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/auth_service.dart';
@@ -425,6 +426,9 @@ class _ChatScreenState extends State<ChatScreen> {
     if (target == null || _bootstrapping || !mounted) return;
     ChatFocus.pending.value = null;
     if (!_useRooms) return;
+    // Why: a Free member cannot read Journey rooms, so a reply alert has nothing
+    // to open. The room itself shows the Plus notice.
+    if (!_isPlus) return;
 
     if (roomId != target.roomId) {
       await _switchRoom(target.roomId);
@@ -541,6 +545,15 @@ class _ChatScreenState extends State<ChatScreen> {
       roomMessages = chat.cachedPage(resolved) ?? [];
       loadingRoom = true;
     });
+    // Why: Journey rooms are Plus to read (firestore.rules). A Free member gets
+    // the Plus notice instead of a read the rules would refuse.
+    if (!_isPlus) {
+      setState(() {
+        roomMessages = [];
+        loadingRoom = false;
+      });
+      return;
+    }
     final pendingLocal = roomMessages
         .where((m) => m.isLocalOptimistic)
         .toList();
@@ -975,6 +988,7 @@ class _ChatScreenState extends State<ChatScreen> {
       authorId: m.authorId,
       nametag: tag,
       profiles: _publicProfiles,
+      nametagVerified: m.nametagVerified,
       onReply: uid != null && _canWriteCurrentRoom
           ? () => _startReply(m)
           : null,
@@ -1096,7 +1110,7 @@ class _ChatScreenState extends State<ChatScreen> {
         : _useRooms && !_canWriteCurrentRoom
         ? (_currentRoom == null
               ? 'This room is read-only for your Journey stage.'
-              : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}. You can read for inspiration — post when you reach this phase.')
+              : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}${_isPlus ? '. You can read for inspiration — post when you reach this phase.' : '.'}')
         : null;
     // Why: tags only mean something in the community room, not in the private
     // setup chat or while the composer is locked.
@@ -1369,6 +1383,12 @@ class _ChatScreenState extends State<ChatScreen> {
     if (loadingRoom && roomMessages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
+    // Why: a Free member's empty Journey room is locked, not "No messages yet".
+    if (_useRooms && !_isPlus) {
+      return _PlusRoomNotice(
+        onUpgrade: () => PlanScreen.open(context, widget.session),
+      );
+    }
     if (roomMessages.isEmpty) {
       return ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1631,11 +1651,7 @@ class _RoomBubble extends StatelessWidget {
     final alignRight = !isAi;
     final mine = isMine && !isAi;
     final name = tag?.displayName ?? (isAi ? 'gudgide AI' : 'Member');
-    final meta = tag == null
-        ? (isAi ? 'AI' : '')
-        : '${tag.guideLabel}'
-              '${tag.topBadge != null ? ' · ${tag.topBadge}' : ''}'
-              ' · Trust ${tag.trustScore.toStringAsFixed(0)}%';
+    final meta = nametagMetaLine(message, isMine: mine);
 
     final bubbleColor = isAi
         ? chatColors.aiBubble
@@ -2155,6 +2171,41 @@ class _ComposerSuggestionBar extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           label: Text('${trigger.symbol}${suggestions[i]}'),
           onPressed: () => onPick(suggestions[i]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown in place of a Journey room for Free members (reads are Plus-only).
+class _PlusRoomNotice extends StatelessWidget {
+  const _PlusRoomNotice({required this.onUpgrade});
+
+  final VoidCallback onUpgrade;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Journey chat rooms are part of gudgide Plus',
+              style: textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Plus unlocks the Journey rooms. Stage 1 of the Journey stays free.',
+              style: textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: onUpgrade, child: const Text('See Plus')),
+          ],
         ),
       ),
     );
