@@ -8,6 +8,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
@@ -352,34 +353,147 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
   }
 }
 
+/// Read-only card for another community member, built from the public
+/// [AuthorNametag] on their chat message.
+///
+/// Why: `users/{uid}` is owner/staff-only (firestore.rules) because it holds
+/// identity PII, so the nametag is the only data other members may see. Pins,
+/// tier unlocks and impact metrics stay on the owner's own [PlayerCardSheet].
+class MemberCardSheet extends StatelessWidget {
+  const MemberCardSheet({super.key, required this.nametag});
+
+  final AuthorNametag nametag;
+
+  static Future<void> open(
+    BuildContext context, {
+    required AuthorNametag nametag,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final height = MediaQuery.sizeOf(ctx).height;
+        return SizedBox(
+          height: height * 0.7,
+          child: MemberCardSheet(nametag: nametag),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final topBadgeId = nametag.topBadge?.trim() ?? '';
+    final topBadge = topBadgeId.isEmpty
+        ? null
+        : (reputationBadgeById(topBadgeId) ??
+              journeyBadgeDefinition(topBadgeId));
+    final trust = nametag.trustScore;
+    final trustDisplay = trust.toStringAsFixed(
+      trust == trust.roundToDouble() ? 0 : 1,
+    );
+
+    return Material(
+      color: scheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppSheetHeader(
+            title: 'Member card',
+            subtitle: 'Community reputation',
+            onBack: () => Navigator.of(context).maybePop(),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _HeroPanel(
+                    name: nametag.displayName,
+                    photoUrl: nametag.photoUrl,
+                    photoBytes: null,
+                    level: nametag.level,
+                    tierLabel: reputationTierLabel(nametag.tier),
+                    trustDisplay: trustDisplay,
+                  ),
+                  if (topBadge != null) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      'Top badge',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Chip(
+                        avatar: AppIcon(
+                          topBadge.axis == BadgeAxis.journey
+                              ? GudgideIcon.flag
+                              : GudgideIcon.volunteer,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
+                        label: Text(topBadge.label),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HeroPanel extends StatelessWidget {
   const _HeroPanel({
     required this.name,
     required this.photoUrl,
     required this.photoBytes,
-    required this.progress,
     required this.level,
     required this.tierLabel,
     required this.trustDisplay,
-    required this.pointsLabel,
-    required this.streak,
+    this.progress,
+    this.pointsLabel,
+    this.streak = const SizedBox.shrink(),
   });
 
   final String name;
   final String photoUrl;
   final Uint8List? photoBytes;
-  final double progress;
+
+  /// Null on another member's card: their points are not public, so the tier
+  /// ring and progress bar are left out rather than shown as an empty ring.
+  final double? progress;
   final int level;
   final String tierLabel;
   final String trustDisplay;
-  final String pointsLabel;
+  final String? pointsLabel;
   final Widget streak;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final ringValue = progress <= 0 ? 0.02 : progress.clamp(0.02, 1.0);
+    final shownProgress = progress;
+    final ringValue = shownProgress == null
+        ? null
+        : (shownProgress <= 0 ? 0.02 : shownProgress.clamp(0.02, 1.0));
+    final shownPointsLabel = pointsLabel;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
@@ -414,17 +528,18 @@ class _HeroPanel extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                SizedBox(
-                  width: 148,
-                  height: 148,
-                  child: CircularProgressIndicator(
-                    value: ringValue,
-                    strokeWidth: 9,
-                    strokeCap: StrokeCap.round,
-                    backgroundColor: scheme.surface.withValues(alpha: 0.7),
-                    color: GudGideColors.goldBright,
+                if (ringValue != null)
+                  SizedBox(
+                    width: 148,
+                    height: 148,
+                    child: CircularProgressIndicator(
+                      value: ringValue,
+                      strokeWidth: 9,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: scheme.surface.withValues(alpha: 0.7),
+                      color: GudGideColors.goldBright,
+                    ),
                   ),
-                ),
                 Container(
                   width: 118,
                   height: 118,
@@ -479,25 +594,27 @@ class _HeroPanel extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: ringValue,
-              minHeight: 6,
-              backgroundColor: scheme.surface.withValues(alpha: 0.75),
-              color: GudGideColors.goldBright,
+          if (ringValue != null && shownPointsLabel != null) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: ringValue,
+                minHeight: 6,
+                backgroundColor: scheme.surface.withValues(alpha: 0.75),
+                color: GudGideColors.goldBright,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            pointsLabel,
-            textAlign: TextAlign.center,
-            style: textTheme.labelMedium?.copyWith(
-              color: GudGideColors.primary,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 8),
+            Text(
+              shownPointsLabel,
+              textAlign: TextAlign.center,
+              style: textTheme.labelMedium?.copyWith(
+                color: GudGideColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
+          ],
           streak,
         ],
       ),

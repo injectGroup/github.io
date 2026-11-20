@@ -949,6 +949,23 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// Avatar tap: own messages open the editable Player Card; another member's
+  /// open a read-only card from their message nametag. AI/system lines and
+  /// messages without a nametag have no card.
+  VoidCallback? _cardOpener(RoomMessage m, String? uid) {
+    if (m.fromAi || m.isSystem) return null;
+    if (uid != null && m.authorId == uid) {
+      return () => PlayerCardSheet.open(
+        context,
+        session: widget.session,
+        photoBytes: widget.session.profilePhotoBytes,
+      );
+    }
+    final tag = m.nametag;
+    if (tag == null) return null;
+    return () => MemberCardSheet.open(context, nametag: tag);
+  }
+
   Future<void> _openReport(RoomMessage m, String? blockerUid) async {
     final room = roomId;
     if (room == null || blockerUid == null) return;
@@ -1385,13 +1402,7 @@ class _ChatScreenState extends State<ChatScreen> {
           onReportReply: uid != null && m.fromAi && !m.isSystem
               ? () => _openAiReport(m.text)
               : null,
-          onOpenCard: m.fromAi || m.isSystem
-              ? null
-              : () => PlayerCardSheet.open(
-                  context,
-                  session: widget.session,
-                  photoBytes: widget.session.profilePhotoBytes,
-                ),
+          onOpenCard: _cardOpener(m, uid),
         );
         // Why: long-press is a shortcut to the same sheet as the visible Report button.
         final content = canReport
