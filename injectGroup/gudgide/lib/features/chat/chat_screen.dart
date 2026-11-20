@@ -16,6 +16,7 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/features/chat/chat_scroll_anchor.dart';
 import 'package:gudgide/features/chat/community_rules.dart';
+import 'package:gudgide/features/chat/chat_topic_taxonomy.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
@@ -228,6 +229,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _visibleRoomMessages(),
         selfAuthorId: FirebaseAuth.instance.currentUser?.uid,
       ),
+      topicTags: _topicTags,
     );
     if (!mounted || picked == null) return;
     final selection = controller.selection;
@@ -347,6 +349,9 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   int get _userStageNumber => effectiveJourneyStageNumber(widget.session);
+
+  List<String> get _topicTags =>
+      rankedTopicTags(_userStageNumber, corridor: widget.session.corridor);
 
   bool get _isPlus => widget.session.profile.planTier == PlanTier.plus;
 
@@ -886,12 +891,12 @@ class _ChatScreenState extends State<ChatScreen> {
           passportNationality: session.travelPassportNationality,
           nationalities: session.nationalities,
           travelPassportNationality: session.travelPassportNationality,
+          travelPassportNationalities: session.travelPassports,
           currentResidenceCountry: session.currentResidenceCountry,
           destinationCountry: session.destinationCountry,
           householdStatus: session.householdStatus?.name,
           futureFamilySponsorship: session.futureFamilySponsorship?.name,
           locationContextNote: session.locationContextNote,
-          travelPassportNationalities: session.travelPassports,
           history: history,
           roomId: id,
           replyClientId: replyClientId,
@@ -1110,6 +1115,7 @@ class _ChatScreenState extends State<ChatScreen> {
               _visibleRoomMessages(),
               selfAuthorId: FirebaseAuth.instance.currentUser?.uid,
             ),
+            topicTags: _topicTags,
           );
 
     return ListenableBuilder(

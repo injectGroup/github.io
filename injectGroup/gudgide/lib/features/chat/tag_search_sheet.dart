@@ -12,23 +12,29 @@ class TagSearchSheet extends StatefulWidget {
     super.key,
     required this.trigger,
     required this.memberHandles,
+    required this.topicTags,
   });
 
   final ComposerTrigger trigger;
   final List<String> memberHandles;
+  final List<String> topicTags;
 
   /// Resolves to the picked handle/topic (without its symbol); null if closed.
   static Future<String?> open(
     BuildContext context, {
     required ComposerTrigger trigger,
     required List<String> memberHandles,
+    required List<String> topicTags,
   }) {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) =>
-          TagSearchSheet(trigger: trigger, memberHandles: memberHandles),
+      builder: (_) => TagSearchSheet(
+        trigger: trigger,
+        memberHandles: memberHandles,
+        topicTags: topicTags,
+      ),
     );
   }
 
@@ -54,6 +60,7 @@ class _TagSearchSheetState extends State<TagSearchSheet> {
       end: 0,
     ),
     memberHandles: widget.memberHandles,
+    topicTags: widget.topicTags,
     limit: 200,
   );
 

@@ -66,6 +66,21 @@ class JourneyCatalog {
     ),
   ];
 
+  /// Pathways that see tasks meant only for students and workers.
+  ///
+  /// Why: `pathwayScope` holds one pathway, so a two-pathway task lists the
+  /// other pathways as excluded instead.
+  static const _studentsAndWorkersOnly = [
+    'asylum',
+    'family',
+    'visitors',
+    'temporaryReligious',
+    'innovator',
+    'ancestryYms',
+    'britishCitizen',
+    'other',
+  ];
+
   static JourneyStageDef stageById(String id) =>
       stages.firstWhere((s) => s.id == id, orElse: () => stages.first);
 
@@ -82,6 +97,7 @@ class JourneyCatalog {
 
   static List<JourneyTaskDef> tasksFor({
     required MigrationPathway? pathway,
+    Corridor? corridor,
     Map<String, String> selectedTracks = const {},
   }) {
     return allTasks
@@ -90,6 +106,7 @@ class JourneyCatalog {
               (FeatureFlags.advisors ||
                   t.kind != JourneyTaskKind.advisorCheckpoint) &&
               t.matchesPathway(pathway) &&
+              t.matchesCorridor(corridor) &&
               t.matchesTracks(selectedTracks),
         )
         .toList();
@@ -97,8 +114,11 @@ class JourneyCatalog {
 
   /// Stage → step outline for the Journey companion. Lets it name a related
   /// step when a member drifts (never a fixed reply).
-  static String processMapForCompanion({MigrationPathway? pathway}) {
-    final tasks = tasksFor(pathway: pathway);
+  static String processMapForCompanion({
+    MigrationPathway? pathway,
+    Corridor? corridor,
+  }) {
+    final tasks = tasksFor(pathway: pathway, corridor: corridor);
     final lines = <String>[];
     for (final stage in stages) {
       final titles = [
@@ -278,7 +298,8 @@ class JourneyCatalog {
           'The right endorsing body must fit your business before you build a full plan.',
       kind: JourneyTaskKind.submitText,
       learnBody:
-          'Cover your business idea, stage, and any endorsing bodies you are considering.',
+          'Cover your business idea, stage, and any endorsing bodies you are considering. '
+          'Compare each body’s criteria and fees on its own site, as they change.',
       openingAsk:
           'What is your business idea, and which endorsing bodies are you considering?',
       collectFields: ['otherNote', 'fundingSource', 'professionalBody'],
@@ -442,6 +463,111 @@ class JourneyCatalog {
           'Cover your goal, constraints, and what you have already tried.',
       openingAsk:
           'What is your goal, what limits you, and what have you already tried?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-students-atas',
+      stageId: 'stage-1',
+      pathwayScope: 'students',
+      title: 'Check if you need an ATAS certificate',
+      whyItMatters:
+          'Some postgraduate courses in sensitive subjects need clearance before you apply, and missing it can lead to a refusal.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check whether your course subject and level need an ATAS certificate. Check the current rule on GOV.UK. Ask your university if you are unsure.',
+      openingAsk:
+          'What course and level are you applying for, and has your university mentioned ATAS?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-workers-dbs',
+      stageId: 'stage-1',
+      pathwayScope: 'workers',
+      title: 'Check criminal record certificate requirements',
+      whyItMatters:
+          'Some roles, such as health, education and security, need a criminal record check before you can start.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Find out whether your target role needs a criminal record certificate, and whether it must cover countries you have lived in. Check the current rule on GOV.UK. Ask your employer too.',
+      openingAsk:
+          'Does your target role involve health, education, children or security work?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-students-school-apply',
+      stageId: 'stage-1',
+      pathwayScope: 'students',
+      title: 'Shortlist universities and track your offers',
+      whyItMatters:
+          'Only licensed sponsors can support a student visa, and your offers decide what you can do next.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'List your shortlisted universities, whether each is on the sponsor register, your application dates, and whether each offer is conditional or unconditional.',
+      openingAsk:
+          'Which universities have you shortlisted, and where is each application?',
+      collectFields: ['course', 'institution', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's1-sponsorship-edge-profile',
+      stageId: 'stage-1',
+      title: 'Build a profile sponsors notice',
+      whyItMatters:
+          'A clear record of projects, leadership and skills helps UK employers see you as a sponsorship-ready candidate.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: _studentsAndWorkersOnly,
+      learnBody:
+          'Update your LinkedIn and CV with real projects, results and leadership roles, and note competitions or portfolio work that match the jobs you want. Only include what you can evidence.',
+      openingAsk:
+          'Which projects or roles best show what you can do for a UK employer?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-ng-nin-passport-link',
+      stageId: 'stage-1',
+      corridorScope: 'nigeria',
+      title: 'Match your NIN details to your passport',
+      whyItMatters:
+          'Name or date-of-birth mismatches between your NIN record and your passport can block applications and travel.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Compare the name spelling and date of birth on your National Identity Number record with your passport. If they differ, plan the correction with the National Identity Management Commission before you apply for anything.',
+      openingAsk:
+          'Do the name and date of birth on your NIN record match your passport exactly?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-ng-certificates',
+      stageId: 'stage-1',
+      corridorScope: 'nigeria',
+      title: 'Collect and verify your certificates',
+      whyItMatters:
+          'Slow school and exam-board verification is a common reason applications stall.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen', 'visitors', 'asylum'],
+      learnBody:
+          'Gather your exam-board certificates, degree certificate and transcripts. Ask each issuer early how verification works and how long it takes, and keep certified copies.',
+      openingAsk:
+          'Which certificates do you already have, and which still need requesting?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-scam-visa-fraud',
+      stageId: 'stage-1',
+      title: 'Spot visa and document fraud',
+      whyItMatters:
+          'Fake documents, bought visas and guaranteed job letters can end your application and risk a ban.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Know the warning signs: anyone selling a visa, offering a guaranteed job letter, or asking you to bypass checks. Use only official sources and registered advisers, and report offers that look wrong.',
+      openingAsk:
+          'Has anyone offered you a visa, job letter or shortcut that sounded too good to be true?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-data-protection',
+      stageId: 'stage-1',
+      title: 'Keep your personal details safe',
+      whyItMatters:
+          'Passport, phone and ID numbers shared in public can be used for fraud.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Never post passport, phone, national ID or bank details in the community. Share documents only through your Journey vault or with official bodies, and report anyone who asks for them.',
+      openingAsk:
+          'Do you know which details you should never post in chat?',
     ),
   ];
 
@@ -674,6 +800,58 @@ class JourneyCatalog {
       openingAsk:
           'What can you fund yourself, and which documents do you already hold?',
     ),
+    const JourneyTaskDef(
+      id: 's2-translations',
+      stageId: 'stage-2',
+      title: 'Get certified translations',
+      whyItMatters:
+          'Documents that are not in English usually need a certified translation to be accepted.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen'],
+      learnBody:
+          'List documents that are not in English, such as certificates, bank statements and civil records. Check the current rule on GOV.UK. Use a translator who can certify their work.',
+      openingAsk:
+          'Which of your documents are not in English?',
+    ),
+    const JourneyTaskDef(
+      id: 's2-workers-salary-threshold',
+      stageId: 'stage-2',
+      pathwayScope: 'workers',
+      title: 'Check the salary rules for your role',
+      whyItMatters:
+          'The pay for your job must meet the route rules, and those rules change.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Find the current salary threshold and going rate for your occupation, and compare them with your offer or target pay. Check the current rule on GOV.UK. Raise any gap early.',
+      openingAsk:
+          'What is the pay for the role you are targeting?',
+    ),
+    const JourneyTaskDef(
+      id: 's2-students-maintenance-period',
+      stageId: 'stage-2',
+      pathwayScope: 'students',
+      title: 'Plan when your funds must be held',
+      whyItMatters:
+          'Funds must be held for a set period before you apply, and the evidence format matters.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check the current amount, how long funds must be held, and the accepted statement format. Check the current rule on GOV.UK. Work back from your planned application date.',
+      openingAsk:
+          'When do you plan to apply, and where will the funds be held?',
+    ),
+    const JourneyTaskDef(
+      id: 's2-sponsorship-grants',
+      stageId: 'stage-2',
+      title: 'Look for grants, scholarships and sponsorship',
+      whyItMatters:
+          'Funding you do not have to repay lowers your budget risk.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen'],
+      learnBody:
+          'List government scholarships, NGO funding and sponsor options you may qualify for, with their deadlines and requirements. Be wary of anyone who asks for a fee to guarantee a grant.',
+      openingAsk:
+          'Which funding options have you looked at so far?',
+    ),
   ];
 
   // —— Stage 3 ——
@@ -712,7 +890,9 @@ class JourneyCatalog {
       whyItMatters:
           'CoS details must match your visa file before you submit.',
       kind: JourneyTaskKind.submitFile,
-      learnBody: 'List CoS fields that need checking, then upload your dossier.',
+      learnBody:
+          'Check the CoS reference number, sponsor licence and salary against your '
+          'job offer, list anything that does not match, then upload your dossier.',
     ),
     const JourneyTaskDef(
       id: 's3-students-cas',
@@ -722,7 +902,9 @@ class JourneyCatalog {
       whyItMatters:
           'Credibility interviews test consistency with your CAS and funds.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover CAS details and practice answers.',
+      learnBody:
+          'Cover CAS details, then practise answers to likely credibility '
+          'questions out loud, as in a mock interview.',
     ),
     const JourneyTaskDef(
       id: 's3-asylum-interview',
@@ -831,7 +1013,8 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Pre-departure ready',
       excludedPathways: ['britishCitizen'],
-      learnBody: 'Cover flights, TB timing, and landing cash.',
+      learnBody:
+          'Cover flights, TB timing (see the TB test step), and landing cash.',
     ),
     const JourneyTaskDef(
       id: 's3-citizen-landing-plan',
@@ -843,6 +1026,46 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Citizen pre-departure ready',
       learnBody: 'Cover flights and landing cash.',
+    ),
+    const JourneyTaskDef(
+      id: 's3-tb-test',
+      stageId: 'stage-3',
+      title: 'Complete your TB test if required',
+      whyItMatters:
+          'Applicants from some countries need a TB test at an approved clinic before they apply.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen', 'visitors'],
+      learnBody:
+          'Check whether you need a TB test, then book at an approved clinic for your country well before your visa application. Check the current rule on GOV.UK. Keep the certificate with your dossier.',
+      openingAsk:
+          'Have you checked whether you need a TB test, and where the approved clinic is?',
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-visa-appointment',
+      stageId: 'stage-3',
+      corridorScope: 'nigeria',
+      title: 'Prepare for your visa biometrics appointment',
+      whyItMatters:
+          'A missed or badly prepared appointment delays the decision on your application.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Book your biometrics appointment at a UK visa application centre in Nigeria, confirm the booking, and bring what the centre lists. Use the official booking site only.',
+      openingAsk:
+          'Have you booked your appointment, and what do you still need to bring?',
+    ),
+    const JourneyTaskDef(
+      id: 's3-scam-documents',
+      stageId: 'stage-3',
+      title: 'Check your agents and documents are genuine',
+      whyItMatters:
+          'Fake letters, paid shortcuts and recruitment scams cost applicants money and visas.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Verify that any agent, sponsor or recruiter is registered and real before you pay or send documents. Healthcare and job recruitment scams often ask for upfront fees.',
+      openingAsk:
+          'Has anyone asked you to pay for a job letter or sponsorship?',
     ),
   ];
 
@@ -922,7 +1145,10 @@ class JourneyCatalog {
       whyItMatters:
           'Without a local account and tax ID, payroll and rent stall.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover bank and tax ID progress.',
+      learnBody:
+          'Cover bank and tax ID progress. If you have no fixed address yet, ask '
+          'about accounts that accept an introduction letter from your university '
+          'or employer with your passport and eVisa details.',
     ),
     const JourneyTaskDef(
       id: 's4-citizen-electoral-roll',
@@ -961,6 +1187,114 @@ class JourneyCatalog {
       whyItMatters:
           'Book a human review before you sign irreversible contracts.',
       kind: JourneyTaskKind.advisorCheckpoint,
+    ),
+    const JourneyTaskDef(
+      id: 's4-council-tax',
+      stageId: 'stage-4',
+      title: 'Register for Council Tax',
+      whyItMatters:
+          'You may be liable from the day you move in, and unpaid bills lead to penalties.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Contact your local council when you move in to register. Ask about discounts or exemptions, for example for full-time students. Check the current rule on GOV.UK.',
+      openingAsk:
+          'Have you registered with your local council yet?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-tv-licence',
+      stageId: 'stage-4',
+      title: 'Check if you need a TV Licence',
+      whyItMatters:
+          'You need one to watch live TV or use BBC iPlayer, and shared houses can differ.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check the current TV Licensing rules, including shared houses with separate tenancies and student halls.',
+      openingAsk:
+          'Do you watch live TV or BBC iPlayer at your address?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-driving-licence',
+      stageId: 'stage-4',
+      title: 'Use or exchange your driving licence',
+      whyItMatters:
+          'Some foreign licences can be exchanged without a test, and others can be used only for a limited time.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check the rules for your licence: whether you can exchange it, how long you can drive on it, and when you must take UK tests. Check the current rule on GOV.UK.',
+      openingAsk:
+          'Which country issued your licence, and when did you arrive?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-dentist',
+      stageId: 'stage-4',
+      title: 'Register with a dentist',
+      whyItMatters:
+          'NHS dental places are limited and registration is not automatic.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Search for NHS practices taking new patients and call several. Ask about waiting times and costs, and about urgent care in the meantime.',
+      openingAsk:
+          'Have you looked for an NHS dentist near you?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-utilities',
+      stageId: 'stage-4',
+      title: 'Set up utilities and broadband',
+      whyItMatters:
+          'Gas, electricity, water and broadband must be opened or transferred when you move in.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Take meter readings on day one, find out which suppliers serve your address, and open or transfer each account. Check whether any bills are included in your rent.',
+      openingAsk:
+          'Which utilities are included in your rent and which do you need to open?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-tenancy-rights',
+      stageId: 'stage-4',
+      title: 'Know your tenancy rights and deposit protection',
+      whyItMatters:
+          'Your deposit and your home are protected only if your landlord follows the rules.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check that your deposit is placed in an approved protection scheme and that you receive the details. Understand right-to-rent checks and notice rules, and know where to get help. Check the current rule on GOV.UK.',
+      openingAsk:
+          'Has your landlord told you which scheme protects your deposit?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-mobile-phone',
+      stageId: 'stage-4',
+      title: 'Get a UK mobile number',
+      whyItMatters:
+          'Banks, GPs and employers often need a UK number to verify you.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Compare pay-as-you-go and contract options and start with the one you can set up fastest. Keep the number for banking, the NHS and job applications.',
+      openingAsk:
+          'Do you have a UK number yet?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-scam-housing-job',
+      stageId: 'stage-4',
+      title: 'Avoid housing and job scams',
+      whyItMatters:
+          'Paying a deposit before a viewing, or accepting an odd work-from-home offer, is a common scam.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Never pay a deposit or send ID before you have seen a property in person or on a verified video call. Treat work-from-home offers that ask for money or your passport as scams, and report them.',
+      openingAsk:
+          'Has anyone asked you to pay before a viewing, or sent a job offer that felt odd?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-scam-remittance',
+      stageId: 'stage-4',
+      title: 'Avoid money transfer and investment scams',
+      whyItMatters:
+          'Offers to double your money or cheap off-market rates can cost you everything.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Use regulated providers and compare fees. Be wary of crypto offers, off-book exchange rates and urgent loans, and report them.',
+      openingAsk:
+          'Have you been offered a way to send or grow money that sounded too good?',
     ),
   ];
 
@@ -1084,6 +1418,45 @@ class JourneyCatalog {
           'restructuring income across corridors.',
       kind: JourneyTaskKind.advisorCheckpoint,
     ),
+    const JourneyTaskDef(
+      id: 's5-pension',
+      stageId: 'stage-5',
+      title: 'Understand workplace pension enrolment',
+      whyItMatters:
+          'You may be enrolled automatically, and opting out can mean losing employer contributions.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Find out whether your employer enrols you automatically, what comes out of your pay, and what happens if you opt out. Check the current rule on GOV.UK.',
+      openingAsk:
+          'Has your employer told you about a workplace pension?',
+    ),
+    const JourneyTaskDef(
+      id: 's5-payslip',
+      stageId: 'stage-5',
+      title: 'Read your payslip deductions',
+      whyItMatters:
+          'Tax, National Insurance, pension and loan deductions decide your take-home pay.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Go through each line of your payslip and note what each deduction is for. Query anything you do not recognise with payroll.',
+      openingAsk:
+          'Which lines on your payslip are you unsure about?',
+    ),
+    const JourneyTaskDef(
+      id: 's5-self-assessment',
+      stageId: 'stage-5',
+      title: 'Register for Self Assessment',
+      whyItMatters:
+          'If you work for yourself, you must register on time and file a return.',
+      kind: JourneyTaskKind.learn,
+      trackKey: 'career_track',
+      trackId: 'side_hustle',
+      excludedPathways: ['britishCitizen'],
+      learnBody:
+          'Check when you must register with HMRC and file a return, and what records to keep. Check the current rule on GOV.UK. If you are on a visa, confirm self-employment is allowed first.',
+      openingAsk:
+          'When did you start earning outside payroll?',
+    ),
   ];
 
   // —— Stages 6–7 education-only ——
@@ -1157,6 +1530,58 @@ class JourneyCatalog {
           'Track monthly support after UK bills, sponsor income thresholds, '
           'and evidence of relationship and accommodation. Check current rules '
           'on GOV.UK.',
+    ),
+    const JourneyTaskDef(
+      id: 's6-child-benefit',
+      stageId: 'stage-6',
+      title: 'Check Child Benefit eligibility',
+      whyItMatters:
+          'Eligibility can depend on your immigration status and visa conditions.',
+      kind: JourneyTaskKind.learn,
+      trackKey: 'arrival_track',
+      trackId: 'family',
+      learnBody:
+          'Check whether your visa conditions and residence allow Child Benefit, and how to claim. Check the current rule on GOV.UK.',
+      openingAsk:
+          'Do you have children living with you in the UK?',
+    ),
+    const JourneyTaskDef(
+      id: 's6-school-transition',
+      stageId: 'stage-6',
+      title: 'Plan school moves for your children',
+      whyItMatters:
+          'Moving between schools, or to secondary school, has set deadlines.',
+      kind: JourneyTaskKind.learn,
+      trackKey: 'arrival_track',
+      trackId: 'family',
+      learnBody:
+          'Note application deadlines for your local council, how in-year transfers work, and which documents are needed.',
+      openingAsk:
+          'Which school year is each child in?',
+    ),
+    const JourneyTaskDef(
+      id: 's6-remittance-comparison',
+      stageId: 'stage-6',
+      title: 'Compare regulated ways to send money home',
+      whyItMatters:
+          'Fees and exchange rates differ, and regulated providers protect your money.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Compare providers on fee, exchange rate, speed and regulation for sending money to your home country, and check that each provider is authorised.',
+      openingAsk:
+          'Which providers have you used or been offered?',
+    ),
+    const JourneyTaskDef(
+      id: 's6-scam-investment',
+      stageId: 'stage-6',
+      title: 'Avoid investment scams at home and abroad',
+      whyItMatters:
+          'Promised guaranteed returns are the most common sign of an investment scam.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check that an investment or property seller is regulated and real before you pay, and never rely on promises of guaranteed returns.',
+      openingAsk:
+          'Has anyone pitched you an investment with guaranteed returns?',
     ),
   ];
 

@@ -3,6 +3,8 @@ import 'package:gudgide/features/chat/community_rules.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 
+const _topicTags = ['visa', 'housing', 'school'];
+
 RoomMessage _msg(String id, String author, {String? name, bool ai = false}) =>
     RoomMessage(
       id: id,
@@ -71,11 +73,16 @@ void main() {
     });
   });
 
-  test('composerSuggestions with a high limit lists every topic', () {
+  test('composerSuggestions with a high limit lists every topic given', () {
     final topic = activeComposerToken('#', 1)!;
     expect(
-      composerSuggestions(topic, memberHandles: const [], limit: 100).length,
-      kChatTopics.length,
+      composerSuggestions(
+        topic,
+        memberHandles: const [],
+        topicTags: _topicTags,
+        limit: 100,
+      ),
+      _topicTags,
     );
   });
 
@@ -92,15 +99,26 @@ void main() {
 
   test('composerSuggestions offers the guide first and filters', () {
     final mention = activeComposerToken('@', 1)!;
-    expect(composerSuggestions(mention, memberHandles: ['Tunde']).take(2), [
-      'gudgide',
-      'Tunde',
-    ]);
+    expect(
+      composerSuggestions(
+        mention,
+        memberHandles: ['Tunde'],
+        topicTags: _topicTags,
+      ).take(2),
+      ['gudgide', 'Tunde'],
+    );
     final topic = activeComposerToken('#ho', 3)!;
-    expect(composerSuggestions(topic, memberHandles: const []), [
-      'housing', // prefix match first
-      'school', // then contains match
-    ]);
+    expect(
+      composerSuggestions(
+        topic,
+        memberHandles: const [],
+        topicTags: _topicTags,
+      ),
+      [
+        'housing', // prefix match first
+        'school', // then contains match
+      ],
+    );
   });
 
   test(

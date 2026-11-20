@@ -134,6 +134,7 @@ npm run seed:directory   # directoryListings for WC1/EC1/B1/M1/EH1/CF10 + NG
 | Nightly GCS archive | Export succeeded; retention / Bucket Lock only post-DPIA |
 | Corpus watcher (`watchCorpus`) | Scheduler fired; Tier 1 material changes → `pending_review` + plain-English `escalations` / alert email; unchanged → cheap `lastVerifiedAt` bump. Staff act in **Admin → Knowledge reviews** (`approveKnowledgeDoc` / `deferKnowledgeReview`) |
 | Knowledge versions | `knowledgeVersions` grows on overwrite; mirrored to BigQuery `gudgide_iso.knowledge_versions` via `onKnowledgeVersionCreated` |
+| Topic research (`refreshTopicResearchDue`) | Daily 03:00 UTC; researches up to 8 never-researched or due chat topics with live search into `topicResearch/{tag}`. Failures show as `lastError` in **Admin → Topic research** and retry after 24h. See [design/topic-research.md](./design/topic-research.md) |
 | Knowledge GCS export | Nightly `exportKnowledgeArchive` → `gs://gudgide-knowledge-archive/…` (Bucket Lock deferred until DPIA) |
 | Vector retrieve | Vertex `text-embedding-004` on `ragCorpus.embedding`; backfill `npm run embed:corpus` or staff callable `embedKnowledgeDocs`. Create the vector index once (CLI currently rejects vectorConfig in `firestore.indexes.json`): `gcloud firestore indexes composite create --project=gudgide --collection-group=ragCorpus --query-scope=COLLECTION --field-config=field-path=embedding,vector-config='{"dimension":"768","flat":"{}"}'` |
 | Partner Tier 2 | Callable `partnerUpsertRule` (partner role / staff); >15% price jump → HITL |

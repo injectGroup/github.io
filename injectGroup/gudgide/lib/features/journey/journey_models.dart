@@ -146,6 +146,7 @@ class JourneyTaskDef {
     required this.whyItMatters,
     required this.kind,
     this.pathwayScope = 'all',
+    this.corridorScope = 'all',
     this.excludedPathways = const [],
     this.trackId,
     this.trackKey,
@@ -166,6 +167,12 @@ class JourneyTaskDef {
 
   /// `all` or a [MigrationPathway.name].
   final String pathwayScope;
+
+  /// `all` or a [Corridor.name] (`nigeria` / `uk`).
+  ///
+  /// Why: origin-country steps (NIN, certificates, visa appointment) only apply
+  /// to members whose corridor is Nigeria; pathway alone cannot express that.
+  final String corridorScope;
 
   /// Pathway names that never see this task (e.g. visa-only shared briefs).
   final List<String> excludedPathways;
@@ -203,6 +210,12 @@ class JourneyTaskDef {
     if (pathwayScope == 'all') return true;
     if (pathway == null) return pathwayScope == 'other';
     return pathwayScope == pathway.name;
+  }
+
+  /// A null [corridor] means "do not filter" (tests, pathway-only callers).
+  bool matchesCorridor(Corridor? corridor) {
+    if (corridorScope == 'all' || corridor == null) return true;
+    return corridorScope == corridor.name;
   }
 
   bool matchesTracks(Map<String, String> selectedTracks) {

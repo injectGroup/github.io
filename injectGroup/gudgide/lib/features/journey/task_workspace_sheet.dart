@@ -709,6 +709,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           journeyCollectFields: resolveJourneyCollectFields(def),
           journeyProcessMap: JourneyCatalog.processMapForCompanion(
             pathway: widget.session.pathway,
+            corridor: widget.session.corridor,
           ),
         ),
       );

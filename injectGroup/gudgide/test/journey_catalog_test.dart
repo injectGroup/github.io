@@ -99,6 +99,49 @@ void main() {
     }
   });
 
+  test('catalogue ids are unique and stage 1 ids keep the free-tier prefix', () {
+    final ids = JourneyCatalog.allTasks.map((t) => t.id).toList();
+    expect(ids.toSet().length, ids.length);
+    // Why: firestore.rules and functions/lib/aiQuota.js only let Free members
+    // write tasks whose id matches `s1-…`.
+    for (final task in JourneyCatalog.allTasks) {
+      final stageNumber = task.stageId.replaceFirst('stage-', '');
+      expect(task.id, startsWith('s$stageNumber-'), reason: task.id);
+    }
+  });
+
+  test('corridor-only tasks reach the matching corridor only', () {
+    final nigeria = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.workers,
+      corridor: Corridor.nigeria,
+    ).map((t) => t.id).toSet();
+    final uk = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.workers,
+      corridor: Corridor.uk,
+    ).map((t) => t.id).toSet();
+
+    expect(nigeria, contains('s1-ng-nin-passport-link'));
+    expect(nigeria, contains('s3-ng-visa-appointment'));
+    expect(uk, isNot(contains('s1-ng-nin-passport-link')));
+    expect(uk, isNot(contains('s3-ng-visa-appointment')));
+    // Shared steps stay on both corridors.
+    expect(uk, contains('s1-scam-visa-fraud'));
+    expect(nigeria, contains('s1-scam-visa-fraud'));
+  });
+
+  test('pathway-specific gap tasks reach their pathway only', () {
+    final students = JourneyCatalog.tasksFor(pathway: MigrationPathway.students)
+        .map((t) => t.id)
+        .toSet();
+    final workers = JourneyCatalog.tasksFor(pathway: MigrationPathway.workers)
+        .map((t) => t.id)
+        .toSet();
+    expect(students, contains('s1-students-atas'));
+    expect(workers, isNot(contains('s1-students-atas')));
+    expect(workers, contains('s1-workers-dbs'));
+    expect(students, isNot(contains('s1-workers-dbs')));
+  });
+
   test('every submit_text and submit_file task has a collectFields contract', () {
     for (final task in JourneyCatalog.allTasks) {
       final fields = resolveJourneyCollectFields(task);

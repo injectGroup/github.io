@@ -54,6 +54,39 @@ Stages 6–7 are interactive learn/submit education after Stage 5. Live remittan
 
 Tracks are stored on `journeys/{uid}.selectedTracks` and filter which catalog tasks appear.
 
+## Corridor scope
+
+`JourneyTaskDef.corridorScope` is `all` (default) or a `Corridor` name (`nigeria`, `uk`). `JourneyCatalog.tasksFor(pathway:, corridor:, selectedTracks:)` drops tasks whose scope does not match the member's corridor. Nigeria-only steps (NIN–passport link, certificates, visa-centre appointment) therefore never reach UK-corridor members. A `null` corridor keeps every task (tests, anonymous previews).
+
+## Gap tasks (31 learn / submit steps)
+
+Added to close the gaps between the curriculum and the full diaspora journey. All are `learn` except `s1-students-school-apply` (`submit_text`). Copy never hardcodes fees, thresholds or dates — it points to the current GOV.UK rule instead.
+
+| Stage | New task ids |
+| --- | --- |
+| 1 | `s1-students-atas`, `s1-workers-dbs`, `s1-students-school-apply`, `s1-sponsorship-edge-profile`, `s1-ng-nin-passport-link`, `s1-ng-certificates`, `s1-scam-visa-fraud`, `s1-data-protection` |
+| 2 | `s2-translations`, `s2-workers-salary-threshold`, `s2-students-maintenance-period`, `s2-sponsorship-grants` |
+| 3 | `s3-tb-test`, `s3-ng-visa-appointment`, `s3-scam-documents` |
+| 4 | `s4-council-tax`, `s4-tv-licence`, `s4-driving-licence`, `s4-dentist`, `s4-utilities`, `s4-tenancy-rights`, `s4-mobile-phone`, `s4-scam-housing-job`, `s4-scam-remittance` |
+| 5 | `s5-pension`, `s5-payslip`, `s5-self-assessment` |
+| 6 | `s6-child-benefit`, `s6-school-transition`, `s6-remittance-comparison`, `s6-scam-investment` |
+
+The copy of five existing tasks was extended instead of duplicated: `s1-innovator-endorsement`, `s3-workers-cos`, `s3-students-cas`, `s3-landing-plan`, `s4-financial-rails`.
+
+Rules kept: every id starts with its stage prefix (`s1-…` is the Free-tier write rule in `firestore.rules` and `functions/lib/aiQuota.js`); stage 1 stays Free, stage 2+ stays Plus.
+
+### Existing members
+
+New tasks **gate stage completion**. `_mergeMissingTrackTasks` adds them on load and `repairJourneyStageStatuses` reopens a stage that was Completed but now has an unverified task. Stage 4 grows from about 8 to about 17 tasks.
+
+### Tier 1 content review
+
+Visa, tax and benefit copy is ISO Tier 1 ([iso-document-control.md](./iso-document-control.md)): staff review before it is treated as released.
+
+## Chat topics
+
+Chat `#topics` map to stages and tasks: see [chat-tagging.md](./chat-tagging.md).
+
 ## Advisor checkpoints
 
 1. **Pre-visa** (Stage 3) — before non-refundable visa fees  

@@ -75,6 +75,23 @@ One user complaining 20 times = **1** toward the threshold.
 | Events & Meetups | `culture.events` | meetup, diaspora event, Independence Day, holiday dinner, networking night | Community Events widget |
 | Food & Cultural Goods | `culture.food` | African store, Asian store, Latin store, halal, kosher, spices, shipping from home | Local directory opportunity |
 
+### Journey stage and task mapping
+
+Each sub-category above lines up with Journey stages and catalogue tasks, so a cluster can point to the step that answers it. The full tag-level table is `kChatTopicTaxonomy` ([chat-tagging.md](./chat-tagging.md)).
+
+| Sub-category | Stages | Example tasks |
+| --- | --- | --- |
+| `problem.immigration` | 1–4, 6 | `s1-students-atas`, `s1-workers-dbs`, `s3-tb-test`, `s3-workers-cos`, `s4-digital-status` (eVisa, share code), `s6-ilr-tracker` |
+| `problem.housing` | 3–5 | `s4-housing`, `s4-tenancy-rights`, `s4-council-tax`, `s4-utilities`, `s4-tv-licence` |
+| `problem.banking` | 2, 4–6 | `s4-financial-rails` (incl. no fixed address), `s5-credit`, `s5-tax-code`, `s5-payslip`, `s5-pension`, `s5-self-assessment`, `s6-remittance-comparison` |
+| `problem.employment` | 1–2, 5 | `s1-sponsorship-edge-profile`, `s2-workers-salary-threshold`, `s5-cv`, `s5-license` |
+| `problem.healthcare` | 1–7 | `s4-healthcare`, `s4-dentist` (mental health and Talking Therapies via `#mental-health`) |
+| `problem.family` | 1–4, 6 | `s4-family-school`, `s6-child-benefit`, `s6-school-transition`, `s6-family-sponsor` |
+| `opportunity.service_gap` | 1–4 | `s2-translations`, `s2-citizen-shipping`, `s4-mobile-phone`, `s4-driving-licence` |
+| `opportunity.lifecycle` | 5–7 | `s7-wealth-plan`, `s7-home-invest`, `s7-trade` |
+| `safety.scam_*` | 1–7 | `s1-scam-visa-fraud`, `s3-scam-documents`, `s4-scam-housing-job`, `s4-scam-remittance`, `s6-scam-investment` |
+| `health.harassment` | 1–7 | `#community-safety` → `s4-learn-arrival` |
+
 ---
 
 ## 2. System architecture — four stages

@@ -42,22 +42,6 @@ class ComposerToken {
   int get hashCode => Object.hash(trigger, query, start, end);
 }
 
-/// Topics offered after `#`; the Journey rooms use the first three as well.
-const kChatTopics = <String>[
-  'launchpad',
-  'arrival',
-  'wealth',
-  'visa',
-  'documents',
-  'funding',
-  'housing',
-  'banking',
-  'jobs',
-  'travel',
-  'school',
-  'health',
-];
-
 /// Always offered first after `@` — the AI guide answers when mentioned.
 const kGuideHandle = 'gudgide';
 
@@ -149,15 +133,17 @@ List<String> memberHandles(
 }
 
 /// Suggestions for [token]: matches are case-insensitive and prefix matches
-/// come before contains matches.
+/// come before contains matches. [topicTags] is the ranked `#` list from
+/// `rankedTopicTags` (stage- and corridor-aware).
 List<String> composerSuggestions(
   ComposerToken token, {
   required List<String> memberHandles,
+  required List<String> topicTags,
   int limit = 8,
 }) {
   final pool = token.trigger == ComposerTrigger.mention
       ? <String>[kGuideHandle, ...memberHandles]
-      : kChatTopics;
+      : topicTags;
   final q = token.query.toLowerCase();
   if (q.isEmpty) return pool.take(limit).toList();
   final prefix = pool.where((s) => s.toLowerCase().startsWith(q));

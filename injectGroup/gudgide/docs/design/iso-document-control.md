@@ -125,6 +125,8 @@ Staff approval (Admin / Compliance) sets `approvedBy`, bumps `versionNumber`, ar
 
 ---
 
+Chat topic taxonomy and linked Journey task copy: [chat-tagging.md](./chat-tagging.md) · [journey-curriculum.md](./journey-curriculum.md) (visa/tax task copy is Tier 1).
+
 ## 5. Mapping to code
 
 | Surface | Role |
@@ -134,6 +136,7 @@ Staff approval (Admin / Compliance) sets `approvedBy`, bumps `versionNumber`, ar
 | `functions/lib/corpusWatcher.js` | Scheduler job: fetch → hash → bump or HITL |
 | `functions/lib/vertexAgent.js` | ISO control block + surface formatting + no-guess rule |
 | `functions/index.js` `ragChat` / `watchCorpus` | Pre-flight, gap HITL, schedule export |
+| `functions/lib/topicResearch.js` | Staff-only AI research briefs per chat topic, renewed on the ISO cycles ([topic-research.md](./topic-research.md)) |
 | `functions/scripts/seedRagCorpus.js` | Seed with ISO fields |
 | `knowledgeVersions` | Immutable prior versions |
 | Flutter `RagClient` | Surface `documentControl` / `autofillText` when present |

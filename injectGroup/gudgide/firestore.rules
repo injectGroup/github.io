@@ -361,6 +361,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // AI research briefs per chat topic. Staff notes only: members never read
+    // them and chat does not ground on them (docs/design/topic-research.md).
+    match /topicResearch/{tag} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
     match /journeys/{userId} {
       allow read: if signedIn() && (uid() == userId || isStaff() || hasDossierInvite(userId));
       allow write: if signedIn() && (uid() == userId || isStaff());

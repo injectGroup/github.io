@@ -65,6 +65,13 @@ const {
 } = require("./lib/journeyProfileHarvest");
 const { runCorpusWatcher } = require("./lib/corpusWatcher");
 const {
+  COLLECTION: TOPIC_RESEARCH_COLLECTION,
+  MANUAL_REFRESH_COOLDOWN_MS,
+  findTopic,
+  researchTopic,
+  runDueTopicResearch,
+} = require("./lib/topicResearch");
+const {
   applyApproval,
   archiveKnowledgeVersion,
   buildControlMetadata,
@@ -703,6 +710,13 @@ exports.ragChat = onCall(
     const travelPassportNationality = request.data?.travelPassportNationality
       ? String(request.data.travelPassportNationality)
       : passportNationality;
+    const travelPassportNationalities = Array.isArray(
+      request.data?.travelPassportNationalities,
+    )
+      ? request.data.travelPassportNationalities
+          .map((c) => String(c))
+          .filter(Boolean)
+      : undefined;
     const currentResidenceCountry = request.data?.currentResidenceCountry
       ? String(request.data.currentResidenceCountry)
       : undefined;
@@ -1042,6 +1056,7 @@ exports.ragChat = onCall(
           passportNationality: travelPassportNationality || passportNationality,
           nationalities,
           travelPassportNationality,
+          travelPassportNationalities,
           currentResidenceCountry,
           destinationCountry,
           householdStatus,
@@ -3406,6 +3421,49 @@ exports.watchCorpus = onSchedule(
     });
     console.log("watchCorpus_complete", JSON.stringify(summary));
     return summary;
+  }
+);
+
+/**
+ * Daily topic research: researches the most urgent never-researched or due
+ * chat topics with live search. Each topic renews on its ISO review cycle;
+ * the backlog drains over several days (see topicResearch.js).
+ */
+exports.refreshTopicResearchDue = onSchedule(
+  {
+    schedule: "0 3 * * *",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    const summary = await runDueTopicResearch(db, { limit: 8 });
+    console.log("refreshTopicResearchDue_complete", JSON.stringify(summary));
+    return summary;
+  }
+);
+
+/**
+ * Staff: research one topic now (Admin → Topic research → Refresh).
+ */
+exports.refreshTopicResearch = onCall(
+  { timeoutSeconds: 180, memory: "512MiB" },
+  async (request) => {
+    await requireStaffUid(request);
+    const topic = findTopic(request.data?.tag);
+    if (!topic) {
+      throw new HttpsError("invalid-argument", "Unknown topic");
+    }
+    const snap = await db.collection(TOPIC_RESEARCH_COLLECTION).doc(topic.tag).get();
+    const lastAttempt = snap.data()?.lastAttemptAt?.toDate?.();
+    if (lastAttempt && Date.now() - lastAttempt.getTime() < MANUAL_REFRESH_COOLDOWN_MS) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "This topic was just researched. Try again in a couple of minutes."
+      );
+    }
+    const result = await researchTopic(db, topic);
+    return { ok: result.ok, tag: topic.tag, error: result.error || null };
   }
 );
 

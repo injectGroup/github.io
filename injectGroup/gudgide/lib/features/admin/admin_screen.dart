@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
 import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
+import 'package:gudgide/features/admin/knowledge_library_panel.dart';
 import 'package:gudgide/features/admin/knowledge_review_panel.dart';
 import 'package:gudgide/features/admin/member_reports_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
+import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
 
@@ -109,6 +111,10 @@ class _AdminScreenState extends State<AdminScreen> {
         ],
         const SizedBox(height: 24),
         const KnowledgeReviewPanel(),
+        const SizedBox(height: 24),
+        const TopicResearchPanel(),
+        const SizedBox(height: 24),
+        const KnowledgeLibraryPanel(),
         const SizedBox(height: 24),
         const MemberReportsPanel(),
         const SizedBox(height: 24),

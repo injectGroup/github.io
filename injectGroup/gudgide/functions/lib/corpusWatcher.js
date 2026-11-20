@@ -8,6 +8,7 @@
 const {
   contentHash,
   inferIsoTier,
+  nextReviewDate,
   archiveKnowledgeVersion,
   priceJumpRequiresHitl,
   buildCorpusChangeReviewCopy,
@@ -94,6 +95,9 @@ async function runCorpusWatcher(db, opts = {}) {
       await doc.ref.set(
         {
           lastVerifiedAt: now,
+          // Why: without this the review date stayed at its seed value and
+          // Admin showed every verified source as overdue.
+          nextReviewDate: nextReviewDate(isoTier, now),
           contentHash: newHash || oldHash,
           updatedAt: now,
         },
@@ -202,6 +206,7 @@ async function runCorpusWatcher(db, opts = {}) {
       {
         contentHash: newHash,
         lastVerifiedAt: now,
+        nextReviewDate: nextReviewDate(isoTier, now),
         versionNumber: Math.max(1, Number(data.versionNumber || 1)) + 1,
         approvedBy: "system:watcher",
         status: "active",

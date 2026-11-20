@@ -63,6 +63,43 @@ void main() {
     );
   });
 
+  test('a completed stage that gains a new unverified task reopens', () {
+    // Why: new catalogue tasks gate stage completion, so members who finished
+    // a stage before the task existed must see it active again.
+    final defs = JourneyCatalog.tasksFor(pathway: null)
+        .where((t) => t.stageId == 'stage-1')
+        .toList();
+    final newTask = defs.firstWhere((t) => t.id == 's1-data-protection');
+
+    final progress = JourneyProgress(
+      activeStageId: 'stage-1',
+      entryStageId: 'stage-1',
+      stageStatus: {'stage-1': JourneyStageUiStatus.completed},
+      tasks: [
+        for (final def in defs)
+          JourneyTaskState(
+            id: def.id,
+            def: def,
+            status: def.id == newTask.id
+                ? JourneyTaskStatus.locked
+                : JourneyTaskStatus.verified,
+          ),
+      ],
+    );
+
+    final mutated = repairJourneyStageStatuses(progress, isPlus: false);
+
+    expect(mutated, isTrue);
+    expect(progress.statusFor('stage-1'), JourneyStageUiStatus.active);
+    expect(
+      progress
+          .tasksForStage('stage-1')
+          .firstWhere((t) => t.id == newTask.id)
+          .status,
+      JourneyTaskStatus.available,
+    );
+  });
+
   test('keeps genuinely completed stages after arrival', () {
     final defs = JourneyCatalog.tasksFor(pathway: null)
         .where(
