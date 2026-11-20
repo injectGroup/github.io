@@ -109,14 +109,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _onAdminSwitch(bool enabled) async {
     if (_adminBusy) return;
     setState(() => _adminBusy = true);
-    final result =
-        await _adminAccess.setAdminEnabled(session, enabled: enabled);
+    final result = await _adminAccess.setAdminEnabled(
+      session,
+      enabled: enabled,
+    );
     if (!mounted) return;
     setState(() => _adminBusy = false);
     if (!result.ok && result.message != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message!)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result.message!)));
     } else if (enabled && session.roles.contains('superAdmin')) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -146,10 +147,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           final adminSubtitle = !session.adminBootstrapClaimed
               ? 'First person to enable becomes super admin'
               : session.roles.contains('superAdmin')
-                  ? 'Super admin — invite staff from the Admin tab'
-                  : session.roles.contains('staff')
-                      ? 'Staff access enabled'
-                      : 'Invited — enable to open the Admin tab';
+              ? 'Super admin — invite staff from the Admin tab'
+              : session.roles.contains('staff')
+              ? 'Staff access enabled'
+              : 'Invited — enable to open the Admin tab';
 
           return ListView(
             children: [
@@ -161,7 +162,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               if (session.needsPassportNationality)
                 ListTile(
-                  leading: AppIcon(GudgideIcon.info, color: Theme.of(context).colorScheme.error,
+                  leading: AppIcon(
+                    GudgideIcon.info,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                   title: const Text('Add nationalities'),
                   subtitle: const Text(
@@ -176,12 +179,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   session.nationalities.isEmpty
                       ? 'Not set'
                       : session.nationalities
-                          .map(IsoCountries.labelFor)
-                          .join(', '),
+                            .map(IsoCountries.labelFor)
+                            .join(', '),
                 ),
                 trailing: const AppIcon(GudgideIcon.add),
                 onTap: () => _addNationality(context),
               ),
+              if (session.nationalities.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final code in session.nationalities)
+                        InputChip(
+                          label: Text(IsoCountries.labelFor(code)),
+                          deleteIcon: const AppIcon(
+                            GudgideIcon.close,
+                            size: 18,
+                          ),
+                          deleteButtonTooltipMessage:
+                              'Remove ${IsoCountries.labelFor(code)}',
+                          onDeleted: () => _removeNationality(context, code),
+                        ),
+                    ],
+                  ),
+                ),
               if (session.nationalities.isNotEmpty)
                 ListTile(
                   title: const Text('Travel passport'),
@@ -211,9 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 title: const Text('Household now'),
-                subtitle: Text(
-                  session.householdStatus?.label ?? 'Not set',
-                ),
+                subtitle: Text(session.householdStatus?.label ?? 'Not set'),
                 trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickHousehold(context),
               ),
@@ -300,7 +322,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 leading: const AppIcon(GudgideIcon.notifications),
                 title: const Text('Open notifications'),
-                subtitle: const Text('Journey, Workspace, dossier, and trust updates'),
+                subtitle: const Text(
+                  'Journey, Workspace, dossier, and trust updates',
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => NotificationsScreen.open(context),
               ),
@@ -324,7 +348,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   session.profile.email.isEmpty
                       ? 'Not registered yet'
                       : '${session.profile.email} · '
-                          '${session.profile.emailVerified ? 'verified' : 'not verified'}',
+                            '${session.profile.emailVerified ? 'verified' : 'not verified'}',
                 ),
                 trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => ChangeEmailScreen.open(context, session: session),
@@ -354,7 +378,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   session.banned
                       ? 'Chat access removed after $kMaxStrikes strikes'
                       : '${session.banStrikes}/$kMaxStrikes · '
-                          'Trust Score ${session.profile.reputation.trustScore.round()}',
+                            'Trust Score ${session.profile.reputation.trustScore.round()}',
                 ),
               ),
               const Divider(),
@@ -387,10 +411,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: const AppIcon(GudgideIcon.logout),
                               label: const Text('Sign out'),
                               style: FilledButton.styleFrom(
-                                backgroundColor:
-                                    Theme.of(context).colorScheme.error,
-                                foregroundColor:
-                                    Theme.of(context).colorScheme.onError,
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .error,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onError,
                                 minimumSize: const Size.fromHeight(48),
                               ),
                             ),
@@ -401,8 +427,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: const AppIcon(GudgideIcon.delete),
                       label: const Text('Delete account'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor:
-                            Theme.of(context).colorScheme.error,
+                        foregroundColor: Theme.of(context).colorScheme.error,
                         minimumSize: const Size.fromHeight(48),
                       ),
                     ),
@@ -443,9 +468,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _signingOut = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not sign out: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not sign out: $e')));
     }
   }
 
@@ -468,10 +492,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _deleteAccount() async {
     if (_accountBusy) return;
-    final scheduled = await DeleteAccountScreen.open(
-      context,
-      session: session,
-    );
+    final scheduled = await DeleteAccountScreen.open(context, session: session);
     if (!scheduled || !mounted) return;
     setState(() => _deletingAccount = true);
     try {
@@ -501,9 +522,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .toList(growable: false),
     );
     if (chosen == null) return;
-    final next = {...session.nationalities, chosen.trim().toUpperCase()}.toList()
-      ..sort();
-    final travel = session.travelPassportNationality ??
+    final next = {
+      ...session.nationalities,
+      chosen.trim().toUpperCase(),
+    }.toList()..sort();
+    final travel =
+        session.travelPassportNationality ??
         (next.length == 1 ? next.first : null);
     session.updateStructuredProfile(
       nationalities: next,
@@ -515,6 +539,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (next.length > 1 &&
         (session.travelPassportNationality == null ||
             !next.contains(session.travelPassportNationality))) {
+      await _pickTravelPassport(context);
+    }
+  }
+
+  Future<void> _removeNationality(BuildContext context, String code) async {
+    final next = session.nationalities.where((c) => c != code).toList();
+    final travel = session.travelPassportNationality;
+    final travelStillHeld = travel != null && next.contains(travel);
+    // Why: the travel passport must be one of the held nationalities.
+    final soleRemaining = next.length == 1 ? next.first : null;
+    session.updateStructuredProfile(
+      nationalities: next,
+      clearTravelPassportNationality: !travelStillHeld,
+      travelPassportNationality: travelStillHeld ? null : soleRemaining,
+    );
+    await _persistGuide();
+    if (!context.mounted) return;
+    if (next.length > 1 && !travelStillHeld) {
       await _pickTravelPassport(context);
     }
   }
@@ -566,9 +608,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _persistGuide();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Destination set to United Kingdom (GB)'),
-      ),
+      const SnackBar(content: Text('Destination set to United Kingdom (GB)')),
     );
   }
 

@@ -96,8 +96,7 @@ class SessionState extends ChangeNotifier {
   /// Firestore `users.accountStatus` — e.g. `scheduled_for_deletion`.
   String? accountStatus;
 
-  bool get isScheduledForDeletion =>
-      accountStatus == 'scheduled_for_deletion';
+  bool get isScheduledForDeletion => accountStatus == 'scheduled_for_deletion';
 
   /// Set when grace-period deletion was cancelled on this login/restore.
   bool deletionCancelledThisSession = false;
@@ -286,6 +285,7 @@ class SessionState extends ChangeNotifier {
   void updateStructuredProfile({
     List<String>? nationalities,
     String? travelPassportNationality,
+
     /// Legacy single-nationality setter — sets travel passport and ensures list.
     String? passportNationality,
     String? currentResidenceCountry,
@@ -294,18 +294,27 @@ class SessionState extends ChangeNotifier {
     FutureFamilySponsorship? futureFamilySponsorship,
     String? locationContextNote,
     bool clearFutureFamilySponsorship = false,
+
+    /// Why: null means "leave unchanged", so removing the held nationality that
+    /// was the travel passport needs an explicit clear.
+    bool clearTravelPassportNationality = false,
   }) {
     if (nationalities != null) {
-      this.nationalities = nationalities
-          .map((c) => c.trim().toUpperCase())
-          .where((c) => c.isNotEmpty)
-          .toSet()
-          .toList()
-        ..sort();
+      this.nationalities =
+          nationalities
+              .map((c) => c.trim().toUpperCase())
+              .where((c) => c.isNotEmpty)
+              .toSet()
+              .toList()
+            ..sort();
+    }
+    if (clearTravelPassportNationality) {
+      this.travelPassportNationality = null;
     }
     if (travelPassportNationality != null) {
-      this.travelPassportNationality =
-          travelPassportNationality.trim().toUpperCase();
+      this.travelPassportNationality = travelPassportNationality
+          .trim()
+          .toUpperCase();
     }
     if (passportNationality != null) {
       final code = passportNationality.trim().toUpperCase();
@@ -315,8 +324,9 @@ class SessionState extends ChangeNotifier {
       }
     }
     if (currentResidenceCountry != null) {
-      this.currentResidenceCountry =
-          currentResidenceCountry.trim().toUpperCase();
+      this.currentResidenceCountry = currentResidenceCountry
+          .trim()
+          .toUpperCase();
     }
     if (destinationCountry != null) {
       this.destinationCountry = destinationCountry.trim().toUpperCase();

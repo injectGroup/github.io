@@ -43,8 +43,9 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
   final _journey = JourneyService();
   final _email = TextEditingController();
   // Why: advisor sharing is hidden in v1 (FeatureFlags.advisors).
-  DossierShareRole _role =
-      FeatureFlags.advisors ? DossierShareRole.advisor : DossierShareRole.family;
+  DossierShareRole _role = FeatureFlags.advisors
+      ? DossierShareRole.advisor
+      : DossierShareRole.family;
   List<DossierShare> _outgoing = const [];
   List<DossierShare> _incoming = const [];
   bool _loading = true;
@@ -177,9 +178,9 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                   Text(
                     FeatureFlags.advisors
                         ? 'Invite advisors, family, or partners to view your live progress on Gudgide. '
-                            'Export is for people who will not join the platform.'
+                              'Export is for people who will not join the platform.'
                         : 'Invite family or partners to view your live progress on Gudgide. '
-                            'Export is for people who will not join the platform.',
+                              'Export is for people who will not join the platform.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 16),
@@ -196,6 +197,13 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                     autocorrect: false,
                     autofillHints: const [AutofillHints.email],
                     textInputAction: TextInputAction.send,
+                    // Why: the invite button sits below the role chips and can
+                    // fall under the keyboard; this one stays beside the field.
+                    suffixIcon: IconButton(
+                      tooltip: 'Send invite',
+                      onPressed: _inviting || !_emailValid ? null : _invite,
+                      icon: const AppIcon(GudgideIcon.send, filled: true),
+                    ),
                     onChanged: (_) => setState(() => _error = null),
                     onSubmitted: (_) => _invite(),
                   ),
@@ -211,12 +219,13 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                               role != DossierShareRole.advisor,
                         )
                         .map((role) {
-                      return ChoiceChip(
-                        label: Text(role.label),
-                        selected: _role == role,
-                        onSelected: (_) => setState(() => _role = role),
-                      );
-                    }).toList(),
+                          return ChoiceChip(
+                            label: Text(role.label),
+                            selected: _role == role,
+                            onSelected: (_) => setState(() => _role = role),
+                          );
+                        })
+                        .toList(),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(

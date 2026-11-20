@@ -1,4 +1,5 @@
 import 'package:gudgide/widgets/validated_text_field.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -80,8 +81,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   bool _busy = false;
   bool _companionBusy = false;
   bool _companionOpen = false;
+
   /// Why: learn auto-complete + Finish briefing must not double-submit.
   bool _learnCompleting = false;
+
   /// Why: submit/advisor/calculator CTA stays gray until companion finishes
   /// (stageComplete / draft) — including “already done” early unlocks.
   bool _companionProcessReady = false;
@@ -109,7 +112,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
     // Why: reopen with a prior draft/file means the process was already ready.
-    _companionProcessReady = widget.task.submissionText.trim().isNotEmpty ||
+    _companionProcessReady =
+        widget.task.submissionText.trim().isNotEmpty ||
         widget.task.attachedFileUrl.trim().isNotEmpty;
     // Why: companion opens immediately with structured welcome beats.
     _companionOpen = true;
@@ -147,11 +151,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   Duration _d(int ms) =>
       _reduceMotion ? Duration.zero : Duration(milliseconds: ms);
 
-  int _wordCount(String text) => text
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((w) => w.isNotEmpty)
-      .length;
+  int _wordCount(String text) =>
+      text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 
   Duration _typingDuration(String text) {
     final words = _wordCount(text);
@@ -287,113 +288,135 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Why: Send / Submit live in a bar pinned below the scroll area so they
+    // stay visible directly above the device keyboard (the sheet body shrinks
+    // by the keyboard inset; only the scroll area gives up space).
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppSheetHeader(
-              title: widget.isBackfill
-                  ? 'How long did this stage take you?'
-                  : def.title,
-              subtitle: _headerSubtitle,
-              onBack: _close,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.isBackfill) ...[
-                    Text(
-                      'A rough answer is fine — weeks or months. You do not need '
-                      'every document again. Personal details stay private.',
-                      style: GudGideChromeText.body(context),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  // Why: Progress is an action cue (stage completion), not scaffold
-                  // chrome — use on-surface styles so it stays clearly visible.
-                  Builder(
-                    builder: (context) {
-                      final (value, verified, total) = _stageProgress();
-                      final scheme = theme.colorScheme;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
+                  AppSheetHeader(
+                    title: widget.isBackfill
+                        ? 'How long did this stage take you?'
+                        : def.title,
+                    subtitle: _headerSubtitle,
+                    onBack: _close,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.isBackfill) ...[
                           Text(
-                            'Progress',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: scheme.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            'A rough answer is fine — weeks or months. You do not need '
+                            'every document again. Personal details stay private.',
+                            style: GudGideChromeText.body(context),
                           ),
-                          const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: value,
-                              minHeight: 8,
-                              color: scheme.primary,
-                              backgroundColor:
-                                  scheme.primary.withValues(alpha: 0.18),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 8),
+                        ],
+                        // Why: Progress is an action cue (stage completion), not scaffold
+                        // chrome — use on-surface styles so it stays clearly visible.
+                        Builder(
+                          builder: (context) {
+                            final (value, verified, total) = _stageProgress();
+                            final scheme = theme.colorScheme;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Progress',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: scheme.onSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: value,
+                                    minHeight: 8,
+                                    color: scheme.primary,
+                                    backgroundColor: scheme.primary.withValues(
+                                      alpha: 0.18,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '$verified of $total tasks verified in this stage',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        if (widget.task.aiAuditFeedback.isNotEmpty) ...[
+                          const SizedBox(height: 12),
                           Text(
-                            '$verified of $total tasks verified in this stage',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
+                            'AI verification',
+                            style: GudGideChromeText.sectionTitle(context),
+                          ),
+                          Text(
+                            widget.task.aiAuditFeedback,
+                            style: GudGideChromeText.description(context),
                           ),
                         ],
-                      );
-                    },
+                        const SizedBox(height: 12),
+                        _companionBanner(theme),
+                        if (_companionOpen) ...[
+                          const SizedBox(height: 8),
+                          _companionPanel(theme),
+                        ],
+                        const SizedBox(height: 16),
+                        ..._inputSection(theme),
+                      ],
+                    ),
                   ),
-                  if (widget.task.aiAuditFeedback.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      'AI verification',
-                      style: GudGideChromeText.sectionTitle(context),
-                    ),
-                    Text(
-                      widget.task.aiAuditFeedback,
-                      style: GudGideChromeText.description(context),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  _companionBanner(theme),
-                  if (_companionOpen) ...[
-                    const SizedBox(height: 8),
-                    _companionPanel(theme),
-                  ],
-                  const SizedBox(height: 16),
-                  ..._inputSection(theme),
-                  if (_error != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _error!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  _primaryActionButton(),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_companionOpen) ...[
+                  _companionComposer(),
+                  const SizedBox(height: 8),
+                ],
+                if (_error != null) ...[
+                  Text(
+                    _error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                _primaryActionButton(),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
   /// Learn: confirm-gated escape only. Other kinds: filled CTA until companion ready.
   Widget _primaryActionButton() {
-    final learnEscape =
-        def.kind == JourneyTaskKind.learn && !widget.isBackfill;
+    final learnEscape = def.kind == JourneyTaskKind.learn && !widget.isBackfill;
     final busy = _busy || _learnCompleting;
     if (learnEscape) {
       return OutlinedButton(
@@ -477,29 +500,40 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             onChanged: () => setState(() {}),
           ),
         ],
-        const SizedBox(height: 8),
-        TextField(
-          controller: _companionInput,
-          minLines: 1,
-          maxLines: 3,
-          maxLength: 1000,
-          buildCounter: nearLimitCounter,
-          enabled: !_companionBusy && _revealingIndex < 0,
-          decoration: const InputDecoration(
-            // Why: short prompt; companion may ask first or member replies.
-            labelText: 'Reply here',
-            border: OutlineInputBorder(),
+      ],
+    );
+  }
+
+  /// Reply field + Send, pinned above the keyboard by [build].
+  Widget _companionComposer() {
+    final canSend = !_companionBusy && _revealingIndex < 0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _companionInput,
+            minLines: 1,
+            maxLines: 3,
+            maxLength: 1000,
+            buildCounter: nearLimitCounter,
+            enabled: canSend,
+            textInputAction: TextInputAction.send,
+            decoration: const InputDecoration(
+              // Why: short prompt; companion may ask first or member replies.
+              labelText: 'Reply here',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _sendCompanionMessage(),
           ),
-          onSubmitted: (_) => _sendCompanionMessage(),
         ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.tonal(
-            onPressed: (_companionBusy || _revealingIndex >= 0)
-                ? null
-                : _sendCompanionMessage,
-            child: Text(_companionBusy ? 'Thinking…' : 'Send'),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: IconButton.filled(
+            onPressed: canSend ? _sendCompanionMessage : null,
+            icon: const AppIcon(GudgideIcon.send, filled: true),
+            tooltip: _companionBusy ? 'Thinking…' : 'Send',
           ),
         ),
       ],
@@ -539,7 +573,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     }
 
     final revealing =
-        index == _revealingIndex && _revealPhase == _CompanionRevealPhase.typing;
+        index == _revealingIndex &&
+        _revealPhase == _CompanionRevealPhase.typing;
     final animateAvatar = index == _history.length - 1 && !_companionBusy;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -593,11 +628,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        const BotAvatar(
-          shape: _kJourneyBotShape,
-          size: 36,
-          animate: true,
-        ),
+        const BotAvatar(shape: _kJourneyBotShape, size: 36, animate: true),
         const SizedBox(width: 10),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -670,8 +701,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         _text.text = aiMessagePlainText(autofill);
       }
       // Why: stageComplete = process done (incl. “already passed”); draft also unlocks.
-      final processReady = reply.stageComplete ||
-          (autofill != null && autofill.isNotEmpty);
+      final processReady =
+          reply.stageComplete || (autofill != null && autofill.isNotEmpty);
       setState(() {
         _companionAppActions = reply.appActions;
         _companionBusy = false;
