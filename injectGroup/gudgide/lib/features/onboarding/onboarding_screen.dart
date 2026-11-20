@@ -215,6 +215,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// composer to plain chat so the user can ask for a change.
   bool _chatMode = false;
 
+  /// Reveals the typed password on secret stages so symbols can be checked.
+  bool _showSecret = false;
+
   /// Non-secret device hint (email + first name) written after a sign-in or
   /// sign-up on this device; sign-out keeps it so the user can sign back in.
   final RememberedAccountStore _remembered = RememberedAccountStore();
@@ -267,6 +270,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.existingAccount ||
       _gateStage == _AccessGateStage.signIn ||
       _gateStage == _AccessGateStage.signInEmail;
+
+  /// Password entry steps. `existingAccount` is the retry after a wrong
+  /// password; it also accepts a different email, so it shares the plain text
+  /// keyboard (an email keyboard hides most symbols) and the Show/Hide toggle.
+  bool get _isSecretStage =>
+      _gateStage == _AccessGateStage.password ||
+      _gateStage == _AccessGateStage.signIn ||
+      _gateStage == _AccessGateStage.existingAccount;
 
   bool get _needsClarifyComposer =>
       _gateStage == _AccessGateStage.clarifyProfile;
@@ -2856,39 +2867,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: TextField(
                               controller: _composer,
                               enabled: !_accountBusy,
-                              // Why: the password step is a secure (obscured) box.
-                              // Its keyboard is plain text, not visiblePassword, so
-                              // @ and other symbols are on the keyboard. Chat mode
-                              // is plain text the user may read back.
-                              obscureText:
-                                  (_gateStage == _AccessGateStage.password ||
-                                          _gateStage ==
-                                              _AccessGateStage.signIn) &&
-                                      !_chatMode,
+                              // Why: password steps are a secure (obscured) box.
+                              // Their keyboard is plain text, not visiblePassword
+                              // and not the email keyboard, so @ and other symbols
+                              // are reachable. Chat mode is plain text the user
+                              // may read back.
+                              obscureText: _isSecretStage &&
+                                  !_chatMode &&
+                                  !_showSecret,
                               autocorrect: _chatMode || !_isCredentialStage,
-                              enableSuggestions:
-                                  (_gateStage != _AccessGateStage.password &&
-                                          _gateStage !=
-                                              _AccessGateStage.signIn) ||
-                                      _chatMode,
+                              enableSuggestions: !_isSecretStage || _chatMode,
                               // Why: the confirmation step also accepts words
                               // ("didn't get it", "wrong email"), so no number pad.
                               keyboardType: _chatMode ||
-                                      _gateStage == _AccessGateStage.password ||
-                                      _gateStage == _AccessGateStage.signIn ||
+                                      _isSecretStage ||
                                       _gateStage == _AccessGateStage.awaitOtp
                                   ? TextInputType.text
                                   : _gateStage == _AccessGateStage.email ||
                                           _gateStage ==
-                                              _AccessGateStage.signInEmail ||
-                                          _gateStage ==
-                                              _AccessGateStage.existingAccount
+                                              _AccessGateStage.signInEmail
                                       ? TextInputType.emailAddress
                                       : TextInputType.name,
                               textCapitalization: TextCapitalization.none,
                               textInputAction: TextInputAction.send,
                               decoration: InputDecoration(
                                 hintText: _composerHint,
+                                suffixIcon: _isSecretStage && !_chatMode
+                                    ? IconButton(
+                                        tooltip: _showSecret
+                                            ? 'Hide password'
+                                            : 'Show password',
+                                        onPressed: () => setState(
+                                          () => _showSecret = !_showSecret,
+                                        ),
+                                        icon: AppIcon(
+                                          _showSecret
+                                              ? GudgideIcon.visibilityOff
+                                              : GudgideIcon.visibilityOn,
+                                        ),
+                                      )
+                                    : null,
                               ),
                               onSubmitted: (_) => _submitAccountComposer(),
                             ),

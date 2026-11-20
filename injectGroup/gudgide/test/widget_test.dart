@@ -382,6 +382,35 @@ void main() {
     expect(guide.contexts.first.onboardingState?['stage'], 'firstName');
   });
 
+  testWidgets('each onboarding step opens the keyboard its input needs',
+      (tester) async {
+    await _reachFirstNameStep(tester, _happyPathGuide());
+    TextField composer() => tester.widget<TextField>(find.byType(TextField));
+
+    expect(composer().keyboardType, TextInputType.name);
+    expect(find.byTooltip('Show password'), findsNothing);
+
+    await _typeComposer(tester, 'Ada Okafor');
+    expect(composer().keyboardType, TextInputType.emailAddress);
+    expect(find.byTooltip('Show password'), findsNothing);
+
+    await _typeComposer(tester, 'ada@example.com');
+    await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+    await tester.pump();
+
+    // Password step: plain text keyboard (symbols reachable), masked, revealable.
+    expect(composer().keyboardType, TextInputType.text);
+    expect(composer().obscureText, isTrue);
+    expect(composer().enableSuggestions, isFalse);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(composer().obscureText, isFalse);
+    expect(composer().keyboardType, TextInputType.text);
+    await tester.tap(find.byTooltip('Hide password'));
+    await tester.pump();
+    expect(composer().obscureText, isTrue);
+  });
+
   group('"I already have an account" in onboarding chat', () {
     // Why: the guide used to answer "tap sign in" though no such control exists.
     // The app now asks for the email, then the password, without the guide.
@@ -550,6 +579,26 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets(
+        'retrying after a wrong password uses a text keyboard, masked, with Show',
+        (tester) async {
+      final auth = authWithAda()..emailCheckAvailable = false;
+      await typeNameAndEmail(tester, auth);
+      await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+      await tester.pump();
+      await _typeComposer(tester, 'wrong-Pass#1');
+
+      expect(find.text('Correct password, or a different email…'), findsOneWidget);
+      TextField composer() => tester.widget<TextField>(find.byType(TextField));
+      // Why: this box also takes a password, so it must not be the email keyboard
+      // (hides symbols) and must not echo the password in clear.
+      expect(composer().keyboardType, TextInputType.text);
+      expect(composer().obscureText, isTrue);
+      await tester.tap(find.byTooltip('Show password'));
+      await tester.pump();
+      expect(composer().obscureText, isFalse);
     });
 
     testWidgets('a brand-new email gets no existing-account notice',
