@@ -36,6 +36,7 @@ import 'package:gudgide/widgets/phone_edit_screen.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/change_locked_sheet.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
+import 'package:gudgide/widgets/profile_photo_cropper_screen.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -108,14 +109,8 @@ class ProfileScreen extends StatelessWidget {
                 title: 'Full legal name',
                 open: () => _editName(context),
               ),
-              onChangePhoto: () => _uploadImage(
-                context,
-                label: 'profile_photo',
-                noun: 'Photo',
-                apply: (url) => session.patchProfile(
-                  (cur) => cur.copyWith(profilePhotoUrl: url),
-                ),
-              ),
+              onOpenPhoto: () => _openPhotoEditor(context),
+              onChangePhoto: () => _pickAndCropProfilePhoto(context),
               onShareDossier: () {
                 final progress = session.journey ??
                     JourneyProgress(
@@ -734,31 +729,87 @@ class ProfileScreen extends StatelessWidget {
     await AuthService().persistProfile(session);
   }
 
+  /// Photo tap: open the current photo (or an empty state) in the crop editor.
+  Future<void> _openPhotoEditor(BuildContext context) async {
+    final bytes = session.profilePhotoBytes;
+    final network = ProfilePhotoAvatar.httpUrl(session.profile.profilePhotoUrl);
+    final ImageProvider? current = (bytes != null && bytes.isNotEmpty)
+        ? MemoryImage(bytes)
+        : network == null
+            ? null
+            : NetworkImage(network);
+    await _cropAndUploadProfilePhoto(context, image: current);
+  }
+
+  /// Camera badge: pick from the gallery first, then crop.
+  Future<void> _pickAndCropProfilePhoto(BuildContext context) async {
+    final InlineNoticeManager notices = InlineNoticeManager.instance;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2400,
+      );
+      if (picked == null || !context.mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!context.mounted) return;
+      await _cropAndUploadProfilePhoto(context, image: MemoryImage(bytes));
+    } catch (e) {
+      notices.error('upload-profile_photo', 'Photo could not be opened — try again');
+      debugPrint('profile_photo_pick_failed error=$e');
+    }
+  }
+
+  Future<void> _cropAndUploadProfilePhoto(
+    BuildContext context, {
+    required ImageProvider? image,
+  }) async {
+    final cropped = await ProfilePhotoCropperScreen.open(context, image: image);
+    if (cropped == null || !context.mounted) return;
+    await _uploadImage(
+      context,
+      label: 'profile_photo',
+      noun: 'Photo',
+      preparedBytes: cropped,
+      apply: (url) => session.patchProfile(
+        (cur) => cur.copyWith(profilePhotoUrl: url),
+      ),
+    );
+  }
+
   Future<void> _uploadImage(
     BuildContext context, {
     required String label,
     required String noun,
     required void Function(String url) apply,
     String? stampField,
+    Uint8List? preparedBytes,
   }) async {
     final slotId = 'upload-$label';
     final notices = InlineNoticeManager.instance;
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 75,
-        maxWidth: 1600,
-      );
-      if (picked == null) return;
-      notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
-      final bytes = await picked.readAsBytes();
+      final Uint8List bytes;
+      final String contentType;
+      if (preparedBytes != null) {
+        // Why: the profile photo editor already cropped and encoded to PNG.
+        bytes = preparedBytes;
+        contentType = 'image/png';
+        notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
+      } else {
+        final picked = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 75,
+          maxWidth: 1600,
+        );
+        if (picked == null) return;
+        notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
+        bytes = await picked.readAsBytes();
+        final mime = (picked.mimeType ?? '').trim().toLowerCase();
+        contentType = mime.startsWith('image/') ? mime : 'image/jpeg';
+      }
       // Why: show the photo immediately — NetworkImage can fail on web CORS.
       if (label == 'profile_photo') {
         session.setProfilePhotoBytes(bytes);
       }
-      final mime = (picked.mimeType ?? '').trim().toLowerCase();
-      final contentType =
-          mime.startsWith('image/') ? mime : 'image/jpeg';
       final url = await IdentityUploadService().uploadIdentityImage(
         bytes: bytes,
         label: label,
@@ -804,6 +855,7 @@ class _ProfileHero extends StatelessWidget {
     required this.onFeedback,
     required this.onOpenPlayerCard,
     required this.onEditName,
+    required this.onOpenPhoto,
     required this.onChangePhoto,
     required this.onShareDossier,
     this.photoBytes,
@@ -821,6 +873,7 @@ class _ProfileHero extends StatelessWidget {
   final VoidCallback onFeedback;
   final VoidCallback onOpenPlayerCard;
   final VoidCallback onEditName;
+  final VoidCallback onOpenPhoto;
   final VoidCallback onChangePhoto;
   final VoidCallback onShareDossier;
 
@@ -833,10 +886,12 @@ class _ProfileHero extends StatelessWidget {
 
     return Column(
       children: [
+        // Why: the avatar and camera badge must sit inside this Stack's bounds
+        // (148 header + 44 overhang). Children painted outside with
+        // Clip.none are not hit-tested, which made the camera button dead.
         SizedBox(
-          height: 148,
+          height: 192,
           child: Stack(
-            clipBehavior: Clip.none,
             children: [
               ClipPath(
                 clipper: const _ProfileHeaderWaveClipper(),
@@ -892,13 +947,13 @@ class _ProfileHero extends StatelessWidget {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: -44,
+                bottom: 0,
                 child: Center(
                   child: Stack(
                     children: [
                       InkWell(
                         borderRadius: BorderRadius.circular(16),
-                        onTap: onOpenPlayerCard,
+                        onTap: onOpenPhoto,
                         child: Container(
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
@@ -941,7 +996,7 @@ class _ProfileHero extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 56),
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
