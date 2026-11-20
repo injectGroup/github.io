@@ -181,6 +181,9 @@ void main() {
         decidedAt: DateTime.utc(2026, 11, 19),
       );
 
+      // Why: the session fallback is process-wide, so clear it between tests.
+      tearDown(() => AiConsentStore(preferencesLoader: unavailable).clear());
+
       test('load returns no decision instead of throwing', () async {
         final store = AiConsentStore(preferencesLoader: unavailable);
         expect(await store.load(), isNull);
@@ -199,6 +202,15 @@ void main() {
 
         await store.clear();
         expect(await store.load(), isNull);
+      });
+
+      test('a decision made in Settings is still on when Settings reopens',
+          () async {
+        await AiConsentStore(preferencesLoader: unavailable).save(decision);
+
+        // A new store object, as created when Settings is opened again.
+        final reopened = AiConsentStore(preferencesLoader: unavailable);
+        expect((await reopened.load())?.granted, isTrue);
       });
     });
   });

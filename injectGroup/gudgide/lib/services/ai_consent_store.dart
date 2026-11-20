@@ -76,7 +76,11 @@ class AiConsentStore {
   final Future<SharedPreferences> Function() _preferencesLoader;
 
   /// Set only while the device copy could not be written or removed.
-  AiConsentRecord? _sessionRecord;
+  ///
+  /// Why: static, because Settings, chat and onboarding each create their own
+  /// store object. A per-object fallback is lost as soon as Settings closes, so
+  /// the switch would show "off" again after a decision made this session.
+  static AiConsentRecord? _sessionRecord;
 
   /// Null when there is no decision for the current version.
   Future<AiConsentRecord?> load() async {

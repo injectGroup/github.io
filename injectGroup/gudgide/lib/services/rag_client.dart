@@ -360,8 +360,13 @@ class RagClient {
   }
 
   /// Whether the member has agreed for the current notice version.
-  Future<bool> aiConsentGranted() async =>
-      (await _consentStore.load())?.granted == true;
+  ///
+  /// Why: reads the same record the chat gate uses (device, then the account
+  /// copy), so Settings never shows "off" for a member the server will answer.
+  Future<bool> aiConsentGranted() async {
+    final record = await _loadConsentRecord(_currentUid());
+    return record?.status == AiConsentStatus.granted;
+  }
 
   /// Reads the device decision, or the saved one on the account when this is a
   /// new device. Pushes a decision that has not reached the account yet.
