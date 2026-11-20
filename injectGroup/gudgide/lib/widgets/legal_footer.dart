@@ -9,9 +9,16 @@ import 'package:gudgide/widgets/app_icon.dart';
 /// room for a Log in button. Company trading / operator identity lives in the
 /// legal docs and help/support — not repeated here.
 class LegalFooter extends StatelessWidget {
-  const LegalFooter({super.key, this.showDocLinks = true});
+  const LegalFooter({
+    super.key,
+    this.showDocLinks = true,
+    this.links = const [],
+  });
 
   final bool showDocLinks;
+
+  /// Extra links shown before Legal on the same row (e.g. Log in).
+  final List<Widget> links;
 
   @override
   Widget build(BuildContext context) {
@@ -20,11 +27,16 @@ class LegalFooter extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Center(
-        child: TextButton(
-          onPressed: () => _showLegalSheet(context),
-          child: const Text('Legal'),
-        ),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        children: [
+          ...links,
+          TextButton(
+            onPressed: () => _showLegalSheet(context),
+            child: const Text('Legal'),
+          ),
+        ],
       ),
     );
   }

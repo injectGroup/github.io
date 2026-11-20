@@ -1077,7 +1077,7 @@ void main() {
     expect(find.textContaining('What’s your first name'), findsNothing);
   });
 
-  testWidgets('onboarding shows Log in during sign-up and opens the email prompt',
+  testWidgets('onboarding shows Log in as a link and opens the email prompt',
       (tester) async {
     await tester.pumpWidget(
       GudGideApp(
@@ -1090,13 +1090,38 @@ void main() {
     await _passAiLaunch(tester);
     await _passWelcomeIntro(tester);
 
-    await tester.tap(find.text('Log in'));
+    expect(find.widgetWithText(OutlinedButton, 'Log in'), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, 'Log in'));
     await tester.pump();
 
     expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
     // Why: the tapped "Log in" also appears as the user's chat bubble, so look
-    // for the button itself.
-    expect(find.widgetWithText(OutlinedButton, 'Log in'), findsNothing);
+    // for the link itself.
+    expect(find.widgetWithText(TextButton, 'Log in'), findsNothing);
+  });
+
+  testWidgets('Log in link works during the welcome intro and stops it',
+      (tester) async {
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    await _passAiLaunch(tester);
+    // Intro is still playing: the link is already on screen.
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.widgetWithText(TextButton, 'Log in'));
+    await tester.pump();
+    expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
+
+    // The rest of the scripted intro must not resume.
+    await tester.pump(const Duration(seconds: 60));
+    expect(find.widgetWithText(FilledButton, 'I agree'), findsNothing);
+    expect(find.textContaining('Share my location'), findsNothing);
   });
 
   testWidgets('welcome footer is one Legal link that lists the documents',

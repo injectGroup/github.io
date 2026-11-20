@@ -2926,25 +2926,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
             ),
-            if (_showLogInButton)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                child: OutlinedButton(
-                  onPressed: _accountBusy ? null : _logInFromOnboarding,
-                  child: const Text('Log in'),
-                ),
-              ),
-            const LegalFooter(),
+            LegalFooter(
+              links: [
+                if (_showLogInLink)
+                  TextButton(
+                    onPressed: _accountBusy ? null : _logInFromOnboarding,
+                    child: const Text('Log in'),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  /// Log in is offered until the account exists, and not again once the user
-  /// is already on a sign-in or confirmation step.
-  bool get _showLogInButton =>
-      !_inWelcome &&
+  /// Log in is offered on every onboarding screen until the account exists,
+  /// and not again once the user is already on a sign-in or confirmation step.
+  bool get _showLogInLink =>
       !_accountCreated &&
       _returning == null &&
       _gateStage != _AccessGateStage.signIn &&
@@ -2953,6 +2952,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _logInFromOnboarding() {
     _pushUser('Log in');
+    if (_inWelcome) {
+      // Why: stop the scripted intro so it cannot keep adding messages after
+      // the user has chosen to sign in; settle a message that was mid-typing.
+      _welcomeTimer?.cancel();
+      _setRevealPhase(_RevealPhase.text);
+      _beginSignInFromLaunch();
+      return;
+    }
     _startSignInFromChat('');
   }
 
