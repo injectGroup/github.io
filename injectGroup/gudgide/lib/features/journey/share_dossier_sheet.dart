@@ -1,5 +1,6 @@
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -97,7 +98,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
       _inviting = true;
       _error = null;
     });
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = TopNoticeMessenger.of(context);
     try {
       final share = await _journey.inviteDossierViewer(
         session: widget.session,
@@ -137,7 +138,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
     final link = JourneyService.dossierShareLink(share.id);
     await Clipboard.setData(ClipboardData(text: link));
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
+    TopNoticeMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Share link copied.')));
   }
 
@@ -145,7 +146,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
     final md = _journey.buildDossierMarkdown(widget.progress);
     await Clipboard.setData(ClipboardData(text: md));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
           'Markdown export copied. Prefer inviting people on Gudgide when you can.',

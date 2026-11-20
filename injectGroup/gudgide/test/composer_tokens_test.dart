@@ -42,6 +42,43 @@ void main() {
     expect(applied.cursor, 13);
   });
 
+  group('insertComposerTag', () {
+    test('adds a separating space after text and moves the cursor', () {
+      final r = insertComposerTag('hello', 5, ComposerTrigger.mention, 'Ada');
+      expect(r.text, 'hello @Ada ');
+      expect(r.cursor, 11);
+    });
+
+    test('inserts at the start of an empty composer without a space', () {
+      final r = insertComposerTag('', 0, ComposerTrigger.topic, 'visa');
+      expect(r.text, '#visa ');
+      expect(r.cursor, 6);
+    });
+
+    test('completes a half-typed tag instead of duplicating the symbol', () {
+      final r = insertComposerTag(
+        'ask @gu',
+        7,
+        ComposerTrigger.mention,
+        'gudgide',
+      );
+      expect(r.text, 'ask @gudgide ');
+    });
+
+    test('keeps text after the cursor', () {
+      final r = insertComposerTag('a b', 1, ComposerTrigger.topic, 'jobs');
+      expect(r.text, 'a #jobs b');
+    });
+  });
+
+  test('composerSuggestions with a high limit lists every topic', () {
+    final topic = activeComposerToken('#', 1)!;
+    expect(
+      composerSuggestions(topic, memberHandles: const [], limit: 100).length,
+      kChatTopics.length,
+    );
+  });
+
   test('memberHandles skips AI, self and duplicates, newest first', () {
     final handles = memberHandles([
       _msg('1', 'a', name: 'Ada Obi'),

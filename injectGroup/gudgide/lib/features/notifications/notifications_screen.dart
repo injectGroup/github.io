@@ -6,6 +6,7 @@ import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Durable in-app inbox opened from the Profile bell.
 class NotificationsScreen extends StatefulWidget {
@@ -43,7 +44,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _service.markAllRead();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        TopNoticeMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not mark all as read.')),
         );
       }
@@ -83,7 +84,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return true;
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        TopNoticeMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not mark as read.')),
         );
       }
@@ -97,7 +98,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return true;
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        TopNoticeMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not delete notification.')),
         );
       }

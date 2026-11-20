@@ -12,6 +12,7 @@ import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 
 Future<void> main() async {
@@ -123,12 +124,14 @@ class _GudGideAppState extends State<GudGideApp> {
                   },
                   child: content,
                 );
-                if (widget.firebaseReady) return gazed;
+                // Why: notices drop from the top, above routes, sheets and nav.
+                final hosted = TopNoticeHost(child: gazed);
+                if (widget.firebaseReady) return hosted;
                 return Banner(
                   message: 'offline mode',
                   location: BannerLocation.topEnd,
                   color: GudGideColors.primary,
-                  child: gazed,
+                  child: hosted,
                 );
               },
             ),

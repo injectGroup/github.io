@@ -7,6 +7,7 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/ai_usage_service.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Plan comparison (UK GBP / Nigeria NGN). Plus checkout is not live yet, and
 /// the plan tier is written by Functions only — this screen never sets it.
@@ -155,7 +156,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       status: 'recorded',
                     );
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    TopNoticeMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
                           'Advisor intent ready · ${intent['currency']} ${intent['amountMinor']}. '

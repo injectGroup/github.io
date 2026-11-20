@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/widgets/change_policy_note.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 
 /// Full-screen single-field text edit (replaces AlertDialog field editors).
@@ -112,7 +113,7 @@ class _EditTextScreenState extends State<EditTextScreen> {
       final onSave = widget.onSave;
       if (onSave != null) await onSave(value);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Saved')),
       );
       // Why: brief beat so the confirmation is readable before the route pops.
@@ -122,7 +123,7 @@ class _EditTextScreenState extends State<EditTextScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Save failed: $e')),
       );
     }

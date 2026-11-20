@@ -13,6 +13,7 @@ import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/features/workspace/workspace_notes_screen.dart';
 import 'package:gudgide/services/workspace_service.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Shell-owned navigator for Help rows and AI `appActions` chips.
 ///
@@ -43,7 +44,7 @@ class AppNavController {
     final entry = AppNavCatalog.byId(targetId);
     if (entry == null) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        TopNoticeMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Unknown place: $targetId')),
         );
       }
@@ -141,7 +142,7 @@ class AppNavScope extends InheritedWidget {
 Future<void> openAppNavTarget(BuildContext context, String targetId) {
   final nav = AppNavScope.maybeOf(context) ?? AppNavController.active;
   if (nav == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Navigation is not ready yet.')),
     );
     return Future.value();

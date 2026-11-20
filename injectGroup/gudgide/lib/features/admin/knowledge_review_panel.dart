@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/services/knowledge_review_service.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Admin: Tier 1 corpus changes — Approve or Leave for now.
@@ -28,7 +29,7 @@ class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
         : await _service.leaveForNow(documentId: item.id);
     if (!mounted) return;
     setState(() => _busyIds.remove(item.id));
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(content: Text(result.message ?? (result.ok ? 'Done' : 'Failed'))),
     );
   }

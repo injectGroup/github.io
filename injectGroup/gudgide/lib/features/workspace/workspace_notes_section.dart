@@ -1,3 +1,4 @@
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -51,7 +52,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
       _busy = true;
       _error = null;
     });
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = TopNoticeMessenger.of(context);
     try {
       if (organize) {
         await widget.service.organizeNote(draftText: text);
@@ -81,7 +82,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
     final text = data?.text?.trim() ?? '';
     if (!mounted) return;
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Clipboard is empty.')),
       );
       return;

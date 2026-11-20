@@ -16,6 +16,7 @@ import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 class JourneyScreen extends StatefulWidget {
   const JourneyScreen({super.key, required this.session, this.themeController});
@@ -158,7 +159,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                                   'Relocation target',
                             );
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            TopNoticeMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
                                   'Arrival target saved. Open Workspace to refresh the timeline.',
@@ -200,7 +201,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                       ),
                       value: progress.shareStageWinInChat,
                       onChanged: (v) async {
-                        final messenger = ScaffoldMessenger.of(context);
+                        final messenger = TopNoticeMessenger.of(context);
                         try {
                           await _journeyService.setShareStageWinInChat(
                             session,
@@ -301,7 +302,7 @@ class _JourneyScreenState extends State<JourneyScreen>
   ) async {
     final status = progress.statusFor(stage.id);
     if (status == JourneyStageUiStatus.comingSoon) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('This stage is coming soon.')),
       );
       return;
@@ -310,7 +311,7 @@ class _JourneyScreenState extends State<JourneyScreen>
       stageId: stage.id,
       isPlus: isPlusMember(session.profile),
     )) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Stages 2–7 are part of gudgide Plus.'),
           action: SnackBarAction(
@@ -322,7 +323,7 @@ class _JourneyScreenState extends State<JourneyScreen>
       return;
     }
     if (status == JourneyStageUiStatus.locked) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Finish the stage you are on before opening this one.'),
         ),
@@ -360,7 +361,7 @@ class _JourneyScreenState extends State<JourneyScreen>
     final msg = progress.hasSkippedUnverified
         ? 'Well done. If you jumped ahead, add how long those earlier stages took so you can share wins in chat.'
         : 'Well done — this Journey stage is complete.';
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
         action: progress.hasSkippedUnverified

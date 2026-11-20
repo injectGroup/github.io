@@ -3,6 +3,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/services/keyword_analytics.dart';
 import 'package:gudgide/services/keyword_taxonomy.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Admin Keyword Analytics — Build Solution tracker + safety pulse.
 ///
@@ -176,7 +177,7 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
                   _inspecting = list[i];
                 }
               });
-              ScaffoldMessenger.of(context).showSnackBar(
+              TopNoticeMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Cluster marked In Progress')),
               );
             },
@@ -244,7 +245,7 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
                             ),
                             TextButton(
                               onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                TopNoticeMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
                                       'Export to product spec — coming soon',

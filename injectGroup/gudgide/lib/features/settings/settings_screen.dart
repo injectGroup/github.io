@@ -21,6 +21,7 @@ import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Account, guide, appearance, privacy, and security settings.
 class SettingsScreen extends StatefulWidget {
@@ -116,10 +117,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     setState(() => _adminBusy = false);
     if (!result.ok && result.message != null) {
-      ScaffoldMessenger.of(context)
+      TopNoticeMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(result.message!)));
     } else if (enabled && session.roles.contains('superAdmin')) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
             'You are the super admin. Invite staff from the Admin tab.',
@@ -468,7 +469,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _signingOut = false);
-      ScaffoldMessenger.of(context)
+      TopNoticeMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Could not sign out: $e')));
     }
   }
@@ -477,14 +478,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await AuthService().forgetRememberedAccount();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('This device will no longer remember your account.'),
         ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not forget this device: $e')),
       );
     }
@@ -502,7 +503,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _deletingAccount = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Account scheduled, but sign-out failed: $e')),
       );
     }
@@ -607,7 +608,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     await _persistGuide();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Destination set to United Kingdom (GB)')),
     );
   }

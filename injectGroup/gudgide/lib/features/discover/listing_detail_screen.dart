@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/services/directory_service.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Full-screen Discover listing detail (replaces modal bottom sheet).
 class ListingDetailScreen extends StatelessWidget {
@@ -53,7 +54,7 @@ class ListingDetailScreen extends StatelessWidget {
                 FilledButton(
                   onPressed: () {
                     // Why: capture messenger before pop — this route's context is disposed after.
-                    final messenger = ScaffoldMessenger.of(context);
+                    final messenger = TopNoticeMessenger.of(context);
                     final message = gated
                         ? 'Complete identity verification to request contact / booking.'
                         : 'Request noted for ${listing.name}. Agency desk will follow up.';

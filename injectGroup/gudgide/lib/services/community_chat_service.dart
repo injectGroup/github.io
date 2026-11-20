@@ -688,16 +688,18 @@ class CommunityChatService {
     });
   }
 
-  Future<void> react({
+  /// Returns true when the reaction was newly counted, false when this member
+  /// had already given the same reaction.
+  Future<bool> react({
     required String roomId,
     required String messageId,
     required String type,
   }) async {
-    await _functions.httpsCallable('reactToMessage').call(<String, dynamic>{
-      'roomId': roomId,
-      'messageId': messageId,
-      'type': type,
-    });
+    final result = await _functions.httpsCallable('reactToMessage').call(
+      <String, dynamic>{'roomId': roomId, 'messageId': messageId, 'type': type},
+    );
+    final data = result.data;
+    return !(data is Map && data['already'] == true);
   }
 
   Future<void> requestHitlPing({

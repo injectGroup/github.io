@@ -101,6 +101,31 @@ ComposerToken? activeComposerToken(String text, int cursor) {
   return (text: '$before$insert$tail', cursor: before.length + insert.length);
 }
 
+/// Inserts `@value ` / `#value ` at [cursor], or completes the word the cursor
+/// is already in. Used by the tag search sheet, which is opened without a
+/// partly typed token.
+///
+/// Why: the symbol only counts at the start of a word, so a space is added
+/// before it when the cursor sits right after other text.
+({String text, int cursor}) insertComposerTag(
+  String text,
+  int cursor,
+  ComposerTrigger trigger,
+  String value,
+) {
+  final at = cursor.clamp(0, text.length);
+  final active = activeComposerToken(text, at);
+  if (active != null && active.trigger == trigger) {
+    return applyComposerSuggestion(text, active, value);
+  }
+  final before = text.substring(0, at);
+  final needsSpace = before.isNotEmpty && !_isSpace(before[before.length - 1]);
+  final insert = '${needsSpace ? ' ' : ''}${trigger.symbol}$value ';
+  var tail = text.substring(at);
+  if (tail.startsWith(' ')) tail = tail.substring(1);
+  return (text: '$before$insert$tail', cursor: before.length + insert.length);
+}
+
 /// `@` handle for a display name: spaces removed so it stays one word.
 String mentionHandle(String displayName) =>
     displayName.replaceAll(RegExp(r'\s+'), '');

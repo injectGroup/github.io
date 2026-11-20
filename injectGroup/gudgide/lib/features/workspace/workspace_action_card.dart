@@ -4,6 +4,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Confirm / dismiss AI-proposed Workspace calendar or note changes.
 class WorkspaceActionCard extends StatefulWidget {
@@ -42,7 +43,7 @@ class _WorkspaceActionCardState extends State<WorkspaceActionCard> {
     final id = action.actionId;
     if (id == null || id.isEmpty) return;
     setState(() => _busy.add(id));
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = TopNoticeMessenger.of(context);
     try {
       final callable =
           FirebaseFunctions.instance.httpsCallable('applyWorkspaceAction');

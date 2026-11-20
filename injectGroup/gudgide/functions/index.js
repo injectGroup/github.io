@@ -66,6 +66,7 @@ const {
   AI_CONFLICT_POINTS,
   GOLD,
 } = require("./lib/reputation");
+const { reactionDocId, legacyReactionMatches } = require("./lib/chatReactions");
 const { getAppGuide, normalizeAppActions } = require("./lib/siteGuide");
 const { autocompleteAddress } = require("./lib/places");
 const {
@@ -2837,7 +2838,10 @@ exports.reactToMessage = onCall(async (request) => {
     .doc(roomId)
     .collection("messages")
     .doc(messageId);
-  const reactionRef = msgRef.collection("reactions").doc(uid);
+  const reactionRef = msgRef
+    .collection("reactions")
+    .doc(reactionDocId(uid, type));
+  const legacyReactionRef = msgRef.collection("reactions").doc(uid);
 
   const result = await db.runTransaction(async (tx) => {
     // Why: Firestore requires all reads before any writes in a transaction.
@@ -2854,7 +2858,11 @@ exports.reactToMessage = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Cannot react to system messages");
     }
     const existing = await tx.get(reactionRef);
-    if (existing.exists) {
+    const legacy = await tx.get(legacyReactionRef);
+    if (
+      existing.exists ||
+      (legacy.exists && legacyReactionMatches(legacy.data(), type))
+    ) {
       return { ok: true, already: true };
     }
     const userRef = db.collection("users").doc(authorId);

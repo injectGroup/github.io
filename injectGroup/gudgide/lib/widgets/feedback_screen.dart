@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Full-screen menu feedback / email-operators (replaces modal + mailto).
@@ -116,7 +117,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     );
     if (!mounted) return;
     // Why: capture messenger before pop — this route's context is disposed after.
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = TopNoticeMessenger.of(context);
     Navigator.of(context).pop();
     final screenshotsLost = _screenshots.length > result.screenshotsSaved;
     final okCopy = _isOperators

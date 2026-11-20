@@ -10,6 +10,7 @@ import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({
@@ -229,7 +230,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               note: 'Waitlist interest from Discover',
                             );
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            TopNoticeMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
                                   'You are on the Meet & Greet waitlist',

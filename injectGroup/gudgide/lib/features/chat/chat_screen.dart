@@ -16,6 +16,7 @@ import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/features/chat/community_rules.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
+import 'package:gudgide/features/chat/tag_search_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
@@ -36,6 +37,7 @@ import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -87,6 +89,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Messages this member reported or blocked, hidden for them at once.
   final Set<String> _hiddenByReport = {};
+
+  /// Reactions this member gave this session, keyed `messageId:type`.
+  ///
+  /// Why: the live tail only streams messages newer than the last one loaded,
+  /// so counts on older messages never refresh, and the callable adds a round
+  /// trip. The value is the server count seen at tap time: while the server
+  /// count has not passed it, the UI shows one more so the tap counts at once.
+  /// -1 means the server already had this reaction, so nothing is added.
+  final Map<String, int> _givenReactions = {};
 
   /// Why: lists the exact gaps for the primary country instead of a generic
   /// "complete registration" line, so members know why they are below 100%.
@@ -189,6 +200,28 @@ class _ChatScreenState extends State<ChatScreen> {
     composerFocus.requestFocus();
   }
 
+  Future<void> _openTagSearch(ComposerTrigger trigger) async {
+    final picked = await TagSearchSheet.open(
+      context,
+      trigger: trigger,
+      memberHandles: memberHandles(
+        _visibleRoomMessages(),
+        selfAuthorId: FirebaseAuth.instance.currentUser?.uid,
+      ),
+    );
+    if (!mounted || picked == null) return;
+    final selection = controller.selection;
+    final cursor = selection.isValid
+        ? selection.baseOffset
+        : controller.text.length;
+    final applied = insertComposerTag(controller.text, cursor, trigger, picked);
+    controller.value = TextEditingValue(
+      text: applied.text,
+      selection: TextSelection.collapsed(offset: applied.cursor),
+    );
+    composerFocus.requestFocus();
+  }
+
   /// Starts a direct reply and addresses the author with `@name`.
   void _startReply(RoomMessage m) {
     setState(() => _replyingTo = m);
@@ -268,7 +301,7 @@ class _ChatScreenState extends State<ChatScreen> {
       await _switchRoom(id, userInitiated: false);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
+        TopNoticeMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Chat room unavailable: $e')));
       }
     } finally {
@@ -321,7 +354,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _showReplyUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('That reply is no longer available.')),
     );
   }
@@ -517,7 +550,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final session = widget.session;
 
     if (session.vpnLocked) {
-      ScaffoldMessenger.of(
+      TopNoticeMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Disable VPN to continue')));
       return;
@@ -525,7 +558,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     if (_useRooms && !_canWriteCurrentRoom) {
       final room = _currentRoom;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             room == null
@@ -538,7 +571,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     if (session.banned) {
-      ScaffoldMessenger.of(context)
+      TopNoticeMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text(kBannedChatNotice)));
       return;
     }
@@ -590,7 +623,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ? 'Finish catching up on skipped Journey stages and complete your '
                 'identity profile before posting mentorship or paid offers.'
           : 'Mentorship and paid offers are not available in community chat yet.';
-      ScaffoldMessenger.of(context)
+      TopNoticeMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
       return;
     }
@@ -636,7 +669,7 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context)
+          TopNoticeMessenger.of(context)
               .showSnackBar(SnackBar(content: Text('Could not send: $e')));
         }
       }
@@ -752,7 +785,7 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => guideThinking = false);
-        ScaffoldMessenger.of(context)
+        TopNoticeMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Guide reply failed: $e')));
       }
     }
@@ -775,7 +808,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _blockedAuthorIds = {..._blockedAuthorIds, m.authorId};
       }
     });
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           outcome == MemberReportOutcome.blocked
@@ -793,7 +826,7 @@ class _ChatScreenState extends State<ChatScreen> {
       reports: _memberReports,
     );
     if (!mounted || sent != true) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Thank you. The team will review this report.'),
       ),
@@ -803,25 +836,54 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _react(RoomMessage m, String type) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || m.authorId == uid || roomId == null) return;
+    final key = '${m.id}:$type';
+    final label = type == 'verified' ? 'Verified' : 'Helpful';
+    if (_givenReactions.containsKey(key)) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('You already marked this $label')),
+      );
+      return;
+    }
+    // Why: count first, confirm after — the callable can take a second or two.
+    setState(() => _givenReactions[key] = _serverReactionCount(m, type));
     try {
-      await chat.react(roomId: roomId!, messageId: m.id, type: type);
+      final counted = await chat.react(
+        roomId: roomId!,
+        messageId: m.id,
+        type: type,
+      );
+      if (!counted && mounted) setState(() => _givenReactions[key] = -1);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        TopNoticeMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              type == 'verified'
-                  ? 'Marked Verified (+1 rep)'
-                  : 'Marked Helpful (+1 rep)',
+              counted
+                  ? 'Marked $label (+1 rep)'
+                  : 'You already marked this $label',
             ),
           ),
         );
       }
     } catch (e) {
+      debugPrint('chat_react_failed room=$roomId message=${m.id} type=$type: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        setState(() => _givenReactions.remove(key));
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not mark $label. Try again.')),
+        );
       }
     }
+  }
+
+  int _serverReactionCount(RoomMessage m, String type) =>
+      type == 'verified' ? m.verifiedCount : m.helpfulCount;
+
+  /// Count to show: the server's, plus this member's own tap until it lands.
+  int _shownReactionCount(RoomMessage m, String type) {
+    final server = _serverReactionCount(m, type);
+    final baseline = _givenReactions['${m.id}:$type'];
+    final awaitingServer = baseline != null && server <= baseline;
+    return awaitingServer ? server + 1 : server;
   }
 
   @override
@@ -845,6 +907,14 @@ class _ChatScreenState extends State<ChatScreen> {
               ? 'This room is read-only for your Journey stage.'
               : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}. You can read for inspiration — post when you reach this phase.')
         : null;
+    // Why: tags only mean something in the community room, not in the private
+    // setup chat or while the composer is locked.
+    final canTag =
+        !setupMode &&
+        !verifying &&
+        _useRooms &&
+        _canWriteCurrentRoom &&
+        !guideThinking;
     final composerToken = _composerToken;
     final suggestions = composerToken == null
         ? const <String>[]
@@ -913,7 +983,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     IconButton(
                       tooltip: 'Ask a human advisor (Gold+)',
                       onPressed: () async {
-                        final messenger = ScaffoldMessenger.of(context);
+                        final messenger = TopNoticeMessenger.of(context);
                         try {
                           await chat.requestHitlPing(
                             reason: 'contributor_hitl',
@@ -1058,6 +1128,25 @@ class _ChatScreenState extends State<ChatScreen> {
                             : guideThinking
                             ? 'Guide is answering…'
                             : 'Message, @ to tag, # for topics',
+                        suffixIcon: canTag
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Search members to @tag',
+                                    onPressed: () =>
+                                        _openTagSearch(ComposerTrigger.mention),
+                                    icon: const Text('@'),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Search topics to #tag',
+                                    onPressed: () =>
+                                        _openTagSearch(ComposerTrigger.topic),
+                                    icon: const Text('#'),
+                                  ),
+                                ],
+                              )
+                            : null,
                       ),
                       onSubmitted: (_) => _send(),
                     ),
@@ -1127,6 +1216,10 @@ class _ChatScreenState extends State<ChatScreen> {
           sessionPhotoBytes: widget.session.profilePhotoBytes,
           onReactHelpful: () => _react(m, 'helpful'),
           onReactVerified: () => _react(m, 'verified'),
+          helpfulCount: _shownReactionCount(m, 'helpful'),
+          verifiedCount: _shownReactionCount(m, 'verified'),
+          helpfulGiven: _givenReactions.containsKey('${m.id}:helpful'),
+          verifiedGiven: _givenReactions.containsKey('${m.id}:verified'),
           onReport: canReport ? () => _openReport(m, uid) : null,
           onReply: canReport && _canWriteCurrentRoom
               ? () => _startReply(m)
@@ -1304,6 +1397,10 @@ class _RoomBubble extends StatelessWidget {
     required this.isMine,
     required this.onReactHelpful,
     required this.onReactVerified,
+    this.helpfulCount,
+    this.verifiedCount,
+    this.helpfulGiven = false,
+    this.verifiedGiven = false,
     this.sessionPhotoUrl = '',
     this.sessionPhotoBytes,
     this.onOpenCard,
@@ -1318,6 +1415,14 @@ class _RoomBubble extends StatelessWidget {
   final Uint8List? sessionPhotoBytes;
   final VoidCallback onReactHelpful;
   final VoidCallback onReactVerified;
+
+  /// Counts to show when they differ from the stored ones (own tap pending).
+  final int? helpfulCount;
+  final int? verifiedCount;
+
+  /// This member already gave the reaction; the button shows as selected.
+  final bool helpfulGiven;
+  final bool verifiedGiven;
   final VoidCallback? onOpenCard;
 
   /// Null for the member's own, AI and system messages.
@@ -1493,33 +1598,42 @@ class _RoomBubble extends StatelessWidget {
                   ),
                 if (!isAi && !isMine) ...[
                   const SizedBox(height: 4),
-                  // Why: Wrap, not Row — four actions overflow on narrow phones.
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    children: [
-                      if (onReply != null)
-                        TextButton.icon(
-                          onPressed: onReply,
-                          icon: const Icon(Icons.reply, size: 16),
-                          label: const Text('Reply'),
+                  // Why: one row always — compact buttons, and scaleDown shrinks
+                  // the row on very narrow phones instead of wrapping to a
+                  // second line.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (onReply != null)
+                          _BubbleAction(
+                            onPressed: onReply,
+                            icon: const Icon(Icons.reply, size: 16),
+                            label: 'Reply',
+                          ),
+                        _BubbleAction(
+                          onPressed: onReactHelpful,
+                          icon: const AppIcon(GudgideIcon.thumbUp, size: 16),
+                          label: 'Helpful ${helpfulCount ?? message.helpfulCount}',
+                          selected: helpfulGiven,
                         ),
-                      TextButton.icon(
-                        onPressed: onReactHelpful,
-                        icon: const AppIcon(GudgideIcon.thumbUp, size: 16),
-                        label: Text('Helpful ${message.helpfulCount}'),
-                      ),
-                      TextButton.icon(
-                        onPressed: onReactVerified,
-                        icon: const AppIcon(GudgideIcon.verified, size: 16),
-                        label: Text('Verified ${message.verifiedCount}'),
-                      ),
-                      if (onReport != null)
-                        TextButton.icon(
-                          onPressed: onReport,
-                          icon: const Icon(Icons.flag_outlined, size: 16),
-                          label: const Text('Report'),
+                        _BubbleAction(
+                          onPressed: onReactVerified,
+                          icon: const AppIcon(GudgideIcon.verified, size: 16),
+                          label:
+                              'Verified ${verifiedCount ?? message.verifiedCount}',
+                          selected: verifiedGiven,
                         ),
-                    ],
+                        if (onReport != null)
+                          _BubbleAction(
+                            onPressed: onReport,
+                            icon: const Icon(Icons.flag_outlined, size: 16),
+                            label: 'Report',
+                          ),
+                      ],
+                    ),
                   ),
                 ] else if (!isAi &&
                     (message.helpfulCount > 0 ||
@@ -1535,6 +1649,42 @@ class _RoomBubble extends StatelessWidget {
           ),
           if (alignRight) ...[const SizedBox(width: 8), avatar],
         ],
+      ),
+    );
+  }
+}
+
+/// Compact text button for the action row under a member bubble.
+class _BubbleAction extends StatelessWidget {
+  const _BubbleAction({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    this.selected = false,
+  });
+
+  final VoidCallback? onPressed;
+  final Widget icon;
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: icon,
+      label: Text(label, maxLines: 1, softWrap: false),
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        iconSize: 16,
+        textStyle: Theme.of(context).textTheme.labelLarge,
+        backgroundColor: selected
+            ? scheme.primary.withValues(alpha: 0.12)
+            : null,
       ),
     );
   }

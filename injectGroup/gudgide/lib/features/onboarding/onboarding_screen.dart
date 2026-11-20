@@ -30,6 +30,7 @@ import 'package:gudgide/widgets/brand_mark.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 enum _RevealPhase { typing, text, image }
@@ -1580,7 +1581,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // Why: a verified sign-in restores the completed account, so AppShell
     // replaces this screen while the await is still running and the chat can
     // no longer show anything. The app-level messenger outlives this screen.
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = TopNoticeMessenger.of(context);
     try {
       await _auth.signInWithEmailPassword(
         session: widget.session,
@@ -1951,7 +1952,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final verified = widget.session.profile.emailVerified;
     if (widget.session.deletionCancelledThisSession && mounted) {
       widget.session.deletionCancelledThisSession = false;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
             'Account deletion cancelled. Your account stays active.',

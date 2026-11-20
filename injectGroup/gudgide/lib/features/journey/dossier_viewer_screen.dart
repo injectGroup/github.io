@@ -4,6 +4,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Read-only live Relocation dossier for an invited advisor / family / partner.
 class DossierViewerScreen extends StatefulWidget {
@@ -38,7 +39,7 @@ class DossierViewerScreen extends StatefulWidget {
     final share = await journey.resolveDossierShare(shareId);
     if (!context.mounted) return;
     if (share == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('This dossier invite was not found or was revoked.')),
       );
       return;
@@ -47,7 +48,7 @@ class DossierViewerScreen extends StatefulWidget {
     final isOwner = share.ownerUid == (session.profile.uid ?? '');
     final isInvitee = myEmail.isNotEmpty && myEmail == share.inviteeEmail;
     if (!isOwner && !isInvitee) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Sign in with ${share.inviteeEmail} to view this Relocation dossier.',

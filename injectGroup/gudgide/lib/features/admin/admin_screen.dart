@@ -1,4 +1,5 @@
 import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -49,7 +50,7 @@ class _AdminScreenState extends State<AdminScreen> {
     setState(() => _inviteBusy = false);
     if (result.ok) {
       invite.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Invite sent. $email will see Staff / admin in Settings.',
@@ -57,7 +58,7 @@ class _AdminScreenState extends State<AdminScreen> {
         ),
       );
     } else if (result.message != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result.message!)),
       );
     }

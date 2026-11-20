@@ -1,3 +1,4 @@
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -81,7 +82,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   Future<void> _refreshTimeline() async {
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = TopNoticeMessenger.of(context);
     setState(() => _refreshing = true);
     try {
       await _service.rebuildCalendar();
@@ -153,14 +154,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       );
       await _service.ensureMonthAndMirrorJourney(session, month: _month);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Target saved — calendar rebuilt.')),
       );
       setState(() {});
     } catch (e) {
       debugPrint('workspace_set_target: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not save target.')),
       );
     }
