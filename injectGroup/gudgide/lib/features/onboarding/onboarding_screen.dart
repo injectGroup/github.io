@@ -226,6 +226,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const _rememberedLookupLimit = Duration(seconds: 2);
 
+  /// Longest the guide may take to narrate a sign-in / reset outcome.
+  static const _authNarrationLimit = Duration(seconds: 6);
+
   /// Set while the returning-user fast path is active. Why: such an account
   /// already passed the access gate and intake when it was created, so the
   /// location / 18+ / VPN / intake steps are not repeated.
@@ -1147,14 +1150,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!_aiConsentOnFile) return fallback;
     final RagReply reply;
     try {
+      // Why: the composer stays disabled (`_accountBusy`) until this returns,
+      // and the guide's own limit is 40s — a failed sign-in must not lock the
+      // password box for that long.
       reply = await _askOnboarding(
         guidanceMessage,
         stage,
         authEvent: authEvent,
-      );
+      ).timeout(_authNarrationLimit);
     } on RagUnavailableException {
       // Why: Auth outcomes are facts the client already knows; the templated
       // fallback states them truthfully without pretending to be the guide.
+      return fallback;
+    } on TimeoutException {
       return fallback;
     }
     final text = reply.text.trim();

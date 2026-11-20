@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -40,6 +41,16 @@ class _RecordingRag extends RagClient {
       ..add('${context.onboardingState}');
     throw const RagUnavailableException('test_recording');
   }
+}
+
+/// A guide that never answers, like a stalled callable on a bad connection.
+class _HangingRag extends RagClient {
+  @override
+  Future<RagReply> ask(
+    String message, {
+    RagAskContext context = const RagAskContext(),
+  }) =>
+      Completer<RagReply>().future;
 }
 
 /// Welcome beats show a typing indicator (max ~2.8s) before their text.
@@ -208,6 +219,19 @@ void main() {
       expect(find.text(AuthGuidance.credentialsRejected.message), findsOneWidget);
       expect(session.onboardingComplete, isFalse);
       expect(find.byTooltip('Send'), findsOneWidget);
+    });
+
+    testWidgets('a stalled guide cannot keep the password box locked',
+        (tester) async {
+      await _openSignIn(tester, auth: _authWithAda(), guide: _HangingRag());
+
+      await _send(tester, 'Sup3r-secret-pw');
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+
+      await tester.pump(const Duration(seconds: 7));
+
+      expect(find.text(AuthGuidance.credentialsRejected.message), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
     });
 
     testWidgets('an unknown email gets exactly the same answer as a wrong password',
