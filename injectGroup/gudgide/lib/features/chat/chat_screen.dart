@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
@@ -13,6 +14,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
+import 'package:gudgide/features/chat/chat_scroll_anchor.dart';
 import 'package:gudgide/features/chat/community_rules.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
@@ -90,6 +92,21 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Messages this member reported or blocked, hidden for them at once.
   final Set<String> _hiddenByReport = {};
 
+  /// Debounces saving the reading position while the member scrolls.
+  Timer? _anchorTimer;
+
+  /// False while a room loads and its saved position is being restored, so the
+  /// jumps made by the restore are never saved as the member's position.
+  bool _positionRestored = false;
+
+  /// Bumped whenever something else takes over the scroll position (a new
+  /// room load, a reply alert), so an in-flight restore stops instead of
+  /// jumping over it.
+  int _restoreEpoch = 0;
+
+  /// Set once an older-page load returns nothing new, to stop re-querying.
+  bool _reachedRoomStart = false;
+
   /// Reactions this member gave this session, keyed `messageId:type`.
   ///
   /// Why: the live tail only streams messages newer than the last one loaded,
@@ -143,6 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
     scrollController.removeListener(_onScroll);
     ChatFocus.pending.removeListener(_onChatFocusRequested);
     _highlightTimer?.cancel();
+    _anchorTimer?.cancel();
     _liveSub?.cancel();
     _blockedSub?.cancel();
     controller.dispose();
@@ -240,11 +258,90 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _onScroll() {
-    if (!scrollController.hasClients || loadingRoom || roomId == null) return;
-    if (scrollController.position.pixels >=
-        scrollController.position.maxScrollExtent - 80) {
+    if (!scrollController.hasClients || roomId == null) return;
+    // Why: restore jumps and room loads are not the member's own scrolling.
+    if (!_positionRestored || loadingRoom) return;
+    _anchorTimer?.cancel();
+    _anchorTimer = Timer(
+      const Duration(milliseconds: 400),
+      _saveReadingPosition,
+    );
+    // Why: older history sits above, so it loads when the member nears the top.
+    if (scrollController.position.pixels <= 80 && !_reachedRoomStart) {
       _loadOlder();
     }
+  }
+
+  /// Id of the top-most message fully on screen, or null when none is built.
+  String? _topVisibleMessageId() {
+    final pixels = scrollController.position.pixels;
+    for (final m in _visibleRoomMessages()) {
+      final box = _messageKeys[m.id]?.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) continue;
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) continue;
+      final top = viewport.getOffsetToReveal(box, 0).offset;
+      if (top >= pixels - 1) return m.id;
+    }
+    return null;
+  }
+
+  /// Saves where the member is: the top message on screen, or nothing when
+  /// they are at the newest messages.
+  void _saveReadingPosition() {
+    final room = roomId;
+    if (room == null || !_positionRestored || !scrollController.hasClients) {
+      return;
+    }
+    final position = scrollController.position;
+    final atNewest = position.pixels >= position.maxScrollExtent - 48;
+    unawaited(
+      ChatScrollAnchor.save(room, atNewest ? null : _topVisibleMessageId()),
+    );
+  }
+
+  /// Puts the list back where the member left [room], or at the newest
+  /// messages when there is nothing usable saved.
+  Future<void> _restoreReadingPosition(String room, int epoch) async {
+    final saved = await ChatScrollAnchor.load(room);
+    if (!mounted || roomId != room || epoch != _restoreEpoch) return;
+    final anchor = restorableAnchor(saved, roomMessages.map((m) => m.id));
+    void done() {
+      if (mounted && roomId == room && epoch == _restoreEpoch) {
+        _positionRestored = true;
+      }
+    }
+
+    if (anchor == null) {
+      _jumpToNewest(epoch: epoch, onDone: done);
+    } else {
+      _scrollToMessage(
+        anchor,
+        alignment: 0,
+        animate: false,
+        epoch: epoch,
+        onDone: done,
+      );
+    }
+  }
+
+  /// Jumps to the bottom for a few frames: the list builds lazily, so its
+  /// extent grows as real item heights replace estimates.
+  void _jumpToNewest({int attempt = 0, int? epoch, VoidCallback? onDone}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || (epoch != null && epoch != _restoreEpoch)) return;
+      if (!scrollController.hasClients) {
+        onDone?.call();
+        return;
+      }
+      scrollController.jumpTo(scrollController.position.maxScrollExtent);
+      if (attempt >= 3) {
+        onDone?.call();
+        return;
+      }
+      _jumpToNewest(attempt: attempt + 1, epoch: epoch, onDone: onDone);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   int get _userStageNumber => effectiveJourneyStageNumber(widget.session);
@@ -326,6 +423,9 @@ class _ChatScreenState extends State<ChatScreen> {
       await _switchRoom(target.roomId);
       if (!mounted) return;
     }
+    // Why: the alert's message wins over the saved reading position.
+    _restoreEpoch++;
+    _positionRestored = true;
     if (roomId != target.roomId) {
       _showReplyUnavailable();
       return;
@@ -361,32 +461,55 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Jumps near the message, then ensures it is visible once it is built.
   /// Retries a few frames because the list builds items lazily.
-  void _scrollToMessage(String messageId, {int attempt = 0}) {
+  ///
+  /// [onDone] runs once the message is placed, or when it cannot be found.
+  void _scrollToMessage(
+    String messageId, {
+    int attempt = 0,
+    double alignment = 0.5,
+    bool animate = true,
+    int? epoch,
+    VoidCallback? onDone,
+  }) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !scrollController.hasClients) return;
+      if (!mounted || (epoch != null && epoch != _restoreEpoch)) return;
+      if (!scrollController.hasClients) {
+        onDone?.call();
+        return;
+      }
       final builtContext = _messageKeys[messageId]?.currentContext;
       if (builtContext != null) {
         unawaited(
           Scrollable.ensureVisible(
             builtContext,
-            alignment: 0.5,
-            duration: MediaQuery.disableAnimationsOf(context)
+            alignment: alignment,
+            duration: !animate || MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 300),
-          ),
+          ).whenComplete(() => onDone?.call()),
         );
         return;
       }
-      if (attempt >= 5) return;
       final visible = _visibleRoomMessages();
       final index = visible.indexWhere((m) => m.id == messageId);
-      if (index < 0) return;
+      if (attempt >= 5 || index < 0) {
+        onDone?.call();
+        return;
+      }
       scrollController.jumpTo(
         scrollController.position.maxScrollExtent *
             scrollFractionForIndex(index, visible.length),
       );
-      _scrollToMessage(messageId, attempt: attempt + 1);
+      _scrollToMessage(
+        messageId,
+        attempt: attempt + 1,
+        alignment: alignment,
+        animate: animate,
+        epoch: epoch,
+        onDone: onDone,
+      );
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   Future<void> _switchRoom(String id, {bool userInitiated = true}) async {
@@ -396,7 +519,14 @@ class _ChatScreenState extends State<ChatScreen> {
       stageNumber: _userStageNumber,
     );
     await _liveSub?.cancel();
+    // Why: remember where they stopped in the room being left before it is
+    // replaced, then hold saves until the new room's position is restored.
+    _anchorTimer?.cancel();
+    _saveReadingPosition();
+    final epoch = ++_restoreEpoch;
     setState(() {
+      _positionRestored = false;
+      _reachedRoomStart = false;
       if (userInitiated) _userPickedRoom = true;
       roomId = resolved;
       // Why: a reply target belongs to the room it was picked in.
@@ -420,6 +550,11 @@ class _ChatScreenState extends State<ChatScreen> {
       roomMessages = chrono;
       loadingRoom = false;
     });
+    // Why: wait one frame so the list exists before it is scrolled.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_restoreReadingPosition(resolved, epoch));
+    });
+    WidgetsBinding.instance.scheduleFrame();
     _liveSub = chat.watchNew(resolved, since: newest).listen((fresh) {
       if (!mounted) return;
       setState(() {
@@ -435,12 +570,34 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _loadOlder() async {
     final id = roomId;
     if (id == null || roomMessages.isEmpty) return;
+    // Why: older messages are added above, so keep the message on screen
+    // where it is instead of letting the thread shift under the reader.
+    final keepInView = scrollController.hasClients
+        ? _topVisibleMessageId()
+        : null;
     setState(() => loadingRoom = true);
     try {
       final oldest = roomMessages.first;
       final all = await chat.loadOlder(id, before: oldest);
-      if (!mounted) return;
-      setState(() => roomMessages = sortRoomMessages(all));
+      if (!mounted || roomId != id) return;
+      final known = roomMessages.map((m) => m.id).toSet();
+      final addedNothing = all.every((m) => known.contains(m.id));
+      setState(() {
+        roomMessages = sortRoomMessages(all);
+        if (addedNothing) _reachedRoomStart = true;
+      });
+      if (keepInView != null && !addedNothing) {
+        // Why: the re-anchoring jumps must not trigger another page load.
+        _positionRestored = false;
+        _scrollToMessage(
+          keepInView,
+          alignment: 0,
+          animate: false,
+          onDone: () {
+            if (mounted && roomId == id) _positionRestored = true;
+          },
+        );
+      }
     } finally {
       if (mounted) setState(() => loadingRoom = false);
     }
