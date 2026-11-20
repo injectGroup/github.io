@@ -110,6 +110,7 @@ class UserProfile {
     this.preferredCompanion = GuideCompanion.general,
     this.planTier = PlanTier.free,
     this.notificationsEnabled = true,
+    this.emailNotificationsEnabled = true,
 
     /// When true, the post-onboarding shell spotlight tour was finished or skipped.
     this.shellTourComplete = false,
@@ -174,7 +175,13 @@ class UserProfile {
   /// Read-only on the client: written by Functions only (firestore.rules), so
   /// it is deliberately absent from [toFirestore].
   PlanTier planTier;
+
+  /// In-app inbox writes and Workspace reminders.
   bool notificationsEnabled;
+
+  /// Notification email only. Security mail (sign-in codes, password reset,
+  /// email change) is transactional and ignores this switch.
+  bool emailNotificationsEnabled;
 
   /// Spotlight coach tour finished or skipped (persisted).
   bool shellTourComplete;
@@ -432,6 +439,7 @@ class UserProfile {
     'passportImageUrl': passportImageUrl,
     'preferredCompanion': preferredCompanion.name,
     'notificationsEnabled': notificationsEnabled,
+    'emailNotificationsEnabled': emailNotificationsEnabled,
     'shellTourComplete': shellTourComplete,
     'secondaryResidenceRequired': secondaryResidenceRequired,
     // Why: clients persist pins; reputation.points must stay Functions-owned
@@ -519,6 +527,8 @@ class UserProfile {
               now: DateTime.now(),
             ),
       notificationsEnabled: data['notificationsEnabled'] != false,
+      // Why: profiles saved before this field existed keep getting email.
+      emailNotificationsEnabled: data['emailNotificationsEnabled'] != false,
       shellTourComplete: data['shellTourComplete'] == true,
       secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,
       reputation: ReputationSnapshot.fromFirestore(
@@ -581,6 +591,7 @@ class UserProfile {
     GuideCompanion? preferredCompanion,
     PlanTier? planTier,
     bool? notificationsEnabled,
+    bool? emailNotificationsEnabled,
     bool? shellTourComplete,
     bool? secondaryResidenceRequired,
     ReputationSnapshot? reputation,
@@ -622,6 +633,8 @@ class UserProfile {
       preferredCompanion: preferredCompanion ?? this.preferredCompanion,
       planTier: planTier ?? this.planTier,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      emailNotificationsEnabled:
+          emailNotificationsEnabled ?? this.emailNotificationsEnabled,
       shellTourComplete: shellTourComplete ?? this.shellTourComplete,
       secondaryResidenceRequired:
           secondaryResidenceRequired ?? this.secondaryResidenceRequired,

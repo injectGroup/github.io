@@ -552,6 +552,11 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setEmailNotificationsEnabled(bool value) {
+    profile.emailNotificationsEnabled = value;
+    notifyListeners();
+  }
+
   /// Mark the shell coach tour done so it does not auto-start again.
   void markShellTourComplete() {
     if (profile.shellTourComplete) return;

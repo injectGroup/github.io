@@ -20,7 +20,9 @@ Give every signed-in member a durable **in-app inbox** of cross-feature events (
 - **Entry:** Profile hero **top-left** bell (`GudgideIcon.notifications`) + unread badge  
 - **Screen:** pushed `NotificationsScreen` — newest first, mark one / mark all read, empty state  
 - **Deep links:** `deepLink` field uses [`AppNavCatalog`](../../lib/core/app_nav_catalog.dart) ids (e.g. `workspace.rescue`, `journey.home`)  
-- **Settings:** existing `notificationsEnabled` gates **new** inbox writes (and existing Workspace local reminders)
+- **Settings:** two independent switches, both saved to `users/{uid}` on change (a failed save reverts the switch):
+  - **In-app notifications** — `notificationsEnabled` gates **new** inbox writes (and Workspace local reminders)
+  - **Email notifications** — `emailNotificationsEnabled` (default on; missing field reads as on). Security mail (sign-in codes, password reset, email change) is transactional and ignores it. No Functions emitter sends notification email yet; any future one must check this field before sending
 
 ## Firestore
 

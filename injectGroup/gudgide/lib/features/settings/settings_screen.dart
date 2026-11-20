@@ -14,6 +14,7 @@ import 'package:gudgide/features/settings/change_password_screen.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
+import 'package:gudgide/features/settings/forget_device_dialog.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
@@ -62,6 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _deletingAccount = false;
   bool _adminBusy = false;
   bool _signingOut = false;
+  bool _forgettingDevice = false;
   late final RagClient _guide = RagClient();
 
   /// Null while the saved decision is still loading.
@@ -327,12 +329,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
               SwitchListTile(
-                title: const Text('Notifications'),
+                title: const Text('In-app notifications'),
                 subtitle: const Text(
-                  'In-app inbox plus Workspace reminders (Profile bell)',
+                  'Inbox alerts (Profile bell) and Workspace reminders',
                 ),
                 value: session.profile.notificationsEnabled,
-                onChanged: session.setNotificationsEnabled,
+                onChanged: (on) => _saveNotificationSwitch(
+                  on,
+                  previous: session.profile.notificationsEnabled,
+                  apply: session.setNotificationsEnabled,
+                ),
+              ),
+              SwitchListTile(
+                title: const Text('Email notifications'),
+                subtitle: const Text(
+                  'Updates by email. Sign-in codes and password resets are '
+                  'always sent.',
+                ),
+                value: session.profile.emailNotificationsEnabled,
+                onChanged: (on) => _saveNotificationSwitch(
+                  on,
+                  previous: session.profile.emailNotificationsEnabled,
+                  apply: session.setEmailNotificationsEnabled,
+                ),
               ),
               SwitchListTile(
                 title: const Text('AI guide'),
@@ -385,7 +404,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: const Text(
                   'Stop remembering this account here, so sign-in starts from scratch',
                 ),
-                onTap: _forgetThisDevice,
+                trailing: _forgettingDevice
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : null,
+                onTap: _forgettingDevice ? null : _forgetThisDevice,
               ),
               ListTile(
                 title: const Text('Community strikes'),
@@ -488,20 +514,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// Why: the switch flips at once so it feels instant, but the Functions-side
+  /// gate reads Firestore, so a failed save reverts it rather than showing a
+  /// choice that was never stored.
+  Future<void> _saveNotificationSwitch(
+    bool enabled, {
+    required bool previous,
+    required void Function(bool) apply,
+  }) async {
+    apply(enabled);
+    try {
+      await AuthService().persistProfile(session);
+    } catch (e) {
+      debugPrint('settings_notification_save_failed: ${e.runtimeType}');
+      apply(previous);
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save your notification setting. Try again.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _forgetThisDevice() async {
+    if (_forgettingDevice) return;
+    final confirmed = await confirmForgetThisDevice(
+      context,
+      email: session.profile.email,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _forgettingDevice = true);
     try {
       await AuthService().forgetRememberedAccount();
       if (!mounted) return;
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('This device will no longer remember your account.'),
+          content: Text(
+            'This device no longer remembers your account. '
+            'You are still signed in.',
+          ),
         ),
       );
     } catch (e) {
+      debugPrint('settings_forget_device_failed: ${e.runtimeType}');
       if (!mounted) return;
       TopNoticeMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not forget this device: $e')),
+        const SnackBar(
+          content: Text(
+            'Could not forget this device. Nothing was changed. Try again.',
+          ),
+        ),
       );
+    } finally {
+      if (mounted) setState(() => _forgettingDevice = false);
     }
   }
 

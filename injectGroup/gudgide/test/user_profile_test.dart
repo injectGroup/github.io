@@ -154,6 +154,36 @@ void main() {
     expect(loaded.addressCountry, AddressCountry.uk);
   });
 
+  group('notification preferences', () {
+    test('in-app and email default on for profiles saved before the split', () {
+      final loaded = UserProfile.fromFirestore({'notificationsEnabled': true});
+      expect(loaded.notificationsEnabled, isTrue);
+      expect(loaded.emailNotificationsEnabled, isTrue);
+    });
+
+    test('each switch is stored and loaded independently', () {
+      final profile = UserProfile(
+        notificationsEnabled: false,
+        emailNotificationsEnabled: true,
+      );
+      final map = profile.toFirestore();
+      expect(map['notificationsEnabled'], isFalse);
+      expect(map['emailNotificationsEnabled'], isTrue);
+
+      final loaded = UserProfile.fromFirestore(
+        Map<String, dynamic>.from(map)..['emailNotificationsEnabled'] = false,
+      );
+      expect(loaded.notificationsEnabled, isFalse);
+      expect(loaded.emailNotificationsEnabled, isFalse);
+    });
+
+    test('copyWith changes only the email switch', () {
+      final next = UserProfile().copyWith(emailNotificationsEnabled: false);
+      expect(next.emailNotificationsEnabled, isFalse);
+      expect(next.notificationsEnabled, isTrue);
+    });
+  });
+
   test('secondary residence blocks 100 until secondary docs filled', () {
     final profile = UserProfile(
       uid: 'u4',
