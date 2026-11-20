@@ -1,38 +1,153 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 
-void main() {
-  testWidgets('member card shows the tapped member, read-only', (tester) async {
-    tester.view.physicalSize = const Size(800, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+// The nametag is the message snapshot; deliberately different from the public
+// profile so each test can tell which one the card is showing.
+const _nametag = AuthorNametag(
+  displayName: 'Ada (message)',
+  level: 2,
+  tier: ReputationTier.member,
+  trustScore: 55,
+  topBadge: 'Visa Veteran',
+);
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: MemberCardSheet(
-            nametag: AuthorNametag(
-              displayName: 'Ada Okafor',
-              level: 4,
-              tier: ReputationTier.silver,
-              trustScore: 82,
-              topBadge: 'housing_sage',
+const _publicDoc = <String, dynamic>{
+  'displayName': 'Ada Okafor',
+  'level': 6,
+  'tier': 'silver',
+  'trustScore': 82,
+  'points': 130,
+  'helpedMembersEstimate': 30,
+  'hoursSavedEstimate': 10,
+  'aiAuditedCount': 12,
+  'aiAccuracyPercent': 75,
+  'pinnedBadgeIds': ['housing_sage'],
+};
+
+Future<void> _openCard(
+  WidgetTester tester, {
+  required Future<Map<String, dynamic>?> Function(String uid) readDoc,
+  VoidCallback? onReply,
+  VoidCallback? onReport,
+}) async {
+  tester.view.physicalSize = const Size(800, 1800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => MemberCardSheet.open(
+              context,
+              authorId: 'u-ada',
+              nametag: _nametag,
+              profiles: PublicProfileService(readDoc: readDoc),
+              onReply: onReply,
+              onReport: onReport,
             ),
+            child: const Text('open'),
           ),
         ),
       ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('shows the public profile of the tapped member', (tester) async {
+    String? requested;
+    await _openCard(
+      tester,
+      readDoc: (uid) async {
+        requested = uid;
+        return _publicDoc;
+      },
     );
 
+    expect(requested, 'u-ada');
     expect(find.text('Ada Okafor'), findsOneWidget);
-    expect(find.text('Level 4'), findsOneWidget);
+    expect(find.text('Ada (message)'), findsNothing);
+    expect(find.text('Level 6'), findsOneWidget);
     expect(find.text('Trust 82%'), findsOneWidget);
-    expect(find.text('Housing Sage'), findsOneWidget);
-    // Points are not public, so no tier progress ring and no owner-only edit UI.
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Silver Contributor'), findsOneWidget);
+    expect(find.text('Impact'), findsOneWidget);
+    expect(find.text('~10'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('Rep · Housing Sage'), findsOneWidget);
+    // Server points drive the tier ring; pinned badges beat the message's top badge.
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Journey · Visa Veteran'), findsNothing);
+    // Owner-only controls never appear on someone else's card.
     expect(find.text('Pinned badges'), findsNothing);
     expect(find.text('Your community card'), findsNothing);
+  });
+
+  testWidgets('falls back to the message nametag when there is no card', (
+    tester,
+  ) async {
+    await _openCard(tester, readDoc: (_) async => null);
+
+    expect(find.text('Ada (message)'), findsOneWidget);
+    expect(find.text('Level 2'), findsOneWidget);
+    expect(find.text('Trust 55%'), findsOneWidget);
+    expect(find.text('Journey · Visa Veteran'), findsOneWidget);
+    expect(find.text('Impact'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('falls back to the nametag when the read is denied', (
+    tester,
+  ) async {
+    await _openCard(
+      tester,
+      readDoc: (_) async => throw FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'permission-denied',
+      ),
+    );
+
+    expect(find.text('Ada (message)'), findsOneWidget);
+    expect(find.text('Impact'), findsNothing);
+  });
+
+  testWidgets('Reply and Report close the card and run the chat action', (
+    tester,
+  ) async {
+    var replied = 0;
+    var reported = 0;
+    await _openCard(
+      tester,
+      readDoc: (_) async => _publicDoc,
+      onReply: () => replied += 1,
+      onReport: () => reported += 1,
+    );
+
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    expect(replied, 1);
+    expect(find.text('Member card'), findsNothing);
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report'));
+    await tester.pumpAndSettle();
+    expect(reported, 1);
+    expect(find.text('Member card'), findsNothing);
+  });
+
+  testWidgets('hides actions the viewer cannot take', (tester) async {
+    await _openCard(tester, readDoc: (_) async => _publicDoc);
+
+    expect(find.text('Reply'), findsNothing);
+    expect(find.text('Report'), findsNothing);
   });
 }

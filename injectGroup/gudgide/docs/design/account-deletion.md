@@ -44,6 +44,7 @@ Both use the looping panic-office hero (`gudgide-email-panic-office-hero.gif`; i
 | Profile PII on `users/{uid}` (name, email, phones, addresses, ID numbers/URLs, photo) | Journey stage/timeline metrics; vault URLs removed | — |
 | Storage `users/{uid}/`, `journeys/{uid}/` | `journeyInsights` / `communityWisdom` with anon `userId` | — |
 | `identityVerification`, OTPs, dossier invites/index, workspace notes/calendar | Feedback / escalations / moderation / reputation events with stripped PII snapshots | — |
+| `publicProfiles/{uid}` (name, photo, reputation card): removed when deletion is scheduled and again at hard anonymization ([public-profile.md](./public-profile.md)) | — | — |
 
 ## Banned members
 

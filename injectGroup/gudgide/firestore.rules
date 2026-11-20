@@ -324,6 +324,17 @@ service cloud.firestore {
       }
     }
 
+    // Public member card — Functions (syncPublicProfile) write an allowlisted
+    // projection of users/{uid}; see docs/design/public-profile.md.
+    // Why: get-only. A list would let any verified member enumerate every
+    // member; a card is only reachable from a message's authorId.
+    match /publicProfiles/{profileId} {
+      allow get: if signedIn()
+        && (uid() == profileId || isStaff()
+            || userDoc().get('identityLevel', 0) == 100);
+      allow list, write: if false;
+    }
+
     match /moderationFlags/{id} {
       allow read, write: if isStaff();
     }

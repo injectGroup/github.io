@@ -8,7 +8,9 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/core/public_profile.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
@@ -209,7 +211,8 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                       const SizedBox(height: 22),
                       _SectionLabel(
                         title: 'Pinned badges',
-                        subtitle: '${_pinned.length}/3 on your shelf',
+                        subtitle:
+                            '${_pinned.length}/3 · other members see these on your card',
                       ),
                       const SizedBox(height: 10),
                       _PinnedShelf(pinned: pinnedDefs, onUnpin: _togglePin),
@@ -353,20 +356,38 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
   }
 }
 
-/// Read-only card for another community member, built from the public
-/// [AuthorNametag] on their chat message.
+/// Read-only card for another community member.
 ///
-/// Why: `users/{uid}` is owner/staff-only (firestore.rules) because it holds
-/// identity PII, so the nametag is the only data other members may see. Pins,
-/// tier unlocks and impact metrics stay on the owner's own [PlayerCardSheet].
-class MemberCardSheet extends StatelessWidget {
-  const MemberCardSheet({super.key, required this.nametag});
+/// Shows that member's [PublicProfile] (server-written allowlist, see
+/// docs/design/public-profile.md). Until it loads, or when none exists (never
+/// published, banned, left, offline), it shows the [AuthorNametag] stored on the
+/// message the viewer tapped — never the viewer's own data. Pins, tier unlocks
+/// and listing controls stay on the owner's [PlayerCardSheet].
+class MemberCardSheet extends StatefulWidget {
+  const MemberCardSheet({
+    super.key,
+    required this.authorId,
+    required this.nametag,
+    required this.profiles,
+    this.onReply,
+    this.onReport,
+  });
 
+  final String authorId;
   final AuthorNametag nametag;
+  final PublicProfileService profiles;
+
+  /// Chat actions for the message this card was opened from. Null hides them.
+  final VoidCallback? onReply;
+  final VoidCallback? onReport;
 
   static Future<void> open(
     BuildContext context, {
+    required String authorId,
     required AuthorNametag nametag,
+    required PublicProfileService profiles,
+    VoidCallback? onReply,
+    VoidCallback? onReport,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -377,27 +398,42 @@ class MemberCardSheet extends StatelessWidget {
       builder: (ctx) {
         final height = MediaQuery.sizeOf(ctx).height;
         return SizedBox(
-          height: height * 0.7,
-          child: MemberCardSheet(nametag: nametag),
+          height: height * 0.9,
+          child: MemberCardSheet(
+            authorId: authorId,
+            nametag: nametag,
+            profiles: profiles,
+            onReply: onReply,
+            onReport: onReport,
+          ),
         );
       },
     );
   }
 
   @override
+  State<MemberCardSheet> createState() => _MemberCardSheetState();
+}
+
+class _MemberCardSheetState extends State<MemberCardSheet> {
+  late final Future<PublicProfile?> _profile = widget.profiles.fetch(
+    widget.authorId,
+  );
+
+  void _close() => Navigator.of(context).maybePop();
+
+  /// Close the card first so the chat's own sheet or composer takes focus.
+  void _then(VoidCallback action) {
+    Navigator.of(context).pop();
+    action();
+  }
+
+  static String _trustLabel(double trust) =>
+      trust.toStringAsFixed(trust == trust.roundToDouble() ? 0 : 1);
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final topBadgeId = nametag.topBadge?.trim() ?? '';
-    final topBadge = topBadgeId.isEmpty
-        ? null
-        : (reputationBadgeById(topBadgeId) ??
-              journeyBadgeDefinition(topBadgeId));
-    final trust = nametag.trustScore;
-    final trustDisplay = trust.toStringAsFixed(
-      trust == trust.roundToDouble() ? 0 : 1,
-    );
-
     return Material(
       color: scheme.surface,
       shape: const RoundedRectangleBorder(
@@ -410,51 +446,170 @@ class MemberCardSheet extends StatelessWidget {
           AppSheetHeader(
             title: 'Member card',
             subtitle: 'Community reputation',
-            onBack: () => Navigator.of(context).maybePop(),
+            onBack: _close,
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _HeroPanel(
-                    name: nametag.displayName,
-                    photoUrl: nametag.photoUrl,
-                    photoBytes: null,
-                    level: nametag.level,
-                    tierLabel: reputationTierLabel(nametag.tier),
-                    trustDisplay: trustDisplay,
-                  ),
-                  if (topBadge != null) ...[
-                    const SizedBox(height: 20),
-                    Text(
-                      'Top badge',
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Chip(
-                        avatar: AppIcon(
-                          topBadge.axis == BadgeAxis.journey
-                              ? GudgideIcon.flag
-                              : GudgideIcon.volunteer,
-                          size: 16,
-                          color: scheme.primary,
-                        ),
-                        label: Text(topBadge.label),
-                      ),
-                    ),
-                  ],
-                ],
+            child: FutureBuilder<PublicProfile?>(
+              future: _profile,
+              builder: (context, snap) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                child: _body(context, snap.data),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _body(BuildContext context, PublicProfile? profile) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final tag = widget.nametag;
+
+    final badgeIds = profile == null
+        ? [if ((tag.topBadge ?? '').trim().isNotEmpty) tag.topBadge!.trim()]
+        : profile.pinnedBadgeIds.isNotEmpty
+        ? profile.pinnedBadgeIds
+        : [if (profile.topBadgeId != null) profile.topBadgeId!];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HeroPanel(
+          name: profile?.displayName ?? tag.displayName,
+          photoUrl: profile?.photoUrl ?? tag.photoUrl,
+          photoBytes: null,
+          level: profile?.level ?? tag.level,
+          tierLabel: reputationTierLabel(profile?.tier ?? tag.tier),
+          trustDisplay: _trustLabel(profile?.trustScore ?? tag.trustScore),
+          // Why: points are only known from the public profile; the nametag
+          // snapshot has none, so the tier ring is left out rather than empty.
+          progress: profile == null
+              ? null
+              : progressInCurrentTier(profile.points),
+          pointsLabel: profile == null
+              ? null
+              : pointsToNextTier(profile.points) == 0
+              ? 'Sovereign tier unlocked · ${profile.points} pts'
+              : '${pointsToNextTier(profile.points)} pts to next tier · '
+                    '${profile.points} total',
+        ),
+        if (profile != null) ...[
+          const SizedBox(height: 20),
+          const _SectionLabel(
+            title: 'Impact',
+            subtitle: 'Community help signals from this member',
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _MetricTile(
+                  icon: GudgideIcon.handshake,
+                  label: 'Helped',
+                  value: '${profile.helpedMembersEstimate}',
+                  hint: 'members',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _MetricTile(
+                  icon: GudgideIcon.schedule,
+                  label: 'Hours saved',
+                  value: '~${profile.hoursSavedEstimate}',
+                  hint: 'estimated',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _MetricTile(
+                  icon: GudgideIcon.verified,
+                  label: 'AI accuracy',
+                  value: profile.aiAuditedCount == 0
+                      ? '—'
+                      : '${profile.aiAccuracyPercent.round()}%',
+                  hint: 'verified',
+                ),
+              ),
+            ],
+          ),
+        ],
+        if (badgeIds.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          _SectionLabel(
+            title: 'Badges',
+            subtitle: profile != null && profile.pinnedBadgeIds.isNotEmpty
+                ? 'Pinned by this member'
+                : 'Top badge',
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final id in badgeIds)
+                _ReadOnlyBadge(
+                  badge: reputationBadgeById(id) ?? journeyBadgeDefinition(id),
+                ),
+            ],
+          ),
+        ],
+        if (widget.onReply != null || widget.onReport != null) ...[
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              if (widget.onReply != null)
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: () => _then(widget.onReply!),
+                    icon: const Icon(Icons.reply, size: 18),
+                    label: const Text('Reply'),
+                  ),
+                ),
+              if (widget.onReply != null && widget.onReport != null)
+                const SizedBox(width: 10),
+              if (widget.onReport != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _then(widget.onReport!),
+                    icon: const Icon(Icons.flag_outlined, size: 18),
+                    label: const Text('Report'),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Report also lets you block this member.',
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ReadOnlyBadge extends StatelessWidget {
+  const _ReadOnlyBadge({required this.badge});
+
+  final BadgeDefinition badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isJourney = badge.axis == BadgeAxis.journey;
+    return Chip(
+      avatar: AppIcon(
+        isJourney ? GudgideIcon.flag : GudgideIcon.volunteer,
+        size: 16,
+        color: scheme.primary,
+      ),
+      label: Text('${isJourney ? 'Journey' : 'Rep'} · ${badge.label}'),
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
     );
   }
 }

@@ -567,6 +567,9 @@ async function hardAnonymizeAccount(db, userDoc) {
   await redactSecondaryCollections(db, uid, anonId, email);
   await deleteStoragePrefix(`users/${uid}/`);
   await deleteStoragePrefix(`journeys/${uid}/`);
+  // Why: the syncPublicProfile trigger would also remove this once the tombstone
+  // below lands, but erasure must not depend on a trigger running.
+  await db.collection("publicProfiles").doc(uid).delete();
 
   const tombstone = {
     accountStatus: "anonymized",

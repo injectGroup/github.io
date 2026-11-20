@@ -224,7 +224,7 @@ Append-only: `uid`, `delta`, `reason`, `roomId?`, `messageId?`, `actorUid?`, `cr
 
 ### Rules stance
 
-- Clients may **read** reputation snapshots for identity-100 chat members.
+- Clients may **read** other members' reputation only through `publicProfiles/{uid}` (identity-100, `get` only, server-written). `users/{uid}` stays owner/staff-only — see [public-profile.md](./public-profile.md).
 - Clients may **create** own reaction docs; never write `reputation.points` directly.
 - Increments only via Cloud Functions.
 

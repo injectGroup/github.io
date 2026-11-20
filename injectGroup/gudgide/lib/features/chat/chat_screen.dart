@@ -27,6 +27,7 @@ import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/moderation.dart';
 import 'package:gudgide/services/member_report_service.dart';
+import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/moderation_client.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
@@ -86,6 +87,7 @@ class _ChatScreenState extends State<ChatScreen> {
   List<WorkspaceAiAction> _workspaceActions = const [];
 
   final _memberReports = MemberReportService();
+  final _publicProfiles = PublicProfileService();
   StreamSubscription<Set<String>>? _blockedSub;
   Set<String> _blockedAuthorIds = const {};
 
@@ -963,7 +965,16 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     final tag = m.nametag;
     if (tag == null) return null;
-    return () => MemberCardSheet.open(context, nametag: tag);
+    return () => MemberCardSheet.open(
+      context,
+      authorId: m.authorId,
+      nametag: tag,
+      profiles: _publicProfiles,
+      onReply: uid != null && _canWriteCurrentRoom
+          ? () => _startReply(m)
+          : null,
+      onReport: uid != null ? () => _openReport(m, uid) : null,
+    );
   }
 
   Future<void> _openReport(RoomMessage m, String? blockerUid) async {

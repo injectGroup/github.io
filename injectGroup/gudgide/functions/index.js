@@ -3,7 +3,7 @@
  * Why: Vertex Gemini agent grounded on GOV.UK/NHS corpus; HITL for personalised advice.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
@@ -83,6 +83,7 @@ const {
   AI_CONFLICT_POINTS,
   GOLD,
 } = require("./lib/reputation");
+const { planPublicProfileSync } = require("./lib/publicProfile");
 const { reactionDocId, legacyReactionMatches } = require("./lib/chatReactions");
 const { getAppGuide, normalizeAppActions } = require("./lib/siteGuide");
 const { autocompleteAddress } = require("./lib/places");
@@ -3795,6 +3796,37 @@ exports.organizeWorkspaceNote = onCall(
     }
   }
 );
+
+/**
+ * Keeps `publicProfiles/{uid}` — the only member data other members can read —
+ * in step with `users/{uid}`. Server-owned: clients cannot write that collection.
+ * Covers reputation changes, pins, photo/name edits, bans and deletion alike.
+ * Design: docs/design/public-profile.md
+ */
+exports.syncPublicProfile = onDocumentWritten("users/{userId}", async (event) => {
+  const uid = event.params.userId;
+  const plan = planPublicProfileSync(
+    event.data?.before?.exists ? event.data.before.data() : null,
+    event.data?.after?.exists ? event.data.after.data() : null
+  );
+  if (plan.action === "skip") return;
+  const ref = db.collection("publicProfiles").doc(uid);
+  try {
+    if (plan.action === "delete") {
+      await ref.delete();
+    } else {
+      await ref.set({ ...plan.data, updatedAt: FieldValue.serverTimestamp() });
+    }
+  } catch (err) {
+    // Why: a failed sync leaves the card on the message-nametag fallback until
+    // the next users/{uid} write or scripts/backfillPublicProfiles.js heals it.
+    console.error("public_profile_sync_failed", {
+      uid,
+      action: plan.action,
+      error: err?.message || String(err),
+    });
+  }
+});
 
 /**
  * Soft-delete: schedule account anonymization after a 30-day grace period.
