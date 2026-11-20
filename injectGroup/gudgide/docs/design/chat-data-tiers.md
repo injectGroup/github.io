@@ -180,3 +180,7 @@ At high volume, hot Firestore stays bounded by TTL + client cache; BigQuery + GC
 - [x] Soft-delete, TTL, sharding, media rules explicit
 - [x] AlloyDB / Drift deferred with rationale
 - [x] Linked from architecture + SDLC design index
+
+## Setup surface (private)
+
+Members below 100% identity can chat with the AI about finishing their profile. These turns use `surface: "setup"`: they stay on the member's device and server response only (no room, no community transcript for others), do not use free AI credits, and are capped per day. See [`profile-data-policy.md`](profile-data-policy.md#ai-setup-assistant-private-uncredited).

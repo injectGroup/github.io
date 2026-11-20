@@ -71,3 +71,13 @@ npm test   # firebase emulators:exec --only firestore ...
 
 - Deleting a digit moves the cursor back; sensitive identifiers (phone, address, NIN, passport, UK ID) change from auto-save to save-on-confirm.
 - Onboarding keeps its LLM-driven chat flow; only its email and password checks reuse `InputValidators`.
+
+## AI setup assistant (private, uncredited)
+
+Members below 100% identity chat with a private **setup** surface instead of being locked out of the AI.
+
+- **Surface:** `ragChat` with `surface: "setup"`. Never published to a room, no retrieval or Search, no contact-leak block (the member is the one typing their own phone or address).
+- **Allowance:** does not spend starter or Plus credits. It has its own per-day turn cap (`setupTurnsPerDay`) and a message length cap, tracked in `users/{uid}/usage/ai`. A failed model call refunds the turn.
+- **Edits:** the `update_profile_field` tool applies a change directly when the member clearly asked and typed the value. The Admin SDK bypasses `firestore.rules`, so `functions/lib/profileEdit.js` mirrors the same policy: locked fields stay locked, once-only fields are changed once, protected fields wait 30 days, and the assistant must set `userConfirmedValue` for stamped fields. Each edit writes `fieldMeta` and an audit doc under `users/{uid}/profileEdits` (field name only, never the value).
+- **Privacy:** values the member types go to Google Vertex AI under the existing AI consent. The assistant is never given stored phone, address or ID values, only which items are missing.
+- **Scoring:** unchanged. Identity counts the primary country only; the Profile banner and chat now name exactly which items are still missing.

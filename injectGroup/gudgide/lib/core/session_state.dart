@@ -538,6 +538,7 @@ class ChatLine {
     this.companion,
     this.imageUrl,
     this.localImageBytes,
+    this.appActions = const [],
   });
 
   final String author;
@@ -545,6 +546,9 @@ class ChatLine {
   final Corridor corridor;
   final DateTime at;
   final bool fromAi;
+
+  /// In-app deep links (`{target, label}`) shown under an AI line.
+  final List<Map<String, String>> appActions;
 
   /// Which companion spoke when [fromAi] — null for user / security lines.
   final GuideCompanion? companion;

@@ -6,6 +6,7 @@ const {
   creditsLeftFor,
   decideAiQuota,
   decideOnboardingTurn,
+  decideSetupTurn,
   effectiveTier,
   normalizeUsage,
   quotaMessage,
@@ -112,6 +113,38 @@ test("onboarding caps message length, session turns and per-IP turns", () => {
     ipTurnsToday: AI_QUOTA.onboardingIpTurnsPerDay,
   });
   assert.equal(ip.reason, QUOTA_REASON.onboardingIpCap);
+});
+
+test("setup turns never spend starter or monthly credits", () => {
+  const usage = normalizeUsage(null, NOW);
+  const d = decideSetupTurn({ message: "my number is +2348012345678", usage });
+  assert.equal(d.allowed, true);
+  assert.equal(d.next.setupTurnsToday, 1);
+  assert.equal(d.next.starterCreditsRemaining, AI_QUOTA.starterCredits);
+  assert.equal(d.next.monthlyUsed, 0);
+});
+
+test("setup turns are capped per day and reset on a new UTC day", () => {
+  const full = normalizeUsage(
+    { setupDayKey: "2026-11-19", setupTurnsToday: AI_QUOTA.setupTurnsPerDay },
+    NOW
+  );
+  const denied = decideSetupTurn({ message: "hi", usage: full });
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.reason, QUOTA_REASON.setupDailyCap);
+
+  const tomorrow = normalizeUsage(full, new Date("2026-11-20T00:00:01Z"));
+  assert.equal(tomorrow.setupTurnsToday, 0);
+  assert.equal(decideSetupTurn({ message: "hi", usage: tomorrow }).allowed, true);
+});
+
+test("setup turns reject over-long messages", () => {
+  const usage = normalizeUsage(null, NOW);
+  const d = decideSetupTurn({
+    message: "x".repeat(AI_QUOTA.setupMaxMessageChars + 1),
+    usage,
+  });
+  assert.equal(d.reason, QUOTA_REASON.setupTooLong);
 });
 
 test("quota messages never promise advisors or bookings", () => {

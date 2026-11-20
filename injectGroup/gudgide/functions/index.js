@@ -23,11 +23,15 @@ const { ADVISORS_ENABLED } = require("./lib/featureFlags");
 const {
   consumeAiAllowance,
   consumeOnboardingTurn,
+  consumeSetupTurn,
+  effectiveTier,
   peekAiAllowance,
   quotaMessage,
   recordGroundedUse,
   refundAiAllowance,
+  refundSetupTurn,
 } = require("./lib/aiQuota");
+const { applyProfileEdit, buildSetupStatus } = require("./lib/profileEdit");
 const {
   retrieveSources,
   retrieveCommunityWisdom,
@@ -81,16 +85,18 @@ const {
   buildAlertEmail,
   buildFeedbackOpsReportEmail,
   buildAccountDeletionCoolingOffEmail,
+  buildPlanExpiryReminderEmail,
 } = require("./lib/brandedEmail");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
-const {
-  assessVpnRisk,
 const {
   isRecentLogin,
   normalizeEmail,
   sendBrandedEmailChange,
   sendBrandedPasswordReset,
 } = require("./lib/accountSecurityMail");
+const { lookupEmailRegistered } = require("./lib/emailLookup");
+const {
+  assessVpnRisk,
   clientIpFromRequest,
 } = require("./lib/vpnRisk");
 const {
@@ -106,6 +112,7 @@ const {
   markNotificationsRead,
   deleteNotifications,
 } = require("./lib/notifications");
+const { expireLapsedPasses, remindExpiringPasses } = require("./lib/planExpiry");
 const {
   scheduleAccountDeletion,
   cancelAccountDeletion,
@@ -395,6 +402,14 @@ async function assertCanWriteChatRoom(uid, roomId) {
   if (!ALLOWED_CHAT_ROOMS.has(roomId)) {
     throw new HttpsError("failed-precondition", "Chat room unavailable");
   }
+  // Why: every Journey macro room is Plus-only (firestore.rules mirrors this).
+  const planUserSnap = await db.collection("users").doc(uid).get();
+  if (effectiveTier(planUserSnap.data() || {}, new Date()) !== "plus") {
+    throw new HttpsError(
+      "permission-denied",
+      "Journey chat rooms are for gudgide Plus members"
+    );
+  }
   const meta = ROOM_META[roomId] || {};
   const stageMin = Number(meta.stageMin || 1);
   let userStage = 1;
@@ -544,6 +559,9 @@ exports.ragChat = onCall(
   async (request) => {
     const surface = String(request.data?.surface || "community").toLowerCase();
     const isOnboarding = surface === "onboarding";
+    // Why: the setup assistant is a private 1:1 helper — it never reads or
+    // writes community rooms, and it is metered separately from starter credits.
+    const isSetup = surface === "setup";
 
     // Why: account fields are collected before Auth exists; community requires sign-in.
     if (!request.auth && !isOnboarding) {
@@ -580,7 +598,7 @@ exports.ragChat = onCall(
       if (!gate.allowed) throw quotaError(gate.reason);
     }
     const roomIdRaw = String(request.data?.roomId || "").trim();
-    const roomId = ALLOWED_CHAT_ROOMS.has(roomIdRaw) ? roomIdRaw : "";
+    const roomId = !isSetup && ALLOWED_CHAT_ROOMS.has(roomIdRaw) ? roomIdRaw : "";
     const roomMeta = roomId ? ROOM_META[roomId] || {} : {};
     const replyClientId = String(request.data?.replyClientId || "").trim();
     const roomPublishOpts = { ...roomMeta, replyClientId };
@@ -650,6 +668,9 @@ exports.ragChat = onCall(
     const journeyPrimaryAction = request.data?.journeyPrimaryAction
       ? String(request.data.journeyPrimaryAction).slice(0, 80)
       : undefined;
+    const journeyProcessMap = request.data?.journeyProcessMap
+      ? String(request.data.journeyProcessMap).slice(0, 4000)
+      : null;
     const globalRelocationKeys = new Set([
       "highestQualification",
       "institution",
@@ -755,7 +776,9 @@ exports.ragChat = onCall(
       await assertCanWriteChatRoom(uid, roomId);
     }
 
-    if (CONTACT_LEAK.test(message) && !isOnboarding) {
+    // Why: phone numbers and addresses are exactly what a member types to finish
+    // setup; the exfiltration check protects shared rooms, which setup never uses.
+    if (CONTACT_LEAK.test(message) && !isOnboarding && !isSetup) {
       await writeModerationFlag(uid, "contact_exfiltration", message);
       return withOptionalRoomPublish(
         roomId,
@@ -802,15 +825,35 @@ exports.ragChat = onCall(
     // Why: meter after the free early exits above (moderation, escalation) and
     // before retrieval + generation, which is where the cost is.
     let allowance = null;
-    if (uid && !isOnboarding) {
-      allowance = await consumeAiAllowance(db, uid);
+    let setupTurnCounted = false;
+    if (uid && isSetup) {
+      const setupTurn = await consumeSetupTurn(db, uid, { message });
+      if (!setupTurn.allowed) throw quotaError(setupTurn.reason);
+      setupTurnCounted = true;
+    } else if (uid && !isOnboarding) {
+      // Why: Journey companion is Stage 1 only for Free members (aiQuota.js).
+      const journeyGate =
+        surface === "journey" ? { taskId: journeyTaskId || null } : undefined;
+      allowance = await consumeAiAllowance(db, uid, { journey: journeyGate });
       if (!allowance.allowed) {
         throw quotaError(allowance.reason, allowance.creditsLeft);
       }
     }
 
     const companionHint = companionHintForMessage(message);
-    const retrieved = await retrieveSources(db, { query: message });
+    // Why: setup answers come from the member's own setup status, not the
+    // regulatory corpus — skip retrieval (embedding + Firestore reads) entirely.
+    const retrieved = isSetup
+      ? {
+          chunks: [],
+          needsLiveVerify: false,
+          hasFreshHit: false,
+          anyStale: false,
+          hasTier1: false,
+          freshnessDays: null,
+          isoControlBlock: "",
+        }
+      : await retrieveSources(db, { query: message });
     let seedChunks = retrieved.chunks;
     // Why: two-speed — live Search only on miss / expired volatility TTL.
     // Journey used to always enable Search; with JSON mime that often hit
@@ -896,6 +939,26 @@ exports.ragChat = onCall(
       },
     };
 
+    // Why: setup status is read once per turn and never contains stored values.
+    let setupStatus = null;
+    if (isSetup && uid) {
+      const userDoc = (await db.collection("users").doc(uid).get()).data() || {};
+      setupStatus = buildSetupStatus(userDoc, {
+        emailVerified:
+          request.auth?.token?.email_verified === true ||
+          userDoc.emailVerified === true,
+      });
+    }
+    const profileChanges = [];
+    handlers.update_profile_field = async (args) => {
+      if (!isSetup || !uid) return { ok: false, error: "unavailable" };
+      const result = await applyProfileEdit(db, uid, args || {});
+      if (result.ok && result.applied) {
+        profileChanges.push({ field: result.field, applied: true });
+      }
+      return result;
+    };
+
     let agent;
     try {
       agent = await runVertexAgent(
@@ -939,11 +1002,13 @@ exports.ragChat = onCall(
           journeyTaskKind,
           journeyPrimaryAction,
           journeyCollectFields,
+          journeyProcessMap,
           relocationProfile,
           priorJourneyAnswers,
           enableGoogleSearch,
           isoControlBlock: retrieved.isoControlBlock || "",
           hasFreshHit: Boolean(retrieved.hasFreshHit),
+          setupStatus,
         },
         handlers
       );
@@ -955,6 +1020,11 @@ exports.ragChat = onCall(
       if (allowance?.allowed) {
         await refundAiAllowance(db, uid).catch((refundErr) =>
           console.warn("ai_refund_failed", refundErr?.message || String(refundErr))
+        );
+      }
+      if (setupTurnCounted) {
+        await refundSetupTurn(db, uid).catch((refundErr) =>
+          console.warn("setup_refund_failed", refundErr?.message || String(refundErr))
         );
       }
       agent = offlineAgentReply({
@@ -1009,6 +1079,7 @@ exports.ragChat = onCall(
       );
     const doubleMiss =
       !isOnboarding &&
+      !isSetup &&
       highStakes &&
       !retrieved.hasFreshHit &&
       !citations.length &&
@@ -1131,6 +1202,9 @@ exports.ragChat = onCall(
         workspaceActions: Array.isArray(agent.workspaceActions)
           ? agent.workspaceActions
           : [],
+        // Why: tells the client which fields the setup assistant just saved so
+        // it reloads the profile and recomputes the identity percentage.
+        profileChanges,
         freshness: {
           days: retrieved.freshnessDays,
           anyStale: retrieved.anyStale,
@@ -1659,20 +1733,6 @@ exports.verifyRegistrationOtp = onCall(
   }
 );
 
-const FEEDBACK_MAX_SCREENSHOTS = 3;
-// Why: callables are JSON — ~1.5MB raw per screenshot keeps three well under the 10MB request cap.
-const FEEDBACK_MAX_SCREENSHOT_BASE64 = 2_100_000;
-
-/** Validates the client `screenshots` payload before anything is written. */
-function parseFeedbackScreenshots(raw) {
-  if (raw == null) return [];
-  if (!Array.isArray(raw)) {
-    throw new HttpsError("invalid-argument", "screenshots must be a list");
-  }
-  if (raw.length > FEEDBACK_MAX_SCREENSHOTS) {
-    throw new HttpsError(
-      "invalid-argument",
-      `At most ${FEEDBACK_MAX_SCREENSHOTS} screenshots`,
 /**
  * Branded password-reset email (replaces Firebase's default template).
  * Public callable: replies `{ sent: true }` for every well-formed address —
@@ -1712,6 +1772,36 @@ exports.sendPasswordResetEmail = onCall(
     return { sent: true };
   }
 );
+
+/**
+ * Onboarding asks this right after the email is typed so a registered address
+ * takes the login path. Returns only `{ registered }` and is throttled per IP;
+ * see `lib/emailLookup.js` for the enumeration trade-off.
+ */
+exports.checkEmailRegistered = onCall(async (request) => {
+  const email = normalizeEmail(request.data?.email);
+  if (!email) {
+    throw new HttpsError("invalid-argument", "valid email required");
+  }
+  let outcome;
+  try {
+    outcome = await lookupEmailRegistered({
+      db,
+      auth: getAuth(),
+      email,
+      ip: clientIpFromRequest(request) || "unknown",
+    });
+  } catch (err) {
+    console.error("check_email_registered_failed", {
+      error: err?.message || String(err),
+    });
+    throw new HttpsError("unavailable", "lookup_unavailable");
+  }
+  if (outcome === "ip_throttled") {
+    throw new HttpsError("resource-exhausted", "too_many_requests");
+  }
+  return { registered: outcome === "registered" };
+});
 
 /**
  * Branded verify-and-change sign-in email link, sent to the NEW address.
@@ -1768,6 +1858,20 @@ exports.sendEmailChangeVerification = onCall(
   }
 );
 
+const FEEDBACK_MAX_SCREENSHOTS = 3;
+// Why: callables are JSON — ~1.5MB raw per screenshot keeps three well under the 10MB request cap.
+const FEEDBACK_MAX_SCREENSHOT_BASE64 = 2_100_000;
+
+/** Validates the client `screenshots` payload before anything is written. */
+function parseFeedbackScreenshots(raw) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) {
+    throw new HttpsError("invalid-argument", "screenshots must be a list");
+  }
+  if (raw.length > FEEDBACK_MAX_SCREENSHOTS) {
+    throw new HttpsError(
+      "invalid-argument",
+      `At most ${FEEDBACK_MAX_SCREENSHOTS} screenshots`,
     );
   }
   return raw.map((item) => {
@@ -3487,6 +3591,50 @@ exports.cancelAccountDeletion = onCall(
     }
     const result = await cancelAccountDeletion(db, { uid: request.auth.uid });
     return { ok: true, ...result };
+  }
+);
+
+/**
+ * Daily: drop lapsed prepaid Plus passes to Free, and warn 3 days before one ends.
+ * Why: entitlements are enforced server-side, so a lapse must not wait for the
+ * member to open the app. Expiry runs first, so a pass that just ended is not
+ * reminded.
+ */
+exports.processPlanExpiries = onSchedule(
+  {
+    schedule: "30 4 * * *",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+    secrets: [mailPass],
+  },
+  async () => {
+    const now = new Date();
+    const expiry = await expireLapsedPasses(db, { now });
+    const reminders = await remindExpiringPasses(db, {
+      now,
+      sendReminder: ({ email, expiresAt }) => {
+        const expiresLabel = `on ${expiresAt.toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        })} (UTC)`;
+        const mail = buildPlanExpiryReminderEmail({ email, expiresLabel });
+        return safeSendMail(mailPass.value(), {
+          to: email,
+          subject: mail.subject,
+          text: mail.text,
+          html: mail.html,
+          attachments: mail.attachments,
+        });
+      },
+    });
+    console.log(
+      "processPlanExpiries_complete",
+      JSON.stringify({ expiry, reminders })
+    );
+    return { expiry, reminders };
   }
 );
 

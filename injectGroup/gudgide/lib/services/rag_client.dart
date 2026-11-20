@@ -60,6 +60,10 @@ class WorkspaceAiAction {
   }
 }
 
+/// `ragChat` surface for the private profile-setup assistant. It never
+/// publishes to a room and does not use the member's free AI credits.
+const kSetupSurface = 'setup';
+
 class RagReply {
   RagReply({
     required this.text,
@@ -78,6 +82,7 @@ class RagReply {
     this.replyClientId,
     this.workspaceActions = const [],
     this.onboardingActions = const [],
+    this.profileChanges = const [],
   });
 
   final String text;
@@ -106,6 +111,10 @@ class RagReply {
 
   /// Calendar/note proposals from propose_workspace_action.
   final List<WorkspaceAiAction> workspaceActions;
+
+  /// Setup assistant only: profile fields the server just saved (for example
+  /// `phoneNg`). The client reloads the profile when this is not empty.
+  final List<String> profileChanges;
 
   /// Onboarding only: state changes the guide proposes. Not applied until the
   /// client policy ([OnboardingPolicy.review]) accepts them.
@@ -404,6 +413,7 @@ class RagClient {
   Future<RagReply> _callRagChat(String message, RagAskContext context) async {
     final companionHint = CompanionRouter.forMessage(message);
     final isOnboarding = context.surface == 'onboarding';
+    final isSetup = context.surface == kSetupSurface;
     final timeout = isOnboarding ? onboardingTimeout : communityTimeout;
 
     try {
@@ -482,6 +492,7 @@ class RagClient {
       if (e.code == 'resource-exhausted') {
         final copy = e.message?.trim() ?? '';
         if (isOnboarding) throw RagLimitReachedException(copy);
+        if (isSetup) return _setupReply(copy);
         return _allowanceReply(copy, companionHint);
       }
       if (isOnboarding) {
@@ -491,6 +502,7 @@ class RagClient {
           cause: e.code,
         );
       }
+      if (isSetup) return _setupReply('');
       return _offlineCommunity(
         message,
         companionHint,
@@ -504,6 +516,7 @@ class RagClient {
           cause: e.runtimeType.toString(),
         );
       }
+      if (isSetup) return _setupReply('');
       return _offlineCommunity(
         message,
         companionHint,
@@ -606,6 +619,17 @@ class RagClient {
       }
     }
 
+    final profileChanges = <String>[];
+    final rawChanges = data['profileChanges'];
+    if (rawChanges is List) {
+      for (final item in rawChanges) {
+        if (item is Map && item['applied'] == true) {
+          final field = item['field']?.toString().trim() ?? '';
+          if (field.isNotEmpty) profileChanges.add(field);
+        }
+      }
+    }
+
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       citations: citations.isEmpty ? sources : citations,
@@ -624,6 +648,7 @@ class RagClient {
       replyClientId: data['replyClientId']?.toString(),
       workspaceActions: workspaceActions,
       onboardingActions: onboardingActions,
+      profileChanges: profileChanges,
     );
   }
 
@@ -719,6 +744,24 @@ class RagClient {
         );
     }
     return null;
+  }
+
+  /// Setup helper unavailable or capped for the day. Why not the community
+  /// offline guide: factual immigration copy is no use here, and the member can
+  /// always finish by hand on Profile.
+  RagReply _setupReply(String serverCopy) {
+    return RagReply(
+      companion: GuideCompanion.general,
+      text: serverCopy.isNotEmpty
+          ? serverCopy
+          : 'Setup help is not available right now. You can finish everything '
+              'yourself on Profile.',
+      citations: const [],
+      appActions: const [
+        {'target': 'profile.identity', 'label': 'Open Profile'},
+      ],
+      mode: 'setup_unavailable',
+    );
   }
 
   /// Shown as the guide's bubble when the AI allowance is used up, with a

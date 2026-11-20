@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/core/phone_dial.dart';
@@ -203,10 +204,7 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              'Identity ${session.identityLevel}% — complete '
-                              'primary country details (phone, address, ID). '
-                              'Secondary country is optional unless you live '
-                              'there too.',
+                              _identityBannerText(session, primaryIsUk),
                               style: TextStyle(
                                 color: scheme.onErrorContainer,
                               ),
@@ -262,13 +260,26 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: () => SettingsScreen.open(
-                              context,
-                              session: session,
-                              themeController: themeController,
-                            ),
-                            child: const Text('Edit corridor / guide'),
+                          child: Wrap(
+                            spacing: 4,
+                            children: [
+                              TextButton(
+                                onPressed: () => SettingsScreen.open(
+                                  context,
+                                  session: session,
+                                  themeController: themeController,
+                                ),
+                                child: const Text('Edit corridor / guide'),
+                              ),
+                              if (!complete)
+                                // Why: opens the private setup chat, which can
+                                // fill in these details with the member.
+                                TextButton(
+                                  onPressed: () =>
+                                      openAppNavTarget(context, 'chat.home'),
+                                  child: const Text('Ask AI to help me finish'),
+                                ),
+                            ],
                           ),
                         ),
                       ],
@@ -368,6 +379,24 @@ class ProfileScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Banner copy for an incomplete identity: names the primary country and
+  /// what is still missing, and explains when the other country was filled.
+  String _identityBannerText(SessionState session, bool primaryIsUk) {
+    final p = session.profile;
+    final gap = p.identityGapSentence(session.corridor);
+    final otherCountry = primaryIsUk ? 'Nigeria' : 'the UK';
+    final otherFilled = primaryIsUk
+        ? p.resolvedPhoneNg().trim().isNotEmpty ||
+            p.resolvedNgAddress().trim().isNotEmpty
+        : p.resolvedPhoneUk().trim().isNotEmpty ||
+            p.resolvedUkAddress().trim().isNotEmpty;
+    final otherHint = otherFilled
+        ? ' Details for $otherCountry are saved but only count once you '
+            'switch your primary country (Edit corridor / guide).'
+        : '';
+    return 'Identity ${session.identityLevel}%. ${gap ?? ''}$otherHint';
   }
 
   Widget _ukDetails(BuildContext context) {
@@ -575,17 +604,17 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         _UploadTile(
-          title: 'Passport image',
+          title: 'Intl passport image',
           uploaded: p.passportImageUrl.isNotEmpty,
           decision: _decision(ProfileField.passportImage),
           onUpload: () => _guardedEdit(
             context,
             field: ProfileField.passportImage,
-            title: 'Passport image',
+            title: 'Intl passport image',
             open: () => _uploadImage(
               context,
               label: 'passport',
-              noun: 'Passport image',
+              noun: 'Intl passport image',
               stampField: ProfileField.passportImage,
               apply: (url) => session.patchProfile(
                 (cur) => cur.copyWith(passportImageUrl: url),

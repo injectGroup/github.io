@@ -165,6 +165,33 @@ const toolDeclarations = [
     },
   },
   {
+    name: "update_profile_field",
+    description:
+      "Setup assistant only. Save ONE profile or setup field for the signed-in member. field: fullLegalName | phoneUk | phoneNg | addressUk | addressNg | ukIdType (passport|drivingLicence) | ukIdNumber | nin | passportNumber (Nigeria) | secondaryResidenceRequired (true|false) | notificationsEnabled (true|false) | preferredCompanion (general|agency) | corridor (uk|nigeria = primary country) | pathway. For addressUk/addressNg pass street, city, postalCode (+ houseNumber, line2, region). Fields that lock or start a 30-day cooldown (name, phone, address, IDs) return needs_confirmation until you read the value back and the member says yes — then call again with userConfirmedValue=true. Never claim a change is saved unless this returns applied=true.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        field: { type: Type.STRING },
+        value: { type: Type.STRING },
+        ukIdType: {
+          type: Type.STRING,
+          description: "passport | drivingLicence — with ukIdNumber when the type is not saved yet",
+        },
+        houseNumber: { type: Type.STRING },
+        street: { type: Type.STRING },
+        line2: { type: Type.STRING },
+        city: { type: Type.STRING },
+        region: { type: Type.STRING, description: "State (Nigeria, required) or county (UK)" },
+        postalCode: { type: Type.STRING },
+        userConfirmedValue: {
+          type: Type.BOOLEAN,
+          description: "true only after the member confirmed the value you read back",
+        },
+      },
+      required: ["field"],
+    },
+  },
+  {
     name: "list_workspace_summary",
     description:
       "Read the member's Workspace calendar (current month) and recent Smart Notes. Use before proposing edits.",
@@ -218,6 +245,39 @@ const toolDeclarations = [
   },
 ];
 
+/**
+ * Lean prompt for the private setup assistant. Why separate: it must not carry
+ * the community/Journey rules (PROFILE LOCK, ISO knowledge gate, Search), and a
+ * short prompt keeps these uncredited turns cheap.
+ */
+function buildSetupInstruction({ corridor, setupStatus }) {
+  const status = setupStatus ? JSON.stringify(setupStatus) : "unknown";
+  return `You are the gudgide setup helper: a warm, concise assistant in a PRIVATE chat that helps a member finish their profile so they can unlock community chat. Use simple British English, short messages, no emoji walls.
+
+SETUP STATUS (live from the app; stored values are never shown to you — only whether each is set and still editable):
+${status}
+Guide market: ${corridor || "unknown"}.
+
+How to help:
+- Start from SETUP STATUS.missing. Explain, in one or two sentences, what is missing for their primary country and why. If they filled in the other country, tell them it only counts once they switch primary country (you can do that with field=corridor when they ask).
+- Work on ONE item at a time. Ask for what you need (for an address: street, city, postcode, and state for Nigeria).
+- When the member gives a value, call update_profile_field. For name, phone, address and ID numbers the tool returns needs_confirmation first: read the value back in plain words, say it will be locked (IDs, name) or stay for 30 days (phone, address), and only after they say yes call again with userConfirmedValue=true.
+- Say a change is saved ONLY when the tool returned applied=true. If the tool refuses (locked, cooldown, invalid), explain why in plain words; for locked items point them to Help -> Contact support. Never work around a refusal.
+- You CANNOT upload photos or documents: for ID or NIN/passport photos, give an appActions chip to profile.identity and say where to tap. For email or password changes use settings.account. Plan, billing, bans, strikes and account deletion are not yours to change — use plan.home or help.contact.
+- Never ask for or accept passwords or email codes. Do not repeat full phone, address or ID numbers back more than once when confirming.
+- Setup help only. If asked about visas, immigration or anything else, say you only help with setting up their profile here and that the Journey and Chat sections cover the rest.
+- Distress or a request for personal immigration advice: call create_escalation and set hitl=true.
+
+Respond with a single JSON object (no markdown fences):
+{
+  "companion": "general",
+  "text": string,
+  "appActions": [{"target": string, "label": string}],
+  "hitl": boolean
+}
+Use appActions targets such as profile.identity, settings.guide, settings.account, help.contact. Call get_app_guide only if unsure of a target id.`;
+}
+
 function buildSystemInstruction({
   surface,
   stage,
@@ -250,8 +310,12 @@ function buildSystemInstruction({
   isoControlBlock = "",
   hasFreshHit = false,
   enableGoogleSearch = true,
+  setupStatus = null,
 }) {
   void journeyPrimaryAction;
+  if (surface === "setup") {
+    return buildSetupInstruction({ corridor, setupStatus });
+  }
   const ctxLocationNote = locationContextNote || "";
   const authEventBlock =
     authEvent && typeof authEvent === "object"
@@ -675,10 +739,12 @@ async function runVertexAgent(ctx, handlers) {
     priorJourneyAnswers = "",
     isoControlBlock = "",
     hasFreshHit = false,
+    setupStatus = null,
   } = ctx;
 
   const isOnboarding = surface === "onboarding";
   const isJourney = surface === "journey";
+  const isSetup = surface === "setup";
   // Why: two-speed gate — Google Search only when internal KB miss/TTL expired.
   const enableGoogleSearch = ctx.enableGoogleSearch !== false;
   const ai = new GoogleGenAI({
@@ -689,30 +755,49 @@ async function runVertexAgent(ctx, handlers) {
 
   // Why: Journey companion trims tools (cost); community skips Search on fresh hit.
   // Workspace mutate tools available on journey + community (not onboarding).
-  const functionTool = isJourney
+  // Why: update_profile_field writes the member's profile, so only the private
+  // setup surface may see it.
+  const SETUP_ONLY_TOOLS = ["update_profile_field"];
+  const functionTool = isSetup
     ? {
         functionDeclarations: toolDeclarations.filter((t) =>
           [
-            "retrieve_sources",
             "get_app_guide",
             "create_escalation",
             "flag_moderation",
-            "list_workspace_summary",
-            "propose_workspace_action",
+            "update_profile_field",
           ].includes(t.name)
         ),
       }
-    : isOnboarding
+    : isJourney
       ? {
-          functionDeclarations: toolDeclarations.filter(
-            (t) =>
-              ![
-                "list_workspace_summary",
-                "propose_workspace_action",
-              ].includes(t.name)
+          functionDeclarations: toolDeclarations.filter((t) =>
+            [
+              "retrieve_sources",
+              "get_app_guide",
+              "create_escalation",
+              "flag_moderation",
+              "list_workspace_summary",
+              "propose_workspace_action",
+            ].includes(t.name)
           ),
         }
-      : { functionDeclarations: toolDeclarations };
+      : isOnboarding
+        ? {
+            functionDeclarations: toolDeclarations.filter(
+              (t) =>
+                ![
+                  "list_workspace_summary",
+                  "propose_workspace_action",
+                  ...SETUP_ONLY_TOOLS,
+                ].includes(t.name)
+            ),
+          }
+        : {
+            functionDeclarations: toolDeclarations.filter(
+              (t) => !SETUP_ONLY_TOOLS.includes(t.name)
+            ),
+          };
 
   const tools = enableGoogleSearch
     ? [{ googleSearch: {} }, functionTool]
@@ -751,9 +836,10 @@ async function runVertexAgent(ctx, handlers) {
       isoControlBlock,
       hasFreshHit,
       enableGoogleSearch,
+      setupStatus,
     }),
     tools,
-    temperature: isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
+    temperature: isSetup ? 0.3 : isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
     // Why: 1024 + Google Search JSON often truncated (MAX_TOKENS) → empty companion.
     maxOutputTokens: isJourney ? (enableGoogleSearch ? 3072 : 2048) : 2048,
     responseMimeType: "application/json",
@@ -780,9 +866,11 @@ async function runVertexAgent(ctx, handlers) {
       parts: [
         {
           text: `User message: ${message}\n${historyText ? `Recent history:\n${historyText}` : ""}${seed}${authEventText}${
-            enableGoogleSearch
-              ? "Use tools / Google Search when helpful, then return the JSON reply."
-              : "Use only pre-retrieved corpus sources and tools — do NOT assume live web search is available. Cite verifiedDate when present."
+            isSetup
+              ? "Use the setup tools when the member gives a value, then return the JSON reply."
+              : enableGoogleSearch
+                ? "Use tools / Google Search when helpful, then return the JSON reply."
+                : "Use only pre-retrieved corpus sources and tools — do NOT assume live web search is available. Cite verifiedDate when present."
           }`,
         },
       ],
@@ -1132,6 +1220,8 @@ function offlineAgentReply({
 }
 
 module.exports = {
+  buildSystemInstruction,
+  toolDeclarations,
   runVertexAgent,
   offlineAgentReply,
   extractEmailCandidate,

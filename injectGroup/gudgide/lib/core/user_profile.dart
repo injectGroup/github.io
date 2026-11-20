@@ -24,10 +24,10 @@ class FieldMeta {
     final DateTime? confirmedAt = at is Timestamp
         ? at.toDate()
         : at is DateTime
-            ? at
-            : at is int
-                ? DateTime.fromMillisecondsSinceEpoch(at)
-                : null;
+        ? at
+        : at is int
+        ? DateTime.fromMillisecondsSinceEpoch(at)
+        : null;
     final count = raw['changeCount'];
     return FieldMeta(
       confirmedAt: confirmedAt,
@@ -55,6 +55,25 @@ abstract final class ProfileField {
 
 /// Paid plan tier for Plus / advisor billing.
 enum PlanTier { free, plus }
+
+/// Effective tier for the UI. Plus holds for an open-ended grant (no expiry) or
+/// a prepaid pass still before `planExpiresAt`. Mirrors `effectiveTier()` in
+/// functions/lib/aiQuota.js, so the Plan screen never shows Plus after the
+/// server has stopped granting it.
+PlanTier planTierFor({
+  required String? storedTier,
+  required Object? planExpiresAt,
+  required DateTime now,
+}) {
+  if (storedTier != 'plus') return PlanTier.free;
+  final DateTime? expiresAt = planExpiresAt is Timestamp
+      ? planExpiresAt.toDate()
+      : planExpiresAt is DateTime
+      ? planExpiresAt
+      : null;
+  if (expiresAt == null) return PlanTier.plus;
+  return expiresAt.isAfter(now) ? PlanTier.plus : PlanTier.free;
+}
 
 /// Which country the user's contact address is in (independent of corridor).
 enum AddressCountry { uk, nigeria }
@@ -90,8 +109,10 @@ class UserProfile {
     this.preferredCompanion = GuideCompanion.general,
     this.planTier = PlanTier.free,
     this.notificationsEnabled = true,
+
     /// When true, the post-onboarding shell spotlight tour was finished or skipped.
     this.shellTourComplete = false,
+
     /// When true, the non-primary corridor’s identity docs are also required
     /// (user relocated / lives in the second country).
     this.secondaryResidenceRequired = false,
@@ -104,10 +125,10 @@ class UserProfile {
     this.mentorshipRateLabel = '',
     this.mentorshipBlurb = '',
     Map<String, FieldMeta>? fieldMeta,
-  })  : fieldMeta = fieldMeta ?? const {},
-        reputation = reputation ?? const ReputationSnapshot(),
-        pinnedBadgeIds = pinnedBadgeIds ?? [],
-        reputationBadgeIds = reputationBadgeIds ?? [];
+  }) : fieldMeta = fieldMeta ?? const {},
+       reputation = reputation ?? const ReputationSnapshot(),
+       pinnedBadgeIds = pinnedBadgeIds ?? [],
+       reputationBadgeIds = reputationBadgeIds ?? [];
 
   String? uid;
   String fullLegalName;
@@ -148,6 +169,7 @@ class UserProfile {
   String passportImageUrl;
 
   GuideCompanion preferredCompanion;
+
   /// Read-only on the client: written by Functions only (firestore.rules), so
   /// it is deliberately absent from [toFirestore].
   PlanTier planTier;
@@ -193,15 +215,13 @@ class UserProfile {
   String addressForCountry(AddressCountry country) =>
       country == AddressCountry.uk ? ukFullAddress : ngFullAddress;
 
-  String phoneForCorridor(Corridor corridor) =>
-      phoneForCountry(
-        corridor == Corridor.uk ? AddressCountry.uk : AddressCountry.nigeria,
-      );
+  String phoneForCorridor(Corridor corridor) => phoneForCountry(
+    corridor == Corridor.uk ? AddressCountry.uk : AddressCountry.nigeria,
+  );
 
-  String addressForCorridor(Corridor corridor) =>
-      addressForCountry(
-        corridor == Corridor.uk ? AddressCountry.uk : AddressCountry.nigeria,
-      );
+  String addressForCorridor(Corridor corridor) => addressForCountry(
+    corridor == Corridor.uk ? AddressCountry.uk : AddressCountry.nigeria,
+  );
 
   /// Prefer country-specific phones; fall back to legacy [phone].
   String resolvedPhoneUk() {
@@ -216,11 +236,13 @@ class UserProfile {
     return phoneNg;
   }
 
-  String resolvedUkAddress() =>
-      ukFullAddress.trim().isNotEmpty ? ukFullAddress : (addressCountry == AddressCountry.uk ? fullAddress : '');
+  String resolvedUkAddress() => ukFullAddress.trim().isNotEmpty
+      ? ukFullAddress
+      : (addressCountry == AddressCountry.uk ? fullAddress : '');
 
-  String resolvedNgAddress() =>
-      ngFullAddress.trim().isNotEmpty ? ngFullAddress : (addressCountry == AddressCountry.nigeria ? fullAddress : '');
+  String resolvedNgAddress() => ngFullAddress.trim().isNotEmpty
+      ? ngFullAddress
+      : (addressCountry == AddressCountry.nigeria ? fullAddress : '');
 
   bool contactCompleteFor(Corridor corridor) {
     return phoneForCorridor(corridor).trim().isNotEmpty &&
@@ -245,9 +267,10 @@ class UserProfile {
     required String region,
     required String postalCode,
   }) {
-    final line1 = [houseNumber.trim(), street.trim()]
-        .where((s) => s.isNotEmpty)
-        .join(' ');
+    final line1 = [
+      houseNumber.trim(),
+      street.trim(),
+    ].where((s) => s.isNotEmpty).join(' ');
     return [
       line1,
       line2.trim(),
@@ -258,19 +281,20 @@ class UserProfile {
   }
 
   String composedAddressFromParts() => composeFullAddress(
-        houseNumber: addressHouseNumber,
-        street: addressStreet,
-        line2: addressLine2,
-        city: addressCity,
-        region: addressRegion,
-        postalCode: addressPostalCode,
-      );
+    houseNumber: addressHouseNumber,
+    street: addressStreet,
+    line2: addressLine2,
+    city: addressCity,
+    region: addressRegion,
+    postalCode: addressPostalCode,
+  );
 
   Corridor secondaryCorridor(Corridor primary) =>
       primary == Corridor.uk ? Corridor.nigeria : Corridor.uk;
 
   bool ukIdentityDocsOnly() {
-    final hasId = ukIdNumber.trim().isNotEmpty && ukIdImageUrl.trim().isNotEmpty;
+    final hasId =
+        ukIdNumber.trim().isNotEmpty && ukIdImageUrl.trim().isNotEmpty;
     return ukIdType != null && hasId;
   }
 
@@ -326,46 +350,99 @@ class UserProfile {
 
   bool isComplete(Corridor corridor) => computeIdentityLevel(corridor) >= 100;
 
+  /// Plain-English list of what still blocks 100% for [corridor] (the primary
+  /// country). Empty when [isComplete].
+  ///
+  /// Why: the score only counts the primary country, so a member who filled in
+  /// the other country sees no progress and needs to be told what is missing.
+  /// Mirrors the checks in [computeIdentityLevel] — keep them in step.
+  List<String> missingIdentityItems(Corridor corridor) {
+    final missing = <String>[];
+    if (fullLegalName.trim().isEmpty) missing.add('your full legal name');
+    if (!emailVerified) missing.add('email verification');
+
+    final isUk = corridor == Corridor.uk;
+    final label = isUk ? 'UK' : 'Nigeria';
+    final phone = isUk ? resolvedPhoneUk() : resolvedPhoneNg();
+    final address = isUk ? resolvedUkAddress() : resolvedNgAddress();
+    if (phone.trim().isEmpty) missing.add('$label phone');
+    if (address.trim().isEmpty) missing.add('$label address');
+    if (!(isUk ? ukIdentityDocsOnly() : ngIdentityDocsOnly())) {
+      missing.add(
+        isUk
+            ? 'UK ID type, number and photo'
+            : 'Nigeria NIN or passport number with its photo',
+      );
+    }
+
+    if (secondaryResidenceRequired && missing.isEmpty) {
+      final secondary = secondaryCorridor(corridor);
+      if (!secondaryIdentityComplete(corridor)) {
+        missing.add(
+          secondary == Corridor.uk
+              ? 'UK ID type, number and photo (secondary country)'
+              : 'Nigeria NIN or passport number with its photo '
+                  '(secondary country)',
+        );
+      }
+    }
+    return missing;
+  }
+
+  /// One sentence for banners and chat: what to finish, naming the primary
+  /// country. Null when nothing is missing.
+  String? identityGapSentence(Corridor corridor) {
+    final missing = missingIdentityItems(corridor);
+    if (missing.isEmpty) return null;
+    final country = corridor == Corridor.uk ? 'United Kingdom' : 'Nigeria';
+    final list = missing.length == 1
+        ? missing.first
+        : '${missing.sublist(0, missing.length - 1).join(', ')} and '
+            '${missing.last}';
+    return 'Your primary country is $country, so these still need finishing: '
+        '$list.';
+  }
+
   Map<String, Object?> toFirestore() => {
-        'fullLegalName': fullLegalName,
-        // Why: `email` is owned by Firebase Auth and written by register /
-        // syncEmailFromAuth with a stamp — a plain profile save must not touch it.
-        'profilePhotoUrl': profilePhotoUrl,
-        'phone': phone,
-        'phoneUk': phoneUk,
-        'phoneNg': phoneNg,
-        'fullAddress': fullAddress,
-        'ukFullAddress': ukFullAddress,
-        'ngFullAddress': ngFullAddress,
-        'addressHouseNumber': addressHouseNumber,
-        'addressStreet': addressStreet,
-        'addressLine2': addressLine2,
-        'addressCity': addressCity,
-        'addressRegion': addressRegion,
-        'addressPostalCode': addressPostalCode,
-        'addressCountry': addressCountry?.name,
-        'emailVerified': emailVerified,
-        'ukIdType': ukIdType?.name,
-        'ukIdNumber': ukIdNumber,
-        'ukIdImageUrl': ukIdImageUrl,
-        'nin': nin,
-        'ninImageUrl': ninImageUrl,
-        'passportNumber': passportNumber,
-        'passportImageUrl': passportImageUrl,
-        'preferredCompanion': preferredCompanion.name,
-        'notificationsEnabled': notificationsEnabled,
-        'shellTourComplete': shellTourComplete,
-        'secondaryResidenceRequired': secondaryResidenceRequired,
-        // Why: clients persist pins; reputation.points must stay Functions-owned
-        // (rules block client writes to `reputation` — see firestore.rules).
-        'pinnedBadgeIds': pinnedBadgeIds.take(3).toList(),
-        'reputationBadgeIds': reputationBadgeIds,
-        'profileAccent': profileAccent,
-        'mentorshipListingActive': mentorshipListingActive,
-        'mentorshipTitle': mentorshipTitle,
-        'mentorshipRateLabel': mentorshipRateLabel,
-        'mentorshipBlurb': mentorshipBlurb,
-      };
+    'fullLegalName': fullLegalName,
+    // Why: `email` is owned by Firebase Auth and written by register /
+    // syncEmailFromAuth with a stamp — a plain profile save must not touch it.
+    'profilePhotoUrl': profilePhotoUrl,
+    'phone': phone,
+    'phoneUk': phoneUk,
+    'phoneNg': phoneNg,
+    'fullAddress': fullAddress,
+    'ukFullAddress': ukFullAddress,
+    'ngFullAddress': ngFullAddress,
+    'addressHouseNumber': addressHouseNumber,
+    'addressStreet': addressStreet,
+    'addressLine2': addressLine2,
+    'addressCity': addressCity,
+    'addressRegion': addressRegion,
+    'addressPostalCode': addressPostalCode,
+    'addressCountry': addressCountry?.name,
+    'emailVerified': emailVerified,
+    'ukIdType': ukIdType?.name,
+    'ukIdNumber': ukIdNumber,
+    'ukIdImageUrl': ukIdImageUrl,
+    'nin': nin,
+    'ninImageUrl': ninImageUrl,
+    'passportNumber': passportNumber,
+    'passportImageUrl': passportImageUrl,
+    'preferredCompanion': preferredCompanion.name,
+    'notificationsEnabled': notificationsEnabled,
+    'shellTourComplete': shellTourComplete,
+    'secondaryResidenceRequired': secondaryResidenceRequired,
+    // Why: clients persist pins; reputation.points must stay Functions-owned
+    // (rules block client writes to `reputation` — see firestore.rules).
+    'pinnedBadgeIds': pinnedBadgeIds.take(3).toList(),
+    'reputationBadgeIds': reputationBadgeIds,
+    'profileAccent': profileAccent,
+    'mentorshipListingActive': mentorshipListingActive,
+    'mentorshipTitle': mentorshipTitle,
+    'mentorshipRateLabel': mentorshipRateLabel,
+    'mentorshipBlurb': mentorshipBlurb,
+  };
 
   factory UserProfile.fromFirestore(Map<String, dynamic> data, {String? uid}) {
     final companionName = data['preferredCompanion'] as String?;
@@ -416,14 +493,14 @@ class UserProfile {
       addressCountry: addressCountryName == 'nigeria'
           ? AddressCountry.nigeria
           : addressCountryName == 'uk'
-              ? AddressCountry.uk
-              : null,
+          ? AddressCountry.uk
+          : null,
       emailVerified: data['emailVerified'] == true,
       ukIdType: ukTypeName == 'drivingLicence'
           ? UkIdType.drivingLicence
           : ukTypeName == 'passport'
-              ? UkIdType.passport
-              : null,
+          ? UkIdType.passport
+          : null,
       ukIdNumber: (data['ukIdNumber'] as String?) ?? '',
       ukIdImageUrl: (data['ukIdImageUrl'] as String?) ?? '',
       nin: (data['nin'] as String?) ?? '',
@@ -433,7 +510,11 @@ class UserProfile {
       preferredCompanion: companionName == 'agency'
           ? GuideCompanion.agency
           : GuideCompanion.general,
-      planTier: planName == 'plus' ? PlanTier.plus : PlanTier.free,
+      planTier: planTierFor(
+        storedTier: planName,
+        planExpiresAt: data['planExpiresAt'],
+        now: DateTime.now(),
+      ),
       notificationsEnabled: data['notificationsEnabled'] != false,
       shellTourComplete: data['shellTourComplete'] == true,
       secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,

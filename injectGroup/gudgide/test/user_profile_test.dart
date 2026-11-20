@@ -93,6 +93,56 @@ void main() {
     expect(profile.computeIdentityLevel(Corridor.uk), 60);
   });
 
+  test('Nigeria details do not count when UK is the primary country', () {
+    final profile = ngProfile(
+      nin: '12345678901',
+      ninImageUrl: 'https://example.com/nin.jpg',
+    );
+    expect(profile.computeIdentityLevel(Corridor.uk), 80);
+    expect(
+      profile.missingIdentityItems(Corridor.uk),
+      ['UK phone', 'UK address', 'UK ID type, number and photo'],
+    );
+    expect(
+      profile.identityGapSentence(Corridor.uk),
+      'Your primary country is United Kingdom, so these still need finishing: '
+      'UK phone, UK address and UK ID type, number and photo.',
+    );
+  });
+
+  test('missing items name email verification and the NG document', () {
+    final profile = UserProfile(
+      uid: 'u5',
+      fullLegalName: 'Test User',
+      email: 't@example.com',
+    );
+    expect(profile.missingIdentityItems(Corridor.nigeria), [
+      'email verification',
+      'Nigeria phone',
+      'Nigeria address',
+      'Nigeria NIN or passport number with its photo',
+    ]);
+  });
+
+  test('complete identity has no missing items or gap sentence', () {
+    final profile = ngProfile(
+      nin: '12345678901',
+      ninImageUrl: 'https://example.com/nin.jpg',
+    );
+    expect(profile.missingIdentityItems(Corridor.nigeria), isEmpty);
+    expect(profile.identityGapSentence(Corridor.nigeria), isNull);
+  });
+
+  test('secondary residence adds the other country document as missing', () {
+    final profile = ngProfile(
+      nin: '12345678901',
+      ninImageUrl: 'https://example.com/nin.jpg',
+    )..secondaryResidenceRequired = true;
+    expect(profile.missingIdentityItems(Corridor.nigeria), [
+      'UK ID type, number and photo (secondary country)',
+    ]);
+  });
+
   test('addressCountry round-trips through Firestore map', () {
     final profile = UserProfile(
       fullAddress: '10 Downing Street, London',

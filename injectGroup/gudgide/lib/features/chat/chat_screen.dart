@@ -1,4 +1,5 @@
 import 'package:gudgide/widgets/validated_text_field.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -10,11 +11,13 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
+import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/moderation.dart';
@@ -52,6 +55,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool guideThinking = false;
   bool loadingRoom = false;
   String? roomId;
+
   /// Why: soft-default home room only until the member picks another this session.
   bool _userPickedRoom = false;
   bool _bootstrapping = false;
@@ -67,10 +71,16 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Messages this member reported or blocked, hidden for them at once.
   final Set<String> _hiddenByReport = {};
 
-  static const _profileNudgeText =
-      'To join community chat, complete your registration on Profile — '
-      'add your phone, address, and ID documents there. '
-      'We keep personal details off this community space.';
+  /// Why: lists the exact gaps for the primary country instead of a generic
+  /// "complete registration" line, so members know why they are below 100%.
+  String get _profileNudgeText {
+    final gap = widget.session.profile.identityGapSentence(
+      widget.session.corridor,
+    );
+    return 'To join community chat, finish your identity on Profile. '
+        '${gap ?? ''} '
+        'Tell me here what you need help with and I can fill it in with you.';
+  }
 
   GuideCompanion get _headerCompanion {
     for (final m in widget.session.communityMessages.reversed) {
@@ -148,26 +158,34 @@ class _ChatScreenState extends State<ChatScreen> {
 
   int get _userStageNumber => effectiveJourneyStageNumber(widget.session);
 
+  bool get _isPlus => widget.session.profile.planTier == PlanTier.plus;
+
   ChatRoomInfo? get _currentRoom =>
       roomId == null ? null : chatRoomById(roomId!);
 
   bool get _canWriteCurrentRoom {
     final room = _currentRoom;
     if (room == null) return false;
-    return canWriteToRoom(userStage: _userStageNumber, room: room);
+    return canWriteToRoom(
+      userStage: _userStageNumber,
+      room: room,
+      isPlus: _isPlus,
+    );
   }
 
   /// Why: blocked members come from the member's own user doc, so a block made
   /// on another device also hides that member here.
   void _watchBlockedMembers(String uid) {
-    _blockedSub ??= _memberReports.watchBlockedIds(uid).listen(
-      (ids) {
-        if (mounted) setState(() => _blockedAuthorIds = ids);
-      },
-      onError: (Object e) {
-        debugPrint('member_blocks_watch_failed: ${e.runtimeType}');
-      },
-    );
+    _blockedSub ??= _memberReports
+        .watchBlockedIds(uid)
+        .listen(
+          (ids) {
+            if (mounted) setState(() => _blockedAuthorIds = ids);
+          },
+          onError: (Object e) {
+            debugPrint('member_blocks_watch_failed: ${e.runtimeType}');
+          },
+        );
   }
 
   Future<void> _bootstrapRoom() async {
@@ -192,9 +210,8 @@ class _ChatScreenState extends State<ChatScreen> {
       await _switchRoom(id, userInitiated: false);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Chat room unavailable: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Chat room unavailable: $e')));
       }
     } finally {
       _bootstrapping = false;
@@ -215,8 +232,9 @@ class _ChatScreenState extends State<ChatScreen> {
       roomMessages = chat.cachedPage(resolved) ?? [];
       loadingRoom = true;
     });
-    final pendingLocal =
-        roomMessages.where((m) => m.isLocalOptimistic).toList();
+    final pendingLocal = roomMessages
+        .where((m) => m.isLocalOptimistic)
+        .toList();
     final page = await chat.loadRecent(resolved);
     if (!mounted) return;
     // Newest-first from query → chronological for UI
@@ -277,15 +295,92 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// Private setup chat: never published to a room and not charged to the
+  /// member's free AI credits (server `setup` surface).
+  Future<void> _askSetupAssistant(String text) async {
+    final session = widget.session;
+    final history = session.communityMessages
+        .where((m) => m.author != 'gudgide AI Security')
+        .toList()
+        .reversed
+        .take(6)
+        .toList()
+        .reversed
+        .map(
+          (m) => <String, String>{
+            'role': m.fromAi ? 'model' : 'user',
+            'text': m.text,
+          },
+        )
+        .toList();
+
+    controller.clear();
+    session.addCommunityMessage(
+      ChatLine(
+        author: 'You',
+        text: text,
+        corridor: session.corridor,
+        at: DateTime.now(),
+      ),
+    );
+    setState(() {
+      lookingDown = false;
+      guideThinking = true;
+    });
+    _scrollToBottom();
+
+    final reply = await rag.ask(
+      text,
+      context: RagAskContext(
+        surface: kSetupSurface,
+        corridor: session.corridor == Corridor.nigeria ? 'NG' : 'UK',
+        pathway: session.pathway?.name,
+        history: history,
+      ),
+    );
+    if (!mounted) return;
+
+    if (reply.profileChanges.isNotEmpty) {
+      // Why: the server wrote the profile directly. Reload it so the identity
+      // percentage moves, then save that percentage back to the member's record.
+      final auth = AuthService();
+      try {
+        await auth.loadProfileInto(session);
+        await auth.persistProfile(session);
+      } catch (e, st) {
+        debugPrint(
+          'setup_refresh_failed fields=${reply.profileChanges} '
+          'identity=${session.identityLevel}: $e\n$st',
+        );
+      }
+      if (!mounted) return;
+    }
+
+    BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
+    session.addCommunityMessage(
+      ChatLine(
+        author: CompanionRouter.authorLabel(reply.companion, hitl: reply.hitl),
+        text: reply.text,
+        corridor: session.corridor,
+        at: DateTime.now(),
+        fromAi: true,
+        companion: reply.companion,
+        appActions: reply.appActions,
+      ),
+    );
+    setState(() => guideThinking = false);
+    _scrollToBottom();
+  }
+
   Future<void> _send() async {
     final text = controller.text.trim();
     if (text.isEmpty) return;
     final session = widget.session;
 
     if (session.vpnLocked) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Disable VPN to continue')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Disable VPN to continue')));
       return;
     }
 
@@ -296,7 +391,7 @@ class _ChatScreenState extends State<ChatScreen> {
           content: Text(
             room == null
                 ? 'This room is read-only for your Journey stage'
-                : readOnlyReason(room),
+                : readOnlyReason(room, isPlus: _isPlus),
           ),
         ),
       );
@@ -304,23 +399,16 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     if (session.banned) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(kBannedChatNotice)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text(kBannedChatNotice)));
       return;
     }
 
     if (!session.canJoinCommunityChat) {
+      // Why: members below 100% used to get a fixed message and no AI. They now
+      // talk to the private setup assistant, which can finish their profile.
       _maybeNudgeToProfile();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Complete your registration on Profile to continue in community chat.',
-          ),
-        ),
-      );
-      controller.clear();
-      setState(() => lookingDown = false);
+      await _askSetupAssistant(text);
       return;
     }
 
@@ -338,7 +426,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final securityText = strike?.notice.isNotEmpty == true
           ? strike!.notice
           : 'Sharing contact details or moving conversations off-platform is '
-              'not allowed. Your message was not sent.';
+                'not allowed. Your message was not sent.';
       BotPresence.maybeOf(context)?.setMoodFromText(securityText);
       session.addCommunityMessage(
         ChatLine(
@@ -363,9 +451,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ? 'Finish catching up on skipped Journey stages and complete your '
                 'identity profile before posting mentorship or paid offers.'
           : 'Mentorship and paid offers are not available in community chat yet.';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       return;
     }
 
@@ -405,9 +492,8 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not send: $e')),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Could not send: $e')));
         }
       }
       return;
@@ -435,8 +521,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final session = widget.session;
     final id = roomId;
     if (id == null || !_canWriteCurrentRoom) return;
-    final replyClientId =
-        'ai-guide-${DateTime.now().millisecondsSinceEpoch}';
+    final replyClientId = 'ai-guide-${DateTime.now().millisecondsSinceEpoch}';
     setState(() => guideThinking = true);
     try {
       final history = roomMessages
@@ -523,9 +608,8 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => guideThinking = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Guide reply failed: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Guide reply failed: $e')));
       }
     }
   }
@@ -579,16 +663,17 @@ class _ChatScreenState extends State<ChatScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              type == 'verified' ? 'Marked Verified (+1 rep)' : 'Marked Helpful (+1 rep)',
+              type == 'verified'
+                  ? 'Marked Verified (+1 rep)'
+                  : 'Marked Helpful (+1 rep)',
             ),
           ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
       }
     }
   }
@@ -598,7 +683,10 @@ class _ChatScreenState extends State<ChatScreen> {
     final session = widget.session;
     final headerCompanion = _headerCompanion;
     final verifying = session.needsRegistration;
-    final rooms = chat.roomsFor(session.corridor);
+    // Why: below 100% the composer talks to the private setup assistant instead
+    // of being locked — unless the account is banned or VPN-locked.
+    final setupMode = verifying && !session.banned && !session.vpnLocked;
+    final rooms = chat.roomsFor(session.corridor, isPlus: _isPlus);
 
     return ListenableBuilder(
       listenable: session,
@@ -651,13 +739,13 @@ class _ChatScreenState extends State<ChatScreen> {
                           );
                           messenger.showSnackBar(
                             const SnackBar(
-                              content: Text('Support request sent to an advisor'),
+                              content: Text(
+                                'Support request sent to an advisor',
+                              ),
                             ),
                           );
                         } catch (e) {
-                          messenger.showSnackBar(
-                            SnackBar(content: Text('$e')),
-                          );
+                          messenger.showSnackBar(SnackBar(content: Text('$e')));
                         }
                       },
                       icon: const AppIcon(GudgideIcon.supportAgent),
@@ -674,15 +762,16 @@ class _ChatScreenState extends State<ChatScreen> {
               Material(
                 color: Theme.of(context).colorScheme.secondaryContainer,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Text(
-                    'Identity ${session.identityLevel}% — open Profile to finish phone, address, and ID verification.',
+                    'Identity ${session.identityLevel}%. '
+                    '${session.profile.identityGapSentence(session.corridor) ?? 'Open Profile to finish verification.'}',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSecondaryContainer,
-                        ),
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
+                    ),
                   ),
                 ),
               ),
@@ -690,16 +779,16 @@ class _ChatScreenState extends State<ChatScreen> {
               ColoredBox(
                 color: Theme.of(context).colorScheme.errorContainer,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           'VPN detected. Disable VPN to unlock the app.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
+                          style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -722,6 +811,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   rooms: rooms,
                   selectedId: roomId,
                   userStage: _userStageNumber,
+                  isPlus: _isPlus,
                   homeRoomId: chat.defaultRoomIdFor(
                     session.corridor,
                     stageNumber: _userStageNumber,
@@ -732,13 +822,15 @@ class _ChatScreenState extends State<ChatScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
-                verifying
+                setupMode
+                    ? 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.'
+                    : verifying
                     ? 'Personal registration stays on Profile — never collected in this community space.'
                     : _useRooms && !_canWriteCurrentRoom
-                        ? (_currentRoom == null
-                            ? 'This room is read-only for your Journey stage.'
-                            : '${readOnlyReason(_currentRoom!)}. You can read for inspiration — post when you reach this phase.')
-                        : 'AI-first community: ask a question or @gudgide and the guide answers here. It also reviews advice and corrects gently. Share carefully — no contact exchange.',
+                    ? (_currentRoom == null
+                          ? 'This room is read-only for your Journey stage.'
+                          : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}. You can read for inspiration — post when you reach this phase.')
+                    : 'AI-first community: ask a question or @gudgide and the guide answers here. It also reviews advice and corrects gently. Share carefully — no contact exchange.',
                 style: GudGideChromeText.description(context),
               ),
             ),
@@ -762,21 +854,28 @@ class _ChatScreenState extends State<ChatScreen> {
                       controller: controller,
                       maxLength: 2000,
                       buildCounter: nearLimitCounter,
-                      enabled: !verifying &&
-                          (!_useRooms || _canWriteCurrentRoom) &&
+                      enabled:
+                          (setupMode ||
+                              (!verifying &&
+                                  (!_useRooms || _canWriteCurrentRoom))) &&
                           !guideThinking,
                       onChanged: (v) =>
                           setState(() => lookingDown = v.isNotEmpty),
                       decoration: InputDecoration(
-                        hintText: verifying
+                        hintText: setupMode
+                            ? 'Ask for help finishing your profile…'
+                            : verifying
                             ? 'Complete Profile to unlock community…'
                             : _useRooms && !_canWriteCurrentRoom
-                                ? (_currentRoom == null
-                                    ? 'Read-only for your Journey stage'
-                                    : readOnlyReason(_currentRoom!))
-                                : guideThinking
-                                    ? 'Guide is answering…'
-                                    : 'Message the community or @gudgide…',
+                            ? (_currentRoom == null
+                                  ? 'Read-only for your Journey stage'
+                                  : readOnlyReason(
+                                      _currentRoom!,
+                                      isPlus: _isPlus,
+                                    ))
+                            : guideThinking
+                            ? 'Guide is answering…'
+                            : 'Message the community or @gudgide…',
                       ),
                       onSubmitted: (_) => _send(),
                     ),
@@ -784,10 +883,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     style: IconButton.styleFrom(
-                      foregroundColor:
-                          Theme.of(context).colorScheme.onPrimary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     ),
-                    onPressed: verifying ||
+                    onPressed:
+                        (!setupMode && verifying) ||
                             (_useRooms && !_canWriteCurrentRoom) ||
                             guideThinking
                         ? null
@@ -831,7 +930,8 @@ class _ChatScreenState extends State<ChatScreen> {
       itemCount: visible.length,
       itemBuilder: (context, i) {
         final m = visible[i];
-        final canReport = uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
+        final canReport =
+            uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
         final bubble = _RoomBubble(
           message: m,
           isMine: m.authorId == uid,
@@ -846,10 +946,10 @@ class _ChatScreenState extends State<ChatScreen> {
           onOpenCard: m.fromAi || m.isSystem
               ? null
               : () => PlayerCardSheet.open(
-                    context,
-                    session: widget.session,
-                    photoBytes: widget.session.profilePhotoBytes,
-                  ),
+                  context,
+                  session: widget.session,
+                  photoBytes: widget.session.profilePhotoBytes,
+                ),
         );
         if (!canReport) return bubble;
         // Why: long-press is a shortcut to the same sheet as the visible Report button.
@@ -883,9 +983,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ? AiMessageText(m.text, color: onBubble)
             : Text(
                 m.text,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
+                style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: onBubble),
               );
         return Padding(
@@ -905,8 +1003,9 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      isAi ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+                  crossAxisAlignment: isAi
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.end,
                   children: [
                     Text(
                       '${m.author} · $flag',
@@ -914,8 +1013,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     const SizedBox(height: 4),
                     Align(
-                      alignment:
-                          isAi ? Alignment.centerLeft : Alignment.centerRight,
+                      alignment: isAi
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -938,6 +1038,10 @@ class _ChatScreenState extends State<ChatScreen> {
                         child: body,
                       ),
                     ),
+                    if (isAi && m.appActions.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      AppActionChips(actions: m.appActions, color: scheme.onSurface),
+                    ],
                     if (isAi)
                       TextButton.icon(
                         onPressed: () => _openAiReport(m.text),
@@ -961,7 +1065,6 @@ class _ChatScreenState extends State<ChatScreen> {
       },
     );
   }
-
 }
 
 class _RoomBubble extends StatelessWidget {
@@ -1003,25 +1106,23 @@ class _RoomBubble extends StatelessWidget {
     final meta = tag == null
         ? (isAi ? 'AI' : '')
         : '${tag.guideLabel}'
-            '${tag.topBadge != null ? ' · ${tag.topBadge}' : ''}'
-            ' · Trust ${tag.trustScore.toStringAsFixed(0)}%';
+              '${tag.topBadge != null ? ' · ${tag.topBadge}' : ''}'
+              ' · Trust ${tag.trustScore.toStringAsFixed(0)}%';
 
     final bubbleColor = isAi
         ? chatColors.aiBubble
         : mine
-            ? chatColors.userBubble
-            : scheme.surfaceContainerLowest;
+        ? chatColors.userBubble
+        : scheme.surfaceContainerLowest;
     final onBubble = isAi
         ? chatColors.onAiBubble
         : mine
-            ? chatColors.onUserBubble
-            : scheme.onSurface;
+        ? chatColors.onUserBubble
+        : scheme.onSurface;
 
     // Why: mine messages prefer live session photo over stale nametag snapshot.
     final avatarUrl = mine
-        ? (ProfilePhotoAvatar.httpUrl(sessionPhotoUrl) ??
-            tag?.photoUrl ??
-            '')
+        ? (ProfilePhotoAvatar.httpUrl(sessionPhotoUrl) ?? tag?.photoUrl ?? '')
         : (tag?.photoUrl ?? '');
     final avatarBytes = mine ? sessionPhotoBytes : null;
 
@@ -1049,17 +1150,16 @@ class _RoomBubble extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment:
-            mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: mine
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         children: [
-          if (!mine) ...[
-            avatar,
-            const SizedBox(width: 8),
-          ],
+          if (!mine) ...[avatar, const SizedBox(width: 8)],
           Flexible(
             child: Column(
-              crossAxisAlignment:
-                  mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment: mine
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.start,
               children: [
                 Text.rich(
                   TextSpan(
@@ -1071,16 +1171,14 @@ class _RoomBubble extends StatelessWidget {
                       if (meta.isNotEmpty)
                         TextSpan(
                           text: ' · $meta',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       if (message.priority)
                         TextSpan(
                           text: ' · priority',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: GudGideColors.goldBright,
-                              ),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: GudGideColors.goldBright),
                         ),
                     ],
                   ),
@@ -1114,9 +1212,7 @@ class _RoomBubble extends StatelessWidget {
                         else
                           Text(
                             message.text,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
+                            style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: onBubble),
                           ),
                         if (isAi && message.citations.isNotEmpty) ...[
@@ -1143,9 +1239,9 @@ class _RoomBubble extends StatelessWidget {
                   Text(
                     message.aiNote!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.primary,
-                          fontStyle: FontStyle.italic,
-                        ),
+                      color: scheme.primary,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ],
                 if (onReportReply != null)
@@ -1178,7 +1274,8 @@ class _RoomBubble extends StatelessWidget {
                     ],
                   ),
                 ] else if (!isAi &&
-                    (message.helpfulCount > 0 || message.verifiedCount > 0)) ...[
+                    (message.helpfulCount > 0 ||
+                        message.verifiedCount > 0)) ...[
                   const SizedBox(height: 4),
                   Text(
                     'Helpful ${message.helpfulCount} · Verified ${message.verifiedCount}',
@@ -1188,10 +1285,7 @@ class _RoomBubble extends StatelessWidget {
               ],
             ),
           ),
-          if (mine) ...[
-            const SizedBox(width: 8),
-            avatar,
-          ],
+          if (mine) ...[const SizedBox(width: 8), avatar],
         ],
       ),
     );
@@ -1263,9 +1357,8 @@ class _AiResourceStepsState extends State<_AiResourceSteps> {
           doneCount == 0
               ? 'Check each link when you have reviewed it ($total steps).'
               : 'Progress $doneCount of $total',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: color.withValues(alpha: 0.85),
-              ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: color.withValues(alpha: 0.85)),
         ),
         const SizedBox(height: 8),
         for (var i = 0; i < widget.citations.length; i++) ...[
@@ -1306,9 +1399,7 @@ class _AiResourceStepsState extends State<_AiResourceSteps> {
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8, top: 1),
                   child: AppIcon(
-                    checked
-                        ? GudgideIcon.checkCircle
-                        : GudgideIcon.radioOff,
+                    checked ? GudgideIcon.checkCircle : GudgideIcon.radioOff,
                     filled: checked,
                     size: 22,
                     color: color,
@@ -1325,10 +1416,8 @@ class _AiResourceStepsState extends State<_AiResourceSteps> {
                 ),
                 child: Text(
                   '$step',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: color, fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1338,26 +1427,24 @@ class _AiResourceStepsState extends State<_AiResourceSteps> {
                   children: [
                     Text(
                       'Step $step',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: color.withValues(alpha: 0.8),
-                          ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: color.withValues(alpha: 0.8)),
                     ),
                     Text(
                       title,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: color,
-                            decoration: checked
-                                ? TextDecoration.lineThrough
-                                : TextDecoration.underline,
-                            decorationColor: color.withValues(alpha: 0.65),
-                            height: 1.35,
-                          ),
+                        color: color,
+                        decoration: checked
+                            ? TextDecoration.lineThrough
+                            : TextDecoration.underline,
+                        decorationColor: color.withValues(alpha: 0.65),
+                        height: 1.35,
+                      ),
                     ),
                     Text(
                       checked ? 'Reviewed — tap to open again' : 'Tap to open',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: color.withValues(alpha: 0.75),
-                          ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: color.withValues(alpha: 0.75)),
                     ),
                   ],
                 ),
@@ -1376,6 +1463,7 @@ class _RoomPickerBar extends StatelessWidget {
     required this.rooms,
     required this.selectedId,
     required this.userStage,
+    required this.isPlus,
     required this.homeRoomId,
     required this.onSelect,
   });
@@ -1383,6 +1471,8 @@ class _RoomPickerBar extends StatelessWidget {
   final List<ChatRoomInfo> rooms;
   final String? selectedId;
   final int userStage;
+  final bool isPlus;
+
   /// Soft-default when [selectedId] is not yet resolved (Journey pin home).
   final String homeRoomId;
   final ValueChanged<String> onSelect;
@@ -1435,11 +1525,14 @@ class _RoomPickerBar extends StatelessWidget {
                   ),
                   trailing: Text(
                     roomAccessBadge(
-                      roomAccessForStage(userStage: userStage, room: r),
+                      roomAccessForStage(
+                        userStage: userStage,
+                        room: r,
+                        isPlus: isPlus,
+                      ),
                     ),
-                    style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
-                          color: Theme.of(ctx).colorScheme.primary,
-                        ),
+                    style: Theme.of(ctx).textTheme.labelLarge
+                        ?.copyWith(color: Theme.of(ctx).colorScheme.primary),
                   ),
                   selected: r.id == (selectedId ?? homeRoomId),
                   onTap: () => Navigator.pop(ctx, r.id),
@@ -1457,11 +1550,14 @@ class _RoomPickerBar extends StatelessWidget {
     final selected = _selected;
     final access = selected == null
         ? null
-        : roomAccessForStage(userStage: userStage, room: selected);
+        : roomAccessForStage(
+            userStage: userStage,
+            room: selected,
+            isPlus: isPlus,
+          );
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(
-            alpha: 0.55,
-          ),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.55),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -1482,13 +1578,15 @@ class _RoomPickerBar extends StatelessWidget {
                       Text(
                         roomAccessBadge(access),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            ),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),
               ),
-              AppIcon(GudgideIcon.expand, color: Theme.of(context).colorScheme.onSurfaceVariant,
+              AppIcon(
+                GudgideIcon.expand,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ],
           ),
