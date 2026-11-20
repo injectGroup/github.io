@@ -414,6 +414,12 @@ END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
 - Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button.
 - Submit / calculator kinds: never auto-submit and never claim you pressed a sheet button; the member still uses the sheet primary action.
+
+REVISITING A FINISHED BRIEFING (learn kind only):
+- A finished briefing is final and the member can keep chatting afterwards (questions, recap, going deeper). Answer normally with stageComplete=false and reopenBriefing=false.
+- Set reopenBriefing=true ONLY when the member clearly says they made a mistake, want to change or re-edit what they confirmed, or want to go back over a section and re-finish it. Say warmly that you can go through it again. Keep stageComplete=false on that turn.
+- Do not set reopenBriefing=true for ordinary follow-up questions, and never tell them to tap any sheet button.
+- When the revisited discussion is done, set stageComplete=true on the closing turn as usual.
 `
       : "";
 
@@ -581,6 +587,7 @@ Respond with a single JSON object (no markdown fences around the JSON):
   "appActions": [{"target": string, "label": string}],
   "hitl": boolean,
   "stageComplete": boolean,
+  "reopenBriefing": boolean,
   "onboardingActions": [{ "type": "set_field"|"clear_field"|"goto_stage"|"confirm_details"|"resend_otp"|"change_email"|"request_reset"|"switch_sign_in_email"|"block"|"none", "field"?: "firstName"|"lastName"|"email", "value"?: string, "stage"?: string, "reason"?: string }],
   "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string } } | null,
   "toolsUsed": string[]
@@ -1051,6 +1058,8 @@ async function runVertexAgent(ctx, handlers) {
     appActions,
     hitl: Boolean(parsed.hitl) || hitlForced,
     stageComplete: sanitized.stageComplete,
+    // Why: Journey-only unlock so a member can re-finish a briefing they revisit.
+    reopenBriefing: surface === "journey" && parsed.reopenBriefing === true,
     extract: sanitized.extract,
     onboardingActions,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),

@@ -86,6 +86,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   /// Why: learn auto-complete + Finish briefing must not double-submit.
   bool _learnCompleting = false;
 
+  /// Why: a finished briefing is final; only the companion (member says they
+  /// made a mistake / want to re-edit) unlocks Finish briefing for one more
+  /// submit. Local to this open — stored status stays verified until re-finish.
+  bool _briefingReopened = false;
+
   /// Why: submit/advisor/calculator CTA stays gray until companion finishes
   /// (stageComplete / draft) — including “already done” early unlocks.
   bool _companionProcessReady = false;
@@ -102,6 +107,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   bool _reduceMotion = false;
 
   JourneyTaskDef get def => widget.task.def;
+
+  bool get _isLearnBriefing =>
+      def.kind == JourneyTaskKind.learn && !widget.isBackfill;
+
+  /// Verified learn briefing that the companion has not reopened.
+  bool get _learnFinalised =>
+      _isLearnBriefing &&
+      widget.task.status == JourneyTaskStatus.verified &&
+      !_briefingReopened;
 
   @override
   void initState() {
@@ -420,11 +434,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     );
   }
 
-  /// Learn: confirm-gated escape only. Other kinds: filled CTA until companion ready.
+  /// Learn: confirm-gated escape only (grayed out once finished). Other kinds:
+  /// filled CTA until companion ready. Never gates the companion Send button.
   Widget _primaryActionButton() {
-    final learnEscape = def.kind == JourneyTaskKind.learn && !widget.isBackfill;
     final busy = _busy || _learnCompleting;
-    if (learnEscape) {
+    if (_isLearnBriefing) {
+      if (_learnFinalised) {
+        return OutlinedButton.icon(
+          onPressed: null,
+          icon: const AppIcon(GudgideIcon.checkCircle),
+          label: const Text('Briefing complete'),
+        );
+      }
       return OutlinedButton(
         onPressed: busy ? null : _confirmFinishBriefing,
         child: Text(busy ? 'Working…' : 'Finish briefing'),
@@ -715,6 +736,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         if (processReady) {
           _companionProcessReady = true;
         }
+        // Why: member asked to revisit a finished briefing — unlock one more finish.
+        if (reply.reopenBriefing && _isLearnBriefing) {
+          _briefingReopened = true;
+        }
         if (reply.workspaceActions.isNotEmpty) {
           _workspaceActions = reply.workspaceActions;
         }
@@ -724,9 +749,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       if (!mounted) return;
       // Why: learn briefings auto-verify when the companion signals done —
       // removes always-on Mark as read mistaps mid-chat.
-      if (def.kind == JourneyTaskKind.learn &&
-          !widget.isBackfill &&
+      // A finished briefing never re-verifies from chat, and the turn that
+      // reopens it must not also finish it.
+      if (_isLearnBriefing &&
           reply.stageComplete &&
+          !reply.reopenBriefing &&
+          !_learnFinalised &&
           !_busy &&
           !_learnCompleting) {
         await _completeLearnTask();
@@ -786,7 +814,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   }
 
   Future<void> _completeLearnTask() async {
-    if (_busy || _learnCompleting) return;
+    if (_busy || _learnCompleting || _learnFinalised) return;
     if (def.kind != JourneyTaskKind.learn) return;
     setState(() {
       _busy = true;

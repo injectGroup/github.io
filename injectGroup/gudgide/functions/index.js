@@ -1200,6 +1200,7 @@ exports.ragChat = onCall(
         onboardingActions: Array.isArray(agent.onboardingActions)
           ? agent.onboardingActions
           : [],
+        reopenBriefing: Boolean(agent.reopenBriefing),
         toolsUsed: agent.toolsUsed || [],
         workspaceActions: Array.isArray(agent.workspaceActions)
           ? agent.workspaceActions

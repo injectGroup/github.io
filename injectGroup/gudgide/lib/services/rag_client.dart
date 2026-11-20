@@ -75,6 +75,7 @@ class RagReply {
     this.escalationId,
     this.extract,
     this.stageComplete = false,
+    this.reopenBriefing = false,
     this.offline = false,
     this.mode = 'rag',
     this.documentControl,
@@ -97,6 +98,10 @@ class RagReply {
   final Map<String, String>? extract;
   /// True only when the LLM (or careful offline) decided the field is ready.
   final bool stageComplete;
+
+  /// Journey learn only: the member asked to revisit a finished briefing, so
+  /// the sheet may unlock Finish briefing for one more submit.
+  final bool reopenBriefing;
   final bool offline;
   final String mode;
 
@@ -641,6 +646,7 @@ class RagClient {
       extract: extract,
       // Why: Journey end-of-process sets stageComplete without extract.
       stageComplete: data['stageComplete'] == true ? true : stageComplete,
+      reopenBriefing: data['reopenBriefing'] == true,
       offline: data['mode'] == 'offline',
       mode: data['mode']?.toString() ?? 'rag',
       documentControl: documentControl,

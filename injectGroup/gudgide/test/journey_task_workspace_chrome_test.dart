@@ -87,6 +87,28 @@ void main() {
       reason: 'Learn auto-complete must key off companion stageComplete',
     );
     expect(
+      source.contains("'Briefing complete'"),
+      isTrue,
+      reason: 'Verified learn briefing must show a grayed-out done CTA',
+    );
+    expect(
+      source.contains('_learnFinalised'),
+      isTrue,
+      reason: 'Finish briefing must be gated on verified status',
+    );
+    expect(
+      RegExp(
+        r'reply\.stageComplete\s*&&\s*!reply\.reopenBriefing\s*&&\s*!_learnFinalised',
+      ).hasMatch(source),
+      isTrue,
+      reason: 'Chat must not auto re-verify a finished briefing',
+    );
+    expect(
+      source.contains('reply.reopenBriefing'),
+      isTrue,
+      reason: 'Only the companion reopenBriefing flag may unlock a re-finish',
+    );
+    expect(
       source.contains('_companionProcessReady'),
       isTrue,
       reason: 'Submit CTA must track companion process readiness',

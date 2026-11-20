@@ -960,6 +960,9 @@ class JourneyService {
     progress.stageStatus[stageId] = JourneyStageUiStatus.completed;
     final badge = 'Stage ${stage.number} complete';
     _awardBadge(progress, badge);
+    // Why: re-finishing a briefing (companion reopen) must not demote the next
+    // stage back to active or repost the community stage win.
+    if (progress.statusFor(stageId) == JourneyStageUiStatus.completed) return;
 
     // Unlock next non-coming-soon stage (post-arrival stages need arrivedAt).
     JourneyStageDef? next;
