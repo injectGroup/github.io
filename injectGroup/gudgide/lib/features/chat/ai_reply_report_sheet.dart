@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/services/member_report_service.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 
 /// Reasons offered for an AI guide reply. [key] matches the server allow-list
 /// in functions/lib/aiReplyReports.js.
@@ -91,7 +92,12 @@ class _AiReplyReportSheetState extends State<AiReplyReportSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, 16 + bottomInset),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          keyboardAwareGap(context) + bottomInset,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

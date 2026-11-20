@@ -27,6 +27,7 @@ import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -2820,7 +2821,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 maxHeight: MediaQuery.sizeOf(context).height * 0.38,
               ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  keyboardAwareGap(context, resting: 8),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2957,15 +2963,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
             ),
-            LegalFooter(
-              links: [
-                if (_showLogInLink)
-                  TextButton(
-                    onPressed: _accountBusy ? null : _logInFromOnboarding,
-                    child: const Text('Log in'),
-                  ),
-              ],
-            ),
+            // Why: the footer would sit as a dead band between the composer
+            // and the keyboard; it returns when the keyboard closes.
+            if (!isKeyboardOpen(context))
+              LegalFooter(
+                links: [
+                  if (_showLogInLink)
+                    TextButton(
+                      onPressed: _accountBusy ? null : _logInFromOnboarding,
+                      child: const Text('Log in'),
+                    ),
+                ],
+              ),
           ],
         ),
       ),

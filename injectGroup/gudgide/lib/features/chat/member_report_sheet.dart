@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/member_report_rules.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/member_report_service.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 
 /// What the member did from the sheet. Null from [MemberReportSheet.open] means
 /// they closed it without acting.
@@ -117,7 +118,12 @@ class _MemberReportSheetState extends State<MemberReportSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, 16 + bottomInset),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          keyboardAwareGap(context) + bottomInset,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

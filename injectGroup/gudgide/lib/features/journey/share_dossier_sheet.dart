@@ -10,6 +10,7 @@ import 'package:gudgide/features/journey/dossier_viewer_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 
 /// Share-first Relocation dossier: invite on-platform, then optional Markdown export.
 class ShareDossierSheet extends StatefulWidget {
@@ -160,7 +161,7 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final theme = Theme.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(8, 0, 8, 16 + bottom),
+      padding: EdgeInsets.fromLTRB(8, 0, 8, keyboardAwareGap(context) + bottom),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

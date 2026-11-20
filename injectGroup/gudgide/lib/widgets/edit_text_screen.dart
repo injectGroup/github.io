@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/widgets/change_policy_note.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 
 /// Full-screen single-field text edit (replaces AlertDialog field editors).
@@ -149,7 +150,12 @@ class _EditTextScreenState extends State<EditTextScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            keyboardAwareGap(context, resting: 24),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -5,6 +5,7 @@ import 'package:gudgide/widgets/change_policy_note.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
 import 'package:gudgide/widgets/field_check_message.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/number_confirm_panel.dart';
 
 /// Full-screen pin-style editor for NIN, passport, and ID numbers.
@@ -187,7 +188,12 @@ class _DigitCodeEditScreenState extends State<DigitCodeEditScreen> {
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            keyboardAwareGap(context, resting: 24),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -23,6 +23,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:image_picker/image_picker.dart';
 
 enum _CompanionRevealPhase { typing, text }
@@ -388,7 +389,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              keyboardAwareGap(context),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

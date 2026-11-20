@@ -11,6 +11,7 @@ import 'package:gudgide/widgets/change_policy_note.dart';
 import 'package:gudgide/widgets/digit_code_field.dart';
 import 'package:gudgide/widgets/field_check_message.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/number_confirm_panel.dart';
 
 /// Phone editor for one country dial (UK or Nigeria) using digit cells.
@@ -160,7 +161,12 @@ class _PhoneEditScreenState extends State<PhoneEditScreen> {
       appBar: AppBar(title: Text('$country phone')),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            keyboardAwareGap(context, resting: 24),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

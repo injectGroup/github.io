@@ -32,6 +32,7 @@ import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -846,7 +847,14 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             Padding(
               key: CoachTourTargets.chatComposer,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              // Why: with the keyboard up the input sits flush on it; the
+              // bigger gap only clears the floating nav when it is down.
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                keyboardAwareGap(context, resting: 12),
+              ),
               child: Row(
                 children: [
                   Expanded(

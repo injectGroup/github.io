@@ -13,6 +13,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/places_client.dart';
 import 'package:gudgide/widgets/change_policy_note.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 
 /// Address editor with UK/Nigeria choice + structured fields + Places finder.
@@ -558,7 +559,12 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                keyboardAwareGap(context),
+              ),
               child: FilledButton(
                 onPressed: _canSave ? _onSavePressed : null,
                 child: Text(

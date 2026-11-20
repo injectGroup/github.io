@@ -12,6 +12,7 @@ import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/features/workspace/workspace_notes_screen.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 
 /// Primary shell tab: calendar-first accountability + day AI + notes screen.
 class WorkspaceScreen extends StatefulWidget {
@@ -311,7 +312,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                             ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        0,
+                        12,
+                        keyboardAwareGap(context, resting: 0),
+                      ),
                       child: SizedBox(
                         height: MediaQuery.sizeOf(context).height * 0.26,
                         child: WorkspaceDayChatPane(
@@ -321,25 +327,28 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          FilledButton.tonalIcon(
-                            onPressed: _setTarget,
-                            icon: const AppIcon(GudgideIcon.flag, filled: true, size: 18),
-                            label: const Text('Arrival target'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _refreshTimeline,
-                            icon: const AppIcon(GudgideIcon.refresh, size: 18),
-                            label: const Text('Refresh timeline'),
-                          ),
-                        ],
+                    // Why: these buttons would sit as a dead band between the
+                    // day chat input and the keyboard; they return when it closes.
+                    if (!isKeyboardOpen(context))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: _setTarget,
+                              icon: const AppIcon(GudgideIcon.flag, filled: true, size: 18),
+                              label: const Text('Arrival target'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _refreshTimeline,
+                              icon: const AppIcon(GudgideIcon.refresh, size: 18),
+                              label: const Text('Refresh timeline'),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 if (_refreshing)

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Full-screen menu feedback / email-operators (replaces modal + mailto).
@@ -143,7 +144,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            keyboardAwareGap(context, resting: 24),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

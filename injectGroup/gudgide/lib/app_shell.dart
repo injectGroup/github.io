@@ -283,6 +283,10 @@ class _AppShellState extends State<AppShell> {
         // Safe-area is already folded into barBottomGap via removePadding.
         final bottomClearance =
             glassTheme.barHeight + pillGrowHeight + barBottomGap;
+        // Why: with the keyboard up the floating nav is hidden behind it, so
+        // keeping its clearance would leave a dead band between the keyboard
+        // and every text field. Drop the clearance and fade the nav instead.
+        final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
@@ -302,7 +306,7 @@ class _AppShellState extends State<AppShell> {
                   body: MediaQuery(
                     data: MediaQuery.of(context).copyWith(
                       padding: MediaQuery.of(context).padding.copyWith(
-                            bottom: bottomClearance,
+                            bottom: keyboardOpen ? 0 : bottomClearance,
                           ),
                     ),
                     child: SafeArea(
@@ -324,6 +328,7 @@ class _AppShellState extends State<AppShell> {
                     currentIndex: safeIndex,
                     onIndexChanged: (i) => setState(() => index = i),
                     theme: glassTheme,
+                    visibility: !keyboardOpen,
                     hideLabels: false,
                     pillGrowHeight: pillGrowHeight,
                     // Liquid morph under sharp Overlay (mag 1.0 = no peek).
