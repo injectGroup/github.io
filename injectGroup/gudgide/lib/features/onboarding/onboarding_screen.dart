@@ -1128,6 +1128,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _passwordPrompt =
       'Create a password (at least 8 characters). Your details are secure.';
 
+  /// Why: when the typed password matches an existing account we sign in
+  /// instead of creating one. Fixed copy, not guide narration, so the user is
+  /// always told even when the guide is offline or AI consent is not on file.
+  static const _signedInToExistingAccountNotice =
+      'This email already has a gudgide account, so I signed you in to it instead of creating a new one.';
+
   String _readBackText() {
     final email = widget.session.profile.email.trim();
     return 'Before you set a password, please check these are right:\n'
@@ -1485,11 +1491,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required String email,
     required String password,
   }) async {
+    // Why: a verified sign-in restores the completed account, so AppShell
+    // replaces this screen while the await is still running and the chat can
+    // no longer show anything. The app-level messenger outlives this screen.
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await _auth.signInWithEmailPassword(
         session: widget.session,
         email: email,
         password: password,
+      );
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(_signedInToExistingAccountNotice),
+          duration: Duration(seconds: 8),
+        ),
       );
       if (!mounted) return;
       await _afterSignedInExistingAccount();

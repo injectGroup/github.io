@@ -382,6 +382,46 @@ void main() {
     expect(guide.contexts.first.onboardingState?['stage'], 'firstName');
   });
 
+  testWidgets('an email that already has an account says so when signed in',
+      (tester) async {
+    // Why: unconfirmed, so onboarding stays on the code step. A confirmed
+    // account would open AppShell, whose Firebase-backed tabs are not set up in
+    // these tests; the notice is shown before that branch either way.
+    final auth = FakeAccountAuth()
+      ..seedAccount(
+        email: 'ada@example.com',
+        password: 'password123',
+        emailVerified: false,
+      );
+    await _reachFirstNameStep(tester, _happyPathGuide(), auth: auth);
+
+    await _typeComposer(tester, 'Ada Okafor');
+    await _typeComposer(tester, 'ada@example.com');
+    await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+    await tester.pump();
+    await _typeComposer(tester, 'password123');
+
+    expect(
+      find.textContaining(
+        'This email already has a gudgide account, so I signed you in to it',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a brand-new email gets no existing-account notice',
+      (tester) async {
+    await _reachFirstNameStep(tester, _happyPathGuide());
+
+    await _typeComposer(tester, 'Ada Okafor');
+    await _typeComposer(tester, 'ada@example.com');
+    await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
+    await tester.pump();
+    await _typeComposer(tester, 'password123');
+
+    expect(find.textContaining('already has a gudgide account'), findsNothing);
+  });
+
   testWidgets(
       'correcting the first name at the last-name step is saved by the guide',
       (tester) async {
