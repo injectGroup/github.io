@@ -8,3 +8,7 @@ productResearcher/
 # Local noise
 .DS_Store
 **/.DS_Store
+
+# Build outputs
+injectGroup/github/wallpaperGalleryLanding/build/
+**/build/
