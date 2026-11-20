@@ -514,6 +514,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _scrollToEnd();
   }
 
+  String _onboardingBlockerMessage(OnboardingBlocker blocker) {
+    return switch (blocker) {
+      OnboardingBlocker.location =>
+        'Almost there. Finish the location step first, or choose your country, then tap Start exploring again.',
+      OnboardingBlocker.legalAge =>
+        'Almost there. Confirm you are 18 or older, then tap Start exploring again.',
+      OnboardingBlocker.vpnCheck =>
+        'We could not finish the network check. Turn off any VPN, proxy or private relay, then tap Start exploring again.',
+      OnboardingBlocker.emailVerification =>
+        'Almost there. Enter the code we emailed you to confirm your email, then tap Start exploring again.',
+    };
+  }
+
   void _after(Duration delay, VoidCallback action) {
     _welcomeTimer?.cancel();
     if (_welcomeDone || !mounted) return;
@@ -3366,12 +3379,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return [
       FilledButton(
         onPressed: () async {
+          final blocker = widget.session.onboardingBlocker;
+          if (blocker != null) {
+            // Why: say what is missing in the chat instead of doing nothing.
+            _pushAi(_onboardingBlockerMessage(blocker));
+            return;
+          }
           widget.session.completeOnboarding(
             corridor: corridor,
             pathway: pathway!,
             readinessStage: readiness!,
           );
-          if (!widget.session.onboardingComplete) return;
+          if (!widget.session.onboardingComplete) {
+            // Why: the blocker check above mirrors completeOnboarding, so this
+            // should not happen. Log it so a future drift shows up in reports.
+            debugPrint('onboarding.complete_refused: gate checks disagree');
+            return;
+          }
           // Why: persist so the next cold start restores past onboarding.
           final auth = _auth;
           if (auth is! AuthService) return;

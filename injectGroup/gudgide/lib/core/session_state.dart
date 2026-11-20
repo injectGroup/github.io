@@ -6,6 +6,9 @@ import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/strike_policy.dart';
 
+/// The onboarding requirement that still blocks finishing, in gate order.
+enum OnboardingBlocker { location, legalAge, vpnCheck, emailVerification }
+
 /// In-memory session for MVP flows (Firestore-backed per uid when signed in).
 class SessionState extends ChangeNotifier {
   bool onboardingComplete = false;
@@ -128,6 +131,20 @@ class SessionState extends ChangeNotifier {
   /// Location + age + no-VPN attestation — required before intake continues.
   bool get accessGateComplete =>
       locationGranted && legalAgeConfirmed && vpnAttestedClear && !vpnLocked;
+
+  /// First requirement still missing before [completeOnboarding] can finish,
+  /// or null when it can.
+  ///
+  /// Why: [completeOnboarding] returns silently when a requirement is unmet, so
+  /// the Start exploring button looked dead. The UI reads this to say what is
+  /// missing. Keep the checks in the same order as [completeOnboarding].
+  OnboardingBlocker? get onboardingBlocker {
+    if (!locationGranted) return OnboardingBlocker.location;
+    if (!legalAgeConfirmed) return OnboardingBlocker.legalAge;
+    if (!vpnAttestedClear || vpnLocked) return OnboardingBlocker.vpnCheck;
+    if (!profile.emailVerified) return OnboardingBlocker.emailVerification;
+    return null;
+  }
 
   void setVpnLocked(bool value) {
     vpnLocked = value;
