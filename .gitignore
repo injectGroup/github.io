@@ -1,0 +1,10 @@
+# Nested projects keep their own git remotes; do not embed as gitlinks here.
+injectGroup/injectWebApp/
+injectGroup/inject_email_signature/
+injectGroup/wallpapergallery/
+reshaped/
+productResearcher/
+
+# Local noise
+.DS_Store
+**/.DS_Store
