@@ -32,6 +32,7 @@ const _publicDoc = <String, dynamic>{
 Future<void> _openCard(
   WidgetTester tester, {
   required Future<Map<String, dynamic>?> Function(String uid) readDoc,
+  bool nametagVerified = false,
   VoidCallback? onReply,
   VoidCallback? onReport,
 }) async {
@@ -49,6 +50,7 @@ Future<void> _openCard(
               authorId: 'u-ada',
               nametag: _nametag,
               profiles: PublicProfileService(readDoc: readDoc),
+              nametagVerified: nametagVerified,
               onReply: onReply,
               onReport: onReport,
             ),
@@ -91,17 +93,35 @@ void main() {
     expect(find.text('Your community card'), findsNothing);
   });
 
-  testWidgets('falls back to the message nametag when there is no card', (
+  testWidgets(
+    'falls back to a verified message nametag when there is no card',
+    (tester) async {
+      await _openCard(
+        tester,
+        readDoc: (_) async => null,
+        nametagVerified: true,
+      );
+
+      expect(find.text('Ada (message)'), findsOneWidget);
+      expect(find.text('Level 2'), findsOneWidget);
+      expect(find.text('Trust 55%'), findsOneWidget);
+      expect(find.text('Journey · Visa Veteran'), findsOneWidget);
+      expect(find.text('Impact'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    },
+  );
+
+  testWidgets('an unverified nametag shows only name and photo, no claims', (
     tester,
   ) async {
     await _openCard(tester, readDoc: (_) async => null);
 
     expect(find.text('Ada (message)'), findsOneWidget);
-    expect(find.text('Level 2'), findsOneWidget);
-    expect(find.text('Trust 55%'), findsOneWidget);
-    expect(find.text('Journey · Visa Veteran'), findsOneWidget);
+    expect(find.text('Level 2'), findsNothing);
+    expect(find.text('Trust 55%'), findsNothing);
+    expect(find.text('Member'), findsNothing);
+    expect(find.text('Journey · Visa Veteran'), findsNothing);
     expect(find.text('Impact'), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('falls back to the nametag when the read is denied', (
@@ -117,6 +137,7 @@ void main() {
 
     expect(find.text('Ada (message)'), findsOneWidget);
     expect(find.text('Impact'), findsNothing);
+    expect(find.text('Trust 55%'), findsNothing);
   });
 
   testWidgets('Reply and Report close the card and run the chat action', (

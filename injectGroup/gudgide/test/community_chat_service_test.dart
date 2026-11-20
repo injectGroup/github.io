@@ -354,4 +354,91 @@ void main() {
     final merged = mergeMessagesById([local], live);
     expect(merged.single.replyTo?.messageId, 'm1');
   });
+
+  group('nametagMetaLine', () {
+    const claimed = AuthorNametag(
+      displayName: 'Ada',
+      level: 9,
+      tier: ReputationTier.gold,
+      trustScore: 99,
+      topBadge: 'Visa Veteran',
+    );
+
+    RoomMessage message({
+      bool verified = false,
+      bool fromAi = false,
+      bool isSystem = false,
+      AuthorNametag? tag = claimed,
+    }) => RoomMessage(
+      id: 'm',
+      authorId: 'ada',
+      text: 'hi',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c',
+      nametag: tag,
+      nametagVerified: verified,
+      fromAi: fromAi,
+      isSystem: isSystem,
+    );
+
+    test("hides another member's unverified level, badge and trust", () {
+      expect(nametagMetaLine(message(), isMine: false), '');
+    });
+
+    test('shows the claims once the server verified the nametag', () {
+      expect(
+        nametagMetaLine(message(verified: true), isMine: false),
+        'Level 9 · Gold Guide · Visa Veteran · Trust 99%',
+      );
+    });
+
+    test("always shows the viewer's own line", () {
+      expect(
+        nametagMetaLine(message(), isMine: true),
+        'Level 9 · Gold Guide · Visa Veteran · Trust 99%',
+      );
+    });
+
+    test('keeps the AI guide label and its server-written tag', () {
+      expect(
+        nametagMetaLine(message(tag: null, fromAi: true), isMine: false),
+        'AI',
+      );
+      expect(
+        nametagMetaLine(message(fromAi: true), isMine: false),
+        'Level 9 · Gold Guide · Visa Veteran · Trust 99%',
+      );
+    });
+
+    test('has no line when a human message carries no nametag', () {
+      expect(nametagMetaLine(message(tag: null), isMine: false), '');
+    });
+  });
+
+  test('a server stamp replaces the pending nametag in the merged list', () {
+    final pending = RoomMessage(
+      id: 'm1',
+      authorId: 'ada',
+      text: 'hi',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c1',
+      nametag: const AuthorNametag(displayName: 'Impostor', level: 99),
+    );
+    final stamped = RoomMessage(
+      id: 'm1',
+      authorId: 'ada',
+      text: 'hi',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: '',
+      nametag: const AuthorNametag(displayName: 'Ada', level: 2),
+      nametagVerified: true,
+    );
+    final merged = mergeMessagesById([pending], stamped).single;
+    expect(merged.nametagVerified, isTrue);
+    expect(merged.nametag?.displayName, 'Ada');
+    expect(merged.nametag?.level, 2);
+  });
 }

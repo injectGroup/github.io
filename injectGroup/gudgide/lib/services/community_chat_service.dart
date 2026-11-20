@@ -251,6 +251,23 @@ class AuthorNametag {
   }
 }
 
+/// Line under a sender's name: guide level, top badge and Trust Score.
+///
+/// Why: an author's app writes its own nametag, so for another member's message
+/// the level / badge / trust only count once the server stamped it
+/// ([RoomMessage.nametagVerified]). Until then the name shows alone rather than
+/// a claim a modified app could have made up. AI lines are written by
+/// Functions, and [isMine] is the viewer's own device, so both are trusted.
+String nametagMetaLine(RoomMessage message, {required bool isMine}) {
+  final tag = message.nametag;
+  final isAi = message.fromAi || message.isSystem;
+  if (tag == null) return isAi ? 'AI' : '';
+  if (!isAi && !isMine && !message.nametagVerified) return '';
+  return '${tag.guideLabel}'
+      '${tag.topBadge != null ? ' · ${tag.topBadge}' : ''}'
+      ' · Trust ${tag.trustScore.toStringAsFixed(0)}%';
+}
+
 /// One chat message to open and highlight (from a reply alert).
 class ChatMessageTarget {
   const ChatMessageTarget({required this.roomId, required this.messageId});
@@ -330,6 +347,7 @@ class RoomMessage {
     required this.status,
     required this.clientId,
     this.nametag,
+    this.nametagVerified = false,
     this.fromAi = false,
     this.isSystem = false,
     this.helpfulCount = 0,
@@ -348,6 +366,11 @@ class RoomMessage {
   final String status;
   final String clientId;
   final AuthorNametag? nametag;
+
+  /// True once the server rebuilt [nametag] from the author's own data
+  /// (`stampMessageNametag`). Until then level / tier / trust / badge are only
+  /// what the author's app claimed and must not be shown as fact.
+  final bool nametagVerified;
   final bool fromAi;
   final bool isSystem;
   final int helpfulCount;
@@ -413,6 +436,7 @@ class RoomMessage {
       nametag: nametagRaw is Map
           ? AuthorNametag.fromMap(Map<String, dynamic>.from(nametagRaw))
           : null,
+      nametagVerified: d['nametagVerified'] == true,
       fromAi: d['fromAi'] == true,
       isSystem: d['isSystem'] == true,
       helpfulCount: (d['helpfulCount'] as num?)?.toInt() ?? 0,
@@ -769,6 +793,7 @@ List<RoomMessage> mergeMessagesById(
               ? message.clientId
               : (prior?.clientId ?? ''),
           nametag: message.nametag ?? prior?.nametag,
+          nametagVerified: message.nametagVerified,
           fromAi: message.fromAi,
           isSystem: message.isSystem,
           helpfulCount: message.helpfulCount,

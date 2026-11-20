@@ -89,6 +89,28 @@ function buildPublicProfile(user) {
 }
 
 /**
+ * Chat nametag (AuthorNametag in lib/services/community_chat_service.dart)
+ * built from server data. Same allowlist as the public profile, so a message
+ * can never claim more than the member's card does.
+ *
+ * A member with no listable profile (banned, leaving, unverified) gets a bare
+ * `Member` tag: no level, tier or trust claim, and no name to impersonate with.
+ */
+function nametagFromUser(user) {
+  const profile = buildPublicProfile(user);
+  if (!profile) return { displayName: "Member", photoUrl: "" };
+  const tag = {
+    displayName: profile.displayName,
+    photoUrl: profile.photoUrl,
+    level: profile.level,
+    tier: profile.tier,
+    trustScore: profile.trustScore,
+  };
+  if (profile.topBadgeId) tag.topBadge = profile.topBadgeId;
+  return tag;
+}
+
+/**
  * What the `users/{uid}` trigger should do with `publicProfiles/{uid}`.
  * `skip` keeps the trigger from rewriting the doc on every unrelated profile
  * save (a user doc is written often; the public projection rarely changes).
@@ -105,5 +127,6 @@ module.exports = {
   MAX_PINNED_BADGES,
   isPubliclyListable,
   buildPublicProfile,
+  nametagFromUser,
   planPublicProfileSync,
 };

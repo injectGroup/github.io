@@ -90,7 +90,7 @@ const {
   AI_CONFLICT_POINTS,
   GOLD,
 } = require("./lib/reputation");
-const { planPublicProfileSync } = require("./lib/publicProfile");
+const { planPublicProfileSync, nametagFromUser } = require("./lib/publicProfile");
 const { reactionDocId, legacyReactionMatches } = require("./lib/chatReactions");
 const { getAppGuide, normalizeAppActions } = require("./lib/siteGuide");
 const { autocompleteAddress } = require("./lib/places");
@@ -3238,9 +3238,12 @@ exports.onChatReplyCreated = onDocumentCreated(
     });
     if (!decision.notify) return;
 
+    // Why: the alert text names the replier, so use the server's name for them,
+    // not the nametag their app wrote (it could impersonate another member).
+    const authorNametag = await serverNametagFor(reply.authorId);
     await createUserNotification(db, {
       uid: decision.uid,
-      ...buildReplyNotification({ roomId, messageId, reply }),
+      ...buildReplyNotification({ roomId, messageId, reply: { ...reply, authorNametag } }),
     }).catch((err) =>
       console.warn("notif_chat_reply_failed", err?.message || String(err))
     );
@@ -3885,6 +3888,49 @@ exports.syncPublicProfile = onDocumentWritten("users/{userId}", async (event) =>
     });
   }
 });
+
+/** Chat nametag for a member, built from their `users/{uid}` doc (server truth). */
+async function serverNametagFor(authorId) {
+  const uid = String(authorId || "");
+  if (!uid) return nametagFromUser(null);
+  const snap = await db.collection("users").doc(uid).get();
+  return nametagFromUser(snap.exists ? snap.data() : null);
+}
+
+/**
+ * Replaces the nametag a member's app wrote on a new message with one built
+ * from server data, and marks it `nametagVerified` so readers can tell.
+ * Why: the app writes name, level, tier and Trust Score itself, so a modified
+ * client could claim any of them. Rules stop clients setting `nametagVerified`.
+ * Until this runs (a second or two) readers treat the claims as unverified.
+ * Design: docs/design/public-profile.md
+ */
+exports.stampMessageNametag = onDocumentCreated(
+  "chatRooms/{roomId}/messages/{messageId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    // AI / system lines are written by Functions with their own nametag.
+    if (data.fromAi || data.isSystem || data.nametagVerified === true) return;
+    const authorId = String(data.authorId || "");
+    if (!authorId) return;
+    const { roomId, messageId } = event.params;
+    try {
+      await snap.ref.update({
+        authorNametag: await serverNametagFor(authorId),
+        nametagVerified: true,
+      });
+    } catch (err) {
+      // Why: the message stays readable but unverified; scripts/backfillMessageNametags.js heals it.
+      console.error("message_nametag_stamp_failed", {
+        roomId,
+        messageId,
+        error: err?.message || String(err),
+      });
+    }
+  }
+);
 
 /**
  * Soft-delete: schedule account anonymization after a 30-day grace period.

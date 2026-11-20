@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   buildPublicProfile,
   isPubliclyListable,
+  nametagFromUser,
   planPublicProfileSync,
 } = require("../lib/publicProfile");
 
@@ -122,4 +123,37 @@ test("sync plan deletes when the member leaves, is banned or the user doc is gon
     action: "delete",
   });
   assert.deepEqual(planPublicProfileSync(member(), null), { action: "delete" });
+});
+
+test("chat nametag comes from server data, not anything the app claimed", () => {
+  const tag = nametagFromUser(member());
+  assert.deepEqual(tag, {
+    displayName: "Ada Okafor",
+    photoUrl: "https://example.com/ada.jpg",
+    level: 6,
+    tier: "silver",
+    trustScore: 72.5,
+    topBadge: "Visa Veteran",
+  });
+});
+
+test("chat nametag omits the badge when the member has none", () => {
+  const tag = nametagFromUser(member({ pinnedBadgeIds: [], reputation: {} }));
+  assert.equal("topBadge" in tag, false);
+  assert.equal(tag.tier, "member");
+});
+
+test("an unlisted or missing member gets a bare Member tag with no claims", () => {
+  const bare = { displayName: "Member", photoUrl: "" };
+  assert.deepEqual(nametagFromUser(member({ banned: true })), bare);
+  assert.deepEqual(nametagFromUser(member({ identityLevel: 10 })), bare);
+  assert.deepEqual(nametagFromUser(null), bare);
+});
+
+test("a chat nametag never carries more than the public card does", () => {
+  const user = member({ fullLegalName: "Ada Okafor", email: "ada@example.com", phoneUk: "+44700" });
+  const flat = JSON.stringify(nametagFromUser(user));
+  for (const secret of ["ada@example.com", "+44700", "strikes", "plus"]) {
+    assert.ok(!flat.includes(secret), `${secret} must not be on a message`);
+  }
 });

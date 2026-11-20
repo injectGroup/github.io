@@ -1,8 +1,8 @@
 # Public member profile
 
-**Status:** Implemented — `publicProfiles/{uid}` + `syncPublicProfile` trigger + member card in chat  
-**Code:** [`functions/lib/publicProfile.js`](../../functions/lib/publicProfile.js) · [`functions/index.js`](../../functions/index.js) (`syncPublicProfile`) · [`firestore.rules`](../../firestore.rules) (`publicProfiles`) · [`lib/core/public_profile.dart`](../../lib/core/public_profile.dart) · [`lib/services/public_profile_service.dart`](../../lib/services/public_profile_service.dart) · `MemberCardSheet` in [`lib/features/profile/player_card_sheet.dart`](../../lib/features/profile/player_card_sheet.dart)  
-**Tests:** `functions/test/publicProfile.test.js`, `test/firestore_rules/public_profiles.test.js`, `test/public_profile_test.dart`, `test/member_card_sheet_test.dart`  
+**Status:** Implemented — `publicProfiles/{uid}` + `syncPublicProfile` trigger + member card in chat + server-stamped message nametags  
+**Code:** [`functions/lib/publicProfile.js`](../../functions/lib/publicProfile.js) · [`functions/index.js`](../../functions/index.js) (`syncPublicProfile`) · [`firestore.rules`](../../firestore.rules) (`publicProfiles`) · [`lib/core/public_profile.dart`](../../lib/core/public_profile.dart) · [`lib/services/public_profile_service.dart`](../../lib/services/public_profile_service.dart) · `MemberCardSheet` in [`lib/features/profile/player_card_sheet.dart`](../../lib/features/profile/player_card_sheet.dart) · `stampMessageNametag` in [`functions/index.js`](../../functions/index.js) · `nametagMetaLine` in [`lib/services/community_chat_service.dart`](../../lib/services/community_chat_service.dart)  
+**Tests:** `functions/test/publicProfile.test.js`, `test/firestore_rules/public_profiles.test.js`, `test/public_profile_test.dart`, `test/member_card_sheet_test.dart`, `test/firestore_rules/chat_message_integrity.test.js`, `test/community_chat_service_test.dart`  
 **Companions:** [community-trust-gamification.md](./community-trust-gamification.md) · [profile-data-policy.md](./profile-data-policy.md) · [account-deletion.md](./account-deletion.md) · [moderation-strikes.md](./moderation-strikes.md)
 
 ## Problem
@@ -66,6 +66,23 @@ Designed as a product / trust-and-safety / privacy checklist. Only the rows mark
 | Show contact details or location | **Reject** | Off-platform contact is a safeguarding risk for this audience |
 | Edit anything | **Reject** | Pins, tier unlocks and listings stay on the owner's own card |
 
+## Message nametags (chat bubbles)
+
+The bubble under each message shows level, tier, top badge and Trust Score. That data used to be the `authorNametag` the sender's app wrote, so a modified app could claim anything — or post as the AI guide. It is now checked by the server.
+
+| Piece | What it does |
+| --- | --- |
+| `stampMessageNametag` (trigger on `chatRooms/{roomId}/messages/{messageId}`) | Rebuilds `authorNametag` from the author's `users/{uid}` with the same allowlist as the public profile, and sets `nametagVerified: true`. AI and system messages (written by Functions) are skipped |
+| Bare tag | An author who is banned, leaving or unverified gets `{ displayName: "Member", photoUrl: "" }`: no level, tier or trust claim and no name to impersonate with |
+| Rules on message create | `fromAi` and `isSystem` must be false, `helpfulCount` / `verifiedCount` must be 0, and `nametagVerified`, `aiNote`, `aiAudit`, `citations`, `appActions` may not be set. The app already sends exactly those neutral values, so older builds keep posting |
+| `nametagMetaLine` (app) | Another member's level / badge / trust only shows when `nametagVerified` is true. Until the stamp lands (a second or two) only the name shows. Your own messages and AI lines always show |
+| Member card fallback | If there is no public profile, name and photo show; level, tier, trust and badge show only for a verified nametag |
+| Reply alerts | The notification text names the replier from the server's data, not the sender's nametag |
+
+Residual window: for a second or two after sending, other members see the sender's own claimed **name and photo** (but no level, tier or trust) before the stamp replaces them. If the trigger fails it logs `message_nametag_stamp_failed` and the message stays unverified (name only) until `scripts/backfillMessageNametags.js` is run.
+
+Not covered, by decision: `priority` (Silver question ranking) is still client-set; it changes ordering, not what a bubble claims.
+
 ## Access rules
 
 ```
@@ -94,15 +111,17 @@ The client keeps a 5-minute cache (`PublicProfileService`). A failed read or a m
 
 ## Rollout
 
-1. Deploy rules and functions: `firebase deploy --only firestore:rules,functions:syncPublicProfile,functions:processScheduledAccountDeletions --project gudgide`.
-2. Backfill existing members once: `cd functions && node scripts/backfillPublicProfiles.js` (dry run), then `--write`.
-3. Ship the app. Older app builds keep the nametag-only card; nothing breaks.
+1. Deploy functions: `firebase deploy --only functions:syncPublicProfile,functions:stampMessageNametag,functions:onChatReplyCreated,functions:processScheduledAccountDeletions --project gudgide`.
+2. Deploy rules: `firebase deploy --only firestore:rules --project gudgide`.
+3. Backfill, each as a dry run first, then with `--write`:
+   - `cd functions && node scripts/backfillPublicProfiles.js`
+   - `cd functions && node scripts/backfillMessageNametags.js`
+4. Ship the app.
 
-Order matters: ship the app only after the backfill, otherwise cards show the nametag fallback until each member's next profile write.
+Order matters. Functions go before rules so no message is posted into a gap where the rules are strict but nothing stamps it. The app goes last: the new build hides level and trust on unverified messages, so without the stamp trigger and the message backfill every bubble would lose its badge line. Older app builds keep working throughout (same payload, same cards).
 
 ## Open decisions
 
 - **Display name.** The card uses the full legal name because chat already shows it on every message. If product wants “first name + last initial”, change `displayName` here and in `nametagFromSession` together so the two never disagree.
-- **Chat bubbles still trust the client nametag.** Trust Score and level on each bubble are written by the sender's client and can be forged. The card is now authoritative; moving bubbles to the public profile (or stamping the nametag in a Function) is a follow-up.
 - **Journey stage / corridor on the card** would help (“Stage 4, UK corridor”) but needs a consent decision first; not published.
 - **Mentorship listing** joins the projection when `FeatureFlags.advisors` ships.

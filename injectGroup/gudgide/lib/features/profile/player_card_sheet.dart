@@ -369,6 +369,7 @@ class MemberCardSheet extends StatefulWidget {
     required this.authorId,
     required this.nametag,
     required this.profiles,
+    this.nametagVerified = false,
     this.onReply,
     this.onReport,
   });
@@ -376,6 +377,11 @@ class MemberCardSheet extends StatefulWidget {
   final String authorId;
   final AuthorNametag nametag;
   final PublicProfileService profiles;
+
+  /// Whether the server stamped [nametag] (`RoomMessage.nametagVerified`). If
+  /// not, only its name and photo are shown while there is no public profile:
+  /// its level, tier, trust and badge are the author's own unchecked claims.
+  final bool nametagVerified;
 
   /// Chat actions for the message this card was opened from. Null hides them.
   final VoidCallback? onReply;
@@ -386,6 +392,7 @@ class MemberCardSheet extends StatefulWidget {
     required String authorId,
     required AuthorNametag nametag,
     required PublicProfileService profiles,
+    bool nametagVerified = false,
     VoidCallback? onReply,
     VoidCallback? onReport,
   }) {
@@ -403,6 +410,7 @@ class MemberCardSheet extends StatefulWidget {
             authorId: authorId,
             nametag: nametag,
             profiles: profiles,
+            nametagVerified: nametagVerified,
             onReply: onReply,
             onReport: onReport,
           ),
@@ -466,9 +474,13 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final tag = widget.nametag;
+    final claimsTrusted = profile != null || widget.nametagVerified;
 
     final badgeIds = profile == null
-        ? [if ((tag.topBadge ?? '').trim().isNotEmpty) tag.topBadge!.trim()]
+        ? [
+            if (claimsTrusted && (tag.topBadge ?? '').trim().isNotEmpty)
+              tag.topBadge!.trim(),
+          ]
         : profile.pinnedBadgeIds.isNotEmpty
         ? profile.pinnedBadgeIds
         : [if (profile.topBadgeId != null) profile.topBadgeId!];
@@ -480,9 +492,13 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
           name: profile?.displayName ?? tag.displayName,
           photoUrl: profile?.photoUrl ?? tag.photoUrl,
           photoBytes: null,
-          level: profile?.level ?? tag.level,
-          tierLabel: reputationTierLabel(profile?.tier ?? tag.tier),
-          trustDisplay: _trustLabel(profile?.trustScore ?? tag.trustScore),
+          level: claimsTrusted ? profile?.level ?? tag.level : null,
+          tierLabel: claimsTrusted
+              ? reputationTierLabel(profile?.tier ?? tag.tier)
+              : null,
+          trustDisplay: claimsTrusted
+              ? _trustLabel(profile?.trustScore ?? tag.trustScore)
+              : null,
           // Why: points are only known from the public profile; the nametag
           // snapshot has none, so the tier ring is left out rather than empty.
           progress: profile == null
@@ -619,9 +635,9 @@ class _HeroPanel extends StatelessWidget {
     required this.name,
     required this.photoUrl,
     required this.photoBytes,
-    required this.level,
-    required this.tierLabel,
-    required this.trustDisplay,
+    this.level,
+    this.tierLabel,
+    this.trustDisplay,
     this.progress,
     this.pointsLabel,
     this.streak = const SizedBox.shrink(),
@@ -634,9 +650,11 @@ class _HeroPanel extends StatelessWidget {
   /// Null on another member's card: their points are not public, so the tier
   /// ring and progress bar are left out rather than shown as an empty ring.
   final double? progress;
-  final int level;
-  final String tierLabel;
-  final String trustDisplay;
+
+  /// Null when the data behind them is unverified (see [MemberCardSheet]).
+  final int? level;
+  final String? tierLabel;
+  final String? trustDisplay;
   final String? pointsLabel;
   final Widget streak;
 
@@ -737,16 +755,19 @@ class _HeroPanel extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _IdentityChip(icon: GudgideIcon.shield, label: 'Level $level'),
-              _IdentityChip(
-                icon: GudgideIcon.premium,
-                label: tierLabel,
-                emphasize: true,
-              ),
-              _IdentityChip(
-                icon: GudgideIcon.verifiedUser,
-                label: 'Trust $trustDisplay%',
-              ),
+              if (level != null)
+                _IdentityChip(icon: GudgideIcon.shield, label: 'Level $level'),
+              if (tierLabel != null)
+                _IdentityChip(
+                  icon: GudgideIcon.premium,
+                  label: tierLabel!,
+                  emphasize: true,
+                ),
+              if (trustDisplay != null)
+                _IdentityChip(
+                  icon: GudgideIcon.verifiedUser,
+                  label: 'Trust $trustDisplay%',
+                ),
             ],
           ),
           if (ringValue != null && shownPointsLabel != null) ...[

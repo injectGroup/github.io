@@ -975,6 +975,7 @@ class _ChatScreenState extends State<ChatScreen> {
       authorId: m.authorId,
       nametag: tag,
       profiles: _publicProfiles,
+      nametagVerified: m.nametagVerified,
       onReply: uid != null && _canWriteCurrentRoom
           ? () => _startReply(m)
           : null,
@@ -1631,11 +1632,7 @@ class _RoomBubble extends StatelessWidget {
     final alignRight = !isAi;
     final mine = isMine && !isAi;
     final name = tag?.displayName ?? (isAi ? 'gudgide AI' : 'Member');
-    final meta = tag == null
-        ? (isAi ? 'AI' : '')
-        : '${tag.guideLabel}'
-              '${tag.topBadge != null ? ' · ${tag.topBadge}' : ''}'
-              ' · Trust ${tag.trustScore.toStringAsFixed(0)}%';
+    final meta = nametagMetaLine(message, isMine: mine);
 
     final bubbleColor = isAi
         ? chatColors.aiBubble
