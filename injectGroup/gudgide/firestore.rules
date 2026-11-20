@@ -47,10 +47,32 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/chatRooms/$(roomId)).data;
     }
 
-    // Write if active room and member stage ≥ stageMin (home + mentor).
+    // Why: Plus entitlement. An open-ended grant (no planExpiresAt) stays Plus;
+    // a prepaid pass counts only until planExpiresAt. Mirrors effectiveTier() in
+    // functions/lib/aiQuota.js so rules, server and client agree on expiry.
+    // Why: until live checkout ships every member counts as Plus. Keep in step
+    // with PLUS_FOR_ALL_UNTIL_PAYMENTS (functions/lib/featureFlags.js) and
+    // FeatureFlags.plusForAllUntilPayments (lib/core/feature_flags.dart).
+    function plusForAllUntilPayments() {
+      return true;
+    }
+
+    function isPlusMember() {
+      return plusForAllUntilPayments()
+        || (userDoc().get('planTier', 'free') == 'plus'
+          && (!('planExpiresAt' in userDoc()) || userDoc().planExpiresAt > request.time));
+    }
+    // Why: Stage 1 task ids are catalogue ids prefixed `s1-` (journey_catalog.dart).
+    function isStage1TaskId(taskId) {
+      return taskId.matches('^s1-.*');
+    }
+
+    // Write if active room, Plus member, and member stage ≥ stageMin (home + mentor).
+    // Why: every Journey macro room is Plus-only for Free members.
     function canWriteChatRoom(roomId) {
       return exists(/databases/$(database)/documents/chatRooms/$(roomId))
         && chatRoomDoc(roomId).get('active', false) == true
+        && isPlusMember()
         && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1);
     }
 
@@ -334,7 +356,16 @@ service cloud.firestore {
 
       match /tasks/{taskId} {
         allow read: if signedIn() && (uid() == userId || isStaff() || hasDossierInvite(userId));
-        allow write: if signedIn() && (uid() == userId || isStaff());
+        // Why: Stage 2+ tasks are Plus-only. Free members may keep them `locked`
+        // (onboarding seeds every stage) but cannot open or progress them.
+        allow write: if signedIn() && (
+          isStaff()
+          || (uid() == userId && (
+            isPlusMember()
+            || isStage1TaskId(taskId)
+            || request.resource.data.get('status', '') == 'locked'
+          ))
+        );
       }
 
       match /dossierShares/{shareId} {

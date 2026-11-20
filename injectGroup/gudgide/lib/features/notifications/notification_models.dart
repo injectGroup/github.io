@@ -11,6 +11,8 @@ class AppNotification {
     this.readAt,
     this.deepLink,
     this.sourceId,
+    this.targetRoomId,
+    this.targetMessageId,
     this.schemaVersion = 1,
   });
 
@@ -22,6 +24,10 @@ class AppNotification {
   final DateTime? readAt;
   final String? deepLink;
   final String? sourceId;
+
+  /// Exact item the alert points at (chat room + message), when the server set one.
+  final String? targetRoomId;
+  final String? targetMessageId;
   final int schemaVersion;
 
   bool get isUnread => readAt == null;
@@ -39,8 +45,16 @@ class AppNotification {
       readAt: _parseTs(data['readAt']),
       deepLink: data['deepLink'] == null ? null : '${data['deepLink']}',
       sourceId: data['sourceId'] == null ? null : '${data['sourceId']}',
+      targetRoomId: _targetField(data['target'], 'roomId'),
+      targetMessageId: _targetField(data['target'], 'messageId'),
       schemaVersion: (data['schemaVersion'] as num?)?.toInt() ?? 1,
     );
+  }
+
+  static String? _targetField(Object? target, String key) {
+    if (target is! Map) return null;
+    final value = target[key]?.toString().trim() ?? '';
+    return value.isEmpty ? null : value;
   }
 
   static DateTime? _parseTs(Object? value) {

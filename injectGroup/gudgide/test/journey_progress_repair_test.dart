@@ -48,7 +48,7 @@ void main() {
       ],
     );
 
-    final mutated = repairJourneyStageStatuses(progress);
+    final mutated = repairJourneyStageStatuses(progress, isPlus: true);
 
     expect(mutated, isTrue);
     expect(progress.arrivedAt, isNull);
@@ -100,7 +100,7 @@ void main() {
       ],
     );
 
-    final mutated = repairJourneyStageStatuses(progress);
+    final mutated = repairJourneyStageStatuses(progress, isPlus: true);
 
     expect(mutated, isTrue); // unlocks stage-4
     expect(progress.arrivedAt, isNotNull);
@@ -132,7 +132,7 @@ void main() {
       ],
     );
 
-    repairJourneyStageStatuses(progress);
+    repairJourneyStageStatuses(progress, isPlus: true);
 
     expect(
       progress.statusFor('stage-1'),

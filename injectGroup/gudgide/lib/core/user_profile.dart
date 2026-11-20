@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/phone_dial.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
@@ -510,11 +511,13 @@ class UserProfile {
       preferredCompanion: companionName == 'agency'
           ? GuideCompanion.agency
           : GuideCompanion.general,
-      planTier: planTierFor(
-        storedTier: planName,
-        planExpiresAt: data['planExpiresAt'],
-        now: DateTime.now(),
-      ),
+      planTier: FeatureFlags.plusForAllUntilPayments
+          ? PlanTier.plus
+          : planTierFor(
+              storedTier: planName,
+              planExpiresAt: data['planExpiresAt'],
+              now: DateTime.now(),
+            ),
       notificationsEnabled: data['notificationsEnabled'] != false,
       shellTourComplete: data['shellTourComplete'] == true,
       secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,

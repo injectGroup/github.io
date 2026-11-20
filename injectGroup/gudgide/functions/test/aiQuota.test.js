@@ -9,8 +9,10 @@ const {
   decideSetupTurn,
   effectiveTier,
   normalizeUsage,
+  planAccessTier,
   quotaMessage,
 } = require("../lib/aiQuota");
+const { PLUS_FOR_ALL_UNTIL_PAYMENTS } = require("../lib/featureFlags");
 
 const NOW = new Date("2026-11-19T10:00:00Z");
 
@@ -87,6 +89,23 @@ test("an expired prepaid pass falls back to the free tier", () => {
   assert.equal(effectiveTier({ planTier: "plus" }, NOW), "plus");
   assert.equal(effectiveTier({}, NOW), "free");
   assert.equal(effectiveTier(null, NOW), "free");
+});
+
+test("planAccessTier gives every member Plus while payments are not live", () => {
+  const freeUser = { planTier: "free" };
+  assert.equal(planAccessTier(freeUser, NOW, { plusForAll: true }), "plus");
+  assert.equal(planAccessTier(null, NOW, { plusForAll: true }), "plus");
+});
+
+test("planAccessTier follows the stored plan when the switch is off", () => {
+  const expired = { planTier: "plus", planExpiresAt: new Date("2026-11-01T00:00:00Z") };
+  assert.equal(planAccessTier({ planTier: "free" }, NOW, { plusForAll: false }), "free");
+  assert.equal(planAccessTier(expired, NOW, { plusForAll: false }), "free");
+});
+
+test("planAccessTier defaults to the shared switch", () => {
+  const expected = PLUS_FOR_ALL_UNTIL_PAYMENTS ? "plus" : "free";
+  assert.equal(planAccessTier({ planTier: "free" }, NOW), expected);
 });
 
 test("onboarding caps message length, session turns and per-IP turns", () => {

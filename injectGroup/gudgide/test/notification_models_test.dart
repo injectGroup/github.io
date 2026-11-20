@@ -20,6 +20,29 @@ void main() {
     expect(n.type, 'journey_task');
   });
 
+  test('AppNotification.fromFirestore reads the chat message target', () {
+    final n = AppNotification.fromFirestore('n3', {
+      'type': 'chat_reply',
+      'title': 'Bob replied to your message',
+      'body': '“Use an approved clinic.”',
+      'deepLink': 'chat.home',
+      'target': {'roomId': 'uk_launchpad', 'messageId': 'r9'},
+    });
+    expect(n.targetRoomId, 'uk_launchpad');
+    expect(n.targetMessageId, 'r9');
+  });
+
+  test('AppNotification.fromFirestore has no target when none is stored', () {
+    final n = AppNotification.fromFirestore('n4', {
+      'type': 'reputation',
+      'title': 'Helpful',
+      'body': '+1',
+      'target': {'roomId': '  ', 'messageId': 42},
+    });
+    expect(n.targetRoomId, isNull);
+    expect(n.targetMessageId, '42');
+  });
+
   test('AppNotification.fromFirestore treats readAt as read', () {
     final n = AppNotification.fromFirestore('n2', {
       'type': 'reputation',

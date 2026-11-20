@@ -10,6 +10,7 @@
  */
 const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { createHash } = require("crypto");
+const { PLUS_FOR_ALL_UNTIL_PAYMENTS } = require("./featureFlags");
 
 const AI_QUOTA = Object.freeze({
   starterCredits: 10,
@@ -72,6 +73,18 @@ function effectiveTier(userData, now) {
   const expires = toDate(user.planExpiresAt);
   const passExpired = expires !== null && expires.getTime() <= now.getTime();
   return passExpired ? "free" : "plus";
+}
+
+/**
+ * Tier used for every allowance decision. Stored plan is still read by
+ * effectiveTier; this only widens access while payments are not live.
+ */
+function planAccessTier(
+  userData,
+  now,
+  { plusForAll = PLUS_FOR_ALL_UNTIL_PAYMENTS } = {}
+) {
+  return plusForAll ? "plus" : effectiveTier(userData, now);
 }
 
 function normalizeUsage(raw, now) {
@@ -263,7 +276,7 @@ async function consumeAiAllowance(
   const ref = usageRef(db, uid);
   return db.runTransaction(async (tx) => {
     const [userSnap, usageSnap] = await Promise.all([tx.get(userRef), tx.get(ref)]);
-    const tier = effectiveTier(userSnap.exists ? userSnap.data() : {}, now);
+    const tier = planAccessTier(userSnap.exists ? userSnap.data() : {}, now);
     const usage = normalizeUsage(usageSnap.exists ? usageSnap.data() : null, now);
     if (journey) {
       const gate = decideJourneyGate({ tier, taskId: journey.taskId, usage });
@@ -353,7 +366,7 @@ async function peekAiAllowance(db, uid, { cost = 1, now = new Date() } = {}) {
     db.collection("users").doc(uid).get(),
     usageRef(db, uid).get(),
   ]);
-  const tier = effectiveTier(userSnap.exists ? userSnap.data() : {}, now);
+  const tier = planAccessTier(userSnap.exists ? userSnap.data() : {}, now);
   const usage = normalizeUsage(usageSnap.exists ? usageSnap.data() : null, now);
   return creditsLeftFor(tier, usage) >= cost;
 }
@@ -365,7 +378,7 @@ async function refundAiAllowance(db, uid, { cost = 1, now = new Date() } = {}) {
   await db.runTransaction(async (tx) => {
     const [userSnap, usageSnap] = await Promise.all([tx.get(userRef), tx.get(ref)]);
     if (!usageSnap.exists) return;
-    const tier = effectiveTier(userSnap.exists ? userSnap.data() : {}, now);
+    const tier = planAccessTier(userSnap.exists ? userSnap.data() : {}, now);
     const usage = normalizeUsage(usageSnap.data(), now);
     const next =
       tier === "plus"
@@ -455,6 +468,7 @@ module.exports = {
   monthKeyFor,
   normalizeUsage,
   peekAiAllowance,
+  planAccessTier,
   quotaMessage,
   recordGroundedUse,
   refundAiAllowance,

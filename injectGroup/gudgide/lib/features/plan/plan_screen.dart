@@ -69,7 +69,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: ListTile(
                   title: const Text('Free'),
                   subtitle: Text(
-                    'Onboarding, Journey milestones, Discover directory, general '
+                    'Onboarding, Journey Stage 1, Discover directory, general '
                     'AI facts, and ${AiAllowance.starterCredits} one-time starter '
                     'AI credits.',
                   ),
@@ -91,6 +91,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: ListTile(
                   title: const Text('gudgide Plus'),
                   subtitle: Text(
+                    'Journey Stages 2–7 and Journey chat rooms, '
                     '${AiAllowance.plusMonthlyMessages} AI guide messages a '
                     'month, document checks, Smart Notes and reminders · '
                     '${session.paymentRegion == 'UK' ? '£7.99/mo' : '₦5,000/mo'}',

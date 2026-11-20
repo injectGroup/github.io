@@ -24,7 +24,7 @@ const {
   consumeAiAllowance,
   consumeOnboardingTurn,
   consumeSetupTurn,
-  effectiveTier,
+  planAccessTier,
   peekAiAllowance,
   quotaMessage,
   recordGroundedUse,
@@ -114,6 +114,11 @@ const {
   markNotificationsRead,
   deleteNotifications,
 } = require("./lib/notifications");
+const {
+  buildReplyNotification,
+  decideReplyNotification,
+  replyTargetId,
+} = require("./lib/chatReply");
 const { expireLapsedPasses, remindExpiringPasses } = require("./lib/planExpiry");
 const {
   scheduleAccountDeletion,
@@ -406,7 +411,7 @@ async function assertCanWriteChatRoom(uid, roomId) {
   }
   // Why: every Journey macro room is Plus-only (firestore.rules mirrors this).
   const planUserSnap = await db.collection("users").doc(uid).get();
-  if (effectiveTier(planUserSnap.data() || {}, new Date()) !== "plus") {
+  if (planAccessTier(planUserSnap.data() || {}, new Date()) !== "plus") {
     throw new HttpsError(
       "permission-denied",
       "Journey chat rooms are for gudgide Plus members"
@@ -1195,12 +1200,12 @@ exports.ragChat = onCall(
         documentControl,
         hitl: Boolean(agent.hitl),
         stageComplete: Boolean(agent.stageComplete),
+        reopenBriefing: Boolean(agent.reopenBriefing),
         escalationId: agent.escalationId || null,
         extract: agent.extract || null,
         onboardingActions: Array.isArray(agent.onboardingActions)
           ? agent.onboardingActions
           : [],
-        reopenBriefing: Boolean(agent.reopenBriefing),
         toolsUsed: agent.toolsUsed || [],
         workspaceActions: Array.isArray(agent.workspaceActions)
           ? agent.workspaceActions
@@ -2943,6 +2948,41 @@ exports.requestContributorHitl = onCall(
     const snippet = String(request.data?.snippet || "").slice(0, 500);
     const escalationId = await writeEscalation(uid, reason, snippet, mailPassValue);
     return { ok: true, escalationId };
+  }
+);
+
+/**
+ * Direct reply → in-app alert for the member who wrote the replied-to message.
+ * Why separate from onChatMessageCreated: that trigger returns early for short
+ * or non-visa chatter, which is exactly what most replies are.
+ */
+exports.onChatReplyCreated = onDocumentCreated(
+  "chatRooms/{roomId}/messages/{messageId}",
+  async (event) => {
+    const reply = event.data?.data();
+    const targetId = replyTargetId(reply);
+    if (!targetId) return;
+
+    const { roomId, messageId } = event.params;
+    // Why: the parent author is read here, never taken from the client's replyTo.
+    const parentSnap = await db
+      .collection("chatRooms")
+      .doc(roomId)
+      .collection("messages")
+      .doc(targetId)
+      .get();
+    const decision = decideReplyNotification({
+      reply,
+      parent: parentSnap.exists ? parentSnap.data() : null,
+    });
+    if (!decision.notify) return;
+
+    await createUserNotification(db, {
+      uid: decision.uid,
+      ...buildReplyNotification({ roomId, messageId, reply }),
+    }).catch((err) =>
+      console.warn("notif_chat_reply_failed", err?.message || String(err))
+    );
   }
 );
 

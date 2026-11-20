@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:uuid/uuid.dart';
 
@@ -159,10 +161,15 @@ ChatRoomInfo? chatRoomById(String roomId) {
 }
 
 /// Write if the member has reached at least [ChatRoomInfo.stageMin].
+///
+/// Why [isPlus]: every Journey macro room is Plus-only, so Free members are
+/// read-only everywhere here (firestore.rules mirrors this in canWriteChatRoom).
 RoomAccess roomAccessForStage({
   required int userStage,
   required ChatRoomInfo room,
+  required bool isPlus,
 }) {
+  if (!isPlus) return RoomAccess.readOnly;
   final stage = userStage.clamp(1, 7);
   if (stage < room.stageMin) return RoomAccess.readOnly;
   if (stage > room.stageMax) return RoomAccess.mentor;
@@ -172,8 +179,10 @@ RoomAccess roomAccessForStage({
 bool canWriteToRoom({
   required int userStage,
   required ChatRoomInfo room,
+  required bool isPlus,
 }) =>
-    roomAccessForStage(userStage: userStage, room: room) != RoomAccess.readOnly;
+    roomAccessForStage(userStage: userStage, room: room, isPlus: isPlus) !=
+    RoomAccess.readOnly;
 
 String roomAccessBadge(RoomAccess access) {
   switch (access) {
@@ -186,8 +195,9 @@ String roomAccessBadge(RoomAccess access) {
   }
 }
 
-String readOnlyReason(ChatRoomInfo room) =>
-    'Available when you reach Stage ${room.stageMin}';
+String readOnlyReason(ChatRoomInfo room, {required bool isPlus}) => isPlus
+    ? 'Available when you reach Stage ${room.stageMin}'
+    : 'Journey chat rooms are part of gudgide Plus';
 
 /// Author nametag denormalised onto each message for cheap chat reads.
 class AuthorNametag {
@@ -208,13 +218,13 @@ class AuthorNametag {
   final String? topBadge;
 
   Map<String, dynamic> toMap() => {
-        'displayName': displayName,
-        'photoUrl': photoUrl,
-        'level': level,
-        'tier': tier.name,
-        'trustScore': trustScore,
-        if (topBadge != null) 'topBadge': topBadge,
-      };
+    'displayName': displayName,
+    'photoUrl': photoUrl,
+    'level': level,
+    'tier': tier.name,
+    'trustScore': trustScore,
+    if (topBadge != null) 'topBadge': topBadge,
+  };
 
   factory AuthorNametag.fromMap(Map<String, dynamic>? data) {
     if (data == null) {
@@ -241,6 +251,76 @@ class AuthorNametag {
   }
 }
 
+/// One chat message to open and highlight (from a reply alert).
+class ChatMessageTarget {
+  const ChatMessageTarget({required this.roomId, required this.messageId});
+
+  final String roomId;
+  final String messageId;
+}
+
+/// Pending "open this message" request. Set by the notifications screen just
+/// before it routes to Chat; consumed by [ChatScreen] once it is ready.
+///
+/// Why a notifier: the Chat tab may already be mounted in the shell's
+/// IndexedStack, so a route argument would never reach it.
+abstract final class ChatFocus {
+  static final ValueNotifier<ChatMessageTarget?> pending =
+      ValueNotifier<ChatMessageTarget?>(null);
+}
+
+/// Quote of the message a reply answers, denormalised so the bubble renders
+/// without fetching the parent (which may sit outside the loaded page).
+class ReplyRef {
+  const ReplyRef({
+    required this.messageId,
+    required this.authorId,
+    required this.authorName,
+    required this.text,
+  });
+
+  /// Quote length stored on the message; keeps docs small.
+  static const snippetMax = 140;
+
+  final String messageId;
+  final String authorId;
+  final String authorName;
+  final String text;
+
+  factory ReplyRef.fromMessage(RoomMessage m) {
+    final flat = m.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return ReplyRef(
+      messageId: m.id,
+      authorId: m.authorId,
+      authorName: m.nametag?.displayName ?? 'Member',
+      text: flat.length <= snippetMax
+          ? flat
+          : '${flat.substring(0, snippetMax - 1).trimRight()}…',
+    );
+  }
+
+  static ReplyRef? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['messageId']?.toString().trim() ?? '';
+    if (id.isEmpty) return null;
+    return ReplyRef(
+      messageId: id,
+      authorId: raw['authorId']?.toString() ?? '',
+      authorName: raw['authorName']?.toString().trim().isNotEmpty == true
+          ? raw['authorName'].toString().trim()
+          : 'Member',
+      text: raw['text']?.toString() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'messageId': messageId,
+    'authorId': authorId,
+    'authorName': authorName,
+    'text': text,
+  };
+}
+
 class RoomMessage {
   RoomMessage({
     required this.id,
@@ -258,6 +338,7 @@ class RoomMessage {
     this.priority = false,
     this.citations = const [],
     this.appActions = const [],
+    this.replyTo,
   });
 
   final String id;
@@ -279,6 +360,9 @@ class RoomMessage {
 
   /// In-app deep links (`target` / `label`) from the AI guide.
   final List<Map<String, String>> appActions;
+
+  /// Set when this message is a direct reply to another message.
+  final ReplyRef? replyTo;
 
   bool get isActive => status == 'active';
 
@@ -337,6 +421,7 @@ class RoomMessage {
       priority: d['priority'] == true,
       citations: citations,
       appActions: appActions,
+      replyTo: ReplyRef.fromMap(d['replyTo']),
     );
   }
 }
@@ -347,9 +432,9 @@ class CommunityChatService {
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
     FirebaseAuth? auth,
-  })  : _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+  }) : _db = firestore ?? FirebaseFirestore.instance,
+       _functions = functions ?? FirebaseFunctions.instance,
+       _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
@@ -379,7 +464,9 @@ class CommunityChatService {
   }
 
   /// Active macro rooms for the corridor (legacy topic rooms excluded).
-  List<ChatRoomInfo> roomsFor(Corridor corridor) {
+  /// Free members get none: the Journey rooms are part of Plus.
+  List<ChatRoomInfo> roomsFor(Corridor corridor, {required bool isPlus}) {
+    if (!isPlus) return const [];
     final code = corridorCode(corridor);
     return kDefaultChatRooms
         .where((r) => r.corridor == code && r.active)
@@ -405,7 +492,9 @@ class CommunityChatService {
   Future<void> ensureRooms() async {
     if (_auth.currentUser == null) return;
     try {
-      await _functions.httpsCallable('ensureChatRooms').call(<String, dynamic>{});
+      await _functions
+          .httpsCallable('ensureChatRooms')
+          .call(<String, dynamic>{});
     } catch (e) {
       // Why: chat still works if rooms were seeded earlier; surface only in debug.
       assert(() {
@@ -428,7 +517,8 @@ class CommunityChatService {
         ? pinned.first
         : (journey.isNotEmpty ? journey.last : rep.topBadgeId);
     final photo = p.profilePhotoUrl.trim();
-    final durablePhoto = photo.startsWith('https://') || photo.startsWith('http://')
+    final durablePhoto =
+        photo.startsWith('https://') || photo.startsWith('http://')
         ? photo
         : '';
     return AuthorNametag(
@@ -448,6 +538,7 @@ class CommunityChatService {
     required SessionState session,
     ChatRoomInfo? room,
     bool priority = false,
+    ReplyRef? replyTo,
   }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) {
@@ -462,8 +553,9 @@ class CommunityChatService {
       throw StateError('This chat room is no longer available');
     }
     final userStage = effectiveJourneyStageNumber(session);
-    if (!canWriteToRoom(userStage: userStage, room: info)) {
-      throw StateError(readOnlyReason(info));
+    final isPlus = session.profile.planTier == PlanTier.plus;
+    if (!canWriteToRoom(userStage: userStage, room: info, isPlus: isPlus)) {
+      throw StateError(readOnlyReason(info, isPlus: isPlus));
     }
     final clientId = _uuid.v4();
     final now = DateTime.now().toUtc();
@@ -473,23 +565,27 @@ class CommunityChatService {
         priority || session.profile.reputation.tier != ReputationTier.member;
     final trimmed = text.trim();
 
-    final ref =
-        await _db.collection('chatRooms').doc(roomId).collection('messages').add({
-      'authorId': uid,
-      'text': trimmed,
-      'createdAt': FieldValue.serverTimestamp(),
-      'expireAt': Timestamp.fromDate(expireAt),
-      'status': 'active',
-      'clientId': clientId,
-      'corridor': info.corridor,
-      'topic': info.topic,
-      'authorNametag': nametag.toMap(),
-      'fromAi': false,
-      'isSystem': false,
-      'helpfulCount': 0,
-      'verifiedCount': 0,
-      'priority': silverPriority,
-    });
+    final ref = await _db
+        .collection('chatRooms')
+        .doc(roomId)
+        .collection('messages')
+        .add({
+          'authorId': uid,
+          'text': trimmed,
+          'createdAt': FieldValue.serverTimestamp(),
+          'expireAt': Timestamp.fromDate(expireAt),
+          'status': 'active',
+          'clientId': clientId,
+          'corridor': info.corridor,
+          'topic': info.topic,
+          'authorNametag': nametag.toMap(),
+          'fromAi': false,
+          'isSystem': false,
+          'helpfulCount': 0,
+          'verifiedCount': 0,
+          'priority': silverPriority,
+          if (replyTo != null) 'replyTo': replyTo.toMap(),
+        });
 
     // Why: local cache + UI must not wait solely on the live tail query, which
     // can miss a beat when serverTimestamp is still resolving.
@@ -502,6 +598,7 @@ class CommunityChatService {
       clientId: clientId,
       nametag: nametag,
       priority: silverPriority,
+      replyTo: replyTo,
     );
     upsertCached(roomId, local);
     return local;
@@ -522,6 +619,20 @@ class CommunityChatService {
         .toList();
     putCache(roomId, messages);
     return messages;
+  }
+
+  /// One message by id, or null when it was removed or no longer exists.
+  /// Used when a reply alert points at a message outside the newest page.
+  Future<RoomMessage?> loadMessage(String roomId, String messageId) async {
+    final snap = await _db
+        .collection('chatRooms')
+        .doc(roomId)
+        .collection('messages')
+        .doc(messageId)
+        .get();
+    if (!snap.exists) return null;
+    final message = RoomMessage.fromDoc(snap);
+    return message.isActive ? message : null;
   }
 
   Future<List<RoomMessage>> loadOlder(
@@ -641,9 +752,10 @@ List<RoomMessage> mergeMessagesById(
   final richCites = message.citations.isNotEmpty
       ? message.citations
       : (prior != null && prior.citations.isNotEmpty
-          ? prior.citations
-          : carriedCitations);
-  final merged = richCites != message.citations ||
+            ? prior.citations
+            : carriedCitations);
+  final merged =
+      richCites != message.citations ||
           (prior != null && message.clientId.isEmpty)
       ? RoomMessage(
           id: message.id,
@@ -665,10 +777,19 @@ List<RoomMessage> mergeMessagesById(
           appActions: message.appActions.isNotEmpty
               ? message.appActions
               : (prior?.appActions ?? const []),
+          replyTo: message.replyTo ?? prior?.replyTo,
         )
       : message;
   byId[merged.id] = merged;
   return byId.values.toList();
+}
+
+/// Scroll position (0–1 of the max extent) that puts the item at [index] in
+/// view before it is built. ListView.builder only builds visible items, so a
+/// far-away reply cannot be found by key until a jump brings it on screen.
+double scrollFractionForIndex(int index, int count) {
+  if (count <= 1) return 0;
+  return (index / (count - 1)).clamp(0.0, 1.0).toDouble();
 }
 
 /// Stable shuffle for priority bump (Silver questions float slightly).

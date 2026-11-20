@@ -9,6 +9,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/journey_progress_repair.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:uuid/uuid.dart';
@@ -19,9 +20,9 @@ class JourneyService {
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _db = firestore ?? FirebaseFirestore.instance,
+       _functions = functions ?? FirebaseFunctions.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
@@ -83,14 +84,19 @@ class JourneyService {
     final pin = session.journeyEntryStageId?.trim();
     final loadedEntry = loaded.entryStageId?.trim();
     final pinMissingOnJourney =
-        pin != null && pin.isNotEmpty && (loadedEntry == null || loadedEntry.isEmpty);
-    final pinDisagreesWithFreshSeed = pin != null &&
+        pin != null &&
+        pin.isNotEmpty &&
+        (loadedEntry == null || loadedEntry.isEmpty);
+    final pinDisagreesWithFreshSeed =
+        pin != null &&
         pin.isNotEmpty &&
         loadedEntry != null &&
         loadedEntry.isNotEmpty &&
         loadedEntry != pin &&
         loaded.activeStageId == loadedEntry &&
-        !loaded.stageStatus.values.any((s) => s == JourneyStageUiStatus.completed);
+        !loaded.stageStatus.values.any(
+          (s) => s == JourneyStageUiStatus.completed,
+        );
     if (pinMissingOnJourney || pinDisagreesWithFreshSeed) {
       return reseedForPathwayChange(session);
     }
@@ -112,8 +118,7 @@ class JourneyService {
     for (final doc in existing.docs) {
       final d = doc.data();
       final history = d['companionHistory'];
-      final hasCompanion =
-          history is List && history.isNotEmpty;
+      final hasCompanion = history is List && history.isNotEmpty;
       // Why: keep vault + companion threads across pathway reseed, not only verified.
       if (d['status'] == 'verified' ||
           d['attachedFileUrl'] != null ||
@@ -142,7 +147,11 @@ class JourneyService {
             JourneyTaskState.fromFirestore(prior, task.def).companionHistory,
           );
       }
-      batch.set(_tasksRef(uid).doc(task.id), task.toFirestore(), SetOptions(merge: true));
+      batch.set(
+        _tasksRef(uid).doc(task.id),
+        task.toFirestore(),
+        SetOptions(merge: true),
+      );
     }
 
     batch.set(
@@ -174,7 +183,7 @@ class JourneyService {
   Future<void> markArrived(SessionState session) async {
     final progress = session.journey ?? await ensureSeeded(session);
     progress.arrivedAt = DateTime.now();
-    repairJourneyStageStatuses(progress);
+    repairJourneyStageStatuses(progress, isPlus: isPlusMember(session.profile));
     await _persistJourneyMeta(session, progress);
     session.applyJourneyProgress(progress);
   }
@@ -203,7 +212,8 @@ class JourneyService {
     String? calculatorChoiceTrackValue,
   }) async {
     final progress = session.journey ?? await ensureSeeded(session);
-    if (progress.statusFor(task.def.stageId) == JourneyStageUiStatus.comingSoon) {
+    if (progress.statusFor(task.def.stageId) ==
+        JourneyStageUiStatus.comingSoon) {
       throw StateError('stage_coming_soon');
     }
 
@@ -367,8 +377,7 @@ class JourneyService {
     final progress = session.journey ?? await ensureSeeded(session);
     task.status = JourneyTaskStatus.verified;
     task.completedAt = DateTime.now();
-    task.aiAuditFeedback =
-        'Advisor checkpoint recorded. Continue with your Plan booking or advisor session.';
+    task.aiAuditFeedback = 'Advisor checkpoint recorded. Continue with your Plan booking or advisor session.';
     _awardBadge(progress, task.def.badgeOnVerify);
     await _saveTask(session, progress, task);
     await _maybeCompleteStage(session, progress, task.def.stageId);
@@ -539,9 +548,7 @@ class JourneyService {
           : (_auth.currentUser?.email ?? ''),
     );
     if (email.isEmpty) {
-      return _localShares
-          .where((s) => s.inviteeEmail.isNotEmpty)
-          .toList();
+      return _localShares.where((s) => s.inviteeEmail.isNotEmpty).toList();
     }
     try {
       final snap = await _db
@@ -620,6 +627,7 @@ class JourneyService {
 
   JourneyProgress _buildFromCatalog(SessionState session) {
     final defs = JourneyCatalog.tasksFor(pathway: session.pathway);
+    final isPlus = isPlusMember(session.profile);
     final entryId = session.journeyEntryStageId ?? 'stage-1';
     final entryNum = JourneyCatalog.stageById(entryId).number.clamp(1, 5);
 
@@ -654,11 +662,17 @@ class JourneyService {
 
     for (final def in defs) {
       final stageStatus = progress.statusFor(def.stageId);
-      final initial = stageStatus == JourneyStageUiStatus.active ||
-              stageStatus == JourneyStageUiStatus.skippedUnverified
+      final initial =
+          journeyTaskOpenForPlan(
+            stageStatus: stageStatus,
+            stageId: def.stageId,
+            isPlus: isPlus,
+          )
           ? JourneyTaskStatus.available
           : JourneyTaskStatus.locked;
-      progress.tasks.add(JourneyTaskState(id: def.id, def: def, status: initial));
+      progress.tasks.add(
+        JourneyTaskState(id: def.id, def: def, status: initial),
+      );
     }
     return progress;
   }
@@ -724,7 +738,8 @@ class JourneyService {
       progress.entryStageId = entryFromDoc;
       session.journeyEntryStageId ??= entryFromDoc;
     }
-    progress.activeStageId = '${data['activeStageId'] ?? progress.activeStageId}';
+    progress.activeStageId =
+        '${data['activeStageId'] ?? progress.activeStageId}';
     progress.targetRelocationLabel = data['targetRelocationLabel'] as String?;
     progress.targetArrivalAt = _parseTime(data['targetArrivalAt']);
     progress.shareStageWinInChat = data['shareStageWinInChat'] == true;
@@ -738,9 +753,7 @@ class JourneyService {
       progress.selectedTracks
         ..clear()
         ..addAll(
-          (data['selectedTracks'] as Map).map(
-            (k, v) => MapEntry('$k', '$v'),
-          ),
+          (data['selectedTracks'] as Map).map((k, v) => MapEntry('$k', '$v')),
         );
     }
     if (data['stageStatus'] is Map) {
@@ -754,23 +767,24 @@ class JourneyService {
       pathway: session.pathway,
       selectedTracks: progress.selectedTracks,
     );
+    final isPlus = isPlusMember(session.profile);
     progress.tasks
       ..clear()
       ..addAll(
-        defs.map(
-          (d) {
-            final stageStatus = progress.statusFor(d.stageId);
-            final open = stageStatus == JourneyStageUiStatus.active ||
-                stageStatus == JourneyStageUiStatus.skippedUnverified;
-            return JourneyTaskState(
-              id: d.id,
-              def: d,
-              status: open
-                  ? JourneyTaskStatus.available
-                  : JourneyTaskStatus.locked,
-            );
-          },
-        ),
+        defs.map((d) {
+          final open = journeyTaskOpenForPlan(
+            stageStatus: progress.statusFor(d.stageId),
+            stageId: d.stageId,
+            isPlus: isPlus,
+          );
+          return JourneyTaskState(
+            id: d.id,
+            def: d,
+            status: open
+                ? JourneyTaskStatus.available
+                : JourneyTaskStatus.locked,
+          );
+        }),
       );
 
     final taskSnaps = await _tasksRef(uid).get();
@@ -789,9 +803,11 @@ class JourneyService {
           JourneyTaskState.fromFirestore(raw, task.def).companionHistory,
         );
       // Why: older seeds locked skipped stages; reopen for veteran backfill.
-      final stageStatus = progress.statusFor(task.def.stageId);
-      final shouldBeOpen = stageStatus == JourneyStageUiStatus.active ||
-          stageStatus == JourneyStageUiStatus.skippedUnverified;
+      final shouldBeOpen = journeyTaskOpenForPlan(
+        stageStatus: progress.statusFor(task.def.stageId),
+        stageId: task.def.stageId,
+        isPlus: isPlus,
+      );
       if (shouldBeOpen && task.status == JourneyTaskStatus.locked) {
         task.status = JourneyTaskStatus.available;
       }
@@ -802,31 +818,26 @@ class JourneyService {
       for (final task in progress.tasks)
         if (task.status == JourneyTaskStatus.locked) task.id,
     };
-    if (repairJourneyStageStatuses(progress)) {
-      await _journeyRef(uid).set(
-        {
-          'stageStatus': {
-            for (final e in progress.stageStatus.entries)
-              e.key: journeyStageStatusFirestore(e.value),
-          },
-          'activeStageId': progress.activeStageId,
-          'arrivedAt': progress.arrivedAt != null
-              ? Timestamp.fromDate(progress.arrivedAt!)
-              : FieldValue.delete(),
-          'updatedAt': FieldValue.serverTimestamp(),
+    if (repairJourneyStageStatuses(progress, isPlus: isPlus)) {
+      await _journeyRef(uid).set({
+        'stageStatus': {
+          for (final e in progress.stageStatus.entries)
+            e.key: journeyStageStatusFirestore(e.value),
         },
-        SetOptions(merge: true),
-      );
+        'activeStageId': progress.activeStageId,
+        'arrivedAt': progress.arrivedAt != null
+            ? Timestamp.fromDate(progress.arrivedAt!)
+            : FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
       final batch = _db.batch();
       var writes = 0;
       for (final task in progress.tasks) {
         if (!wasLocked.contains(task.id)) continue;
         if (task.status != JourneyTaskStatus.available) continue;
-        batch.set(
-          _tasksRef(uid).doc(task.id),
-          {'status': journeyTaskStatusFirestore(task.status)},
-          SetOptions(merge: true),
-        );
+        batch.set(_tasksRef(uid).doc(task.id), {
+          'status': journeyTaskStatusFirestore(task.status),
+        }, SetOptions(merge: true));
         writes++;
       }
       if (writes > 0) await batch.commit();
@@ -845,16 +856,16 @@ class JourneyService {
     final existing = {for (final t in progress.tasks) t.id};
     for (final def in defs) {
       if (existing.contains(def.id)) continue;
-      final stageStatus = progress.statusFor(def.stageId);
-      final open = stageStatus == JourneyStageUiStatus.active ||
-          stageStatus == JourneyStageUiStatus.skippedUnverified;
+      final open = journeyTaskOpenForPlan(
+        stageStatus: progress.statusFor(def.stageId),
+        stageId: def.stageId,
+        isPlus: isPlusMember(session.profile),
+      );
       progress.tasks.add(
         JourneyTaskState(
           id: def.id,
           def: def,
-          status: open
-              ? JourneyTaskStatus.available
-              : JourneyTaskStatus.locked,
+          status: open ? JourneyTaskStatus.available : JourneyTaskStatus.locked,
         ),
       );
     }
@@ -938,10 +949,8 @@ class JourneyService {
   ) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) return;
-    await _journeyRef(uid).set(
-      _journeyDocMap(session, progress),
-      SetOptions(merge: true),
-    );
+    await _journeyRef(uid)
+        .set(_journeyDocMap(session, progress), SetOptions(merge: true));
   }
 
   Future<void> _maybeCompleteStage(
@@ -951,6 +960,9 @@ class JourneyService {
   ) async {
     final stage = JourneyCatalog.stageById(stageId);
     if (stage.comingSoon) return;
+    // Why: re-finishing a briefing (companion reopen) must not demote the next
+    // stage back to active or repost the community stage win.
+    if (progress.statusFor(stageId) == JourneyStageUiStatus.completed) return;
 
     final tasks = progress.tasksForStage(stageId);
     if (tasks.isEmpty) return;
@@ -960,9 +972,6 @@ class JourneyService {
     progress.stageStatus[stageId] = JourneyStageUiStatus.completed;
     final badge = 'Stage ${stage.number} complete';
     _awardBadge(progress, badge);
-    // Why: re-finishing a briefing (companion reopen) must not demote the next
-    // stage back to active or repost the community stage win.
-    if (progress.statusFor(stageId) == JourneyStageUiStatus.completed) return;
 
     // Unlock next non-coming-soon stage (post-arrival stages need arrivedAt).
     JourneyStageDef? next;
@@ -982,8 +991,15 @@ class JourneyService {
       } else {
         progress.stageStatus[next.id] = JourneyStageUiStatus.active;
         progress.activeStageId = next.id;
+        // Why: a Free member's Stage 2 tasks stay locked; the rules reject any
+        // other status for them, so unlocking here would break stage completion.
+        final isPlus = isPlusMember(session.profile);
         for (final t in progress.tasksForStage(next.id)) {
-          if (t.status == JourneyTaskStatus.locked) {
+          final unlocked = journeyStageUnlockedFor(
+            stageId: next.id,
+            isPlus: isPlus,
+          );
+          if (t.status == JourneyTaskStatus.locked && unlocked) {
             t.status = JourneyTaskStatus.available;
           }
         }
@@ -998,7 +1014,10 @@ class JourneyService {
     }
   }
 
-  Future<void> _postStageWin(SessionState session, JourneyStageDef stage) async {
+  Future<void> _postStageWin(
+    SessionState session,
+    JourneyStageDef stage,
+  ) async {
     if (!session.canJoinCommunityChat) return;
     if (!session.canOfferMentorship) {
       // Why: hard gate — stage-win social proof waits on credibility backfill.
@@ -1049,20 +1068,19 @@ class JourneyService {
     } catch (e) {
       debugPrint('auditJourneyTask_fallback: $e');
       // Why: offline / missing function still lets scaffold progress with a clear note.
-      final thin = task.submissionText.trim().length < 12 &&
+      final thin =
+          task.submissionText.trim().length < 12 &&
           task.attachedFileUrl.isEmpty &&
           task.def.kind != JourneyTaskKind.calculator;
       if (thin) {
         return (
           verified: false,
-          feedback:
-              'Add more detail or an attachment, then submit again for verification.',
+          feedback: 'Add more detail or an attachment, then submit again for verification.',
         );
       }
       return (
         verified: true,
-        feedback:
-            'Local verification: submission recorded. Cloud AI audit unavailable — re-submit later for a full check against current guidance.',
+        feedback: 'Local verification: submission recorded. Cloud AI audit unavailable — re-submit later for a full check against current guidance.',
       );
     }
   }

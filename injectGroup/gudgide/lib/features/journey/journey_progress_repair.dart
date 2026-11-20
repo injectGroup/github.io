@@ -1,5 +1,6 @@
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 
 /// Returns true when [progress] was mutated.
 ///
@@ -7,7 +8,13 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// `arrivedAt` was set, even with locked / unfinished tasks. That left pills
 /// saying Completed while tasks stayed locked. Repair fake Completed and clear
 /// stale arrival flags for members still on the pre-arrival curriculum.
-bool repairJourneyStageStatuses(JourneyProgress progress) {
+///
+/// Why [isPlus]: reopening a Free member's Stage 2+ tasks would queue writes
+/// the Firestore rules deny, so only plan-covered stages reopen.
+bool repairJourneyStageStatuses(
+  JourneyProgress progress, {
+  required bool isPlus,
+}) {
   var mutated = false;
 
   bool allTasksVerified(String stageId) {
@@ -17,6 +24,7 @@ bool repairJourneyStageStatuses(JourneyProgress progress) {
   }
 
   void reopenLockedTasks(String stageId) {
+    if (!journeyStageUnlockedFor(stageId: stageId, isPlus: isPlus)) return;
     for (final task in progress.tasksForStage(stageId)) {
       if (task.status == JourneyTaskStatus.locked) {
         task.status = JourneyTaskStatus.available;
@@ -54,7 +62,8 @@ bool repairJourneyStageStatuses(JourneyProgress progress) {
     if (stage.comingSoon || stage.number >= 4) return false;
     final status = progress.statusFor(stage.id);
     if (status == JourneyStageUiStatus.skippedUnverified) return false;
-    if (status == JourneyStageUiStatus.completed && allTasksVerified(stage.id)) {
+    if (status == JourneyStageUiStatus.completed &&
+        allTasksVerified(stage.id)) {
       return false;
     }
     return true;

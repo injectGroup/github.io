@@ -13,6 +13,8 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
+import 'package:gudgide/features/chat/community_rules.dart';
+import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
@@ -51,6 +53,10 @@ class _ChatScreenState extends State<ChatScreen> {
   final chat = CommunityChatService();
   final ModerationClient moderation = CallableModerationClient();
   final scrollController = ScrollController();
+  final composerFocus = FocusNode();
+
+  /// The `@name` / `#topic` word under the cursor; drives the suggestion strip.
+  ComposerToken? _composerToken;
 
   bool lookingDown = false;
   bool guideThinking = false;
@@ -62,6 +68,16 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _bootstrapping = false;
   late Corridor _activeCorridor;
   List<RoomMessage> roomMessages = [];
+
+  /// Message the next send answers directly; cleared on send or room change.
+  RoomMessage? _replyingTo;
+
+  /// Message opened from a reply alert; highlighted briefly, then cleared.
+  String? _highlightedMessageId;
+  Timer? _highlightTimer;
+
+  /// One key per rendered message so a focus request can scroll to it.
+  final Map<String, GlobalKey> _messageKeys = {};
   StreamSubscription<List<RoomMessage>>? _liveSub;
   List<WorkspaceAiAction> _workspaceActions = const [];
 
@@ -106,15 +122,20 @@ class _ChatScreenState extends State<ChatScreen> {
       _bootstrapRoom();
     });
     scrollController.addListener(_onScroll);
+    controller.addListener(_onComposerChanged);
+    ChatFocus.pending.addListener(_onChatFocusRequested);
   }
 
   @override
   void dispose() {
     widget.session.removeListener(_onSessionChanged);
     scrollController.removeListener(_onScroll);
+    ChatFocus.pending.removeListener(_onChatFocusRequested);
+    _highlightTimer?.cancel();
     _liveSub?.cancel();
     _blockedSub?.cancel();
     controller.dispose();
+    composerFocus.dispose();
     scrollController.dispose();
     super.dispose();
   }
@@ -147,6 +168,42 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!_useRooms) return;
       _bootstrapRoom();
     });
+  }
+
+  void _onComposerChanged() {
+    final selection = controller.selection;
+    final cursor = selection.isValid
+        ? selection.baseOffset
+        : controller.text.length;
+    final next = activeComposerToken(controller.text, cursor);
+    if (next == _composerToken || !mounted) return;
+    setState(() => _composerToken = next);
+  }
+
+  void _applySuggestion(ComposerToken token, String value) {
+    final applied = applyComposerSuggestion(controller.text, token, value);
+    controller.value = TextEditingValue(
+      text: applied.text,
+      selection: TextSelection.collapsed(offset: applied.cursor),
+    );
+    composerFocus.requestFocus();
+  }
+
+  /// Starts a direct reply and addresses the author with `@name`.
+  void _startReply(RoomMessage m) {
+    setState(() => _replyingTo = m);
+    final name = m.nametag?.displayName.trim() ?? '';
+    if (name.isNotEmpty) {
+      final mention = '@${mentionHandle(name)} ';
+      if (!controller.text.startsWith(mention)) {
+        final text = '$mention${controller.text}';
+        controller.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      }
+    }
+    composerFocus.requestFocus();
   }
 
   void _onScroll() {
@@ -217,7 +274,86 @@ class _ChatScreenState extends State<ChatScreen> {
     } finally {
       _bootstrapping = false;
       if (mounted) setState(() => loadingRoom = false);
+      // Why: a reply alert may have asked for a room while bootstrap was running.
+      unawaited(_consumeChatFocus());
     }
+  }
+
+  void _onChatFocusRequested() => unawaited(_consumeChatFocus());
+
+  /// Opens the room of a reply alert, loads the reply if it is outside the
+  /// newest page, then scrolls to it and highlights it.
+  Future<void> _consumeChatFocus() async {
+    final target = ChatFocus.pending.value;
+    if (target == null || _bootstrapping || !mounted) return;
+    ChatFocus.pending.value = null;
+    if (!_useRooms) return;
+
+    if (roomId != target.roomId) {
+      await _switchRoom(target.roomId);
+      if (!mounted) return;
+    }
+    if (roomId != target.roomId) {
+      _showReplyUnavailable();
+      return;
+    }
+
+    if (!roomMessages.any((m) => m.id == target.messageId)) {
+      final fetched = await chat.loadMessage(target.roomId, target.messageId);
+      if (!mounted) return;
+      if (fetched == null) {
+        _showReplyUnavailable();
+        return;
+      }
+      setState(() {
+        roomMessages = sortRoomMessages(
+          mergeMessagesById(roomMessages, fetched),
+        );
+      });
+    }
+
+    setState(() => _highlightedMessageId = target.messageId);
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _highlightedMessageId = null);
+    });
+    _scrollToMessage(target.messageId);
+  }
+
+  void _showReplyUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('That reply is no longer available.')),
+    );
+  }
+
+  /// Jumps near the message, then ensures it is visible once it is built.
+  /// Retries a few frames because the list builds items lazily.
+  void _scrollToMessage(String messageId, {int attempt = 0}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scrollController.hasClients) return;
+      final builtContext = _messageKeys[messageId]?.currentContext;
+      if (builtContext != null) {
+        unawaited(
+          Scrollable.ensureVisible(
+            builtContext,
+            alignment: 0.5,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
+          ),
+        );
+        return;
+      }
+      if (attempt >= 5) return;
+      final visible = _visibleRoomMessages();
+      final index = visible.indexWhere((m) => m.id == messageId);
+      if (index < 0) return;
+      scrollController.jumpTo(
+        scrollController.position.maxScrollExtent *
+            scrollFractionForIndex(index, visible.length),
+      );
+      _scrollToMessage(messageId, attempt: attempt + 1);
+    });
   }
 
   Future<void> _switchRoom(String id, {bool userInitiated = true}) async {
@@ -230,6 +366,8 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {
       if (userInitiated) _userPickedRoom = true;
       roomId = resolved;
+      // Why: a reply target belongs to the room it was picked in.
+      _replyingTo = null;
       roomMessages = chat.cachedPage(resolved) ?? [];
       loadingRoom = true;
     });
@@ -473,15 +611,20 @@ class _ChatScreenState extends State<ChatScreen> {
             break;
           }
         }
+        final replyTarget = _replyingTo;
         final sent = await chat.sendMessage(
           roomId: roomId!,
           text: text,
           session: session,
           room: room,
           priority: session.profile.reputation.tier != ReputationTier.member,
+          replyTo: replyTarget == null
+              ? null
+              : ReplyRef.fromMessage(replyTarget),
         );
         if (!mounted) return;
         setState(() {
+          _replyingTo = null;
           final byId = {for (final m in roomMessages) m.id: m};
           byId[sent.id] = sent;
           roomMessages = sortRoomMessages(byId.values.toList());
@@ -651,7 +794,9 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (!mounted || sent != true) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Thank you. The team will review this report.')),
+      const SnackBar(
+        content: Text('Thank you. The team will review this report.'),
+      ),
     );
   }
 
@@ -688,6 +833,28 @@ class _ChatScreenState extends State<ChatScreen> {
     // of being locked — unless the account is banned or VPN-locked.
     final setupMode = verifying && !session.banned && !session.vpnLocked;
     final rooms = chat.roomsFor(session.corridor, isPlus: _isPlus);
+    // Why: the standing "how to behave" tip lives in the AI rules message at
+    // the top of the room; only a state that changes what the member can do
+    // keeps a line under the header.
+    final stateNotice = setupMode
+        ? 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.'
+        : verifying
+        ? 'Personal registration stays on Profile — never collected in this community space.'
+        : _useRooms && !_canWriteCurrentRoom
+        ? (_currentRoom == null
+              ? 'This room is read-only for your Journey stage.'
+              : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}. You can read for inspiration — post when you reach this phase.')
+        : null;
+    final composerToken = _composerToken;
+    final suggestions = composerToken == null
+        ? const <String>[]
+        : composerSuggestions(
+            composerToken,
+            memberHandles: memberHandles(
+              _visibleRoomMessages(),
+              selfAuthorId: FirebaseAuth.instance.currentUser?.uid,
+            ),
+          );
 
     return ListenableBuilder(
       listenable: session,
@@ -705,13 +872,27 @@ class _ChatScreenState extends State<ChatScreen> {
                     animate: true,
                   ),
                   const SizedBox(width: 8),
+                  // Why: the room dropdown takes the old title's place so the
+                  // header stays one row and the message list gets the height.
                   Expanded(
-                    child: Text(
-                      verifying
-                          ? 'Community · Registration needed'
-                          : 'gudgide community',
-                      style: GudGideChromeText.pageTitle(context),
-                    ),
+                    child: _useRooms
+                        ? _RoomPickerBar(
+                            rooms: rooms,
+                            selectedId: roomId,
+                            userStage: _userStageNumber,
+                            isPlus: _isPlus,
+                            homeRoomId: chat.defaultRoomIdFor(
+                              session.corridor,
+                              stageNumber: _userStageNumber,
+                            ),
+                            onSelect: (id) => _switchRoom(id),
+                          )
+                        : verifying
+                        ? Text(
+                            'Community · Registration needed',
+                            style: GudGideChromeText.pageTitle(context),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   if (guideThinking)
                     Padding(
@@ -805,36 +986,17 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
-            if (_useRooms)
+            if (stateNotice != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                child: _RoomPickerBar(
-                  rooms: rooms,
-                  selectedId: roomId,
-                  userStage: _userStageNumber,
-                  isPlus: _isPlus,
-                  homeRoomId: chat.defaultRoomIdFor(
-                    session.corridor,
-                    stageNumber: _userStageNumber,
-                  ),
-                  onSelect: (id) => _switchRoom(id),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                child: Text(
+                  stateNotice,
+                  style: GudGideChromeText.description(context),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(
-                setupMode
-                    ? 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.'
-                    : verifying
-                    ? 'Personal registration stays on Profile — never collected in this community space.'
-                    : _useRooms && !_canWriteCurrentRoom
-                    ? (_currentRoom == null
-                          ? 'This room is read-only for your Journey stage.'
-                          : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}. You can read for inspiration — post when you reach this phase.')
-                    : 'AI-first community: ask a question or @gudgide and the guide answers here. It also reviews advice and corrects gently. Share carefully — no contact exchange.',
-                style: GudGideChromeText.description(context),
-              ),
-            ),
             Expanded(
               child: _useRooms
                   ? _roomList(context)
@@ -844,6 +1006,17 @@ class _ChatScreenState extends State<ChatScreen> {
               WorkspaceActionCard(
                 actions: _workspaceActions,
                 onChanged: () => setState(() {}),
+              ),
+            if (_replyingTo != null)
+              _ReplyPreviewBar(
+                target: _replyingTo!,
+                onCancel: () => setState(() => _replyingTo = null),
+              ),
+            if (composerToken != null && suggestions.isNotEmpty)
+              _ComposerSuggestionBar(
+                trigger: composerToken.trigger,
+                suggestions: suggestions,
+                onPick: (value) => _applySuggestion(composerToken, value),
               ),
             Padding(
               key: CoachTourTargets.chatComposer,
@@ -860,6 +1033,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: controller,
+                      focusNode: composerFocus,
                       maxLength: 2000,
                       buildCounter: nearLimitCounter,
                       enabled:
@@ -883,7 +1057,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ))
                             : guideThinking
                             ? 'Guide is answering…'
-                            : 'Message the community or @gudgide…',
+                            : 'Message, @ to tag, # for topics',
                       ),
                       onSubmitted: (_) => _send(),
                     ),
@@ -915,29 +1089,35 @@ class _ChatScreenState extends State<ChatScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (roomMessages.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Text(
-            'No messages yet — ask @gudgide a question or share something helpful. The AI guide stays active in this room.',
-            style: Theme.of(context).textTheme.bodyMedium,
-            textAlign: TextAlign.center,
+      return ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          ..._introBubbles(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Text(
+              'No messages yet — ask @gudgide a question or share something helpful. The AI guide stays active in this room.',
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
+        ],
       );
     }
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    final visible = MemberReportService.visibleMessages(
-      roomMessages,
-      blockedAuthorIds: _blockedAuthorIds,
-      hiddenMessageIds: _hiddenByReport,
-    );
+    final visible = _visibleRoomMessages();
+    final highlightColor = Theme.of(context).colorScheme.primary
+        .withValues(alpha: 0.12);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return ListView.builder(
       controller: scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: visible.length,
+      // Why: the first items are the pinned AI welcome and rules, so the room
+      // opens with them.
+      itemCount: visible.length + _intros.length,
       itemBuilder: (context, i) {
-        final m = visible[i];
+        if (i < _intros.length) return _introBubble(_intros[i]);
+        final m = visible[i - _intros.length];
         final canReport =
             uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
         final bubble = _RoomBubble(
@@ -948,6 +1128,9 @@ class _ChatScreenState extends State<ChatScreen> {
           onReactHelpful: () => _react(m, 'helpful'),
           onReactVerified: () => _react(m, 'verified'),
           onReport: canReport ? () => _openReport(m, uid) : null,
+          onReply: canReport && _canWriteCurrentRoom
+              ? () => _startReply(m)
+              : null,
           onReportReply: uid != null && m.fromAi && !m.isSystem
               ? () => _openAiReport(m.text)
               : null,
@@ -959,15 +1142,52 @@ class _ChatScreenState extends State<ChatScreen> {
                   photoBytes: widget.session.profilePhotoBytes,
                 ),
         );
-        if (!canReport) return bubble;
         // Why: long-press is a shortcut to the same sheet as the visible Report button.
-        return GestureDetector(
-          onLongPress: () => _openReport(m, uid),
-          child: bubble,
+        final content = canReport
+            ? GestureDetector(
+                onLongPress: () => _openReport(m, uid),
+                child: bubble,
+              )
+            : bubble;
+        // Why: the key lets a reply alert scroll here; the highlight fades out.
+        return KeyedSubtree(
+          key: _messageKeys.putIfAbsent(m.id, () => GlobalKey()),
+          child: AnimatedContainer(
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 250),
+            decoration: BoxDecoration(
+              color: m.id == _highlightedMessageId
+                  ? highlightColor
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: content,
+          ),
         );
       },
     );
   }
+
+  /// Welcome first, then the community rules.
+  static final _intros = communityIntroMessages();
+
+  List<Widget> _introBubbles() => [for (final m in _intros) _introBubble(m)];
+
+  Widget _introBubble(RoomMessage m) => _RoomBubble(
+    message: m,
+    isMine: false,
+    // Why: reactions and reports are hidden on AI lines, so these never fire.
+    onReactHelpful: () {},
+    onReactVerified: () {},
+  );
+
+  List<RoomMessage> _visibleRoomMessages() =>
+      MemberReportService.visibleMessages(
+        roomMessages,
+        blockedAuthorIds: _blockedAuthorIds,
+        hiddenMessageIds: _hiddenByReport,
+      );
 
   Widget _aiTranscriptList(BuildContext context) {
     final session = widget.session;
@@ -1048,7 +1268,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     if (isAi && m.appActions.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      AppActionChips(actions: m.appActions, color: scheme.onSurface),
+                      AppActionChips(
+                        actions: m.appActions,
+                        color: scheme.onSurface,
+                      ),
                     ],
                     if (isAi)
                       TextButton.icon(
@@ -1085,6 +1308,7 @@ class _RoomBubble extends StatelessWidget {
     this.sessionPhotoBytes,
     this.onOpenCard,
     this.onReport,
+    this.onReply,
     this.onReportReply,
   });
 
@@ -1099,6 +1323,9 @@ class _RoomBubble extends StatelessWidget {
   /// Null for the member's own, AI and system messages.
   final VoidCallback? onReport;
 
+  /// Starts a direct reply; null on own, AI and system messages or read-only rooms.
+  final VoidCallback? onReply;
+
   /// Flags an AI guide reply for the team; null on member and system messages.
   final VoidCallback? onReportReply;
 
@@ -1108,7 +1335,9 @@ class _RoomBubble extends StatelessWidget {
     final chatColors = GudGideChatColors.of(context);
     final tag = message.nametag;
     final isAi = message.fromAi || message.isSystem;
-    // Why: classic chat — AI/team left, current user right.
+    // Why: AI/team lines sit left; every member (the user and other members)
+    // sits right, so the guide reads as a separate voice.
+    final alignRight = !isAi;
     final mine = isMine && !isAi;
     final name = tag?.displayName ?? (isAi ? 'gudgide AI' : 'Member');
     final meta = tag == null
@@ -1158,14 +1387,14 @@ class _RoomBubble extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: mine
+        mainAxisAlignment: alignRight
             ? MainAxisAlignment.end
             : MainAxisAlignment.start,
         children: [
-          if (!mine) ...[avatar, const SizedBox(width: 8)],
+          if (!alignRight) ...[avatar, const SizedBox(width: 8)],
           Flexible(
             child: Column(
-              crossAxisAlignment: mine
+              crossAxisAlignment: alignRight
                   ? CrossAxisAlignment.end
                   : CrossAxisAlignment.start,
               children: [
@@ -1190,7 +1419,7 @@ class _RoomBubble extends StatelessWidget {
                         ),
                     ],
                   ),
-                  textAlign: mine ? TextAlign.right : TextAlign.left,
+                  textAlign: alignRight ? TextAlign.right : TextAlign.left,
                 ),
                 const SizedBox(height: 4),
                 ConstrainedBox(
@@ -1205,8 +1434,8 @@ class _RoomBubble extends StatelessWidget {
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(18),
                         topRight: const Radius.circular(18),
-                        bottomLeft: Radius.circular(mine ? 18 : 6),
-                        bottomRight: Radius.circular(mine ? 6 : 18),
+                        bottomLeft: Radius.circular(alignRight ? 18 : 6),
+                        bottomRight: Radius.circular(alignRight ? 6 : 18),
                       ),
                       border: Border.all(
                         color: scheme.outlineVariant.withValues(alpha: 0.45),
@@ -1215,6 +1444,10 @@ class _RoomBubble extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (message.replyTo != null) ...[
+                          _ReplyQuote(reply: message.replyTo!, color: onBubble),
+                          const SizedBox(height: 8),
+                        ],
                         if (isAi)
                           AiMessageText(message.text, color: onBubble)
                         else
@@ -1260,9 +1493,16 @@ class _RoomBubble extends StatelessWidget {
                   ),
                 if (!isAi && !isMine) ...[
                   const SizedBox(height: 4),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  // Why: Wrap, not Row — four actions overflow on narrow phones.
+                  Wrap(
+                    alignment: WrapAlignment.end,
                     children: [
+                      if (onReply != null)
+                        TextButton.icon(
+                          onPressed: onReply,
+                          icon: const Icon(Icons.reply, size: 16),
+                          label: const Text('Reply'),
+                        ),
                       TextButton.icon(
                         onPressed: onReactHelpful,
                         icon: const AppIcon(GudgideIcon.thumbUp, size: 16),
@@ -1293,8 +1533,97 @@ class _RoomBubble extends StatelessWidget {
               ],
             ),
           ),
-          if (mine) ...[const SizedBox(width: 8), avatar],
+          if (alignRight) ...[const SizedBox(width: 8), avatar],
         ],
+      ),
+    );
+  }
+}
+
+/// Quote of the replied-to message shown at the top of a reply bubble.
+class _ReplyQuote extends StatelessWidget {
+  const _ReplyQuote({required this.reply, required this.color});
+
+  final ReplyRef reply;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: color, width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            reply.authorName,
+            style: theme.labelMedium?.copyWith(color: color),
+          ),
+          Text(
+            reply.text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.bodySmall?.copyWith(
+              color: color.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Replying to …" strip above the composer with a cancel button.
+class _ReplyPreviewBar extends StatelessWidget {
+  const _ReplyPreviewBar({required this.target, required this.onCancel});
+
+  final RoomMessage target;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final quote = ReplyRef.fromMessage(target);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Material(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Replying to ${quote.authorName}',
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: scheme.primary),
+                    ),
+                    Text(
+                      quote.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cancel reply',
+                onPressed: onCancel,
+                icon: const AppIcon(GudgideIcon.close),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1465,6 +1794,37 @@ class _AiResourceStepsState extends State<_AiResourceSteps> {
   }
 }
 
+/// Chips above the composer for the `@name` / `#topic` being typed.
+class _ComposerSuggestionBar extends StatelessWidget {
+  const _ComposerSuggestionBar({
+    required this.trigger,
+    required this.suggestions,
+    required this.onPick,
+  });
+
+  final ComposerTrigger trigger;
+  final List<String> suggestions;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+        itemCount: suggestions.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) => ActionChip(
+          visualDensity: VisualDensity.compact,
+          label: Text('${trigger.symbol}${suggestions[i]}'),
+          onPressed: () => onPick(suggestions[i]),
+        ),
+      ),
+    );
+  }
+}
+
 /// Tappable room title → sheet listing macro-phase rooms with access badges.
 class _RoomPickerBar extends StatelessWidget {
   const _RoomPickerBar({
@@ -1571,7 +1931,7 @@ class _RoomPickerBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: rooms.isEmpty ? null : () => _openPicker(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             children: [
               Expanded(
@@ -1580,6 +1940,8 @@ class _RoomPickerBar extends StatelessWidget {
                   children: [
                     Text(
                       selected?.title ?? 'Select a room',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                     if (access != null)

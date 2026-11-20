@@ -7,6 +7,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
@@ -17,11 +18,7 @@ import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
 class JourneyScreen extends StatefulWidget {
-  const JourneyScreen({
-    super.key,
-    required this.session,
-    this.themeController,
-  });
+  const JourneyScreen({super.key, required this.session, this.themeController});
 
   final SessionState session;
   final ThemeController? themeController;
@@ -107,9 +104,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Stage ${activeStage.number} · ${activeStage.title}',
-                    ),
+                    Text('Stage ${activeStage.number} · ${activeStage.title}'),
                     if (hasTarget) Text('Target: $targetLabel'),
                   ],
                 ),
@@ -130,10 +125,10 @@ class _JourneyScreenState extends State<JourneyScreen>
                           onPressed: widget.themeController == null
                               ? null
                               : () => SettingsScreen.open(
-                                    context,
-                                    session: session,
-                                    themeController: widget.themeController!,
-                                  ),
+                                  context,
+                                  session: session,
+                                  themeController: widget.themeController!,
+                                ),
                           icon: const AppIcon(GudgideIcon.swap),
                           label: const Text('Change guide / pathway'),
                         ),
@@ -142,7 +137,8 @@ class _JourneyScreenState extends State<JourneyScreen>
                             final now = DateTime.now();
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: progress.targetArrivalAt ??
+                              initialDate:
+                                  progress.targetArrivalAt ??
                                   DateTime(now.year, now.month + 6, 1),
                               firstDate: DateTime(now.year, now.month, now.day),
                               lastDate: DateTime(now.year + 5),
@@ -157,7 +153,8 @@ class _JourneyScreenState extends State<JourneyScreen>
                                 picked.day,
                                 12,
                               ),
-                              label: progress.targetRelocationLabel ??
+                              label:
+                                  progress.targetRelocationLabel ??
                                   'Relocation target',
                             );
                             if (!context.mounted) return;
@@ -257,10 +254,13 @@ class _JourneyScreenState extends State<JourneyScreen>
                 expanded: _expandedStageId == stage.id,
                 onToggle: () {
                   setState(() {
-                    _expandedStageId =
-                        _expandedStageId == stage.id ? null : stage.id;
+                    _expandedStageId = _expandedStageId == stage.id
+                        ? null
+                        : stage.id;
                   });
                 },
+                isPlus: isPlusMember(session.profile),
+                onUpgrade: () => PlanScreen.open(context, session),
                 onTaskTap: (task) => _openTask(stage, task, progress),
               ),
             if (session.badges.isNotEmpty)
@@ -285,9 +285,8 @@ class _JourneyScreenState extends State<JourneyScreen>
             child: IgnorePointer(
               child: AnimatedBuilder(
                 animation: _confettiCtrl,
-                builder: (context, _) => CustomPaint(
-                  painter: _ConfettiPainter(_confettiCtrl.value),
-                ),
+                builder: (context, _) =>
+                    CustomPaint(painter: _ConfettiPainter(_confettiCtrl.value)),
               ),
             ),
           ),
@@ -307,6 +306,21 @@ class _JourneyScreenState extends State<JourneyScreen>
       );
       return;
     }
+    if (!journeyStageUnlockedFor(
+      stageId: stage.id,
+      isPlus: isPlusMember(session.profile),
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Stages 2–7 are part of gudgide Plus.'),
+          action: SnackBarAction(
+            label: 'See Plus',
+            onPressed: () => PlanScreen.open(context, session),
+          ),
+        ),
+      );
+      return;
+    }
     if (status == JourneyStageUiStatus.locked) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -315,8 +329,8 @@ class _JourneyScreenState extends State<JourneyScreen>
       );
       return;
     }
-    final beforeCompleted = progress.statusFor(stage.id) ==
-        JourneyStageUiStatus.completed;
+    final beforeCompleted =
+        progress.statusFor(stage.id) == JourneyStageUiStatus.completed;
     final isBackfill = status == JourneyStageUiStatus.skippedUnverified;
     final result = await TaskWorkspaceSheet.open(
       context,
@@ -369,8 +383,9 @@ class _JourneyScreenState extends State<JourneyScreen>
 
   Widget _header(BuildContext context, JourneyProgress progress) {
     final pathway = session.pathway?.label ?? 'No pathway chosen yet';
-    final corridor =
-        session.corridor == Corridor.nigeria ? 'Nigeria' : 'United Kingdom';
+    final corridor = session.corridor == Corridor.nigeria
+        ? 'Nigeria'
+        : 'United Kingdom';
     return Row(
       children: [
         const BotAvatar(shape: BotShape.circle, size: 40),
@@ -379,10 +394,7 @@ class _JourneyScreenState extends State<JourneyScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Journey',
-                style: GudGideChromeText.pageTitle(context),
-              ),
+              Text('Journey', style: GudGideChromeText.pageTitle(context)),
               Text(
                 '$pathway · $corridor',
                 style: GudGideChromeText.description(context),
@@ -397,7 +409,6 @@ class _JourneyScreenState extends State<JourneyScreen>
       ],
     );
   }
-
 }
 
 class _StageCard extends StatelessWidget {
@@ -406,6 +417,8 @@ class _StageCard extends StatelessWidget {
     required this.progress,
     required this.expanded,
     required this.onToggle,
+    required this.isPlus,
+    required this.onUpgrade,
     required this.onTaskTap,
   });
 
@@ -413,12 +426,18 @@ class _StageCard extends StatelessWidget {
   final JourneyProgress progress;
   final bool expanded;
   final VoidCallback onToggle;
+  final bool isPlus;
+  final VoidCallback onUpgrade;
   final void Function(JourneyTaskState task) onTaskTap;
 
   @override
   Widget build(BuildContext context) {
     final status = progress.statusFor(stage.id);
     final tasks = progress.tasksForStage(stage.id);
+    // Why: "Coming soon" stages are not sold as Plus; they stay coming soon.
+    final bool planLocked =
+        status != JourneyStageUiStatus.comingSoon &&
+        !journeyStageUnlockedFor(stageId: stage.id, isPlus: isPlus);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final expandLabel = expanded ? 'Collapse' : 'Expand';
@@ -449,9 +468,7 @@ class _StageCard extends StatelessWidget {
                     Row(
                       children: [
                         AppIcon(
-                          expanded
-                              ? GudgideIcon.collapse
-                              : GudgideIcon.expand,
+                          expanded ? GudgideIcon.collapse : GudgideIcon.expand,
                           color: GudGideChromeText.color(context),
                         ),
                         const SizedBox(width: 8),
@@ -461,15 +478,12 @@ class _StageCard extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         const Spacer(),
-                        _StatusPill(status: status),
+                        _StatusPill(status: status, planLocked: planLocked),
                       ],
                     ),
                     const SizedBox(height: 8),
                     // Why: stage title stays full-contrast — this is what members act on.
-                    Text(
-                      stageTitle,
-                      style: textTheme.titleMedium,
-                    ),
+                    Text(stageTitle, style: textTheme.titleMedium),
                     const SizedBox(height: 4),
                     Text(
                       stage.summary,
@@ -481,6 +495,7 @@ class _StageCard extends StatelessWidget {
             ),
             if (expanded) ...[
               const Divider(height: 1),
+              if (planLocked) _PlusLockedNotice(onUpgrade: onUpgrade),
               if (status == JourneyStageUiStatus.comingSoon)
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -626,29 +641,70 @@ class _StageCard extends StatelessWidget {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.status});
+/// Shown on Stages 2–7 for Free members. Tasks stay locked (the rules reject
+/// writes for them), so this points to Plus instead of a dead end.
+class _PlusLockedNotice extends StatelessWidget {
+  const _PlusLockedNotice({required this.onUpgrade});
 
-  final JourneyStageUiStatus status;
+  final VoidCallback onUpgrade;
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      JourneyStageUiStatus.completed => ('Completed', Colors.green),
-      JourneyStageUiStatus.active => (
-          'In progress',
-          Theme.of(context).colorScheme.primary
-        ),
-      JourneyStageUiStatus.comingSoon => ('Coming soon', Colors.orange),
-      JourneyStageUiStatus.skippedUnverified => (
-          'You jumped ahead',
-          Theme.of(context).colorScheme.tertiary
-        ),
-      JourneyStageUiStatus.locked => (
-          'Locked',
-          Theme.of(context).colorScheme.onSurfaceVariant
-        ),
-    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Stages 2–7 are part of gudgide Plus',
+            style: GudGideChromeText.sectionTitle(context),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Stage 1 stays free. Plus unlocks the rest of the Journey and the '
+            'Journey chat rooms.',
+            style: GudGideChromeText.body(context),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              onPressed: onUpgrade,
+              child: const Text('See Plus'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status, required this.planLocked});
+
+  final JourneyStageUiStatus status;
+  final bool planLocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = planLocked
+        ? ('Plus', Theme.of(context).colorScheme.primary)
+        : switch (status) {
+            JourneyStageUiStatus.completed => ('Completed', Colors.green),
+            JourneyStageUiStatus.active => (
+              'In progress',
+              Theme.of(context).colorScheme.primary,
+            ),
+            JourneyStageUiStatus.comingSoon => ('Coming soon', Colors.orange),
+            JourneyStageUiStatus.skippedUnverified => (
+              'You jumped ahead',
+              Theme.of(context).colorScheme.tertiary,
+            ),
+            JourneyStageUiStatus.locked => (
+              'Locked',
+              Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          };
     return Padding(
       padding: const EdgeInsets.only(right: 4),
       child: Text(

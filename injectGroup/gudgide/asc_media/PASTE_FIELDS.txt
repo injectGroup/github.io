@@ -52,5 +52,17 @@ Lifestyle
 Education
 
 === APP REVIEW NOTES ===
-No demo account is needed: create an account in the app with an email and the code we send. Location is optional (you can choose a country instead). Core flows: Onboarding → Chat → Journey → Discover → Profile. Contact: team@gudgide.com
+Demo sign-in: create a fresh email/password account in-app, or use a Firebase Auth test user on project gudgide. Location permission is required for corridor routing (Nigeria/UK). Core flows: Onboarding → Chat → Journey → Discover → Profile. Advisor/HITL features require elevated identity as documented in-app. Contact: team@gudgide.com
+
+-------------------------------
+
+
+AI LAST COMPANY COMMAND 
+
+1
+Follow a standard uK company ISO documentation with facts, real data, examples from competitors and similar platforms, and most importantly make sure the document is well written as a standard uk ISO process and procedure 
+
+2
+reply as an expert team of copy writter and marketers
+
 

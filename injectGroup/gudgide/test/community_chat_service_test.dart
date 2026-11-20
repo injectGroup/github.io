@@ -25,9 +25,7 @@ void main() {
         .toList();
     expect(uk, ['uk_launchpad', 'uk_arrival', 'uk_wealth']);
     final ng = kDefaultChatRooms
-        .where(
-          (r) => r.corridor == corridorCode(Corridor.nigeria) && r.active,
-        )
+        .where((r) => r.corridor == corridorCode(Corridor.nigeria) && r.active)
         .map((r) => r.id)
         .toList();
     expect(ng, ['ng_launchpad', 'ng_arrival', 'ng_wealth']);
@@ -71,54 +69,75 @@ void main() {
     expect(session.journeyEntryStageId, 'stage-2');
   });
 
-  test('access matrix: home / mentor / read-only', () {
+  test('access matrix for Plus members: home / mentor / read-only', () {
     final launchpad = chatRoomById('uk_launchpad')!;
     final arrival = chatRoomById('uk_arrival')!;
     final wealth = chatRoomById('uk_wealth')!;
 
     expect(
-      roomAccessForStage(userStage: 2, room: launchpad),
+      roomAccessForStage(userStage: 2, room: launchpad, isPlus: true),
       RoomAccess.home,
     );
     expect(
-      roomAccessForStage(userStage: 2, room: arrival),
+      roomAccessForStage(userStage: 2, room: arrival, isPlus: true),
       RoomAccess.readOnly,
     );
     expect(
-      roomAccessForStage(userStage: 2, room: wealth),
+      roomAccessForStage(userStage: 2, room: wealth, isPlus: true),
       RoomAccess.readOnly,
     );
-    expect(canWriteToRoom(userStage: 2, room: launchpad), isTrue);
-    expect(canWriteToRoom(userStage: 2, room: arrival), isFalse);
+    expect(canWriteToRoom(userStage: 2, room: launchpad, isPlus: true), isTrue);
+    expect(canWriteToRoom(userStage: 2, room: arrival, isPlus: true), isFalse);
 
     expect(
-      roomAccessForStage(userStage: 5, room: launchpad),
+      roomAccessForStage(userStage: 5, room: launchpad, isPlus: true),
       RoomAccess.mentor,
     );
     expect(
-      roomAccessForStage(userStage: 5, room: arrival),
+      roomAccessForStage(userStage: 5, room: arrival, isPlus: true),
       RoomAccess.home,
     );
     expect(
-      roomAccessForStage(userStage: 5, room: wealth),
+      roomAccessForStage(userStage: 5, room: wealth, isPlus: true),
       RoomAccess.readOnly,
     );
-    expect(canWriteToRoom(userStage: 5, room: launchpad), isTrue);
-    expect(canWriteToRoom(userStage: 5, room: wealth), isFalse);
+    expect(canWriteToRoom(userStage: 5, room: launchpad, isPlus: true), isTrue);
+    expect(canWriteToRoom(userStage: 5, room: wealth, isPlus: true), isFalse);
 
     expect(
-      roomAccessForStage(userStage: 7, room: launchpad),
+      roomAccessForStage(userStage: 7, room: launchpad, isPlus: true),
       RoomAccess.mentor,
     );
     expect(
-      roomAccessForStage(userStage: 7, room: arrival),
+      roomAccessForStage(userStage: 7, room: arrival, isPlus: true),
       RoomAccess.mentor,
     );
     expect(
-      roomAccessForStage(userStage: 7, room: wealth),
+      roomAccessForStage(userStage: 7, room: wealth, isPlus: true),
       RoomAccess.home,
     );
-    expect(canWriteToRoom(userStage: 7, room: wealth), isTrue);
+    expect(canWriteToRoom(userStage: 7, room: wealth, isPlus: true), isTrue);
+  });
+
+  test('Free members are read-only in every Journey room', () {
+    for (final room in kDefaultChatRooms) {
+      for (final stage in [1, 4, 7]) {
+        expect(
+          roomAccessForStage(userStage: stage, room: room, isPlus: false),
+          RoomAccess.readOnly,
+          reason: '${room.id} at stage $stage',
+        );
+        expect(
+          canWriteToRoom(userStage: stage, room: room, isPlus: false),
+          isFalse,
+          reason: '${room.id} at stage $stage',
+        );
+      }
+    }
+    expect(
+      readOnlyReason(chatRoomById('uk_launchpad')!, isPlus: false),
+      'Journey chat rooms are part of gudgide Plus',
+    );
   });
 
   test('stageNumberFromId and macroPhaseForStage', () {
@@ -165,7 +184,10 @@ void main() {
 
   test('readOnlyReason and badges', () {
     final arrival = chatRoomById('uk_arrival')!;
-    expect(readOnlyReason(arrival), 'Available when you reach Stage 4');
+    expect(
+      readOnlyReason(arrival, isPlus: true),
+      'Available when you reach Stage 4',
+    );
     expect(roomAccessBadge(RoomAccess.home), 'Home');
     expect(roomAccessBadge(RoomAccess.mentor), 'Mentor');
     expect(roomAccessBadge(RoomAccess.readOnly), 'Read-only');
@@ -268,5 +290,68 @@ void main() {
     expect(merged, hasLength(1));
     expect(merged.single.id, 'server-99');
     expect(merged.single.citations, isNotEmpty);
+  });
+
+  test('ReplyRef quotes a message and shortens long text', () {
+    final parent = RoomMessage(
+      id: 'm1',
+      authorId: 'alice',
+      text: 'x' * 300,
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c1',
+      nametag: const AuthorNametag(displayName: 'Alice'),
+    );
+    final ref = ReplyRef.fromMessage(parent);
+    expect(ref.messageId, 'm1');
+    expect(ref.authorId, 'alice');
+    expect(ref.authorName, 'Alice');
+    expect(ref.text.length, ReplyRef.snippetMax);
+    expect(ReplyRef.fromMap(ref.toMap())?.text, ref.text);
+    expect(ReplyRef.fromMap({'text': 'no id'}), isNull);
+    expect(ReplyRef.fromMap(null), isNull);
+  });
+
+  test('scrollFractionForIndex maps first, last and empty lists', () {
+    expect(scrollFractionForIndex(0, 10), 0);
+    expect(scrollFractionForIndex(9, 10), 1);
+    expect(scrollFractionForIndex(4, 10), closeTo(4 / 9, 1e-9));
+    expect(scrollFractionForIndex(3, 0), 0);
+    expect(scrollFractionForIndex(3, 1), 0);
+  });
+
+  test('ChatMessageTarget carries room and message ids unchanged', () {
+    const target = ChatMessageTarget(roomId: 'uk_arrival', messageId: 'm7');
+    expect(target.roomId, 'uk_arrival');
+    expect(target.messageId, 'm7');
+    expect(ChatFocus.pending.value, isNull);
+  });
+
+  test('mergeMessagesById keeps replyTo when the live copy is thin', () {
+    const quote = ReplyRef(
+      messageId: 'm1',
+      authorId: 'alice',
+      authorName: 'Alice',
+      text: 'Where do I get a TB test?',
+    );
+    final local = RoomMessage(
+      id: 'm2',
+      authorId: 'bob',
+      text: 'Use an approved clinic.',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c2',
+      replyTo: quote,
+    );
+    final live = RoomMessage(
+      id: 'm2',
+      authorId: 'bob',
+      text: 'Use an approved clinic.',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: '',
+    );
+    final merged = mergeMessagesById([local], live);
+    expect(merged.single.replyTo?.messageId, 'm1');
   });
 }

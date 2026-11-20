@@ -8,6 +8,23 @@ const { createHash } = require("crypto");
 
 const SCHEMA_VERSION = 1;
 
+/**
+ * Optional in-app target (e.g. the chat message a reply alert points at).
+ * Why: the deep link stays a catalog id; ids travel as data so the client can
+ * focus one exact item. Anything malformed is dropped rather than stored.
+ * @param {unknown} raw
+ * @returns {{ roomId: string, messageId: string } | null}
+ */
+function sanitizeNotificationTarget(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const roomId = String(raw.roomId || "").trim();
+  const messageId = String(raw.messageId || "").trim();
+  // Firestore ids cannot contain "/"; reject so a target cannot point at another path.
+  const isSafeId = (id) => id.length > 0 && id.length <= 120 && !id.includes("/");
+  if (!isSafeId(roomId) || !isSafeId(messageId)) return null;
+  return { roomId, messageId };
+}
+
 function stableNotificationId(type, sourceId) {
   const raw = `${type}__${sourceId}`;
   if (raw.length <= 80 && /^[a-zA-Z0-9_-]+$/.test(raw)) return raw;
@@ -24,6 +41,7 @@ function stableNotificationId(type, sourceId) {
  * @param {string} opts.body
  * @param {string} [opts.deepLink]
  * @param {string} [opts.sourceId]
+ * @param {{ roomId: string, messageId: string }} [opts.target]
  * @returns {Promise<{ ok: boolean, skipped?: string, id?: string }>}
  */
 async function createUserNotification(db, opts) {
@@ -37,7 +55,8 @@ async function createUserNotification(db, opts) {
   const sourceId = opts?.sourceId
     ? String(opts.sourceId).trim().slice(0, 160)
     : null;
-
+  const target = sanitizeNotificationTarget(opts?.target);
+  
   if (!uid || !type || !title) {
     return { ok: false, skipped: "invalid_args" };
   }
@@ -71,6 +90,7 @@ async function createUserNotification(db, opts) {
     readAt: null,
     deepLink,
     sourceId,
+    target,
     schemaVersion: SCHEMA_VERSION,
   });
   batch.set(
@@ -215,6 +235,7 @@ async function deleteNotifications(db, uid, opts = {}) {
 
 module.exports = {
   createUserNotification,
+  sanitizeNotificationTarget,
   markNotificationsRead,
   deleteNotifications,
   SCHEMA_VERSION,

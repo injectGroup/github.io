@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
+import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -61,6 +62,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     final link = item.deepLink?.trim();
     if (link == null || link.isEmpty || !mounted) return;
+    // Why: set before routing so the Chat tab (possibly already mounted) picks
+    // up the exact message as soon as it is ready.
+    final roomId = item.targetRoomId;
+    final messageId = item.targetMessageId;
+    final opensChat = link == 'chat.home';
+    if (opensChat && roomId != null && messageId != null) {
+      ChatFocus.pending.value = ChatMessageTarget(
+        roomId: roomId,
+        messageId: messageId,
+      );
+    }
     await openAppNavTarget(context, link);
   }
 
