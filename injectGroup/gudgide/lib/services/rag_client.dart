@@ -141,6 +141,7 @@ class RagAskContext {
     this.journeyTaskKind,
     this.journeyPrimaryAction,
     this.journeyCollectFields = const [],
+    this.journeyProcessMap,
     this.roomId,
     this.replyClientId,
   });
@@ -183,6 +184,9 @@ class RagAskContext {
 
   /// Subset of relocationProfile keys this task may ask/extract.
   final List<String> journeyCollectFields;
+
+  /// Stage → step outline for this member's pathway (companion process drift).
+  final String? journeyProcessMap;
 
   /// When set, `ragChat` also publishes the AI reply into this Tier 1 room.
   final String? roomId;
@@ -451,6 +455,8 @@ class RagClient {
           'journeyPrimaryAction': context.journeyPrimaryAction,
         if (context.journeyCollectFields.isNotEmpty)
           'journeyCollectFields': context.journeyCollectFields,
+        if (context.journeyProcessMap != null)
+          'journeyProcessMap': context.journeyProcessMap,
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
           'authEvent': context.authEvent,
         if (context.onboardingState != null)

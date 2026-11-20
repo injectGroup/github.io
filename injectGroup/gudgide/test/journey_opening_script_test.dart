@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
@@ -14,13 +15,51 @@ void main() {
     );
     expect(beats, hasLength(3));
     expect(beats[0].toLowerCase(), startsWith('welcome to'));
-    expect(beats[0], contains(def.title));
+    // Why: overview introduces the platform, not just the task title.
+    expect(beats[0], startsWith('Welcome to gudgide.'));
+    expect(beats[0], contains('from deciding to go to settling in'));
     // Why: catalogue why is a full sentence — keep it intact as the scope beat.
     expect(beats[1], startsWith(def.whyItMatters.trim().substring(0, 12)));
     expect(beats[1].toLowerCase(), isNot(contains('we will you')));
     expect(beats[2], def.openingAsk);
     expect(beats[2].toLowerCase(), isNot(contains('mark as read')));
     expect(beats[2].toLowerCase(), isNot(contains('tap')));
+  });
+
+  test('backfill keeps the default welcome, not the platform intro', () {
+    final def = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's1-learn-overview',
+    );
+    final beats = buildJourneyOpeningBeats(def: def, isBackfill: true);
+    expect(beats[0].toLowerCase(), contains('catching up'));
+  });
+
+  test('reopen heals a stale overview welcome to the platform intro', () {
+    final def = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's1-learn-overview',
+    );
+    final history = [
+      {'role': 'model', 'text': 'Welcome to How this journey works.'},
+      {'role': 'model', 'text': def.whyItMatters},
+      {'role': 'model', 'text': def.openingAsk!},
+      {'role': 'user', 'text': 'My timeline is firm'},
+    ];
+    final healed = healJourneyOpeningBeats(
+      history: history,
+      def: def,
+      isBackfill: false,
+    );
+    expect(healed[0]['text'], startsWith('Welcome to gudgide.'));
+    expect(healed[3]['text'], 'My timeline is firm');
+  });
+
+  test('process map lists every stage and the overview step', () {
+    final map = JourneyCatalog.processMapForCompanion(
+      pathway: MigrationPathway.workers,
+    );
+    expect(map, contains('Stage 1 · First steps to travelling and living abroad'));
+    expect(map, contains('How this journey works'));
+    expect(map, contains('Stage 2 ·'));
   });
 
   test('self-funded checklist uses plain scope and scoped openingAsk', () {

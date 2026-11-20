@@ -95,14 +95,36 @@ class JourneyCatalog {
         .toList();
   }
 
+  /// Stage → step outline for the Journey companion. Lets it name a related
+  /// step when a member drifts (never a fixed reply).
+  static String processMapForCompanion({MigrationPathway? pathway}) {
+    final tasks = tasksFor(pathway: pathway);
+    final lines = <String>[];
+    for (final stage in stages) {
+      final titles = [
+        for (final t in tasks)
+          if (t.stageId == stage.id) t.title,
+      ];
+      if (titles.isEmpty) continue;
+      lines.add('Stage ${stage.number} · ${stage.title}: ${titles.join('; ')}');
+    }
+    return lines.join('\n');
+  }
+
   // —— Stage 1 ——
   static final _stage1 = <JourneyTaskDef>[
     const JourneyTaskDef(
       id: 's1-learn-overview',
       stageId: 'stage-1',
       title: 'How this journey works',
+      openingWelcome:
+          'Welcome to gudgide. I’m really glad to be part of your journey, '
+          'whether you’re just starting to think about living abroad, already '
+          'packing, or already living abroad. We’re with you at every step, '
+          'from deciding to go to settling in and building a life there.',
       whyItMatters:
-          'You move stage by stage so each answer builds a clearer plan for you.',
+          'We take it step by step with you: you move stage by stage, and each '
+          'answer builds a clearer plan for you.',
       kind: JourneyTaskKind.learn,
       learnBody:
           'Confirm you understand the stages ahead. Say what is still unclear — '

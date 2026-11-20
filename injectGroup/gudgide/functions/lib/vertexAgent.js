@@ -244,6 +244,7 @@ function buildSystemInstruction({
   journeyTaskKind = null,
   journeyPrimaryAction = null, // kept for older clients; never mentioned in chat
   journeyCollectFields = [],
+  journeyProcessMap = null,
   relocationProfile = null,
   priorJourneyAnswers = "",
   isoControlBlock = "",
@@ -326,13 +327,17 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
   const journeyCompanion =
     surface === "journey"
       ? `
-JOURNEY COMPANION — user is inside a Journey task workspace (do not tell them to open Chat):
+JOURNEY COMPANION — user is inside a Journey task workspace:
 - Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}; kind: ${journeyTaskKind || "unknown"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
+- PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
+${journeyProcessMap || "n/a"}
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
-- Prefer conversational British English. Stay on gudgide relocation / settlement / related life admin; if they digress, briefly redirect to what you can help with for this task.
+- Prefer conversational British English.
+- PROCESS DRIFT — you decide how to steer; there is no fixed script. If the member asks about another stage or step, or raises something off-topic, acknowledge them warmly in one sentence and remind them this Journey is a step-by-step process. Then offer the clearest next move: (a) finish this step; (b) move to a related step from the PROCESS MAP; or (c) if it belongs outside this Journey, point them to the Chat section to talk it through with the gudgide community and team. Pick whichever fits best. A quick general question may get one or two sentences before you steer back. Keep it short and never refuse to talk.
+- Never change their progress, stage or verification yourself; the app owns what is verified.
 - Invite them to speak in this chat (they may be answering your question or asking their own).
 - When verified rules apply, also set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
@@ -665,6 +670,7 @@ async function runVertexAgent(ctx, handlers) {
     journeyTaskKind = null,
     journeyPrimaryAction = null,
     journeyCollectFields = [],
+    journeyProcessMap = null,
     relocationProfile = null,
     priorJourneyAnswers = "",
     isoControlBlock = "",
@@ -739,6 +745,7 @@ async function runVertexAgent(ctx, handlers) {
       journeyTaskKind,
       journeyPrimaryAction,
       journeyCollectFields,
+      journeyProcessMap,
       relocationProfile,
       priorJourneyAnswers,
       isoControlBlock,

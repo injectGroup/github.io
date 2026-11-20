@@ -153,6 +153,7 @@ class JourneyTaskDef {
     this.setsTrackValue,
     this.learnBody,
     this.openingAsk,
+    this.openingWelcome,
     this.collectFields = const [],
     this.badgeOnVerify,
   });
@@ -183,6 +184,11 @@ class JourneyTaskDef {
   /// kind-generic fallbacks). Process question or concrete ask only — never
   /// sheet CTA copy. Null = use kind / backfill fallback in the opening script.
   final String? openingAsk;
+
+  /// Optional first chat bubble for a fresh (non-backfill) thread. Null = the
+  /// default `Welcome to <title>.` line. Must start with "Welcome to" so
+  /// reopen healing in the opening script can refresh stale copy.
+  final String? openingWelcome;
 
   /// Relocation-profile keys this task may ask or extract (subset of
   /// [kRelocationProfileKeys]). Empty = no progressive-profile interview.

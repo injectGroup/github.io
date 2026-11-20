@@ -11,9 +11,12 @@ List<String> buildJourneyOpeningBeats({
   required bool isBackfill,
 }) {
   final title = isBackfill ? 'catching up on this stage' : def.title.trim();
-  final welcome = title.isEmpty
-      ? 'Welcome to this Journey step.'
-      : 'Welcome to $title.';
+  final customWelcome = isBackfill ? '' : (def.openingWelcome?.trim() ?? '');
+  final welcome = customWelcome.isNotEmpty
+      ? customWelcome
+      : title.isEmpty
+          ? 'Welcome to this Journey step.'
+          : 'Welcome to $title.';
 
   final scope = _scopeBeat(def);
   final trigger = _replyTrigger(def: def, isBackfill: isBackfill);
