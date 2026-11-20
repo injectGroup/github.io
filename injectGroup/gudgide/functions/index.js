@@ -85,8 +85,10 @@ const {
   buildAlertEmail,
   buildFeedbackOpsReportEmail,
   buildAccountDeletionCoolingOffEmail,
+  buildAccountDeletionOpsReportEmail,
   buildPlanExpiryReminderEmail,
 } = require("./lib/brandedEmail");
+const { parseDeletionSurvey } = require("./lib/deletionSurvey");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 const {
   isRecentLogin,
@@ -3535,37 +3537,92 @@ exports.requestAccountDeletion = onCall(
       throw new HttpsError("failed-precondition", "Account already anonymized");
     }
 
+    // Why: validate before scheduling so a rejected survey leaves the account untouched.
+    const parsed = parseDeletionSurvey(request.data, userData);
+    if (parsed.error) {
+      throw new HttpsError("invalid-argument", parsed.error);
+    }
+    const { survey } = parsed;
+
     const email =
       String(userData.email || request.auth.token.email || "")
         .trim()
         .toLowerCase() || "";
-    const scheduled = await scheduleAccountDeletion(db, { uid, email });
+    const fullLegalName = String(userData.fullLegalName || "").trim();
+    const scheduled = await scheduleAccountDeletion(db, {
+      uid,
+      email,
+      fullLegalName,
+      survey,
+    });
 
     const due = new Date(scheduled.dueAt);
-    const dueLabel = due.toLocaleDateString("en-GB", {
+    const dueLabel = `on ${due.toLocaleDateString("en-GB", {
       day: "numeric",
       month: "long",
       year: "numeric",
       timeZone: "UTC",
-    });
-    if (email) {
-      try {
-        const mail = buildAccountDeletionCoolingOffEmail({
-          email,
-          dueLabel: `on ${dueLabel} (UTC)`,
-          requestId: scheduled.requestId,
-        });
-        await safeSendMail(mailPass.value(), {
-          to: email,
-          subject: mail.subject,
-          text: mail.text,
-          html: mail.html,
-          attachments: mail.attachments,
-        });
-      } catch (err) {
+    })} (UTC)`;
+
+    // Why: the member's mail and the team's report are separate sends. Neither
+    // BCCs the other — the team must never get a copy of the member's mail
+    // instead of a report, and the member must never see the team's report.
+    // The Admin dashboard reads Firestore, so a mail failure cannot hide a request.
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    if (pass && email) {
+      const mail = buildAccountDeletionCoolingOffEmail({
+        email,
+        dueLabel,
+        requestId: scheduled.requestId,
+        contactPreference: survey.contactPreference,
+        phone: survey.phone,
+      });
+      const sent = await safeSendMail(pass, {
+        to: email,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+        attachments: mail.attachments,
+        bccReporting: false,
+      });
+      if (!sent) {
         console.warn(
-          "account_deletion_email_failed",
-          err?.message || String(err)
+          "account_deletion_member_email_failed",
+          JSON.stringify({ requestId: scheduled.requestId })
+        );
+      }
+    }
+    if (pass) {
+      const ops = buildAccountDeletionOpsReportEmail({
+        requestId: scheduled.requestId,
+        uid,
+        fullLegalName,
+        email,
+        phone: survey.phone,
+        contactPreference: survey.contactPreference,
+        reasonLabel: survey.reasonLabel,
+        reasonDetail: survey.reasonDetail,
+        planTier: userData.planTier,
+        dueLabel,
+      });
+      const sent = await safeSendMail(pass, {
+        to: REPORTING_EMAIL,
+        subject: ops.subject,
+        text: ops.text,
+        html: ops.html,
+        attachments: ops.attachments,
+        bccReporting: false,
+        priority: "high",
+      });
+      if (!sent) {
+        console.error(
+          "account_deletion_ops_report_failed",
+          JSON.stringify({ requestId: scheduled.requestId })
         );
       }
     }
@@ -3576,6 +3633,7 @@ exports.requestAccountDeletion = onCall(
       requestId: scheduled.requestId,
       dueAt: scheduled.dueAt,
       graceDays: scheduled.graceDays,
+      contactPreference: survey.contactPreference,
     };
   }
 );

@@ -53,6 +53,7 @@ function createTransporter(mailPassValue) {
  *   html?: string,
  *   attachments?: import("nodemailer").SendMailOptions["attachments"],
  *   bccReporting?: boolean,
+ *   priority?: "high" | "normal" | "low",
  * }} opts
  */
 async function sendMail(opts) {
@@ -74,6 +75,8 @@ async function sendMail(opts) {
     bcc,
     subject: opts.subject,
     text: opts.text,
+    // Why: ops reports that need a human fast set the standard high-priority headers.
+    ...(opts.priority ? { priority: opts.priority } : {}),
     ...(opts.html ? { html: opts.html } : {}),
     ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
   });

@@ -9,10 +9,32 @@ Honour the UK GDPR **Right to Erasure** without annihilating community chat cont
 
 ## User flow
 
-1. **Settings → Delete account** (under Sign out) → full-screen copy + password re-auth.
-2. Callable `requestAccountDeletion` sets `users/{uid}.accountStatus = scheduled_for_deletion`, due +30 days, hides mentorship listing, emails cooling-off notice.
+1. **Settings → Delete account** (under Sign out) → full-screen copy, **exit survey**, follow-up choice, password re-auth.
+2. Callable `requestAccountDeletion` validates the survey, sets `users/{uid}.accountStatus = scheduled_for_deletion`, due +30 days, hides mentorship listing, writes `accountDeletionRequests/{id}` and sends two separate emails (see [Follow-up](#follow-up-and-team-reporting)).
 3. App signs the user out. Logging in (or restoring a persisted Auth session) during the grace period calls `cancelAccountDeletion`.
 4. Daily scheduler `processScheduledAccountDeletions` (04:15 UTC) hard-anonymizes due accounts.
+
+## Follow-up and team reporting
+
+The team calls every member who deletes, to learn why and to help if they can.
+
+| Survey field | Rule |
+| --- | --- |
+| Reason | One of `DELETION_REASONS` (`functions/lib/deletionSurvey.js`); required in the app, `not_given` if a legacy client omits it |
+| Detail | Optional free text, capped at 1000 characters |
+| Contact | `phone` (default) or `email`. Phone uses the number on the profile; if none is on file the app asks for one (UK or Nigeria dial code). Choosing email needs no number |
+| Legacy clients | No preference sent → treated as `email`, so an erasure request is never blocked |
+
+| Recipient | Email | Notes |
+| --- | --- | --- |
+| Member only | `buildAccountDeletionCoolingOffEmail` | Says a team member will call (number shown as its last 3 digits) or email. **Not** BCC'd to the team |
+| `team@gudgide.com` only | `buildAccountDeletionOpsReportEmail` | Subject `[PRIORITY] Account deletion · …`, high-priority headers, reason, contact action |
+
+Both use the looping panic-office hero (`gudgide-email-panic-office-hero.gif`; its first frame is the still for clients that do not animate).
+
+**Admin dashboard:** `DeletionRequestsPanel` is the first block on the Admin screen. It streams `accountDeletionRequests` where `status == scheduled`, soonest deletion first, with the call/email action, reason and dates. It reads Firestore, so it still shows a request if the report email fails.
+
+**Retention:** the request doc holds name, email, phone and survey text only while open. Cancel and hard anonymization both remove `email`, `fullLegalName`, `phone` and `reasonDetail`; `reasonCode` and `contactPreference` stay as non-identifying statistics.
 
 ## Erasure map
 
@@ -34,6 +56,7 @@ Deleting an account must not clear a ban. For a member whose chat access was rem
 
 ## Out of scope
 
+- A "mark as contacted" action on the Admin panel (requests are read-only; a request leaves the list when it is cancelled or fulfilled)
 - CRM/Mailchimp purge (not linked)
 - Per-user DEK crypto-shredding
 - Rewriting planned-but-unbuilt BigQuery chat archives

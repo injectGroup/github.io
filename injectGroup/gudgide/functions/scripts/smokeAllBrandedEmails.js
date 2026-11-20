@@ -24,6 +24,7 @@ const {
   buildPasswordResetEmail,
   buildEmailChangeEmail,
   buildAccountDeletionCoolingOffEmail,
+  buildAccountDeletionOpsReportEmail,
 } = require(path.join(__dirname, "..", "lib", "brandedEmail"));
 
 async function main() {
@@ -80,8 +81,25 @@ async function main() {
         email: "customer@example.com",
         dueLabel: "on 19 Dec 2026 (UTC)",
         requestId: "preview-request",
+        contactPreference: "phone",
+        phone: "+447700900123",
       }),
       subjectPrefix: "[preview · account-deletion] ",
+    },
+    {
+      key: "account-deletion-ops",
+      ...buildAccountDeletionOpsReportEmail({
+        requestId: "preview-request",
+        uid: "preview-uid",
+        fullLegalName: "Smoke Tester",
+        email: "customer@example.com",
+        phone: "+447700900123",
+        contactPreference: "phone",
+        reasonLabel: "It costs too much",
+        reasonDetail: "Preview survey answer.",
+        dueLabel: "on 19 Dec 2026 (UTC)",
+      }),
+      subjectPrefix: "",
     },
     {
       key: "otp-ops",

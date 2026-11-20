@@ -2,6 +2,7 @@ import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/admin/deletion_requests_panel.dart';
 import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
 import 'package:gudgide/features/admin/knowledge_review_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
@@ -77,6 +78,8 @@ class _AdminScreenState extends State<AdminScreen> {
               : 'Staff dashboard. Flagged users and feedback land here.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
+        const SizedBox(height: 16),
+        const DeletionRequestsPanel(),
         if (isSuper) ...[
           const SizedBox(height: 16),
           ValidatedTextField(

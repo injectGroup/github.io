@@ -1,0 +1,221 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+/// One open `accountDeletionRequests` row, as staff need it to follow up.
+class DeletionRequestEntry {
+  const DeletionRequestEntry({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.prefersPhone,
+    required this.reasonLabel,
+    required this.reasonDetail,
+    required this.requestedAt,
+    required this.dueAt,
+  });
+
+  final String id;
+  final String name;
+  final String email;
+  final String phone;
+
+  /// True only when the member chose a call *and* we hold a number to dial.
+  final bool prefersPhone;
+  final String reasonLabel;
+  final String reasonDetail;
+  final DateTime? requestedAt;
+  final DateTime? dueAt;
+
+  factory DeletionRequestEntry.fromMap(String id, Map<String, dynamic> data) {
+    String text(String key) => '${data[key] ?? ''}'.trim();
+    DateTime? time(String key) {
+      final value = data[key];
+      return value is Timestamp ? value.toDate() : null;
+    }
+
+    final phone = text('phone');
+    return DeletionRequestEntry(
+      id: id,
+      name: text('fullLegalName'),
+      email: text('email'),
+      phone: phone,
+      prefersPhone: text('contactPreference') == 'phone' && phone.isNotEmpty,
+      reasonLabel: text('reasonLabel').isEmpty ? 'Not given' : text('reasonLabel'),
+      reasonDetail: text('reasonDetail'),
+      requestedAt: time('requestedAt'),
+      dueAt: time('dueAt'),
+    );
+  }
+
+  /// What the team should do first, in plain words.
+  String get contactAction => prefersPhone
+      ? 'Call $phone'
+      : 'Email ${email.isEmpty ? '(no email on file)' : email}';
+
+  /// Soonest deletion first: that member is the most urgent to reach.
+  static int byUrgency(DeletionRequestEntry a, DeletionRequestEntry b) {
+    final aDue = a.dueAt;
+    final bDue = b.dueAt;
+    if (aDue == null && bDue == null) return 0;
+    if (aDue == null) return 1;
+    if (bDue == null) return -1;
+    return aDue.compareTo(bDue);
+  }
+}
+
+/// Priority list of members who scheduled account deletion, shown at the top
+/// of the Admin dashboard. The same request is also emailed to team@gudgide.com.
+///
+/// Why: a leaving member is only recoverable until the 30-day grace ends, so
+/// this must not sit below the routine inboxes.
+class DeletionRequestsPanel extends StatelessWidget {
+  const DeletionRequestsPanel({super.key, this.firestore, this.requests});
+
+  final FirebaseFirestore? firestore;
+
+  /// Test seam; production reads Firestore.
+  final Stream<List<DeletionRequestEntry>>? requests;
+
+  Stream<List<DeletionRequestEntry>> _watchOpen() {
+    final db = firestore ?? FirebaseFirestore.instance;
+    // Why: a single equality filter needs no composite index; sorted client-side.
+    return db
+        .collection('accountDeletionRequests')
+        .where('status', isEqualTo: 'scheduled')
+        .limit(50)
+        .snapshots()
+        .map((snap) {
+      final rows = snap.docs
+          .map((d) => DeletionRequestEntry.fromMap(d.id, d.data()))
+          .toList();
+      return rows..sort(DeletionRequestEntry.byUrgency);
+    });
+  }
+
+  static String _date(DateTime? value) {
+    if (value == null) return '—';
+    final utc = value.toUtc();
+    final month = utc.month.toString().padLeft(2, '0');
+    final day = utc.day.toString().padLeft(2, '0');
+    return '${utc.year}-$month-$day';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      color: scheme.errorContainer,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: StreamBuilder<List<DeletionRequestEntry>>(
+          stream: requests ?? _watchOpen(),
+          builder: (context, snapshot) {
+            final items = snapshot.data ?? const <DeletionRequestEntry>[];
+            final onColor = scheme.onErrorContainer;
+            Widget body;
+            if (snapshot.hasError) {
+              body = Text(
+                'Could not load deletion requests: ${snapshot.error}',
+                style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+              );
+            } else if (!snapshot.hasData) {
+              body = const Center(child: CircularProgressIndicator());
+            } else if (items.isEmpty) {
+              body = Text(
+                'No open deletion requests',
+                style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+              );
+            } else {
+              body = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in items)
+                    _RequestTile(item: item, onColor: onColor),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  items.isEmpty
+                      ? 'Priority · Account deletion requests'
+                      : 'Priority · Account deletion requests (${items.length})',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: onColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Reach out before the date shown. Also emailed to '
+                  'team@gudgide.com.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: onColor),
+                ),
+                const SizedBox(height: 12),
+                body,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestTile extends StatelessWidget {
+  const _RequestTile({required this.item, required this.onColor});
+
+  final DeletionRequestEntry item;
+  final Color onColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final who = item.name.isNotEmpty
+        ? item.name
+        : item.email.isNotEmpty
+            ? item.email
+            : item.id;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            who,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: onColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SelectableText(
+            item.contactAction,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: onColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(
+            'Why: ${item.reasonLabel}',
+            style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+          ),
+          if (item.reasonDetail.isNotEmpty)
+            Text(
+              '“${item.reasonDetail}”',
+              style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+            ),
+          Text(
+            'Requested ${DeletionRequestsPanel._date(item.requestedAt)} · '
+            'deletes ${DeletionRequestsPanel._date(item.dueAt)} · '
+            'request ${item.id}',
+            style: theme.textTheme.bodySmall?.copyWith(color: onColor),
+          ),
+        ],
+      ),
+    );
+  }
+}

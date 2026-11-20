@@ -5,6 +5,7 @@
  */
 const path = require("path");
 const fs = require("fs");
+const { phoneTail } = require("./deletionSurvey");
 
 const ASSET_DIR = path.join(__dirname, "..", "assets", "email");
 const APP_URL = "https://gudgide.web.app";
@@ -27,29 +28,40 @@ const CID = {
   logo: "gudgide-logo@cid",
   hero: "gudgide-bots-hero@cid",
   heroSecurity: "gudgide-warriors-hero@cid",
+  heroDeletion: "gudgide-panic-office-hero@cid",
   copy: "gudgide-copy-icon@cid",
 };
 
 /**
- * Security mail (reset, email change, confirmation codes, deletion) swaps the
- * cube bots for guardian shapes so members can tell account-protection mail
- * apart at a glance.
+ * Security mail (reset, email change, confirmation codes) swaps the cube bots
+ * for guardian shapes so members can tell account-protection mail apart at a
+ * glance. Account-deletion mail has its own looping GIF of the shapes
+ * panicking in an office; its first frame is the still, so clients that do not
+ * animate (Outlook desktop) show the same picture.
  */
 const HERO_VARIANTS = {
   default: {
     cid: CID.hero,
     filename: "gudgide-email-bots-hero.jpg",
+    contentType: "image/jpeg",
     alt: "gudgide guide bots celebrating Nigerian cultural diversity on the journey",
   },
   security: {
     cid: CID.heroSecurity,
     filename: "gudgide-email-warriors-hero.jpg",
+    contentType: "image/jpeg",
     alt: "gudgide guardian shapes dressed as African warriors with shields and spears, protecting your account",
+  },
+  deletion: {
+    cid: CID.heroDeletion,
+    filename: "gudgide-email-panic-office-hero.gif",
+    contentType: "image/gif",
+    alt: "gudgide shapes in Nigerian traditional hats panicking and running around an office with papers flying",
   },
 };
 
 function heroVariantFor(name) {
-  return name === "security" ? HERO_VARIANTS.security : HERO_VARIANTS.default;
+  return HERO_VARIANTS[name] || HERO_VARIANTS.default;
 }
 
 function escapeHtml(value) {
@@ -64,7 +76,7 @@ function emailAttachments({ includeCopyIcon = false, heroVariant } = {}) {
   const hero = heroVariantFor(heroVariant);
   const files = [
     { filename: "gudgide_logo.png", cid: CID.logo, contentType: "image/png" },
-    { filename: hero.filename, cid: hero.cid, contentType: "image/jpeg" },
+    { filename: hero.filename, cid: hero.cid, contentType: hero.contentType },
   ];
   if (includeCopyIcon) {
     files.push({
@@ -105,7 +117,7 @@ function emailAttachments({ includeCopyIcon = false, heroVariant } = {}) {
  *   footerNote?: string,
  *   text: string,
  *   includeCopyIcon?: boolean,
- *   heroVariant?: "default" | "security",
+ *   heroVariant?: "default" | "security" | "deletion",
  * }} opts
  */
 function buildBrandedShell(opts) {
@@ -612,18 +624,39 @@ function buildFeedbackOpsReportEmail(opts) {
 }
 
 /**
+ * What the member is told about our follow-up. Why: the team follows up by
+ * phone unless the member chose email, and the number is never printed in full
+ * (mail can be forwarded) — only its last three digits.
+ */
+function deletionFollowUpLine({ contactPreference, phone, email }) {
+  const tail = phoneTail(phone);
+  if (contactPreference === "phone" && tail) {
+    return `A member of the gudgide team will call you on the number ending ${tail} to hear how we could have done better, and to help if we can. If now is not a good time, email ${SUPPORT_EMAIL} and tell us when suits you.`;
+  }
+  return `A member of the gudgide team will email you${email ? ` at ${email}` : ""} rather than call, to hear how we could have done better and to help if we can.`;
+}
+
+/**
  * Cooling-off notice after the user schedules account deletion (30-day grace).
+ * Goes to the member only — the team gets {@link buildAccountDeletionOpsReportEmail}.
  */
 function buildAccountDeletionCoolingOffEmail(opts) {
   const email = String(opts.email || "").trim().toLowerCase();
   const dueLabel = String(opts.dueLabel || "in 30 days").trim();
   const requestId = String(opts.requestId || "").trim();
+  const followUp = deletionFollowUpLine({
+    contactPreference: opts.contactPreference,
+    phone: opts.phone,
+    email,
+  });
   const subject = "Your gudgide account will be deleted in 30 days";
   const text = [
     "Account deletion scheduled",
     "",
     `Your account will be permanently deleted ${dueLabel}.`,
     "Log back in at any time before then to cancel this request.",
+    "",
+    followUp,
     "",
     "When deletion completes: personal information, uploaded documents, and login details are erased. Past group chat messages and timeline milestones stay visible but are permanently anonymized and detached from your identity.",
     requestId ? `Request ID: ${requestId}` : "",
@@ -650,6 +683,9 @@ function buildAccountDeletionCoolingOffEmail(opts) {
     sectionsHtml: `<tr>
             <td style="padding:8px 28px 8px 28px;">
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
+                <strong>What happens next.</strong> ${escapeHtml(followUp)}
+              </p>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
                 When the grace period ends, your personal information, uploaded documents, and login details are permanently erased. Community chat messages and journey timeline milestones remain as anonymized statistical data so conversations and AI guidance stay coherent.
               </p>
             </td>
@@ -657,7 +693,66 @@ function buildAccountDeletionCoolingOffEmail(opts) {
     ctaLabel: "Open gudgide to cancel",
     ctaUrl: APP_URL,
     ctaHint: "Log in before the due date to keep your account.",
-    heroVariant: "security",
+    heroVariant: "deletion",
+    text,
+  });
+}
+
+/**
+ * Priority report for the team when a member schedules account deletion.
+ * Why: the team calls (or emails) the member before the grace period ends, so
+ * this carries the exit-survey answer and exactly how to reach them. The member
+ * gets {@link buildAccountDeletionCoolingOffEmail} separately.
+ */
+function buildAccountDeletionOpsReportEmail(opts) {
+  const requestId = String(opts.requestId || "").trim();
+  const uid = String(opts.uid || "").trim();
+  const name = String(opts.fullLegalName || "").trim();
+  const email = String(opts.email || "").trim().toLowerCase();
+  const phone = String(opts.phone || "").trim();
+  const prefersPhone = opts.contactPreference === "phone" && Boolean(phone);
+  const reasonLabel = String(opts.reasonLabel || "Not given").trim();
+  const reasonDetail = String(opts.reasonDetail || "").trim();
+  const dueLabel = String(opts.dueLabel || "in 30 days").trim();
+  const who = email || name || uid || "member";
+  const contactAction = prefersPhone
+    ? `CALL ${phone}`
+    : `EMAIL ${email || "(no email on file)"} — member prefers email`;
+
+  const subject = `[PRIORITY] Account deletion · ${who}`;
+  const detail = opsDetailBlock([
+    `request: ${requestId || "—"}`,
+    `uid: ${uid || "—"}`,
+    `name: ${name || "—"}`,
+    `email: ${email || "—"}`,
+    `phone: ${phone || "— (none given)"}`,
+    `contact: ${contactAction}`,
+    `plan: ${String(opts.planTier || "free")}`,
+    `deleted ${dueLabel}`,
+    "",
+    `reason: ${reasonLabel}`,
+    reasonDetail ? `in their words: ${reasonDetail}` : null,
+    `at: ${new Date().toISOString()}`,
+  ]);
+  const text = `gudgide ops report — account deletion (PRIORITY)\n\n${detail}\n\nAlso at the top of the Admin dashboard.`;
+
+  return buildBrandedShell({
+    subject,
+    preheader: `Priority: ${who} scheduled account deletion. ${contactAction}.`,
+    headline: "Deletion request",
+    lead: `A member scheduled account deletion. Reach out before it completes ${dueLabel}. Also at the top of the Admin dashboard.`,
+    metaLine: "Priority ops report · team@gudgide.com",
+    highlightTitle: prefersPhone ? "Call this member" : "Email this member",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#ffffff;word-break:break-all;">${escapeHtml(prefersPhone ? phone : email || "No email on file")}</p>`,
+    highlightHint: `Reason: ${reasonLabel}`,
+    sectionsHtml: `<tr>
+            <td style="padding:8px 28px 8px 28px;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:${GOLD.ink};text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>
+            </td>
+          </tr>`,
+    ctaLabel: "Open admin dashboard",
+    ctaUrl: APP_URL,
+    heroVariant: "deletion",
     text,
   });
 }
@@ -832,6 +927,7 @@ module.exports = {
   buildAlertEmail,
   buildFeedbackOpsReportEmail,
   buildAccountDeletionCoolingOffEmail,
+  buildAccountDeletionOpsReportEmail,
   buildPlanExpiryReminderEmail,
   buildPasswordResetEmail,
   buildEmailChangeEmail,

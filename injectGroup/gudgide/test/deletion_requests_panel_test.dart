@@ -1,0 +1,85 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/features/admin/deletion_requests_panel.dart';
+
+Map<String, dynamic> _row({
+  String preference = 'phone',
+  String phone = '+447700900123',
+  DateTime? due,
+}) =>
+    {
+      'fullLegalName': 'Ada Lovelace',
+      'email': 'ada@example.com',
+      'phone': phone,
+      'contactPreference': preference,
+      'reasonLabel': 'It costs too much',
+      'reasonDetail': 'Out of budget',
+      'requestedAt': Timestamp.fromDate(DateTime.utc(2026, 11, 20)),
+      'dueAt': Timestamp.fromDate(due ?? DateTime.utc(2026, 12, 20)),
+    };
+
+void main() {
+  test('a member who chose a call with a number is called', () {
+    final entry = DeletionRequestEntry.fromMap('R1', _row());
+    expect(entry.prefersPhone, isTrue);
+    expect(entry.contactAction, 'Call +447700900123');
+  });
+
+  test('a member who chose email, or gave no number, is emailed', () {
+    expect(
+      DeletionRequestEntry.fromMap('R1', _row(preference: 'email'))
+          .contactAction,
+      'Email ada@example.com',
+    );
+    expect(
+      DeletionRequestEntry.fromMap('R1', _row(phone: '')).contactAction,
+      'Email ada@example.com',
+    );
+  });
+
+  test('soonest deletion sorts first, undated last', () {
+    final soon = DeletionRequestEntry.fromMap(
+        'soon', _row(due: DateTime.utc(2026, 12, 1)));
+    final late = DeletionRequestEntry.fromMap(
+        'late', _row(due: DateTime.utc(2026, 12, 25)));
+    final undated = DeletionRequestEntry.fromMap('none', {});
+    final sorted = [undated, late, soon]..sort(DeletionRequestEntry.byUrgency);
+    expect(sorted.map((e) => e.id), ['soon', 'late', 'none']);
+  });
+
+  testWidgets('panel lists open requests with action, reason and dates',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DeletionRequestsPanel(
+            requests: Stream.value([
+              DeletionRequestEntry.fromMap('FDF8D0489F1C', _row()),
+            ]),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Priority · Account deletion requests (1)'),
+        findsOneWidget);
+    expect(find.text('Ada Lovelace'), findsOneWidget);
+    expect(find.text('Call +447700900123'), findsOneWidget);
+    expect(find.text('Why: It costs too much'), findsOneWidget);
+    expect(find.textContaining('deletes 2026-12-20'), findsOneWidget);
+  });
+
+  testWidgets('panel says so when nothing is open', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DeletionRequestsPanel(requests: Stream.value(const [])),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('No open deletion requests'), findsOneWidget);
+  });
+}

@@ -4,6 +4,7 @@ const {
   buildPasswordResetEmail,
   buildEmailChangeEmail,
   buildAccountDeletionCoolingOffEmail,
+  buildAccountDeletionOpsReportEmail,
   buildSignupWelcomeEmail,
 } = require("../lib/brandedEmail");
 const {
@@ -20,6 +21,7 @@ const {
 
 const WARRIORS = "gudgide-email-warriors-hero.jpg";
 const BOTS = "gudgide-email-bots-hero.jpg";
+const PANIC = "gudgide-email-panic-office-hero.gif";
 const NOW = Date.parse("2026-11-19T10:00:00Z");
 
 function heroFiles(mail) {
@@ -73,7 +75,6 @@ test("security emails use the warrior hero, other emails keep the bots hero", ()
       verifyUrl: "https://x.test/v",
     }),
     buildRegistrationConfirmationEmail({ code: "123456", email: "a@b.co" }),
-    buildAccountDeletionCoolingOffEmail({ email: "a@b.co" }),
   ];
   for (const mail of security) {
     assert.ok(heroFiles(mail).includes(WARRIORS), mail.subject);
@@ -83,6 +84,75 @@ test("security emails use the warrior hero, other emails keep the bots hero", ()
   const welcome = buildSignupWelcomeEmail({ firstName: "Ada" });
   assert.ok(heroFiles(welcome).includes(BOTS));
   assert.ok(!heroFiles(welcome).includes(WARRIORS));
+});
+
+test("deletion emails use the panic-office GIF hero with a matching CID attachment", () => {
+  const mails = [
+    buildAccountDeletionCoolingOffEmail({ email: "a@b.co" }),
+    buildAccountDeletionOpsReportEmail({ email: "a@b.co" }),
+  ];
+  for (const mail of mails) {
+    const hero = mail.attachments.find((a) => a.filename === PANIC);
+    assert.ok(hero, mail.subject);
+    assert.equal(hero.contentType, "image/gif");
+    assert.match(mail.html, /gudgide-panic-office-hero@cid/);
+    assert.ok(!heroFiles(mail).includes(WARRIORS), mail.subject);
+    assert.ok(!heroFiles(mail).includes(BOTS), mail.subject);
+  }
+});
+
+test("deletion mail to the member promises a call, and masks the number", () => {
+  const mail = buildAccountDeletionCoolingOffEmail({
+    email: "Ada@Example.com",
+    dueLabel: "on 20 December 2026 (UTC)",
+    requestId: "ABC123",
+    contactPreference: "phone",
+    phone: "+447700900123",
+  });
+  assert.match(mail.text, /will call you on the number ending 123/);
+  assert.match(mail.html, /will call you on the number ending 123/);
+  assert.ok(!mail.text.includes("7700900123"));
+  assert.ok(!mail.html.includes("7700900123"));
+});
+
+test("deletion mail to the member switches to email when they prefer email", () => {
+  const mail = buildAccountDeletionCoolingOffEmail({
+    email: "ada@example.com",
+    contactPreference: "email",
+  });
+  assert.match(mail.text, /will email you at ada@example\.com rather than call/);
+  assert.ok(!/will call you/.test(mail.text));
+});
+
+test("deletion ops report is a priority mail with reason, contact and request id", () => {
+  const mail = buildAccountDeletionOpsReportEmail({
+    requestId: "ABC123",
+    uid: "uid-1",
+    fullLegalName: "Ada Lovelace",
+    email: "ada@example.com",
+    phone: "+447700900123",
+    contactPreference: "phone",
+    reasonLabel: "It costs too much",
+    reasonDetail: "Plus is out of my budget <b>now</b>",
+    dueLabel: "on 20 December 2026 (UTC)",
+  });
+  assert.match(mail.subject, /^\[PRIORITY\] Account deletion · ada@example\.com$/);
+  assert.match(mail.text, /CALL \+447700900123/);
+  assert.match(mail.text, /request: ABC123/);
+  assert.match(mail.text, /reason: It costs too much/);
+  assert.ok(mail.html.includes("Plus is out of my budget &lt;b&gt;now&lt;/b&gt;"));
+  assert.match(mail.html, /Call this member/);
+});
+
+test("deletion ops report tells the team to email when the member prefers email", () => {
+  const mail = buildAccountDeletionOpsReportEmail({
+    requestId: "ABC123",
+    email: "ada@example.com",
+    contactPreference: "email",
+    reasonLabel: "Not given",
+  });
+  assert.match(mail.text, /EMAIL ada@example\.com — member prefers email/);
+  assert.match(mail.html, /Email this member/);
 });
 
 test("every CID referenced in a security email has a matching attachment", () => {

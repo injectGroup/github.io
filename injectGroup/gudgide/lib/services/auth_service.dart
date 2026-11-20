@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/deletion_survey.dart';
 import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -350,9 +351,11 @@ class AuthService implements AccountAuthClient {
   }
 
   /// Re-authenticate, then schedule soft-delete via Cloud Function.
+  /// [survey] carries the exit reason and how the team should follow up.
   Future<Map<String, dynamic>> requestAccountDeletion({
     required SessionState session,
     required String password,
+    DeletionSurvey? survey,
   }) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -369,7 +372,9 @@ class AuthService implements AccountAuthClient {
     await user.reauthenticateWithCredential(credential);
 
     final callable = _functions.httpsCallable('requestAccountDeletion');
-    final result = await callable.call(<String, dynamic>{});
+    final result = await callable.call(
+      survey?.toCallablePayload() ?? <String, dynamic>{},
+    );
     final data = Map<String, dynamic>.from(result.data as Map);
     session.accountStatus = 'scheduled_for_deletion';
     return data;

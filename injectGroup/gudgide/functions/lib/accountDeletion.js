@@ -56,6 +56,20 @@ const USER_PII_KEYS = [
   "mentorshipBlurb",
 ];
 
+/**
+ * Identity fields on `accountDeletionRequests/{id}` removed when a request
+ * closes. Why: a function (not a constant) because each FieldValue.delete()
+ * sentinel is created fresh per write.
+ */
+function requestPiiRedaction() {
+  return {
+    email: FieldValue.delete(),
+    fullLegalName: FieldValue.delete(),
+    phone: FieldValue.delete(),
+    reasonDetail: FieldValue.delete(),
+  };
+}
+
 function anonymizedAuthorId(uid) {
   const hash = createHash("sha256").update(`gudgide-anon:${uid}`).digest("hex");
   return `anon_${hash.slice(0, 24)}`;
@@ -135,7 +149,10 @@ async function writeDeletionAudit(db, { requestId, status }) {
  * Soft-delete: flag account, hide public signals, create request doc.
  * Auth stays so the user can cancel by logging in.
  */
-async function scheduleAccountDeletion(db, { uid, email }) {
+async function scheduleAccountDeletion(
+  db,
+  { uid, email, fullLegalName, survey }
+) {
   const requestId = randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
   const now = new Date();
   const due = dueDateFrom(now);
@@ -157,6 +174,15 @@ async function scheduleAccountDeletion(db, { uid, email }) {
     uid,
     email: String(email || "").trim().toLowerCase() || null,
     status: "scheduled",
+    // Why: the Admin dashboard lists open requests with the follow-up the member
+    // asked for; name / phone / free text are redacted once the request closes.
+    priority: "high",
+    fullLegalName: String(fullLegalName || "").trim() || null,
+    reasonCode: survey?.reasonCode || "not_given",
+    reasonLabel: survey?.reasonLabel || "Not given",
+    reasonDetail: survey?.reasonDetail || null,
+    contactPreference: survey?.contactPreference || "email",
+    phone: survey?.phone || null,
     requestedAt: Timestamp.fromDate(now),
     dueAt: Timestamp.fromDate(due),
     createdAt: FieldValue.serverTimestamp(),
@@ -194,8 +220,9 @@ async function cancelAccountDeletion(db, { uid }) {
       {
         status: "cancelled",
         cancelledAt: FieldValue.serverTimestamp(),
-        // Why: drop email once cancelled — request is no longer actionable.
-        email: FieldValue.delete(),
+        // Why: drop contact details once cancelled — request is no longer actionable.
+        // reasonCode / contactPreference stay: they hold no identity.
+        ...requestPiiRedaction(),
       },
       { merge: true }
     );
@@ -564,7 +591,7 @@ async function hardAnonymizeAccount(db, userDoc) {
       status: "fulfilled",
       fulfilledAt: FieldValue.serverTimestamp(),
       uid: FieldValue.delete(),
-      email: FieldValue.delete(),
+      ...requestPiiRedaction(),
     },
     { merge: true }
   );
