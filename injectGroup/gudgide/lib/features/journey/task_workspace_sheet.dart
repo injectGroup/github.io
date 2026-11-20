@@ -695,6 +695,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           passportNationality: widget.session.travelPassportNationality,
           nationalities: widget.session.nationalities,
           travelPassportNationality: widget.session.travelPassportNationality,
+          travelPassportNationalities: widget.session.travelPassports,
           currentResidenceCountry: widget.session.currentResidenceCountry,
           destinationCountry: widget.session.destinationCountry,
           householdStatus: widget.session.householdStatus?.name,
