@@ -16,7 +16,9 @@ import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -677,6 +679,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   Future<void> _sendCompanionMessage() async {
     final msg = _companionInput.text.trim();
     if (msg.isEmpty || _companionBusy) return;
+    final allowed = await ensureAiConsent(context: context, rag: _rag);
+    if (!mounted) return;
+    if (!allowed) {
+      setState(() {
+        _history.add({'role': 'user', 'text': msg});
+        _history.add({'role': 'model', 'text': AiConsentCopy.declined});
+        _companionInput.clear();
+        _error = null;
+      });
+      unawaited(_persistCompanionHistory());
+      return;
+    }
     setState(() {
       _companionBusy = true;
       _error = null;

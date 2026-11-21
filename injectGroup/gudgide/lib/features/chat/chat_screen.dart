@@ -36,6 +36,8 @@ import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/strike_policy.dart';
+import 'package:gudgide/core/ai_consent.dart';
+import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
@@ -655,6 +657,35 @@ class _ChatScreenState extends State<ChatScreen> {
   /// member's free AI credits (server `setup` surface).
   Future<void> _askSetupAssistant(String text) async {
     final session = widget.session;
+    final allowed = await ensureAiConsent(context: context, rag: rag);
+    if (!mounted) return;
+    if (!allowed) {
+      controller.clear();
+      session.addCommunityMessage(
+        ChatLine(
+          author: 'You',
+          text: text,
+          corridor: session.corridor,
+          at: DateTime.now(),
+        ),
+      );
+      session.addCommunityMessage(
+        ChatLine(
+          author: CompanionRouter.authorLabel(
+            GuideCompanion.general,
+            hitl: false,
+          ),
+          text: AiConsentCopy.declined,
+          corridor: session.corridor,
+          at: DateTime.now(),
+          fromAi: true,
+          companion: GuideCompanion.general,
+        ),
+      );
+      _scrollToBottom();
+      return;
+    }
+
     final history = session.communityMessages
         .where((m) => m.author != 'gudgide AI Security')
         .toList()
@@ -912,6 +943,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final session = widget.session;
     final id = roomId;
     if (id == null || !_canWriteCurrentRoom) return;
+    final allowed = await ensureAiConsent(context: context, rag: rag);
+    if (!mounted) return;
+    if (!allowed) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AiConsentCopy.declined)),
+      );
+      return;
+    }
     final replyClientId = 'ai-guide-${DateTime.now().millisecondsSinceEpoch}';
     setState(() => guideThinking = true);
     try {

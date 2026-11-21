@@ -223,6 +223,33 @@ void main() {
       expect(find.byTooltip('Send'), findsOneWidget);
     });
 
+    testWidgets(
+        'launch Login without consent asks Agree before the sign-in email',
+        (tester) async {
+      await _openSignIn(
+        tester,
+        auth: _authWithAda(),
+        remembered: false,
+        consentOnFile: false,
+        startInSignIn: true,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.textContaining('Do you agree?'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'I agree'), findsOneWidget);
+      expect(
+        find.textContaining('What email do you sign in with?'),
+        findsNothing,
+      );
+
+      await _tap(tester, 'I agree');
+
+      expect(
+        find.textContaining('What email do you sign in with?'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a device with no remembered account gets the normal welcome',
         (tester) async {
       await _openSignIn(tester, auth: _authWithAda(), remembered: false);

@@ -7,7 +7,9 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
@@ -85,6 +87,19 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || _busy) return;
+    final allowed = await ensureAiConsent(context: context, rag: _rag);
+    if (!mounted) return;
+    if (!allowed) {
+      _controller.clear();
+      setState(() {
+        _lines.add(_DayChatLine(fromAi: false, text: text));
+        _lines.add(
+          const _DayChatLine(fromAi: true, text: AiConsentCopy.declined),
+        );
+      });
+      _scrollToEnd();
+      return;
+    }
     _controller.clear();
     setState(() {
       _lines.add(_DayChatLine(fromAi: false, text: text));

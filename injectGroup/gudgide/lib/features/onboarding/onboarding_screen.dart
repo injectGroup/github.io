@@ -228,6 +228,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Any later edit resets it so the password is never set on unchecked details.
   bool _detailsConfirmed = false;
 
+  /// True when the visitor chose Login (launch or in-chat) rather than sign-up.
+  /// Why: AI consent refusal must not block sign-in the way it blocks registration.
+  bool _loginPath = false;
+
   /// True after Firebase Auth holds the account (register or sign-in).
   bool _accountCreated = false;
 
@@ -380,15 +384,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   /// Log in tapped on the welcome: no welcome beats, no sign-up steps.
-  void _beginSignInFromLaunch() {
+  ///
+  /// Why: launch Login used to skip AI consent entirely. Ask first when nothing
+  /// is on file; a refusal still continues to sign-in (AI stays off in-app).
+  Future<void> _beginSignInFromLaunch() async {
     if (!mounted || _welcomeDone) return;
+    final consentOnFile = await _rag
+        .aiConsentGranted()
+        .timeout(_rememberedLookupLimit, onTimeout: () => false);
+    if (!mounted || _welcomeDone) return;
+    _aiConsentOnFile = consentOnFile;
+    _loginPath = true;
     setState(() {
       _welcomeDone = true;
       welcomeBusy = false;
       step = 0;
-      _gateStage = _AccessGateStage.signInEmail;
+      _applyGateStage(
+        consentOnFile
+            ? _AccessGateStage.signInEmail
+            : _AccessGateStage.aiConsent,
+      );
     });
-    _pushAi('Of course. What email do you sign in with? I’ll ask for your password next.');
+    if (consentOnFile) {
+      _focusComposerAfterFrame();
+      _pushAi(
+        'Of course. What email do you sign in with? I’ll ask for your password next.',
+      );
+    } else {
+      _pushAi(AiConsentCopy.onboardingPrompt);
+    }
   }
 
   void _enterSignIn(RememberedAccount account) {
@@ -418,9 +442,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   /// Agree / Don't agree buttons on the permission step.
   ///
-  /// Why: a returning member can sign in without the guide, so a refusal lets
-  /// them on; a new member's registration is chat with the guide, so a refusal
-  /// keeps the choice open instead of dropping them into a dead end later.
+  /// Why: a returning member or launch-Login visitor can sign in without the
+  /// guide, so a refusal lets them on; a new member's registration is chat with
+  /// the guide, so a refusal keeps the choice open instead of a dead end.
   Future<void> _answerAiConsent({required bool granted}) async {
     if (_gateStage != _AccessGateStage.aiConsent || _consentBusy) return;
     setState(() => _consentBusy = true);
@@ -436,7 +460,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     if (!mounted) return;
     final returning = _returning;
-    if (!granted && returning == null) {
+    final loginPath = _loginPath || returning != null;
+    if (!granted && !loginPath) {
       _pushAi(AiConsentCopy.onboardingDeclined);
       setState(() => _consentBusy = false);
       return;
@@ -444,19 +469,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() {
       _consentBusy = false;
       _aiConsentOnFile = granted;
-      _applyGateStage(
-        returning == null
-            ? _AccessGateStage.location
-            : _AccessGateStage.signIn,
-      );
+      if (returning != null) {
+        _applyGateStage(_AccessGateStage.signIn);
+      } else if (loginPath) {
+        _applyGateStage(_AccessGateStage.signInEmail);
+      } else {
+        _applyGateStage(_AccessGateStage.location);
+      }
     });
-    if (returning != null) _focusComposerAfterFrame();
+    if (loginPath) _focusComposerAfterFrame();
     final lead = granted
         ? 'Thank you, I am on now.'
         : 'No problem, the companion AI stays off.';
-    _pushAi(
-      '$lead ${returning == null ? _accessGatePrompt : _signInPrompt(returning)}',
-    );
+    final nextPrompt = returning != null
+        ? _signInPrompt(returning)
+        : loginPath
+            ? 'What email do you sign in with? I’ll ask for your password next.'
+            : _accessGatePrompt;
+    _pushAi('$lead $nextPrompt');
   }
 
   /// "Not you?" — forget this device, wipe the transcript (it shows someone's
@@ -1920,6 +1950,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// button on the sign-up path, so the chat itself asks for the email and then
   /// the password. An email typed in the same message skips the first question.
   void _startSignInFromChat(String text) {
+    _loginPath = true;
+    // Why: signup-path visitors already passed AI consent; if they somehow
+    // skipped it, ask again before collecting a sign-in email.
+    if (!_aiConsentOnFile) {
+      setState(() {
+        _applyGateStage(_AccessGateStage.aiConsent);
+        _chatMode = false;
+        _detailsConfirmed = false;
+      });
+      _pushAi(AiConsentCopy.onboardingPrompt);
+      return;
+    }
     final typedEmail = OnboardingPolicy.emailIn(text);
     if (typedEmail != null) {
       _useSignInEmail(typedEmail, '');
