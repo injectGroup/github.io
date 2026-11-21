@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
@@ -7,6 +9,12 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 /// Icons stay in the lens capture so liquid morph reads, and a sharp
 /// [OverlayPortal] copy sits above Impeller. Use [magnification] `1.0` so
 /// the capture does not stick out past the sharp overlay.
+///
+/// On Flutter web / Skia (`ImageFilter.isShaderFilterSupported == false`),
+/// Impeller refraction is unavailable — [withImpeller] would fall back to a
+/// flat tint that blends into the bar. This widget instead paints a tall
+/// frosted [BackdropFilter] selection capsule so the active tab still reads
+/// like the iOS glass droplet.
 class GudgideLiquidBottomNav extends StatelessWidget {
   const GudgideLiquidBottomNav({
     required this.items,
@@ -80,6 +88,20 @@ class GudgideLiquidBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Why: web reports isShaderFilterSupported == false; Impeller morph is a
+    // no-op and the package plain-bar fill matches the bar tint → invisible.
+    if (!ui.ImageFilter.isShaderFilterSupported) {
+      return _WebFrostedBottomNav(
+        items: items,
+        currentIndex: currentIndex,
+        onIndexChanged: onIndexChanged,
+        theme: theme,
+        visibility: visibility,
+        pillGrowHeight: pillGrowHeight,
+        hideLabels: hideLabels,
+      );
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedIcon = theme.activeColor;
     final unselectedIcon = theme.inactiveColor;
@@ -214,6 +236,305 @@ class GudgideLiquidBottomNav extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Web / Skia menubar: frosted bar + tall frosted selection capsule.
+///
+/// Matches the Impeller overlay layout (full-screen [Stack], bar at bottom)
+/// so [AppShell] clearance and coach-tour holes stay valid.
+class _WebFrostedBottomNav extends StatelessWidget {
+  const _WebFrostedBottomNav({
+    required this.items,
+    required this.currentIndex,
+    required this.onIndexChanged,
+    required this.theme,
+    required this.visibility,
+    required this.pillGrowHeight,
+    required this.hideLabels,
+  });
+
+  final List<LiquidGlassNavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onIndexChanged;
+  final LiquidGlassTheme theme;
+  final bool visibility;
+  final double pillGrowHeight;
+  final bool hideLabels;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
+    final white = theme.glassSurfaceColor;
+    final safeIndex = currentIndex.clamp(0, items.length - 1);
+    final barWidth =
+        MediaQuery.sizeOf(context).width - (theme.barHorizontalMargin * 2);
+    final totalHeight = theme.barHeight + pillGrowHeight;
+    final barShape = GudgideLiquidBottomNav._barShape(theme.liquidBarBorderRadius);
+
+    return IgnorePointer(
+      ignoring: !visibility,
+      child: AnimatedOpacity(
+        opacity: visibility ? 1 : 0,
+        duration: theme.liquidBarAnimationDuration,
+        curve: theme.liquidBarAnimationCurve,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: theme.barHorizontalMargin,
+              right: theme.barHorizontalMargin,
+              bottom: theme.barOuterPaddingBottom,
+              height: totalHeight,
+              child: SizedBox(
+                width: barWidth,
+                height: totalHeight,
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    // Frosted bar capsule (same lens fallback as Impeller path).
+                    SizedBox(
+                      width: barWidth,
+                      height: theme.barHeight,
+                      child: easy.LiquidGlassLens(
+                        style: easy.LiquidGlassStyle(
+                          shape: barShape,
+                          appearance: easy.LiquidGlassAppearance(
+                            color: isDark
+                                ? white.withValues(alpha: 0.14)
+                                : white.withValues(alpha: 0.55),
+                            blur: const easy.LiquidGlassBlur(
+                              sigmaX: 10,
+                              sigmaY: 10,
+                            ),
+                            saturation: 1.08,
+                          ),
+                        ),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                    // Selection droplet + icons (pill can grow past the bar).
+                    Positioned.fill(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final cellWidth =
+                                constraints.maxWidth / items.length;
+                            final pillWidth = (cellWidth -
+                                    theme.activeIndicatorHorizontalInset * 2)
+                                .clamp(36.0, cellWidth);
+                            final pillHeight = (theme.barHeight +
+                                    pillGrowHeight -
+                                    6)
+                                .clamp(theme.activeIndicatorHeight, totalHeight);
+
+                            return Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                AnimatedAlign(
+                                  duration: theme.liquidBarAnimationDuration,
+                                  curve: theme.liquidBarAnimationCurve,
+                                  alignment: Alignment(
+                                    theme.tabAlignment(
+                                      safeIndex,
+                                      items.length,
+                                    ),
+                                    0,
+                                  ),
+                                  child: _FrostedSelectionPill(
+                                    width: pillWidth,
+                                    height: pillHeight,
+                                    theme: theme,
+                                    brightness: brightness,
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    for (var i = 0; i < items.length; i++)
+                                      Expanded(
+                                        child: _WebNavTab(
+                                          item: items[i],
+                                          selected: i == safeIndex,
+                                          theme: theme,
+                                          hideLabel: hideLabels,
+                                          onTap: () {
+                                            items[i].onTap?.call();
+                                            onIndexChanged(i);
+                                          },
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tall frosted capsule behind the active tab (web stand-in for Impeller
+/// refractive droplet).
+class _FrostedSelectionPill extends StatelessWidget {
+  const _FrostedSelectionPill({
+    required this.width,
+    required this.height,
+    required this.theme,
+    required this.brightness,
+  });
+
+  final double width;
+  final double height;
+  final LiquidGlassTheme theme;
+  final Brightness brightness;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(height / 2);
+    final tint = theme.fallbackTint(brightness);
+    final border = theme.fallbackBorder(brightness);
+    final highlight = theme.fallbackHighlight(brightness);
+    final borderWidth =
+        theme.liquidIndicatorBorderWidth.clamp(1.0, 2.0);
+
+    // Why: clip only the blur/tint; soft lift shadow sits outside the clip
+    // so the selected capsule reads lifted like the Impeller droplet.
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: theme.shadowColor.withValues(alpha: 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+            BoxShadow(
+              color: highlight.withValues(alpha: 0.55),
+              blurRadius: theme.activeIndicatorHighlightBlur,
+              offset: theme.activeIndicatorHighlightOffset,
+            ),
+          ],
+        ),
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: ColoredBox(
+                color: tint.withValues(
+                  alpha: (tint.a * 1.15).clamp(0.28, 0.62),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: border, width: borderWidth),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        highlight,
+                        highlight.withValues(alpha: 0),
+                      ],
+                      stops: const [0, 0.5],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WebNavTab extends StatelessWidget {
+  const _WebNavTab({
+    required this.item,
+    required this.selected,
+    required this.theme,
+    required this.hideLabel,
+    required this.onTap,
+  });
+
+  final LiquidGlassNavItem item;
+  final bool selected;
+  final LiquidGlassTheme theme;
+  final bool hideLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? theme.activeColor : theme.inactiveColor;
+    final glyph = LiquidGlassNavGlyph(
+      color: color,
+      size: theme.iconSize,
+      selected: selected,
+    );
+    final builder = item.iconBuilder;
+    final icon = builder != null
+        ? builder(context, glyph)
+        : ColorFiltered(
+            colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+            child: SizedBox(
+              width: theme.iconSize,
+              height: theme.iconSize,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: selected ? (item.activeIcon ?? item.icon) : item.icon,
+              ),
+            ),
+          );
+
+    final showLabel = !hideLabel && item.label.isNotEmpty;
+
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(theme.activeIndicatorBorderRadius),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            icon,
+            if (showLabel) ...[
+              SizedBox(height: theme.iconLabelSpacing),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: theme.labelFontSize,
+                  fontWeight: selected
+                      ? theme.activeLabelWeight
+                      : theme.inactiveLabelWeight,
+                  fontFamily: theme.labelFontFamily,
+                  decoration: selected ? TextDecoration.underline : null,
+                  decorationColor: theme.activeColor,
+                  decorationThickness: 1,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
