@@ -152,68 +152,50 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
               ),
               if (!_isPartnerOnly)
-                StreamBuilder<int>(
-                  stream: AdminNotificationService().watchUnreadCount(),
-                  builder: (context, snap) {
-                    final unread = snap.data ?? 0;
-                    return IconButton(
-                      tooltip: 'Admin notifications',
-                      onPressed: _openNotifications,
-                      icon: Badge(
+                IconButton(
+                  tooltip: 'Admin notifications',
+                  onPressed: _openNotifications,
+                  icon: StreamBuilder<int>(
+                    stream: AdminNotificationService().watchUnreadCount(),
+                    builder: (context, snap) {
+                      final unread =
+                          snap.hasError ? 0 : (snap.data ?? 0);
+                      return Badge(
                         isLabelVisible: unread > 0,
                         label: Text(unread > 99 ? '99+' : '$unread'),
                         child: AppIcon(
                           GudgideIcon.notifications,
                           size: 22,
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
             ],
           ),
         ),
         Expanded(child: _buildTab(tab)),
-        Material(
-          color: scheme.surfaceContainerLowest,
-          elevation: 0,
-          child: SafeArea(
-            top: false,
-            // Why: main shell already clears the glass nav; keep this bar flush.
-            bottom: false,
-            child: NavigationBar(
-              height: 64,
-              backgroundColor: scheme.surfaceContainerLowest,
-              indicatorColor: scheme.primary.withValues(alpha: 0.16),
-              selectedIndex: _index.clamp(0, _visible.length - 1),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              onDestinationSelected: (i) {
-                setState(() {
-                  _index = i;
-                  _module = null;
-                });
-              },
-              destinations: [
-                for (final t in _visible)
-                  NavigationDestination(
-                    icon: Icon(adminTabIcon(t)),
-                    selectedIcon: Icon(
-                      adminTabIcon(t),
-                      color: scheme.primary,
-                    ),
-                    label: adminTabLabel(t),
-                  ),
-              ],
-            ),
-          ),
+        _AdminSectionBottomBar(
+          tabs: _visible,
+          selectedIndex: _index.clamp(0, _visible.length - 1),
+          onSelect: (i) {
+            setState(() {
+              _index = i;
+              _module = null;
+            });
+          },
         ),
       ],
     );
   }
 
   Widget _buildTab(AdminConsoleTab tab) {
+    // Why: ValueKey forces a fresh module shell per section so Dashboard
+    // selection state cannot leak into Safety and blank the body.
+    final key = ValueKey('admin-shell-${tab.name}');
     return switch (tab) {
       AdminConsoleTab.dashboard => AdminModuleShell(
+          key: key,
           title: 'Dashboard',
           blurb:
               'KPIs, priority deletions, shortcuts, and the admin notification center.',
@@ -270,6 +252,7 @@ class _AdminScreenState extends State<AdminScreen> {
           ],
         ),
       AdminConsoleTab.safety => AdminModuleShell(
+          key: key,
           title: 'Safety',
           blurb: 'Flags, reports, HITL queues, and reinstate tools.',
           externalModuleId: _module,
@@ -311,6 +294,7 @@ class _AdminScreenState extends State<AdminScreen> {
           ],
         ),
       AdminConsoleTab.knowledge => AdminModuleShell(
+          key: key,
           title: 'Knowledge',
           blurb: 'Corpus reviews, topic research, and the library.',
           externalModuleId: _module,
@@ -343,6 +327,7 @@ class _AdminScreenState extends State<AdminScreen> {
           ],
         ),
       AdminConsoleTab.partners => AdminModuleShell(
+          key: key,
           title: 'Partners',
           blurb: _isPartnerOnly
               ? 'Your partner CRM.'
@@ -361,6 +346,7 @@ class _AdminScreenState extends State<AdminScreen> {
           ],
         ),
       AdminConsoleTab.insights => AdminModuleShell(
+          key: key,
           title: 'Insights',
           blurb: 'Keyword analytics, journey insights, relocation gaps.',
           externalModuleId: _module,
@@ -393,6 +379,7 @@ class _AdminScreenState extends State<AdminScreen> {
           ],
         ),
       AdminConsoleTab.team => AdminModuleShell(
+          key: key,
           title: 'Team',
           blurb: 'Staff invites, acceptance state, and revoke.',
           externalModuleId: _module,
@@ -412,5 +399,93 @@ class _AdminScreenState extends State<AdminScreen> {
           ],
         ),
     };
+  }
+}
+
+/// Custom Admin section bar — always shows icon + label (M3 NavigationBar
+/// with 6 destinations often compresses icons away on web).
+class _AdminSectionBottomBar extends StatelessWidget {
+  const _AdminSectionBottomBar({
+    required this.tabs,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  final List<AdminConsoleTab> tabs;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+        ),
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              for (var i = 0; i < tabs.length; i++)
+                Expanded(
+                  child: InkWell(
+                    onTap: () => onSelect(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i == selectedIndex
+                                  ? scheme.primary.withValues(alpha: 0.18)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              adminTabIcon(tabs[i]),
+                              size: 22,
+                              color: i == selectedIndex
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            adminTabLabel(tabs[i]),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: i == selectedIndex
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                              fontWeight: i == selectedIndex
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
