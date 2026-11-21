@@ -491,7 +491,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 id: 'home',
                 label: 'Home',
                 icon: GudgideIcon.home,
-                subtitle: 'Ops snapshot',
+                subtitle: 'All-section stats',
                 builder: (_) => AdminDashboardPanel(
                   session: widget.session,
                   isSuperAdmin: _isSuper,

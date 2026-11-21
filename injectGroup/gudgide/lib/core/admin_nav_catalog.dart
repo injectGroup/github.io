@@ -45,8 +45,10 @@ abstract final class AdminNavCatalog {
       tab: 'dashboard',
       module: 'home',
       title: 'Dashboard home',
-      whyItExists: 'Company KPIs and jump tiles into open queues.',
-      howToUse: 'Open Admin → Dashboard → Home. Pull to refresh KPIs.',
+      whyItExists:
+          'Every Admin section’s key stats on one board — focus band, bento KPIs, and jumps into open queues.',
+      howToUse:
+          'Open Admin → Dashboard → Home. Pull to refresh. Tap any tile to open that module.',
       requiredPrivilege: AdminPrivilege.dashboard,
     ),
     AdminNavEntry(

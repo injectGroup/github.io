@@ -77,7 +77,7 @@ GudgideIcon adminTabIcon(AdminConsoleTab tab) => switch (tab) {
 
 String adminTabBlurb(AdminConsoleTab tab) => switch (tab) {
       AdminConsoleTab.dashboard =>
-        'Home KPIs, customers, feedback, and deletions',
+        'Home stats for every section, customers, feedback, and deletions',
       AdminConsoleTab.safety => 'Flags, reports, and HITL queues',
       AdminConsoleTab.knowledge =>
         'Tutorials, training, Guide, reviews, and library',
