@@ -38,6 +38,7 @@ import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
+import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
@@ -1372,10 +1373,16 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filled(
-                    style: IconButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  // Why: solid gold fill fought the frosted menubar; glass
+                  // circle matches shell chrome (same family as sheet header).
+                  LiquidGlassIconButton(
+                    size: 48,
+                    iconSize: 22,
+                    iconColor: Theme.of(context).colorScheme.onSurface,
+                    style: const LiquidGlassStyle(
+                      nativeInterfaceStyle: LiquidGlassInterfaceStyle.theme,
                     ),
+                    semanticLabel: 'Send',
                     onPressed:
                         (!setupMode && verifying) ||
                             (_useRooms && !_canWriteCurrentRoom) ||
