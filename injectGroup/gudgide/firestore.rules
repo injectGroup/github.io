@@ -622,7 +622,7 @@ service cloud.firestore {
     // Rights desk — Functions write; member may read own open/closed cases.
     match /accountRightsRequests/{id} {
       allow read: if isStaff() ||
-        (isSignedIn() && resource.data.uid == request.auth.uid);
+        (signedIn() && resource.data.uid == request.auth.uid);
       allow write: if false;
     }
 
