@@ -58,6 +58,18 @@ void main() {
       expect(find.byType(BackdropFilter), findsAtLeastNWidgets(2));
       expect(find.text('Journey'), findsOneWidget);
       expect(find.text('Workspace'), findsOneWidget);
+
+      // Selection pill must read as a vertical rounded-rect, not a circle.
+      final pill = tester.getSize(
+        find
+            .descendant(
+              of: find.byType(GudgideLiquidBottomNav),
+              matching: find.byType(ClipRRect),
+            )
+            .last,
+      );
+      expect(pill.height, greaterThan(pill.width));
+      expect(pill.width / pill.height, lessThan(0.82));
     },
   );
 }

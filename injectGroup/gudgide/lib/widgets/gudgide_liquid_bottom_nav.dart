@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -324,13 +325,29 @@ class _WebFrostedBottomNav extends StatelessWidget {
                           builder: (context, constraints) {
                             final cellWidth =
                                 constraints.maxWidth / items.length;
-                            final pillWidth = (cellWidth -
-                                    theme.activeIndicatorHorizontalInset * 2)
-                                .clamp(36.0, cellWidth);
-                            final pillHeight = (theme.barHeight +
-                                    pillGrowHeight -
-                                    6)
-                                .clamp(theme.activeIndicatorHeight, totalHeight);
+                            // Why: iOS Impeller droplet is a vertical rounded
+                            // rect / squircle around the glyph cluster — not a
+                            // near-square stadium that reads as a circle.
+                            final pillHeight = (theme.liquidBarContentHeight +
+                                    pillGrowHeight * 0.7)
+                                .clamp(
+                                  theme.activeIndicatorHeight,
+                                  totalHeight - 4,
+                                );
+                            // Narrower than the cell so sides stay flat (icon
+                            // + padding), matching the iOS Journey glass.
+                            final pillWidth = math
+                                .min(
+                                  cellWidth - 12,
+                                  theme.iconSize + 22,
+                                )
+                                .clamp(36.0, pillHeight * 0.78);
+                            // Squircle-ish corners — well below half-min so
+                            // the silhouette stays a rounded rect, never a disk.
+                            final cornerRadius = math.min(
+                              18.0,
+                              math.min(pillWidth, pillHeight) * 0.32,
+                            );
 
                             return Stack(
                               alignment: Alignment.center,
@@ -348,6 +365,7 @@ class _WebFrostedBottomNav extends StatelessWidget {
                                   child: _FrostedSelectionPill(
                                     width: pillWidth,
                                     height: pillHeight,
+                                    cornerRadius: cornerRadius,
                                     theme: theme,
                                     brightness: brightness,
                                   ),
@@ -392,18 +410,20 @@ class _FrostedSelectionPill extends StatelessWidget {
   const _FrostedSelectionPill({
     required this.width,
     required this.height,
+    required this.cornerRadius,
     required this.theme,
     required this.brightness,
   });
 
   final double width;
   final double height;
+  final double cornerRadius;
   final LiquidGlassTheme theme;
   final Brightness brightness;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(height / 2);
+    final radius = BorderRadius.circular(cornerRadius);
     final tint = theme.fallbackTint(brightness);
     final border = theme.fallbackBorder(brightness);
     final highlight = theme.fallbackHighlight(brightness);
@@ -416,16 +436,13 @@ class _FrostedSelectionPill extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
+          // Why: keep the lift subtle — a large radial glow turns the
+          // rounded-rect silhouette into a soft circle.
           boxShadow: [
             BoxShadow(
-              color: theme.shadowColor.withValues(alpha: 0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-            BoxShadow(
-              color: highlight.withValues(alpha: 0.55),
-              blurRadius: theme.activeIndicatorHighlightBlur,
-              offset: theme.activeIndicatorHighlightOffset,
+              color: theme.shadowColor.withValues(alpha: 0.10),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
