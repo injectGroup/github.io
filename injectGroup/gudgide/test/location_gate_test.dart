@@ -32,4 +32,16 @@ void main() {
       isNull,
     );
   });
+
+  // Why: web Find me regressed when getLastKnownPosition threw UnsupportedError
+  // before getCurrentPosition. GeolocatorLocationGate must skip last-known on
+  // web; FakeLocationGate still covers the injectable success path used by UI.
+  test('FakeLocationGate success path still returns a fix for Find me', () async {
+    final gate = FakeLocationGate(
+      fix: const LocationFix(latitude: 53.5, longitude: -1.1),
+    );
+    final result = await gate.requestLocationDetailed();
+    expect(result.isSuccess, isTrue);
+    expect(result.fix?.inferredCorridor, Corridor.uk);
+  });
 }

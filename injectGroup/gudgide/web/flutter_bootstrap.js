@@ -9,7 +9,7 @@
 // Also append a ship query to mainJsPath so intermediaries cannot reuse a
 // previously cached entrypoint blob under the bare filename.
 (function () {
-  var ship = '1.0.0+8';
+  var ship = '1.0.0+15';
   try {
     var builds = (_flutter.buildConfig && _flutter.buildConfig.builds) || [];
     builds.forEach(function (b) {

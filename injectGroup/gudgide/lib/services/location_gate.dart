@@ -219,22 +219,33 @@ class GeolocatorLocationGate implements LocationGateClient {
 
     // Why: Simulator / cold GPS often already has a cached fix — prefer it
     // before waiting on a fresh reading that can hit the ceiling.
-    final lastKnown = await Geolocator.getLastKnownPosition();
-    if (lastKnown != null) {
-      return LocationRequestResult.success(
-        LocationFix(
-          latitude: lastKnown.latitude,
-          longitude: lastKnown.longitude,
-        ),
-      );
+    // Web: geolocator_web throws UnsupportedError for getLastKnownPosition —
+    // that crash aborted Find me before the browser prompt could appear.
+    if (!kIsWeb) {
+      try {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown != null) {
+          return LocationRequestResult.success(
+            LocationFix(
+              latitude: lastKnown.latitude,
+              longitude: lastKnown.longitude,
+            ),
+          );
+        }
+      } catch (e, st) {
+        debugPrint('Location gate lastKnown skipped: $e\n$st');
+      }
     }
 
     try {
       // Low accuracy prefers Wi‑Fi / IP on desktop so Chrome resolves faster.
+      // On web this is also what shows the browser Allow location prompt when
+      // Permissions API still reports "denied" (not yet decided / promptable).
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
+        locationSettings: LocationSettings(
           accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 15),
+          // Why: native only — web maps timeLimit incorrectly (see file header).
+          timeLimit: kIsWeb ? null : const Duration(seconds: 15),
         ),
       ).timeout(_locationFixTimeout);
       return LocationRequestResult.success(
@@ -248,6 +259,22 @@ class GeolocatorLocationGate implements LocationGateClient {
         'Location gate GPS fix timed out after ${_locationFixTimeout.inSeconds}s',
       );
       return const LocationRequestResult.blocked(LocationAccessBlock.timedOut);
+    } on PermissionDeniedException catch (e, st) {
+      debugPrint('Location gate permission denied: $e\n$st');
+      return const LocationRequestResult.blocked(
+        LocationAccessBlock.permissionDenied,
+      );
+    } catch (e, st) {
+      // Why: web PositionError / user dismiss often arrives as a generic error.
+      debugPrint('Location gate getCurrentPosition failed: $e\n$st');
+      if (kIsWeb) {
+        return const LocationRequestResult.blocked(
+          LocationAccessBlock.permissionDenied,
+        );
+      }
+      return const LocationRequestResult.blocked(
+        LocationAccessBlock.unavailable,
+      );
     }
   }
 

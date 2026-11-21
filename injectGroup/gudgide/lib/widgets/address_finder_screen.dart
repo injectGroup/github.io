@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -313,9 +314,13 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
       case LocationAccessBlock.servicesDisabled:
         return 'Turn on Location Services, then tap Find me again.';
       case LocationAccessBlock.permissionDeniedForever:
-        return 'Location access is off for gudgide — enable it in Settings, then tap Find me.';
+        return kIsWeb
+            ? 'Location is blocked for this site — open the lock icon in the address bar, allow Location, then tap Find me.'
+            : 'Location access is off for gudgide — enable it in Settings, then tap Find me.';
       case LocationAccessBlock.permissionDenied:
-        return 'Allow location access when prompted, or type your address below.';
+        return kIsWeb
+            ? 'Allow location when the browser asks (or via the address-bar lock), then tap Find me again.'
+            : 'Allow location access when prompted, or type your address below.';
       case LocationAccessBlock.timedOut:
         return 'Location timed out — try again, or search / type your address.';
       case LocationAccessBlock.unavailable:
