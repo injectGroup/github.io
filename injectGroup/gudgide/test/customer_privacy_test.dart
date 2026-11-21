@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 
 void main() {
   group('customerCanViewPersonalDetails', () {
-    test('superAdmin always; staff needs customerPii privilege', () {
+    test('superAdmin always; staff needs contact or identity privilege', () {
       expect(customerCanViewPersonalDetails(['superAdmin']), isTrue);
       expect(customerCanViewPersonalDetails(['staff']), isFalse);
       expect(customerCanViewPersonalDetails(['staff', 'partner']), isFalse);
@@ -13,9 +14,23 @@ void main() {
       expect(
         customerCanViewPersonalDetails(
           ['staff'],
-          privileges: const ['customerPii'],
+          privileges: const [AdminPrivilege.customerContactPii],
         ),
         isTrue,
+      );
+      expect(
+        customerCanViewContactDetails(
+          ['staff'],
+          privileges: const [AdminPrivilege.customerContactPii],
+        ),
+        isTrue,
+      );
+      expect(
+        customerCanViewIdentityDetails(
+          ['staff'],
+          privileges: const [AdminPrivilege.customerContactPii],
+        ),
+        isFalse,
       );
     });
   });
@@ -60,25 +75,36 @@ void main() {
       expect(sub.contains('email verified'), isTrue);
     });
 
-    test('personal fields gated', () {
+    test('personal fields gated by contact vs identity', () {
       expect(
         CustomerDisplay.mayShow(
           CustomerPersonalField.email,
-          canViewPersonalDetails: false,
+          canViewContact: false,
+          canViewIdentity: false,
         ),
         isFalse,
       );
       expect(
         CustomerDisplay.mayShow(
           CustomerPersonalField.email,
-          canViewPersonalDetails: true,
+          canViewContact: true,
+          canViewIdentity: false,
         ),
         isTrue,
       );
       expect(
         CustomerDisplay.mayShow(
+          CustomerIdentityField.passportNumber,
+          canViewContact: true,
+          canViewIdentity: false,
+        ),
+        isFalse,
+      );
+      expect(
+        CustomerDisplay.mayShow(
           CustomerOpsField.planTier,
-          canViewPersonalDetails: false,
+          canViewContact: false,
+          canViewIdentity: false,
         ),
         isTrue,
       );

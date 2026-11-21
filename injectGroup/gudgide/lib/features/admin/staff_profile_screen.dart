@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/admin_privileges.dart';
@@ -335,6 +336,7 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
             ],
           ),
         ),
+        if (_isSelf && _viewerIsSuper) const _SuperAdminMfaCard(),
         AppSectionCard(
           title: 'Company',
           child: Column(
@@ -1206,6 +1208,70 @@ class _InfoTile extends StatelessWidget {
       title: Text(label),
       subtitle: Text(value),
       trailing: trailing,
+    );
+  }
+}
+
+/// Compact MFA enrollment / session refresh for super admin.
+class _SuperAdminMfaCard extends StatefulWidget {
+  const _SuperAdminMfaCard();
+
+  @override
+  State<_SuperAdminMfaCard> createState() => _SuperAdminMfaCardState();
+}
+
+class _SuperAdminMfaCardState extends State<_SuperAdminMfaCard> {
+  bool _busy = false;
+
+  Future<void> _markEnrolled() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await FirebaseFunctions.instance
+          .httpsCallable('markSuperAdminMfaEnrolled')
+          .call({'sessionHours': 8});
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'MFA session marked. Finish TOTP enrollment in Firebase Auth '
+            '(Settings → Security) if not already enrolled.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('MFA update failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSectionCard(
+      title: 'Super admin MFA',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Privilege changes, reinstate, and plan grants require MFA. '
+            'Enroll a TOTP authenticator on this account, then refresh the '
+            'session here.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              onPressed: _busy ? null : _markEnrolled,
+              child: Text(_busy ? 'Saving…' : 'Confirm MFA session'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

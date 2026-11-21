@@ -26,6 +26,7 @@ import 'package:gudgide/features/admin/partners_panel.dart';
 import 'package:gudgide/features/admin/reinstate_member_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
 import 'package:gudgide/features/admin/staff_profile_screen.dart';
+import 'package:gudgide/features/admin/team_audit_panel.dart';
 import 'package:gudgide/features/admin/team_invites_panel.dart';
 import 'package:gudgide/features/admin/team_privileges_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
@@ -474,7 +475,7 @@ class _AdminScreenState extends State<AdminScreen> {
       AdminConsoleTab.team => AdminModuleShell(
           key: key,
           title: 'Team',
-          blurb: 'Invites and staff privilege assignment.',
+          blurb: 'Invites, privilege packs, and audit.',
           externalModuleId: _module,
           initialModuleId: 'invites',
           modules: [
@@ -500,6 +501,16 @@ class _AdminScreenState extends State<AdminScreen> {
                     session: widget.session,
                     adminAccess: widget.adminAccess,
                   ),
+                ),
+              ),
+            if (_isSuper)
+              AdminModule(
+                id: 'audit',
+                label: 'Audit',
+                icon: GudgideIcon.insights,
+                subtitle: 'PII views',
+                builder: (_) => const SingleChildScrollView(
+                  child: TeamAuditPanel(),
                 ),
               ),
           ],

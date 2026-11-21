@@ -18,4 +18,8 @@ abstract final class FeatureFlags {
   /// Company and partner features in Discover: contact and booking requests,
   /// Agency desk follow-up, sponsored listings.
   static const bool companyListings = false;
+
+  /// Organization layer (departments, meetings, targets, promotions).
+  /// Why: after Apple gate only — keep false in the review build.
+  static const bool organization = false;
 }

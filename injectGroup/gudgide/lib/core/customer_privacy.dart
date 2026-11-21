@@ -1,23 +1,38 @@
 /// Role-scoped customer CRM visibility for Admin (App Store / privacy gate).
 ///
-/// Why: Super admin needs full registration detail for support overrides.
-/// Regular staff must operate on product stats only — no email, phone, address,
-/// government IDs, legal name, or profile photo — so App Store review and
-/// day-to-day CS do not expose member PII in the staff console.
+/// Why: Contact PII (email/name/phone) and identity PII (docs/address/photo)
+/// are separate privileges. Ops-safe fields need only `customers`.
 library;
 
 import 'package:gudgide/core/admin_privileges.dart';
 
-/// Whether the signed-in Admin may view personal registration fields.
-///
-/// Super admin always can. Staff need the [AdminPrivilege.customerPii] grant.
-bool customerCanViewPersonalDetails(
+/// Super admin or [AdminPrivilege.customerContactPii].
+bool customerCanViewContactDetails(
   Iterable<String> roles, {
   Iterable<String> privileges = const [],
 }) {
   final roleSet = roles.map((r) => r.trim()).toSet();
   if (roleSet.contains('superAdmin')) return true;
-  return hasAdminPrivilege(privileges, AdminPrivilege.customerPii);
+  return hasAdminPrivilege(privileges, AdminPrivilege.customerContactPii);
+}
+
+/// Super admin or [AdminPrivilege.customerIdentityPii].
+bool customerCanViewIdentityDetails(
+  Iterable<String> roles, {
+  Iterable<String> privileges = const [],
+}) {
+  final roleSet = roles.map((r) => r.trim()).toSet();
+  if (roleSet.contains('superAdmin')) return true;
+  return hasAdminPrivilege(privileges, AdminPrivilege.customerIdentityPii);
+}
+
+/// Any personal registration field (contact or identity).
+bool customerCanViewPersonalDetails(
+  Iterable<String> roles, {
+  Iterable<String> privileges = const [],
+}) {
+  return customerCanViewContactDetails(roles, privileges: privileges) ||
+      customerCanViewIdentityDetails(roles, privileges: privileges);
 }
 
 /// Stable opaque staff-facing member code (never the raw Firebase uid).
@@ -28,14 +43,26 @@ String customerOpaqueCode(String uid) {
   return 'M-${h.substring(0, 4)}';
 }
 
-/// Fields that are personal / registration PII (super-admin only in CRM UI).
-abstract final class CustomerPersonalField {
+/// Contact-layer personal fields.
+abstract final class CustomerContactField {
   static const fullLegalName = 'fullLegalName';
   static const email = 'email';
-  static const profilePhotoUrl = 'profilePhotoUrl';
   static const phone = 'phone';
   static const phoneUk = 'phoneUk';
   static const phoneNg = 'phoneNg';
+
+  static const Set<String> all = {
+    fullLegalName,
+    email,
+    phone,
+    phoneUk,
+    phoneNg,
+  };
+}
+
+/// Identity-document / address / photo layer.
+abstract final class CustomerIdentityField {
+  static const profilePhotoUrl = 'profilePhotoUrl';
   static const fullAddress = 'fullAddress';
   static const ukFullAddress = 'ukFullAddress';
   static const ngFullAddress = 'ngFullAddress';
@@ -47,14 +74,10 @@ abstract final class CustomerPersonalField {
   static const ukIdNumber = 'ukIdNumber';
   static const ukIdImageUrl = 'ukIdImageUrl';
   static const ukIdType = 'ukIdType';
+  static const dateOfBirth = 'dateOfBirth';
 
   static const Set<String> all = {
-    fullLegalName,
-    email,
     profilePhotoUrl,
-    phone,
-    phoneUk,
-    phoneNg,
     fullAddress,
     ukFullAddress,
     ngFullAddress,
@@ -66,6 +89,33 @@ abstract final class CustomerPersonalField {
     ukIdNumber,
     ukIdImageUrl,
     ukIdType,
+    dateOfBirth,
+  };
+}
+
+/// All personal / registration PII fields (union of contact + identity).
+abstract final class CustomerPersonalField {
+  static const fullLegalName = CustomerContactField.fullLegalName;
+  static const email = CustomerContactField.email;
+  static const profilePhotoUrl = CustomerIdentityField.profilePhotoUrl;
+  static const phone = CustomerContactField.phone;
+  static const phoneUk = CustomerContactField.phoneUk;
+  static const phoneNg = CustomerContactField.phoneNg;
+  static const fullAddress = CustomerIdentityField.fullAddress;
+  static const ukFullAddress = CustomerIdentityField.ukFullAddress;
+  static const ngFullAddress = CustomerIdentityField.ngFullAddress;
+  static const addressParts = CustomerIdentityField.addressParts;
+  static const nin = CustomerIdentityField.nin;
+  static const ninImageUrl = CustomerIdentityField.ninImageUrl;
+  static const passportNumber = CustomerIdentityField.passportNumber;
+  static const passportImageUrl = CustomerIdentityField.passportImageUrl;
+  static const ukIdNumber = CustomerIdentityField.ukIdNumber;
+  static const ukIdImageUrl = CustomerIdentityField.ukIdImageUrl;
+  static const ukIdType = CustomerIdentityField.ukIdType;
+
+  static final Set<String> all = {
+    ...CustomerContactField.all,
+    ...CustomerIdentityField.all,
   };
 }
 
@@ -138,7 +188,21 @@ abstract final class CustomerDisplay {
     return parts.join(' · ');
   }
 
-  static bool mayShow(String field, {required bool canViewPersonalDetails}) {
+  static bool mayShow(
+    String field, {
+    required bool canViewContact,
+    required bool canViewIdentity,
+  }) {
+    if (CustomerContactField.all.contains(field)) return canViewContact;
+    if (CustomerIdentityField.all.contains(field)) return canViewIdentity;
+    return true;
+  }
+
+  /// Backward-compatible helper when only a combined flag is available.
+  static bool mayShowLegacy(
+    String field, {
+    required bool canViewPersonalDetails,
+  }) {
     if (CustomerPersonalField.all.contains(field)) {
       return canViewPersonalDetails;
     }

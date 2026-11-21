@@ -20,7 +20,7 @@ const SECTIONS = [
     title: "Customers directory",
     privilege: "customers",
     why: "Browse members and ops-safe profiles.",
-    how: "Dashboard → Customers. Use customerPii only when needed.",
+    how: "Dashboard → Customers. Contact/identity PII need separate grants.",
   },
   {
     id: "admin.dashboard.deletions",

@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/services/customer_directory_service.dart';
 
 /// Human-facing member identity for Admin (email / name — not raw UIDs).
 class AdminMemberIdentity {
@@ -25,7 +27,7 @@ class AdminMemberIdentity {
     if (e.isNotEmpty) return e;
     final n = fullLegalName.trim();
     if (n.isNotEmpty) return n;
-    return 'Unknown member';
+    return 'Customer ${customerOpaqueCode(uid)}';
   }
 
   String get displayName {
@@ -33,7 +35,7 @@ class AdminMemberIdentity {
     if (n.isNotEmpty) return n;
     final e = email.trim();
     if (e.isNotEmpty) return e.split('@').first;
-    return 'Member';
+    return 'Customer ${customerOpaqueCode(uid)}';
   }
 
   String get listLine {
@@ -58,14 +60,31 @@ class AdminMemberIdentity {
       emailVerified: data['emailVerified'] == true,
     );
   }
+
+  factory AdminMemberIdentity.fromSafeRow(CustomerDirectoryRow row) {
+    return AdminMemberIdentity(
+      uid: row.uid,
+      email: row.email,
+      fullLegalName: row.fullLegalName,
+      profilePhotoUrl: row.profilePhotoUrl,
+      planTier: row.planTier,
+      emailVerified: row.emailVerified,
+    );
+  }
 }
 
-/// Staff directory helpers: resolve members by email or uid for Admin UI.
+/// Staff directory helpers via [CustomerDirectoryService] callables.
+///
+/// Super admin may still use Firestore for KPI counts / recent list.
 class AdminMemberDirectory {
-  AdminMemberDirectory({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  AdminMemberDirectory({
+    FirebaseFirestore? firestore,
+    CustomerDirectoryService? customers,
+  })  : _db = firestore ?? FirebaseFirestore.instance,
+        _customers = customers ?? CustomerDirectoryService();
 
   final FirebaseFirestore _db;
+  final CustomerDirectoryService _customers;
   final Map<String, AdminMemberIdentity> _byUid = {};
 
   Future<AdminMemberIdentity?> byUid(String uid) async {
@@ -73,26 +92,53 @@ class AdminMemberDirectory {
     if (id.isEmpty) return null;
     final cached = _byUid[id];
     if (cached != null) return cached;
-    final snap = await _db.collection('users').doc(id).get();
-    if (!snap.exists) return null;
-    final identity = AdminMemberIdentity.fromDoc(snap);
-    _byUid[id] = identity;
-    return identity;
+    try {
+      final row = await _customers.byUid(id);
+      if (row == null) return null;
+      final identity = AdminMemberIdentity.fromSafeRow(row);
+      _byUid[id] = identity;
+      return identity;
+    } catch (_) {
+      // Why: super admin may still fall back to a direct get.
+      try {
+        final snap = await _db.collection('users').doc(id).get();
+        if (!snap.exists) return null;
+        final identity = AdminMemberIdentity.fromDoc(snap);
+        _byUid[id] = identity;
+        return identity;
+      } catch (_) {
+        return null;
+      }
+    }
   }
 
   /// Look up by registration email (preferred staff input).
   Future<AdminMemberIdentity?> byEmail(String rawEmail) async {
     final email = InputValidators.normalizeEmail(rawEmail);
     if (!InputValidators.email(email).isOk) return null;
-    final snap = await _db
-        .collection('users')
-        .where('email', isEqualTo: email)
-        .limit(1)
-        .get();
-    if (snap.docs.isEmpty) return null;
-    final identity = AdminMemberIdentity.fromDoc(snap.docs.first);
-    _byUid[identity.uid] = identity;
-    return identity;
+    try {
+      final row = await _customers.byEmail(email);
+      if (row != null) {
+        final identity = AdminMemberIdentity.fromSafeRow(row);
+        _byUid[identity.uid] = identity;
+        return identity;
+      }
+    } catch (_) {
+      /* fall through */
+    }
+    try {
+      final snap = await _db
+          .collection('users')
+          .where('email', isEqualTo: email)
+          .limit(1)
+          .get();
+      if (snap.docs.isEmpty) return null;
+      final identity = AdminMemberIdentity.fromDoc(snap.docs.first);
+      _byUid[identity.uid] = identity;
+      return identity;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Accepts email or uid; email is preferred when it looks like an address.
@@ -121,8 +167,6 @@ class AdminMemberDirectory {
         missing.add(id);
       }
     }
-    // Why: Firestore getAll is unavailable on all platforms; parallel gets are fine
-    // for Admin queue sizes (tens of rows).
     await Future.wait(missing.map((id) async {
       final identity = await byUid(id);
       if (identity != null) out[id] = identity;
@@ -131,29 +175,52 @@ class AdminMemberDirectory {
   }
 
   Stream<List<AdminMemberIdentity>> watchRecentRegistrations({int limit = 8}) {
-    return _db
-        .collection('users')
-        .orderBy('createdAt', descending: true)
-        .limit(limit)
-        .snapshots()
-        .map((snap) {
-      final rows = snap.docs.map(AdminMemberIdentity.fromDoc).toList();
-      for (final r in rows) {
-        _byUid[r.uid] = r;
+    // Why: staff cannot list users — use callable once; super admin may use
+    // live Firestore when rules allow.
+    return Stream.fromFuture(() async {
+      try {
+        final rows = await _customers.listDirectory(limit: limit);
+        final identities =
+            rows.map(AdminMemberIdentity.fromSafeRow).toList();
+        for (final r in identities) {
+          _byUid[r.uid] = r;
+        }
+        return identities;
+      } catch (_) {
+        final snap = await _db
+            .collection('users')
+            .orderBy('createdAt', descending: true)
+            .limit(limit)
+            .get();
+        final rows = snap.docs.map(AdminMemberIdentity.fromDoc).toList();
+        for (final r in rows) {
+          _byUid[r.uid] = r;
+        }
+        return rows;
       }
-      return rows;
-    });
+    }());
   }
 
   Future<int> countUsers({String? planTier, bool? emailVerified}) async {
-    Query<Map<String, dynamic>> q = _db.collection('users');
-    if (planTier != null) {
-      q = q.where('planTier', isEqualTo: planTier);
+    try {
+      Query<Map<String, dynamic>> q = _db.collection('users');
+      if (planTier != null) {
+        q = q.where('planTier', isEqualTo: planTier);
+      }
+      if (emailVerified != null) {
+        q = q.where('emailVerified', isEqualTo: emailVerified);
+      }
+      final agg = await q.count().get();
+      return agg.count ?? 0;
+    } catch (_) {
+      final rows = await _customers.listDirectory(limit: 80);
+      return rows.where((r) {
+        if (planTier != null && r.planTier != planTier) return false;
+        if (emailVerified != null && r.emailVerified != emailVerified) {
+          return false;
+        }
+        return true;
+      }).length;
     }
-    if (emailVerified != null) {
-      q = q.where('emailVerified', isEqualTo: emailVerified);
-    }
-    final agg = await q.count().get();
-    return agg.count ?? 0;
   }
 }

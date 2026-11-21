@@ -55,7 +55,8 @@ abstract final class AdminNavCatalog {
       module: 'customers',
       title: 'Customers directory',
       whyItExists: 'Browse members and ops-safe profiles.',
-      howToUse: 'Dashboard → Customers. Use customerPii only when needed.',
+      howToUse:
+          'Dashboard → Customers. Contact/identity PII need separate grants.',
       requiredPrivilege: AdminPrivilege.customers,
     ),
     AdminNavEntry(

@@ -11,14 +11,21 @@ void main() {
     test('super admin gets full assignable set', () {
       final p = effectiveAdminPrivileges(roles: ['superAdmin']);
       expect(p, containsAll(AdminPrivilege.assignable));
-      expect(p, contains(AdminPrivilege.customerPii));
+      expect(p, contains(AdminPrivilege.customerContactPii));
+      expect(p, contains(AdminPrivilege.customerIdentityPii));
     });
 
-    test('staff without stored list gets defaults without customerPii', () {
+    test('staff without stored list gets empty (default deny)', () {
       final p = effectiveAdminPrivileges(roles: ['staff']);
-      expect(p, contains(AdminPrivilege.customers));
-      expect(p, contains(AdminPrivilege.safety));
-      expect(p, isNot(contains(AdminPrivilege.customerPii)));
+      expect(p, isEmpty);
+    });
+
+    test('staff with empty stored list gets empty', () {
+      final p = effectiveAdminPrivileges(
+        roles: ['staff'],
+        storedPrivileges: const [],
+      );
+      expect(p, isEmpty);
     });
 
     test('staff with stored list is filtered to assignable', () {
@@ -26,9 +33,22 @@ void main() {
         roles: ['staff'],
         storedPrivileges: ['safety', 'customerPii', 'not-a-real-priv'],
       );
-      expect(p, containsAll(['safety', 'customerPii']));
+      expect(p, contains(AdminPrivilege.safety));
+      expect(p, contains(AdminPrivilege.customerContactPii));
+      expect(p, contains(AdminPrivilege.customerIdentityPii));
       expect(p, isNot(contains('not-a-real-priv')));
       expect(p, isNot(contains(AdminPrivilege.dashboard)));
+    });
+
+    test('expired privilege is dropped', () {
+      final p = effectiveAdminPrivileges(
+        roles: ['staff'],
+        storedPrivileges: ['safety', 'dashboard'],
+        privilegeMetaExpiresAt: {
+          'safety': DateTime.now().subtract(const Duration(hours: 1)),
+        },
+      );
+      expect(p, ['dashboard']);
     });
 
     test('partner-only gets partners privilege', () {
@@ -40,18 +60,8 @@ void main() {
   });
 
   group('adminTabsForRoles + privileges', () {
-    test('staff defaults still see full console tabs', () {
-      expect(
-        adminTabsForRoles(['staff']),
-        [
-          AdminConsoleTab.dashboard,
-          AdminConsoleTab.safety,
-          AdminConsoleTab.knowledge,
-          AdminConsoleTab.partners,
-          AdminConsoleTab.insights,
-          AdminConsoleTab.team,
-        ],
-      );
+    test('staff with no privileges sees no tabs', () {
+      expect(adminTabsForRoles(['staff']), isEmpty);
     });
 
     test('staff with only safety sees Safety tab only', () {
@@ -69,14 +79,21 @@ void main() {
     });
   });
 
-  group('customerCanViewPersonalDetails + privilege', () {
-    test('staff with customerPii grant can view PII', () {
+  group('customer contact vs identity PII', () {
+    test('staff with contact grant can view contact only', () {
       expect(
-        customerCanViewPersonalDetails(
+        customerCanViewContactDetails(
           ['staff'],
-          privileges: [AdminPrivilege.customerPii],
+          privileges: [AdminPrivilege.customerContactPii],
         ),
         isTrue,
+      );
+      expect(
+        customerCanViewIdentityDetails(
+          ['staff'],
+          privileges: [AdminPrivilege.customerContactPii],
+        ),
+        isFalse,
       );
     });
 
@@ -84,7 +101,7 @@ void main() {
       expect(
         customerCanViewPersonalDetails(
           ['staff'],
-          privileges: AdminPrivilege.staffDefaults,
+          privileges: const [],
         ),
         isFalse,
       );
@@ -165,7 +182,6 @@ void main() {
       adminPrivileges: effectiveAdminPrivileges(roles: ['superAdmin']),
     );
 
-    // Why: boss is also super — demoting "only" is fine when another remains.
     final ok = await access.setStaffRoles(
       superS,
       userId: 'only',
@@ -174,13 +190,9 @@ void main() {
     expect(ok.ok, isTrue);
     expect(store.rolesByUid['only'], ['staff']);
 
-    // Last remaining super besides self cannot demote self via this API anyway;
-    // demoting the only other when boss is the sole remaining is already done.
     store.rolesByUid['boss'] = ['superAdmin'];
     store.rolesByUid.remove('only');
     store.rolesByUid['last'] = ['staff', 'superAdmin'];
-    // Simulate only one other super with no boss in store as super for target
-    // last — boss demotes last while boss remains → ok.
     final demote = await access.setStaffRoles(
       superS,
       userId: 'last',

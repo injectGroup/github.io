@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/user_profile.dart';
 
@@ -18,6 +18,7 @@ class CustomerDirectoryRow {
     this.fullLegalName = '',
     this.email = '',
     this.profilePhotoUrl = '',
+    this.serverOpaqueCode = '',
   });
 
   final String uid;
@@ -31,34 +32,36 @@ class CustomerDirectoryRow {
   final String accountStatus;
   final DateTime? createdAt;
 
-  /// Populated from Firestore; UI must gate via [CustomerDisplay].
+  /// Populated only when contact PII privilege returned them from the callable.
   final String fullLegalName;
   final String email;
   final String profilePhotoUrl;
+  final String serverOpaqueCode;
 
-  String opaqueCode() => customerOpaqueCode(uid);
+  String opaqueCode() =>
+      serverOpaqueCode.isNotEmpty ? serverOpaqueCode : customerOpaqueCode(uid);
 
-  factory CustomerDirectoryRow.fromDoc(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
-    final data = doc.data() ?? const <String, dynamic>{};
-    final created = data['createdAt'];
-    final identity = data['identityLevel'];
-    final strikes = data['banStrikes'];
+  factory CustomerDirectoryRow.fromSafeMap(Map<String, dynamic> data) {
+    final createdMs = data['createdAt'];
     return CustomerDirectoryRow(
-      uid: doc.id,
+      uid: '${data['uid'] ?? ''}'.trim(),
       planTier: '${data['planTier'] ?? 'free'}'.trim().toLowerCase(),
       emailVerified: data['emailVerified'] == true,
       corridor: '${data['corridor'] ?? ''}'.trim().toLowerCase(),
       pathway: '${data['pathway'] ?? ''}'.trim(),
-      identityLevel: identity is num ? identity.toInt() : 0,
+      identityLevel:
+          data['identityLevel'] is num ? (data['identityLevel'] as num).toInt() : 0,
       banned: data['banned'] == true,
-      banStrikes: strikes is num ? strikes.toInt() : 0,
+      banStrikes:
+          data['banStrikes'] is num ? (data['banStrikes'] as num).toInt() : 0,
       accountStatus: '${data['accountStatus'] ?? ''}'.trim(),
-      createdAt: created is Timestamp ? created.toDate() : null,
+      createdAt: createdMs is num
+          ? DateTime.fromMillisecondsSinceEpoch(createdMs.toInt())
+          : null,
       fullLegalName: '${data['fullLegalName'] ?? ''}'.trim(),
       email: '${data['email'] ?? ''}'.trim().toLowerCase(),
       profilePhotoUrl: '${data['profilePhotoUrl'] ?? ''}'.trim(),
+      serverOpaqueCode: '${data['opaqueCode'] ?? ''}'.trim(),
     );
   }
 }
@@ -77,6 +80,8 @@ class CustomerServiceStats {
     this.workspaceFallingBehind = false,
     this.workspaceStreak = 0,
     this.reputationPoints = 0,
+    this.canViewContact = false,
+    this.canViewIdentity = false,
   });
 
   final CustomerDirectoryRow row;
@@ -90,136 +95,128 @@ class CustomerServiceStats {
   final bool workspaceFallingBehind;
   final int workspaceStreak;
   final int reputationPoints;
+  final bool canViewContact;
+  final bool canViewIdentity;
 }
 
-/// Loads customer directory + per-member service stats for Admin CRM.
+/// Loads customer directory + per-member service stats via Functions callables.
+///
+/// Why: App Store gate — staff must not client-read full `users/{uid}` docs.
 class CustomerDirectoryService {
-  CustomerDirectoryService({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  CustomerDirectoryService({FirebaseFunctions? functions})
+      : _functions = functions ?? FirebaseFunctions.instance;
 
-  final FirebaseFirestore _db;
+  final FirebaseFunctions _functions;
 
-  Stream<List<CustomerDirectoryRow>> watchDirectory({int limit = 40}) {
-    return _db
-        .collection('users')
-        .orderBy('createdAt', descending: true)
-        .limit(limit)
-        .snapshots()
-        .map((snap) => snap.docs.map(CustomerDirectoryRow.fromDoc).toList());
+  Future<List<CustomerDirectoryRow>> listDirectory({int limit = 40}) async {
+    final result = await _functions.httpsCallable('listCustomersSafe').call({
+      'limit': limit,
+    });
+    final data = Map<String, dynamic>.from(result.data as Map? ?? {});
+    final rows = (data['rows'] as List? ?? const [])
+        .map((e) => CustomerDirectoryRow.fromSafeMap(
+              Map<String, dynamic>.from(e as Map),
+            ))
+        .where((r) => r.uid.isNotEmpty)
+        .toList();
+    return rows;
+  }
+
+  /// Pull-to-refresh friendly stream wrapper (polls once per listen).
+  Stream<List<CustomerDirectoryRow>> watchDirectory({int limit = 40}) async* {
+    yield await listDirectory(limit: limit);
   }
 
   Future<CustomerDirectoryRow?> byUid(String uid) async {
-    final id = uid.trim();
-    if (id.isEmpty) return null;
-    final snap = await _db.collection('users').doc(id).get();
-    if (!snap.exists) return null;
-    return CustomerDirectoryRow.fromDoc(snap);
+    final stats = await loadServiceStats(uid);
+    return stats?.row;
   }
 
-  /// Super-admin email search; staff should not call this with raw email UX.
+  /// Contact-PII search — server enforces privilege.
   Future<CustomerDirectoryRow?> byEmail(String rawEmail) async {
     final email = rawEmail.trim().toLowerCase();
     if (!email.contains('@')) return null;
-    final snap = await _db
-        .collection('users')
-        .where('email', isEqualTo: email)
-        .limit(1)
-        .get();
-    if (snap.docs.isEmpty) return null;
-    return CustomerDirectoryRow.fromDoc(snap.docs.first);
+    // Why: no email query on users for staff; scan recent ops-safe list is weak —
+    // use getCustomerSafe only when uid known. Email search stays super-admin UX
+    // via list + client filter when contact fields are present.
+    final rows = await listDirectory(limit: 80);
+    for (final r in rows) {
+      if (r.email == email) return r;
+    }
+    return null;
   }
 
   Future<CustomerServiceStats?> loadServiceStats(String uid) async {
     final id = uid.trim();
     if (id.isEmpty) return null;
-    final userSnap = await _db.collection('users').doc(id).get();
-    if (!userSnap.exists) return null;
-    final row = CustomerDirectoryRow.fromDoc(userSnap);
-    final data = userSnap.data() ?? const <String, dynamic>{};
-    final profile = UserProfile.fromFirestore(data, uid: id);
+    final result = await _functions.httpsCallable('getCustomerSafe').call({
+      'userId': id,
+    });
+    final data = Map<String, dynamic>.from(result.data as Map? ?? {});
+    if (data['ok'] != true) return null;
+    final rowMap = Map<String, dynamic>.from(data['row'] as Map? ?? {});
+    final contact = data['contact'] is Map
+        ? Map<String, dynamic>.from(data['contact'] as Map)
+        : const <String, dynamic>{};
+    final identity = data['identity'] is Map
+        ? Map<String, dynamic>.from(data['identity'] as Map)
+        : const <String, dynamic>{};
+    final merged = {
+      ...rowMap,
+      ...contact,
+      ...identity,
+    };
+    final row = CustomerDirectoryRow.fromSafeMap(merged);
+    final journey = data['journey'] is Map
+        ? Map<String, dynamic>.from(data['journey'] as Map)
+        : const <String, dynamic>{};
+    final counts = data['counts'] is Map
+        ? Map<String, dynamic>.from(data['counts'] as Map)
+        : const <String, dynamic>{};
+    final workspace = data['workspace'] is Map
+        ? Map<String, dynamic>.from(data['workspace'] as Map)
+        : const <String, dynamic>{};
 
-    String journeyActive = '';
-    String journeyPathway = '';
-    String journeyReadiness = '';
-    try {
-      final j = await _db.collection('journeys').doc(id).get();
-      if (j.exists) {
-        final jd = j.data() ?? const <String, dynamic>{};
-        journeyActive = '${jd['activeStageId'] ?? ''}'.trim();
-        journeyPathway = '${jd['pathway'] ?? ''}'.trim();
-        journeyReadiness = '${jd['readinessStage'] ?? ''}'.trim();
-      }
-    } catch (_) {
-      // Why: missing journey doc is normal for brand-new registrations.
-    }
-
-    Future<int> countOpen(Query<Map<String, dynamic>> q) async {
-      try {
-        final agg = await q.count().get();
-        return agg.count ?? 0;
-      } catch (_) {
-        final snap = await q.limit(25).get();
-        return snap.docs.length;
-      }
-    }
-
-    final openFlags = await countOpen(
-      _db
-          .collection('moderationFlags')
-          .where('userId', isEqualTo: id)
-          .where('status', isEqualTo: 'open'),
+    final profile = UserProfile(
+      uid: id,
+      email: '${contact['email'] ?? ''}',
+      fullLegalName: '${contact['fullLegalName'] ?? ''}',
+      phoneUk: '${contact['phoneUk'] ?? ''}',
+      phoneNg: '${contact['phoneNg'] ?? ''}',
+      profilePhotoUrl: '${identity['profilePhotoUrl'] ?? ''}',
+      ukFullAddress: '${identity['ukFullAddress'] ?? ''}',
+      ngFullAddress: '${identity['ngFullAddress'] ?? ''}',
+      nin: '${identity['nin'] ?? ''}',
+      passportNumber: '${identity['passportNumber'] ?? ''}',
+      ukIdNumber: '${identity['ukIdNumber'] ?? ''}',
+      planTier: row.planTier == 'plus' ? PlanTier.plus : PlanTier.free,
+      emailVerified: row.emailVerified,
     );
-    final openEscalations = await countOpen(
-      _db
-          .collection('escalations')
-          .where('userId', isEqualTo: id)
-          .where('status', isEqualTo: 'open'),
-    );
-    final openFeedback = await countOpen(
-      _db
-          .collection('feedback')
-          .where('userId', isEqualTo: id)
-          .where('status', isEqualTo: 'open'),
-    );
-
-    var fallingBehind = false;
-    var streak = 0;
-    try {
-      final meta = await _db
-          .collection('users')
-          .doc(id)
-          .collection('workspaceMeta')
-          .doc('state')
-          .get();
-      if (meta.exists) {
-        final md = meta.data() ?? const <String, dynamic>{};
-        fallingBehind = md['fallingBehind'] == true;
-        final s = md['streak'];
-        streak = s is num ? s.toInt() : 0;
-      }
-    } catch (_) {
-      // Workspace meta is optional.
-    }
-
-    final rep = data['reputation'];
-    var points = 0;
-    if (rep is Map) {
-      final p = rep['points'];
-      points = p is num ? p.toInt() : 0;
-    }
 
     return CustomerServiceStats(
       row: row,
       profile: profile,
-      journeyActiveStageId: journeyActive,
-      journeyPathway: journeyPathway.isNotEmpty ? journeyPathway : row.pathway,
-      journeyReadiness: journeyReadiness,
-      openFlags: openFlags,
-      openEscalations: openEscalations,
-      openFeedback: openFeedback,
-      workspaceFallingBehind: fallingBehind,
-      workspaceStreak: streak,
-      reputationPoints: points,
+      journeyActiveStageId: '${journey['activeStageId'] ?? ''}'.trim(),
+      journeyPathway: '${journey['pathway'] ?? row.pathway}'.trim(),
+      journeyReadiness: '${journey['readinessStage'] ?? ''}'.trim(),
+      openFlags: counts['openFlags'] is num
+          ? (counts['openFlags'] as num).toInt()
+          : 0,
+      openEscalations: counts['openEscalations'] is num
+          ? (counts['openEscalations'] as num).toInt()
+          : 0,
+      openFeedback: counts['openFeedback'] is num
+          ? (counts['openFeedback'] as num).toInt()
+          : 0,
+      workspaceFallingBehind: workspace['fallingBehind'] == true,
+      workspaceStreak: workspace['streak'] is num
+          ? (workspace['streak'] as num).toInt()
+          : 0,
+      reputationPoints: data['reputationPoints'] is num
+          ? (data['reputationPoints'] as num).toInt()
+          : 0,
+      canViewContact: data['canViewContact'] == true,
+      canViewIdentity: data['canViewIdentity'] == true,
     );
   }
 }

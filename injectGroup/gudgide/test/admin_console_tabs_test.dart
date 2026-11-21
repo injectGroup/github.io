@@ -6,9 +6,23 @@ import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 
 void main() {
-  test('staff roles get Dashboard + full Admin console tabs including Team', () {
+  test('staff with no privileges sees no Admin tabs (default deny)', () {
+    expect(adminTabsForRoles(['staff']), isEmpty);
+  });
+
+  test('staff with packs sees matching tabs', () {
     expect(
-      adminTabsForRoles(['staff']),
+      adminTabsForRoles(
+        ['staff'],
+        privileges: const [
+          'dashboard',
+          'safety',
+          'knowledge',
+          'partners',
+          'insights',
+          'team',
+        ],
+      ),
       [
         AdminConsoleTab.dashboard,
         AdminConsoleTab.safety,

@@ -77,6 +77,7 @@ abstract class AdminAccessClient {
     SessionState session, {
     required String userId,
     required List<String> privileges,
+    Map<String, Map<String, dynamic>>? privilegeMeta,
   });
 
   /// Super admin: assign account roles (staff / partner / superAdmin).
@@ -323,6 +324,7 @@ class FakeAdminAccess implements AdminAccessClient {
     SessionState session, {
     required String userId,
     required List<String> privileges,
+    Map<String, Map<String, dynamic>>? privilegeMeta,
   }) async {
     if (!session.roles.contains('superAdmin')) {
       return const AdminSwitchResult(
@@ -348,9 +350,8 @@ class FakeAdminAccess implements AdminAccessClient {
       );
     }
     final allowed = AdminPrivilege.assignable.toSet();
-    final next = privileges
-        .map((e) => e.trim())
-        .where((e) => allowed.contains(e))
+    final next = expandLegacyPrivileges(privileges)
+        .where(allowed.contains)
         .toSet()
         .toList()
       ..sort();
@@ -477,6 +478,7 @@ class AdminAccessService implements AdminAccessClient {
 
     var roles = List<String>.from(session.roles);
     List<String>? storedPrivileges;
+    Map<String, DateTime?> privilegeMetaExpires = {};
     if (uid != null) {
       try {
         final snap = await _db.collection('users').doc(uid).get();
@@ -485,6 +487,8 @@ class AdminAccessService implements AdminAccessClient {
           roles = (data['roles'] as List).map((e) => '$e').toList();
         }
         storedPrivileges = parseStoredAdminPrivileges(data?['adminPrivileges']);
+        privilegeMetaExpires =
+            parsePrivilegeMeta(data?['adminPrivilegeMeta']);
       } catch (e, st) {
         debugPrint('admin roles read failed: $e\n$st');
       }
@@ -511,6 +515,7 @@ class AdminAccessService implements AdminAccessClient {
     final privileges = effectiveAdminPrivileges(
       roles: roles,
       storedPrivileges: storedPrivileges,
+      privilegeMetaExpiresAt: privilegeMetaExpires,
     );
 
     session.applyAdminAccess(
@@ -760,6 +765,7 @@ class AdminAccessService implements AdminAccessClient {
     SessionState session, {
     required String userId,
     required List<String> privileges,
+    Map<String, Map<String, dynamic>>? privilegeMeta,
   }) async {
     if (!session.roles.contains('superAdmin')) {
       return const AdminSwitchResult(
@@ -772,11 +778,15 @@ class AdminAccessService implements AdminAccessClient {
       return const AdminSwitchResult(ok: false, message: 'User required');
     }
     try {
-      final response =
-          await _functions.httpsCallable('setAdminPrivileges').call({
+      final payload = <String, dynamic>{
         'userId': uid,
         'privileges': privileges,
-      });
+      };
+      if (privilegeMeta != null && privilegeMeta.isNotEmpty) {
+        payload['privilegeMeta'] = privilegeMeta;
+      }
+      final response =
+          await _functions.httpsCallable('setAdminPrivileges').call(payload);
       final data = Map<String, dynamic>.from(response.data as Map? ?? {});
       if (data['ok'] == true) {
         return const AdminSwitchResult(ok: true);

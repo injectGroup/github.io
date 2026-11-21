@@ -59,12 +59,14 @@ class OpsAdminService {
   Future<AdminOpsResult> markDeletionContacted({
     required String requestId,
     String note = '',
+    bool identityVerified = false,
   }) async {
     try {
       final response =
           await _functions.httpsCallable('markDeletionContacted').call({
         'requestId': requestId,
         'note': note,
+        'identityVerified': identityVerified,
       });
       final data = Map<String, dynamic>.from(response.data as Map? ?? {});
       return AdminOpsResult(ok: data['ok'] == true);

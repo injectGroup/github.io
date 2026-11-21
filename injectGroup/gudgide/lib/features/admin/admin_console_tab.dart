@@ -98,6 +98,8 @@ String adminTabDeepLink(AdminConsoleTab tab) => switch (tab) {
 GudgideIcon adminPrivilegeIcon(String id) => switch (id) {
       AdminPrivilege.dashboard => GudgideIcon.home,
       AdminPrivilege.customers => GudgideIcon.user,
+      AdminPrivilege.customerContactPii => GudgideIcon.lock,
+      AdminPrivilege.customerIdentityPii => GudgideIcon.lock,
       AdminPrivilege.customerPii => GudgideIcon.lock,
       AdminPrivilege.deletions => GudgideIcon.delete,
       AdminPrivilege.feedback => GudgideIcon.feedback,
@@ -112,6 +114,8 @@ GudgideIcon adminPrivilegeIcon(String id) => switch (id) {
 String? adminPrivilegeDeepLink(String id) => switch (id) {
       AdminPrivilege.dashboard => 'admin.dashboard',
       AdminPrivilege.customers ||
+      AdminPrivilege.customerContactPii ||
+      AdminPrivilege.customerIdentityPii ||
       AdminPrivilege.customerPii =>
         'admin.dashboard.customers',
       AdminPrivilege.deletions => 'admin.dashboard.deletions',

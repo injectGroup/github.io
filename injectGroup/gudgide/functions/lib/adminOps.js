@@ -11,6 +11,7 @@ const {
   stageForStrike,
 } = require("./strikes");
 const { applyStrikePenalty } = require("./reputation");
+const customerSafe = require("./customerSafe");
 
 function normalizeEmail(email) {
   return String(email || "")
@@ -30,10 +31,33 @@ async function requireSuperAdmin(db, uid) {
   }
 }
 
+async function requireSafetyActor(db, actorUid) {
+  const roles = await loadRoles(db, actorUid);
+  const isSuper = roles.includes("superAdmin");
+  if (!isSuper && !roles.includes("staff")) {
+    throw new HttpsError("permission-denied", "Staff only");
+  }
+  const snap = await db.collection("users").doc(actorUid).get();
+  const privileges = customerSafe.effectivePrivileges(roles, snap.data() || {});
+  if (!isSuper && !customerSafe.hasPriv(privileges, "safety")) {
+    throw new HttpsError("permission-denied", "safety privilege required");
+  }
+  if (!isSuper) {
+    await customerSafe.assertTrainingComplete(
+      db,
+      actorUid,
+      privileges,
+      "safety"
+    );
+  }
+  return { roles, privileges, isSuper };
+}
+
 /**
  * Close or annotate a moderationFlags row.
  */
 async function updateModerationFlag(db, actorUid, { flagId, status, staffNote }) {
+  const actor = await requireSafetyActor(db, actorUid);
   const id = String(flagId || "").trim();
   if (!id) throw new HttpsError("invalid-argument", "flagId required");
   const nextStatus = String(status || "").trim();
@@ -43,6 +67,20 @@ async function updateModerationFlag(db, actorUid, { flagId, status, staffNote })
   const ref = db.collection("moderationFlags").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Flag not found");
+  const data = snap.data() || {};
+  const targetUid = String(data.userId || "").trim();
+  await customerSafe.assertNotSelfOrColleague(
+    db,
+    actorUid,
+    targetUid,
+    actor.isSuper
+  );
+  if (data.needsSuperAdminReview === true && !actor.isSuper) {
+    throw new HttpsError(
+      "failed-precondition",
+      "This case requires super admin review"
+    );
+  }
   const note = String(staffNote || "").trim().slice(0, 2000);
   await ref.set(
     {
@@ -123,6 +161,27 @@ async function reinstateMember(db, actorUid, { userId, banStrikes, closeOpenFlag
 }
 
 async function markFeedbackStatus(db, actorUid, { feedbackId, status }) {
+  const roles = await loadRoles(db, actorUid);
+  const isSuper = roles.includes("superAdmin");
+  if (!isSuper && !roles.includes("staff")) {
+    throw new HttpsError("permission-denied", "Staff only");
+  }
+  const userSnap = await db.collection("users").doc(actorUid).get();
+  const privileges = customerSafe.effectivePrivileges(
+    roles,
+    userSnap.data() || {}
+  );
+  if (!isSuper && !customerSafe.hasPriv(privileges, "feedback")) {
+    throw new HttpsError("permission-denied", "feedback privilege required");
+  }
+  if (!isSuper) {
+    await customerSafe.assertTrainingComplete(
+      db,
+      actorUid,
+      privileges,
+      "feedback"
+    );
+  }
   const id = String(feedbackId || "").trim();
   if (!id) throw new HttpsError("invalid-argument", "feedbackId required");
   const next = String(status || "").trim();
@@ -132,6 +191,13 @@ async function markFeedbackStatus(db, actorUid, { feedbackId, status }) {
   const ref = db.collection("feedback").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Feedback not found");
+  const data = snap.data() || {};
+  await customerSafe.assertNotSelfOrColleague(
+    db,
+    actorUid,
+    String(data.userId || ""),
+    isSuper
+  );
   await ref.set(
     {
       status: next,
@@ -144,7 +210,39 @@ async function markFeedbackStatus(db, actorUid, { feedbackId, status }) {
   return { ok: true, feedbackId: id, status: next };
 }
 
-async function markDeletionContacted(db, actorUid, { requestId, note }) {
+async function markDeletionContacted(
+  db,
+  actorUid,
+  { requestId, note, identityVerified }
+) {
+  const roles = await loadRoles(db, actorUid);
+  const isSuper = roles.includes("superAdmin");
+  if (!isSuper && !roles.includes("staff")) {
+    throw new HttpsError("permission-denied", "Staff only");
+  }
+  const userSnap = await db.collection("users").doc(actorUid).get();
+  const privileges = customerSafe.effectivePrivileges(
+    roles,
+    userSnap.data() || {}
+  );
+  if (
+    !isSuper &&
+    !customerSafe.hasPriv(privileges, "customerContactPii")
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "customerContactPii required to verify deletion identity"
+    );
+  }
+  if (!isSuper && !customerSafe.hasPriv(privileges, "deletions")) {
+    throw new HttpsError("permission-denied", "deletions privilege required");
+  }
+  if (identityVerified !== true) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Confirm identityVerified after matching registered email/phone"
+    );
+  }
   const id = String(requestId || "").trim();
   if (!id) throw new HttpsError("invalid-argument", "requestId required");
   const ref = db.collection("accountDeletionRequests").doc(id);
@@ -155,6 +253,8 @@ async function markDeletionContacted(db, actorUid, { requestId, note }) {
       staffContactedAt: FieldValue.serverTimestamp(),
       staffContactedByUid: actorUid,
       staffContactNote: String(note || "").trim().slice(0, 2000) || null,
+      identityVerifiedAt: FieldValue.serverTimestamp(),
+      identityVerifiedByUid: actorUid,
       updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true }
@@ -163,6 +263,7 @@ async function markDeletionContacted(db, actorUid, { requestId, note }) {
 }
 
 async function resolveEscalation(db, actorUid, { caseId, status, note }) {
+  const actor = await requireSafetyActor(db, actorUid);
   const id = String(caseId || "").trim();
   if (!id) throw new HttpsError("invalid-argument", "caseId required");
   const next = String(status || "closed").trim();
@@ -172,6 +273,19 @@ async function resolveEscalation(db, actorUid, { caseId, status, note }) {
   const ref = db.collection("escalations").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Escalation not found");
+  const data = snap.data() || {};
+  await customerSafe.assertNotSelfOrColleague(
+    db,
+    actorUid,
+    String(data.userId || data.targetAuthorId || ""),
+    actor.isSuper
+  );
+  if (data.needsSuperAdminReview === true && !actor.isSuper) {
+    throw new HttpsError(
+      "failed-precondition",
+      "This case requires super admin review"
+    );
+  }
   await ref.set(
     {
       status: next === "resolved" ? "closed" : next,
@@ -258,7 +372,8 @@ async function revokeAdminInvite(db, actorUid, { email }) {
 const ASSIGNABLE_ADMIN_PRIVILEGES = [
   "dashboard",
   "customers",
-  "customerPii",
+  "customerContactPii",
+  "customerIdentityPii",
   "deletions",
   "feedback",
   "safety",
@@ -268,10 +383,30 @@ const ASSIGNABLE_ADMIN_PRIVILEGES = [
   "team",
 ];
 
+function expandLegacyPrivilegeList(raw) {
+  const out = new Set();
+  for (const p of raw || []) {
+    const id = String(p || "").trim();
+    if (!id) continue;
+    if (id === "customerPii") {
+      out.add("customerContactPii");
+      out.add("customerIdentityPii");
+      continue;
+    }
+    out.add(id);
+  }
+  return [...out];
+}
+
 /**
  * Super admin replaces staff adminPrivileges[] (least-privilege Admin modules).
+ * Optional privilegeMeta: { [privId]: { expiresAtMs?: number } }
  */
-async function setAdminPrivileges(db, actorUid, { userId, privileges }) {
+async function setAdminPrivileges(
+  db,
+  actorUid,
+  { userId, privileges, privilegeMeta }
+) {
   await requireSuperAdmin(db, actorUid);
   const uid = String(userId || "").trim();
   if (!uid) throw new HttpsError("invalid-argument", "userId required");
@@ -285,11 +420,19 @@ async function setAdminPrivileges(db, actorUid, { userId, privileges }) {
   const raw = Array.isArray(privileges) ? privileges : [];
   const next = [
     ...new Set(
-      raw
-        .map((p) => String(p || "").trim())
-        .filter((p) => allowed.has(p))
+      expandLegacyPrivilegeList(raw).filter((p) => allowed.has(p))
     ),
   ].sort();
+  const metaIn =
+    privilegeMeta && typeof privilegeMeta === "object" ? privilegeMeta : {};
+  const metaOut = {};
+  for (const p of next) {
+    const entry = metaIn[p];
+    const ms = entry?.expiresAtMs != null ? Number(entry.expiresAtMs) : null;
+    if (ms != null && Number.isFinite(ms) && ms > Date.now()) {
+      metaOut[p] = { expiresAt: Timestamp.fromMillis(ms) };
+    }
+  }
   const userRef = db.collection("users").doc(uid);
   const snap = await userRef.get();
   if (!snap.exists) throw new HttpsError("not-found", "User not found");
@@ -309,6 +452,7 @@ async function setAdminPrivileges(db, actorUid, { userId, privileges }) {
   await userRef.set(
     {
       adminPrivileges: next,
+      adminPrivilegeMeta: metaOut,
       adminPrivilegesUpdatedAt: FieldValue.serverTimestamp(),
       adminPrivilegesUpdatedByUid: actorUid,
       updatedAt: FieldValue.serverTimestamp(),
@@ -322,7 +466,7 @@ async function setAdminPrivileges(db, actorUid, { userId, privileges }) {
       String(err?.message || err).slice(0, 200)
     )
   );
-  return { ok: true, userId: uid, privileges: next };
+  return { ok: true, userId: uid, privileges: next, privilegeMeta: metaOut };
 }
 
 /**
@@ -400,12 +544,7 @@ async function setStaffRoles(db, actorUid, { userId, roles }) {
 
 /** Privilege → training session ids (mirrors staff_training_catalog.dart). */
 const TRAINING_BY_PRIVILEGE = {
-  dashboard: "session.dashboard",
-  safety: "session.safety",
-  knowledge: "session.knowledge",
-  partners: "session.partners",
-  insights: "session.insights",
-  team: "session.team",
+  ...customerSafe.TRAINING_BY_PRIVILEGE,
 };
 
 async function ensureStaffTrainingSessions(db, uid, privileges) {
@@ -439,6 +578,124 @@ async function ensureStaffTrainingSessions(db, uid, privileges) {
   });
 }
 
+const CASE_COLLECTIONS = {
+  moderationFlags: "moderationFlags",
+  escalations: "escalations",
+  feedback: "feedback",
+};
+
+/**
+ * Claim / unclaim a Safety or feedback case (assignedToUid).
+ */
+async function claimAdminCase(
+  db,
+  actorUid,
+  { collection, caseId, claim }
+) {
+  const colKey = String(collection || "").trim();
+  const col = CASE_COLLECTIONS[colKey];
+  if (!col) {
+    throw new HttpsError(
+      "invalid-argument",
+      "collection must be moderationFlags, escalations, or feedback"
+    );
+  }
+  const id = String(caseId || "").trim();
+  if (!id) throw new HttpsError("invalid-argument", "caseId required");
+
+  if (col === "feedback") {
+    const roles = await loadRoles(db, actorUid);
+    const isSuper = roles.includes("superAdmin");
+    const userSnap = await db.collection("users").doc(actorUid).get();
+    const privileges = customerSafe.effectivePrivileges(
+      roles,
+      userSnap.data() || {}
+    );
+    if (!isSuper && !customerSafe.hasPriv(privileges, "feedback")) {
+      throw new HttpsError("permission-denied", "feedback privilege required");
+    }
+  } else {
+    await requireSafetyActor(db, actorUid);
+  }
+
+  const ref = db.collection(col).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Case not found");
+  const data = snap.data() || {};
+  const roles = await loadRoles(db, actorUid);
+  const isSuper = roles.includes("superAdmin");
+  await customerSafe.assertNotSelfOrColleague(
+    db,
+    actorUid,
+    String(data.userId || data.targetAuthorId || ""),
+    isSuper
+  );
+
+  const shouldClaim = claim !== false;
+  if (shouldClaim) {
+    const current = String(data.assignedToUid || "").trim();
+    if (current && current !== actorUid && !isSuper) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Case already claimed by another staff member"
+      );
+    }
+    await ref.set(
+      {
+        assignedToUid: actorUid,
+        claimedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return { ok: true, caseId: id, assignedToUid: actorUid };
+  }
+
+  if (
+    String(data.assignedToUid || "") !== actorUid &&
+    !isSuper
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "Only the assignee or super admin can unclaim"
+    );
+  }
+  await ref.set(
+    {
+      assignedToUid: FieldValue.delete(),
+      claimedAt: FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return { ok: true, caseId: id, assignedToUid: null };
+}
+
+/**
+ * When staff flag/report someone they recently messaged in the same room,
+ * mark needsSuperAdminReview so they cannot self-close the dual-hat conflict.
+ */
+async function markDualHatConflictIfNeeded(
+  db,
+  actorUid,
+  { roomId, targetUid }
+) {
+  const room = String(roomId || "").trim();
+  const target = String(targetUid || "").trim();
+  if (!room || !target || target === actorUid) return { flagged: false };
+  const since = Timestamp.fromMillis(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const snap = await db
+    .collection("chatRooms")
+    .doc(room)
+    .collection("messages")
+    .where("authorUid", "==", actorUid)
+    .where("createdAt", ">=", since)
+    .limit(1)
+    .get();
+  if (snap.empty) return { flagged: false };
+  return { flagged: true };
+}
+
 module.exports = {
   updateModerationFlag,
   reinstateMember,
@@ -450,6 +707,9 @@ module.exports = {
   revokeAdminInvite,
   setAdminPrivileges,
   setStaffRoles,
+  claimAdminCase,
+  markDualHatConflictIfNeeded,
+  ensureStaffTrainingSessions,
   ASSIGNABLE_ADMIN_PRIVILEGES,
   normalizeEmail,
 };

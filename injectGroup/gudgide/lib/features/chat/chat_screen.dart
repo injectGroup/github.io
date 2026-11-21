@@ -1159,11 +1159,32 @@ class _ChatScreenState extends State<ChatScreen> {
             topicTags: _topicTags,
           );
 
+    final isStaffHat = session.roles.contains('staff') ||
+        session.roles.contains('superAdmin');
+
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
         return Column(
           children: [
+            // Why: dual-hat App Store narrative — staff in Chat are peers, not mods.
+            if (isStaffHat)
+              Material(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withValues(alpha: 0.55),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: Text(
+                    'Member mode — Admin tools are not available here',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
               child: Row(

@@ -104,6 +104,8 @@ class StaffModerationFlag {
     this.strikeNumber,
     this.stage,
     this.needsStaffReview = false,
+    this.needsSuperAdminReview = false,
+    this.assignedToUid = '',
     this.createdAt,
     this.staffNote = '',
   });
@@ -117,6 +119,8 @@ class StaffModerationFlag {
   final int? strikeNumber;
   final String? stage;
   final bool needsStaffReview;
+  final bool needsSuperAdminReview;
+  final String assignedToUid;
   final DateTime? createdAt;
   final String staffNote;
 
@@ -135,6 +139,8 @@ class StaffModerationFlag {
       strikeNumber: (data['strikeNumber'] as num?)?.toInt(),
       stage: data['stage']?.toString(),
       needsStaffReview: data['needsStaffReview'] == true,
+      needsSuperAdminReview: data['needsSuperAdminReview'] == true,
+      assignedToUid: '${data['assignedToUid'] ?? ''}'.trim(),
       createdAt: created is Timestamp ? created.toDate() : null,
       staffNote: '${data['staffNote'] ?? ''}',
     );

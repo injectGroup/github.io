@@ -24,9 +24,11 @@ test("planStrike still increments toward ban", () => {
 
 const { ASSIGNABLE_ADMIN_PRIVILEGES } = require("../lib/adminOps");
 
-test("assignable admin privileges include customers and customerPii", () => {
+test("assignable admin privileges include customers and split PII", () => {
   assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("customers"));
-  assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("customerPii"));
+  assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("customerContactPii"));
+  assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("customerIdentityPii"));
+  assert.equal(ASSIGNABLE_ADMIN_PRIVILEGES.includes("customerPii"), false);
   assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("safety"));
   assert.equal(ASSIGNABLE_ADMIN_PRIVILEGES.includes("ops"), false);
 });

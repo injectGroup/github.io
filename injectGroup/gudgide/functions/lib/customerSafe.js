@@ -1,0 +1,476 @@
+/**
+ * Staff CRM callables — ops-safe customer payloads + audited PII layers.
+ * Why: Flutter must not read full users/{uid} for staff; App Store gate.
+ */
+
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { HttpsError } = require("firebase-functions/v2/https");
+const { getAuth } = require("firebase-admin/auth");
+
+const ASSIGNABLE = new Set([
+  "dashboard",
+  "customers",
+  "customerContactPii",
+  "customerIdentityPii",
+  "deletions",
+  "feedback",
+  "safety",
+  "knowledge",
+  "partners",
+  "insights",
+  "team",
+]);
+
+const TRAINING_BY_PRIVILEGE = {
+  dashboard: "session.dashboard",
+  customers: "session.customers",
+  customerContactPii: "session.customerContact",
+  customerIdentityPii: "session.customerIdentity",
+  deletions: "session.deletions",
+  feedback: "session.feedback",
+  safety: "session.safety",
+  knowledge: "session.knowledge",
+  partners: "session.partners",
+  insights: "session.insights",
+  team: "session.team",
+};
+
+const PII_VIEW_HOURLY_LIMIT = 20;
+
+function opaqueCode(uid) {
+  const id = String(uid || "").trim();
+  if (!id) return "M-????";
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (Math.imul(31, h) + id.charCodeAt(i)) | 0;
+  }
+  const s = Math.abs(h).toString(36).toUpperCase().padStart(4, "0");
+  return `M-${s.slice(0, 4)}`;
+}
+
+async function loadRoles(db, uid) {
+  const snap = await db.collection("users").doc(uid).get();
+  return snap.data()?.roles || [];
+}
+
+function expandLegacyPrivileges(list) {
+  const out = new Set();
+  for (const p of list || []) {
+    const id = String(p || "").trim();
+    if (!id) continue;
+    if (id === "customerPii") {
+      out.add("customerContactPii");
+      out.add("customerIdentityPii");
+      continue;
+    }
+    out.add(id);
+  }
+  return [...out];
+}
+
+function effectivePrivileges(roles, data) {
+  const roleSet = new Set((roles || []).map(String));
+  if (roleSet.has("superAdmin")) return [...ASSIGNABLE];
+  if (!roleSet.has("staff") && roleSet.has("partner")) return ["partners"];
+  if (!roleSet.has("staff")) return [];
+  const stored = data?.adminPrivileges;
+  if (!Array.isArray(stored) || stored.length === 0) return [];
+  const meta = data?.adminPrivilegeMeta || {};
+  const now = Date.now();
+  const expanded = expandLegacyPrivileges(stored);
+  return expanded
+    .filter((p) => ASSIGNABLE.has(p))
+    .filter((p) => {
+      const exp = meta[p]?.expiresAt;
+      if (!exp) return true;
+      const ms = exp.toMillis ? exp.toMillis() : Number(exp);
+      return Number.isFinite(ms) ? ms > now : true;
+    })
+    .sort();
+}
+
+function hasPriv(privileges, id) {
+  return (privileges || []).includes(id);
+}
+
+async function requireStaffActor(db, uid) {
+  const roles = await loadRoles(db, uid);
+  if (!roles.includes("staff") && !roles.includes("superAdmin")) {
+    throw new HttpsError("permission-denied", "Staff only");
+  }
+  const snap = await db.collection("users").doc(uid).get();
+  const privileges = effectivePrivileges(roles, snap.data() || {});
+  return { roles, privileges, isSuper: roles.includes("superAdmin") };
+}
+
+async function assertTrainingComplete(db, uid, privileges, requiredPriv) {
+  const sessionIds = new Set(["session.system"]);
+  if (requiredPriv && TRAINING_BY_PRIVILEGE[requiredPriv]) {
+    sessionIds.add(TRAINING_BY_PRIVILEGE[requiredPriv]);
+  }
+  // Why: privacy/dual-hat briefing lives on system + contact session when PII.
+  if (
+    requiredPriv === "customerContactPii" ||
+    requiredPriv === "customerIdentityPii" ||
+    requiredPriv === "customers"
+  ) {
+    sessionIds.add("session.system");
+  }
+  const snap = await db.collection("staffTraining").doc(uid).get();
+  const sessions = snap.data()?.sessions || {};
+  for (const sid of sessionIds) {
+    if (sessions[sid]?.status !== "completed") {
+      throw new HttpsError(
+        "failed-precondition",
+        `Complete training session ${sid} before continuing`
+      );
+    }
+  }
+}
+
+async function assertNotSelfOrColleague(db, actorUid, targetUid, isSuper) {
+  const target = String(targetUid || "").trim();
+  if (!target) return;
+  if (target === actorUid) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Cannot open or act on your own member account"
+    );
+  }
+  if (isSuper) return;
+  const roles = await loadRoles(db, target);
+  if (roles.includes("staff") || roles.includes("superAdmin")) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Colleague accounts require super admin"
+    );
+  }
+}
+
+async function writeAdminAudit(db, entry) {
+  await db.collection("adminAudit").add({
+    ...entry,
+    at: FieldValue.serverTimestamp(),
+  });
+}
+
+async function checkPiiRateLimit(db, actorUid) {
+  const since = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000);
+  const snap = await db
+    .collection("adminAudit")
+    .where("actorUid", "==", actorUid)
+    .where("action", "in", [
+      "viewCustomerContactPii",
+      "viewCustomerIdentityPii",
+    ])
+    .where("at", ">=", since)
+    .limit(PII_VIEW_HOURLY_LIMIT + 1)
+    .get();
+  if (snap.size > PII_VIEW_HOURLY_LIMIT) {
+    await writeAdminAudit(db, {
+      actorUid,
+      action: "piiViewRateAnomaly",
+      targetUid: null,
+      count: snap.size,
+    });
+    throw new HttpsError(
+      "resource-exhausted",
+      "PII view rate limit exceeded — super admin has been notified"
+    );
+  }
+}
+
+function opsRowFromUser(uid, data) {
+  const created = data.createdAt;
+  return {
+    uid,
+    opaqueCode: opaqueCode(uid),
+    planTier: String(data.planTier || "free").toLowerCase(),
+    emailVerified: data.emailVerified === true,
+    corridor: String(data.corridor || "").toLowerCase(),
+    pathway: String(data.pathway || ""),
+    identityLevel:
+      typeof data.identityLevel === "number" ? data.identityLevel : 0,
+    banned: data.banned === true,
+    banStrikes: typeof data.banStrikes === "number" ? data.banStrikes : 0,
+    accountStatus: String(data.accountStatus || ""),
+    createdAt: created?.toMillis ? created.toMillis() : null,
+    roles: Array.isArray(data.roles) ? data.roles.map(String) : [],
+  };
+}
+
+function contactLayer(data) {
+  return {
+    fullLegalName: String(data.fullLegalName || "").trim(),
+    email: String(data.email || "").trim().toLowerCase(),
+    phone: String(data.phone || data.phoneUk || data.phoneNg || "").trim(),
+    phoneUk: String(data.phoneUk || "").trim(),
+    phoneNg: String(data.phoneNg || "").trim(),
+  };
+}
+
+function identityLayer(data) {
+  return {
+    profilePhotoUrl: String(data.profilePhotoUrl || "").trim(),
+    fullAddress: String(data.fullAddress || "").trim(),
+    ukFullAddress: String(data.ukFullAddress || "").trim(),
+    ngFullAddress: String(data.ngFullAddress || "").trim(),
+    nin: String(data.nin || "").trim(),
+    ninImageUrl: String(data.ninImageUrl || "").trim(),
+    passportNumber: String(data.passportNumber || "").trim(),
+    passportImageUrl: String(data.passportImageUrl || "").trim(),
+    ukIdNumber: String(data.ukIdNumber || "").trim(),
+    ukIdImageUrl: String(data.ukIdImageUrl || "").trim(),
+    ukIdType: String(data.ukIdType || "").trim(),
+    dateOfBirth: data.dateOfBirth || null,
+  };
+}
+
+async function listCustomersSafe(db, actorUid, { limit, cursorCreatedAt }) {
+  const actor = await requireStaffActor(db, actorUid);
+  if (!actor.isSuper && !hasPriv(actor.privileges, "customers")) {
+    throw new HttpsError("permission-denied", "customers privilege required");
+  }
+  if (!actor.isSuper) {
+    await assertTrainingComplete(db, actorUid, actor.privileges, "customers");
+  }
+  const lim = Math.min(Math.max(Number(limit) || 40, 1), 80);
+  let q = db.collection("users").orderBy("createdAt", "desc").limit(lim);
+  if (cursorCreatedAt) {
+    q = q.startAfter(Timestamp.fromMillis(Number(cursorCreatedAt)));
+  }
+  const snap = await q.get();
+  const canContact =
+    actor.isSuper || hasPriv(actor.privileges, "customerContactPii");
+  const rows = [];
+  for (const doc of snap.docs) {
+    const data = doc.data() || {};
+    // Why: staff directory never lists other staff/superAdmin accounts.
+    const roles = data.roles || [];
+    if (
+      !actor.isSuper &&
+      (roles.includes("staff") || roles.includes("superAdmin"))
+    ) {
+      continue;
+    }
+    if (doc.id === actorUid) continue;
+    const row = opsRowFromUser(doc.id, data);
+    if (canContact) {
+      Object.assign(row, contactLayer(data));
+    }
+    rows.push(row);
+  }
+  return {
+    ok: true,
+    rows,
+    canViewContact: canContact,
+    canViewIdentity:
+      actor.isSuper || hasPriv(actor.privileges, "customerIdentityPii"),
+  };
+}
+
+async function getCustomerSafe(db, actorUid, { userId, reason }) {
+  const actor = await requireStaffActor(db, actorUid);
+  if (!actor.isSuper && !hasPriv(actor.privileges, "customers")) {
+    throw new HttpsError("permission-denied", "customers privilege required");
+  }
+  if (!actor.isSuper) {
+    await assertTrainingComplete(db, actorUid, actor.privileges, "customers");
+  }
+  const uid = String(userId || "").trim();
+  if (!uid) throw new HttpsError("invalid-argument", "userId required");
+  await assertNotSelfOrColleague(db, actorUid, uid, actor.isSuper);
+
+  const snap = await db.collection("users").doc(uid).get();
+  if (!snap.exists) throw new HttpsError("not-found", "Customer not found");
+  const data = snap.data() || {};
+  const canContact =
+    actor.isSuper || hasPriv(actor.privileges, "customerContactPii");
+  const canIdentity =
+    actor.isSuper || hasPriv(actor.privileges, "customerIdentityPii");
+
+  if (canContact || canIdentity) {
+    await checkPiiRateLimit(db, actorUid);
+  }
+
+  const row = opsRowFromUser(uid, data);
+  const payload = {
+    ok: true,
+    row,
+    canViewContact: canContact,
+    canViewIdentity: canIdentity,
+    contact: null,
+    identity: null,
+    journey: null,
+    counts: { openFlags: 0, openEscalations: 0, openFeedback: 0 },
+    workspace: { fallingBehind: false, streak: 0 },
+    reputationPoints: 0,
+  };
+
+  if (canContact) {
+    payload.contact = contactLayer(data);
+    await writeAdminAudit(db, {
+      actorUid,
+      action: "viewCustomerContactPii",
+      targetUid: uid,
+      reason: String(reason || "").trim().slice(0, 500) || null,
+    });
+  }
+  if (canIdentity) {
+    payload.identity = identityLayer(data);
+    await writeAdminAudit(db, {
+      actorUid,
+      action: "viewCustomerIdentityPii",
+      targetUid: uid,
+      reason: String(reason || "").trim().slice(0, 500) || null,
+    });
+  }
+
+  try {
+    const j = await db.collection("journeys").doc(uid).get();
+    if (j.exists) {
+      const jd = j.data() || {};
+      payload.journey = {
+        activeStageId: String(jd.activeStageId || ""),
+        pathway: String(jd.pathway || ""),
+        readinessStage: String(jd.readinessStage || ""),
+      };
+    }
+  } catch (_) {
+    /* optional */
+  }
+
+  async function countOpen(col, field) {
+    try {
+      const c = await db
+        .collection(col)
+        .where(field, "==", uid)
+        .where("status", "==", "open")
+        .count()
+        .get();
+      return c.data().count || 0;
+    } catch (_) {
+      const s = await db
+        .collection(col)
+        .where(field, "==", uid)
+        .where("status", "==", "open")
+        .limit(25)
+        .get();
+      return s.size;
+    }
+  }
+
+  payload.counts.openFlags = await countOpen("moderationFlags", "userId");
+  payload.counts.openEscalations = await countOpen("escalations", "userId");
+  payload.counts.openFeedback = await countOpen("feedback", "userId");
+
+  try {
+    const meta = await db
+      .collection("users")
+      .doc(uid)
+      .collection("workspaceMeta")
+      .doc("state")
+      .get();
+    if (meta.exists) {
+      const md = meta.data() || {};
+      payload.workspace = {
+        fallingBehind: md.fallingBehind === true,
+        streak: typeof md.streak === "number" ? md.streak : 0,
+      };
+    }
+  } catch (_) {
+    /* optional */
+  }
+
+  const rep = data.reputation;
+  if (rep && typeof rep.points === "number") {
+    payload.reputationPoints = rep.points;
+  }
+
+  return payload;
+}
+
+/**
+ * Strip expired privilege grants (scheduled).
+ */
+async function stripExpiredPrivileges(db) {
+  const snap = await db
+    .collection("users")
+    .where("roles", "array-contains", "staff")
+    .limit(200)
+    .get();
+  const now = Date.now();
+  let updated = 0;
+  for (const doc of snap.docs) {
+    const data = doc.data() || {};
+    const priv = Array.isArray(data.adminPrivileges)
+      ? data.adminPrivileges.map(String)
+      : [];
+    const meta = data.adminPrivilegeMeta || {};
+    if (!priv.length) continue;
+    const next = [];
+    const nextMeta = { ...meta };
+    let changed = false;
+    for (const p of priv) {
+      const exp = meta[p]?.expiresAt;
+      const ms = exp?.toMillis ? exp.toMillis() : null;
+      if (ms != null && ms <= now) {
+        changed = true;
+        delete nextMeta[p];
+        continue;
+      }
+      next.push(p);
+    }
+    if (!changed) continue;
+    await doc.ref.set(
+      {
+        adminPrivileges: next,
+        adminPrivilegeMeta: nextMeta,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    updated += 1;
+  }
+  return { ok: true, updated };
+}
+
+/**
+ * Super-admin MFA: require second factor on the ID token when available.
+ * Falls back to users/{uid}.mfaEnrolledAt for platforms that enroll offline.
+ */
+async function requireSuperAdminMfa(db, request, actorUid) {
+  const roles = await loadRoles(db, actorUid);
+  if (!roles.includes("superAdmin")) return;
+  const token = request.auth?.token || {};
+  const firebaseClaim = token.firebase || {};
+  const secondFactor = firebaseClaim.sign_in_second_factor;
+  if (secondFactor) return;
+  const snap = await db.collection("users").doc(actorUid).get();
+  if (snap.data()?.mfaEnrolledAt) {
+    // Why: enrolled but this session may not have refreshed the second factor —
+    // still require a recent MFA challenge marker set by the client after verify.
+    if (snap.data()?.mfaSessionOkUntil?.toMillis?.() > Date.now()) return;
+  }
+  throw new HttpsError(
+    "failed-precondition",
+    "Super admin must enroll and use MFA before this action"
+  );
+}
+
+module.exports = {
+  listCustomersSafe,
+  getCustomerSafe,
+  stripExpiredPrivileges,
+  requireSuperAdminMfa,
+  effectivePrivileges,
+  assertNotSelfOrColleague,
+  assertTrainingComplete,
+  hasPriv,
+  writeAdminAudit,
+  TRAINING_BY_PRIVILEGE,
+  ASSIGNABLE,
+  opaqueCode,
+  loadRoles,
+  getAuth,
+};

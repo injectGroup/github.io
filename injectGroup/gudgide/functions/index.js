@@ -1623,10 +1623,23 @@ exports.reportChatMessage = onCall({ secrets: [mailPass] }, async (request) => {
     targetAuthorId,
     String(messageSnap.data()?.text || "")
   );
+  // Why: dual-hat staff who recently posted in the same room cannot self-resolve.
+  let needsSuperAdminReview = false;
+  try {
+    const dual = await adminOps.markDualHatConflictIfNeeded(db, report.reporterUid, {
+      roomId: report.roomId,
+      targetUid: targetAuthorId,
+    });
+    needsSuperAdminReview = dual.flagged === true;
+  } catch (_) {
+    needsSuperAdminReview = false;
+  }
+
   const caseRef = db.collection("escalations").doc(caseDoc.caseId);
   try {
     await caseRef.create({
       ...caseDoc.doc,
+      needsSuperAdminReview,
       createdAt: FieldValue.serverTimestamp(),
     });
   } catch (err) {
@@ -4639,6 +4652,8 @@ exports.updateModerationFlag = onCall(async (request) => {
 
 exports.reinstateMember = onCall(async (request) => {
   const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
   return adminOps.reinstateMember(db, uid, request.data || {});
 });
 
@@ -4659,6 +4674,8 @@ exports.resolveEscalation = onCall(async (request) => {
 
 exports.grantMemberPlan = onCall(async (request) => {
   const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
   return adminOps.grantMemberPlan(db, uid, request.data || {});
 });
 
@@ -4674,14 +4691,74 @@ exports.revokeAdminInvite = onCall(async (request) => {
 
 exports.setAdminPrivileges = onCall(async (request) => {
   const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
   return adminOps.setAdminPrivileges(db, uid, request.data || {});
 });
 
 /** Super admin: assign staff / superAdmin / partner roles on an account. */
 exports.setStaffRoles = onCall(async (request) => {
   const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
   return adminOps.setStaffRoles(db, uid, request.data || {});
 });
+
+/** Staff CRM: ops-safe customer directory (no raw users/{uid} client reads). */
+exports.listCustomersSafe = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  return customerSafe.listCustomersSafe(db, uid, request.data || {});
+});
+
+/** Staff CRM: one customer dossier with privilege-gated PII + audit. */
+exports.getCustomerSafe = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  return customerSafe.getCustomerSafe(db, uid, request.data || {});
+});
+
+/** Claim / unclaim Safety or feedback cases. */
+exports.claimAdminCase = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.claimAdminCase(db, uid, request.data || {});
+});
+
+/** Super admin: mark MFA enrolled after client TOTP enrollment. */
+exports.markSuperAdminMfaEnrolled = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const roles = (await db.collection("users").doc(uid).get()).data()?.roles || [];
+  if (!roles.includes("superAdmin")) {
+    throw new HttpsError("permission-denied", "Super admin only");
+  }
+  const hours = Math.min(
+    12,
+    Math.max(1, Number(request.data?.sessionHours) || 8)
+  );
+  await db
+    .collection("users")
+    .doc(uid)
+    .set(
+      {
+        mfaEnrolledAt: FieldValue.serverTimestamp(),
+        mfaSessionOkUntil: Timestamp.fromMillis(
+          Date.now() + hours * 60 * 60 * 1000
+        ),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  return { ok: true };
+});
+
+/** Hourly: strip expired temporary privilege grants. */
+exports.stripExpiredAdminPrivileges = onSchedule(
+  { schedule: "every 60 minutes" },
+  async () => {
+    const customerSafe = require("./lib/customerSafe");
+    return customerSafe.stripExpiredPrivileges(db);
+  }
+);
 
 /** Public/auth: which destination ISO codes are live (defaults to GB). */
 exports.getLaunchedDestinations = onCall(async () => {

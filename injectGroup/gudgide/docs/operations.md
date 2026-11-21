@@ -12,6 +12,11 @@
 - Authorized domains include `localhost` (Chrome `flutter run`), `gudgide.web.app`, `gudgide.firebaseapp.com`, `gudgide.com`, `gudgide.app`
 - `CONFIGURATION_NOT_FOUND` on `accounts:signUp` means Auth was never initialized — run Identity Platform `initializeAuth` then enable `signIn.email`
 
+## Super admin MFA + break-glass
+- Super-admin privilege / reinstate / plan-grant callables require MFA (`markSuperAdminMfaEnrolled` + TOTP on the Auth user).
+- **Break-glass (no in-app backdoor):** if the sole super-admin account is lost, recover via Firebase Console (project `gudgide`) with an owner GCP account: reset Auth user MFA factors, or set `users/{uid}.roles` to include `superAdmin` for a verified recovery operator, then document the change in the signed ops log. Keep `config/adminBootstrap.superAdminUid` consistent after recovery.
+- Prefer at least two enrolled super admins before production scale.
+
 ## AI cost controls
 - Free members get 10 one-time starter credits; Plus gets 150 messages and 10 grounded turns per month — see [design/pricing-and-billing.md](./design/pricing-and-billing.md).
 - Set a GCP budget alert on `gudgide`; review Vertex spend monthly against active Plus members.

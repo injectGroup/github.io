@@ -225,9 +225,46 @@ class _RequestTile extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () async {
+                  final verified = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) {
+                      var checked = false;
+                      return StatefulBuilder(
+                        builder: (ctx, setLocal) {
+                          return AlertDialog(
+                            title: const Text('Verify identity'),
+                            content: CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              value: checked,
+                              onChanged: (v) =>
+                                  setLocal(() => checked = v == true),
+                              title: const Text(
+                                'I verified the requester against the '
+                                'registered email or phone on file',
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: checked
+                                    ? () => Navigator.pop(ctx, true)
+                                    : null,
+                                child: const Text('Confirm contacted'),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  );
+                  if (verified != true || !context.mounted) return;
                   final result = await OpsAdminService().markDeletionContacted(
                     requestId: item.id,
                     note: 'Contacted from Admin Overview',
+                    identityVerified: true,
                   );
                   if (!context.mounted) return;
                   TopNoticeMessenger.of(context).showSnackBar(
