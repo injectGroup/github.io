@@ -115,6 +115,11 @@ class FakeAccountAuth implements AccountAuthClient {
     required String password,
     required String fullLegalName,
   }) async {
+    final failure = nextRegisterFailureCode;
+    if (failure != null) {
+      nextRegisterFailureCode = null;
+      throw FirebaseAuthException(code: failure);
+    }
     final key = email.trim().toLowerCase();
     if (_passwords.containsKey(key)) {
       throw FirebaseAuthException(code: 'email-already-in-use');
@@ -168,6 +173,9 @@ class FakeAccountAuth implements AccountAuthClient {
 
   /// When set, the next [sendPasswordResetEmail] throws this code once.
   String? nextPasswordResetFailureCode;
+
+  /// When set, the next [registerWithEmailPassword] throws this code once.
+  String? nextRegisterFailureCode;
 
   @override
   Future<void> sendPasswordResetEmail(String email) async {

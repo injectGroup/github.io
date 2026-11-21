@@ -66,6 +66,7 @@ Future<SessionState> _openSignIn(
   RagClient? guide,
   bool remembered = true,
   bool consentOnFile = true,
+  bool startInSignIn = false,
 }) async {
   // Why: a device that remembers an account has already been through the
   // permission step, so sign-in tests start with consent saved.
@@ -80,7 +81,7 @@ Future<SessionState> _openSignIn(
         ).toJson(),
       ),
   });
-  if (remembered) {
+  if (remembered && !startInSignIn) {
     await tester.runAsync(
       () => RememberedAccountStore().remember(email: _ada, firstName: 'Ada'),
     );
@@ -95,12 +96,47 @@ Future<SessionState> _openSignIn(
         locationGate: FakeLocationGate(),
         accountAuth: auth,
         ragClient: guide ?? _RecordingRag(),
+        startInSignIn: startInSignIn,
       ),
     ),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
   return session;
+}
+
+/// Log-in launch → “I’m new” → name + email → create-password step.
+Future<void> _reachCreatePassword(
+  WidgetTester tester, {
+  required FakeAccountAuth auth,
+  RagClient? guide,
+}) async {
+  final turns = ScriptedRagClient([
+    guideSays(
+      'Got it — new.member@example.com. What’s your first name?',
+      actions: [setField('email', 'new.member@example.com')],
+    ),
+    guideSays(
+      'Nice to meet you, Ada Okafor.',
+      actions: [
+        setField('firstName', 'Ada'),
+        setField('lastName', 'Okafor'),
+      ],
+    ),
+  ]);
+  await _openSignIn(
+    tester,
+    auth: auth,
+    guide: guide ?? turns,
+    remembered: false,
+    startInSignIn: true,
+  );
+  await _tap(tester, 'I’m new — create an account');
+  await _send(tester, 'new.member@example.com');
+  await _send(tester, 'Ada Okafor');
+  expect(find.widgetWithText(FilledButton, 'Yes, that’s right'), findsOneWidget);
+  await _tap(tester, 'Yes, that’s right');
+  expect(find.text('Type your password…'), findsOneWidget);
 }
 
 Future<void> _send(WidgetTester tester, String text) async {
@@ -321,6 +357,53 @@ void main() {
 
       expect(find.textContaining('too many sign-in attempts'), findsOneWidget);
       expect(find.textContaining('too-many-requests'), findsNothing);
+    });
+  });
+
+  group('create-password unlock', () {
+    testWidgets('a refused create-password attempt stays typeable',
+        (tester) async {
+      await _reachCreatePassword(tester, auth: FakeAccountAuth());
+
+      await _send(tester, 'short');
+      expect(find.textContaining('Use at least 8 characters'), findsWidgets);
+      expect(
+        tester.widget<ChatSendButton>(find.byType(ChatSendButton)).busy,
+        isFalse,
+      );
+
+      await tester.enterText(find.byType(TextField), 'Another-try-99');
+      await tester.pump();
+      // Why: obscure TextField can expose the value more than once in the tree.
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Another-try-99',
+      );
+    });
+
+    testWidgets(
+        'Auth register failure unlocks the create-password box for retry',
+        (tester) async {
+      final auth = FakeAccountAuth()..nextRegisterFailureCode = 'weak-password';
+      await _reachCreatePassword(tester, auth: auth);
+
+      await _send(tester, 'password123');
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).enabled,
+        isNot(false),
+      );
+      expect(
+        tester.widget<ChatSendButton>(find.byType(ChatSendButton)).busy,
+        isFalse,
+      );
+      expect(find.textContaining('stronger password'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Retry-Pass-99');
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Retry-Pass-99',
+      );
     });
   });
 

@@ -213,8 +213,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Bumped on each composer submit and on early unlock after Auth failure so
   /// a stale `finally` cannot clear busy for a newer in-flight attempt.
   int _composerSubmitGen = 0;
-  /// Remounts the account TextField (Flutter web can keep a blinking caret on
-  /// an input that no longer accepts keystrokes after obscure clear/submit).
+  /// Remounts the account TextField. Flutter web and iOS can keep a caret on
+  /// an obscure input that no longer accepts keystrokes after clear/submit or
+  /// after switching into a masked password step.
   int _composerFieldEpoch = 0;
   String _firstName = '';
   String _lastName = '';
@@ -1563,6 +1564,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final email = InputValidators.normalizeEmail(widget.session.profile.email);
     final passwordCheck = InputValidators.newPassword(password, email: email);
     if (!passwordCheck.isOk) {
+      // Why: same as sign-in — unlock/remount before any chat so a refused
+      // create-password attempt cannot leave the iOS/web obscure box dead.
+      _unlockAccountComposer();
       _pushAi(passwordCheck.message ?? 'Choose a stronger password.');
       return;
     }
@@ -1580,6 +1584,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         await _trySignInOrRecover(email: email, password: password);
         return;
       }
+      // Why: unlock before guide narrate — a stalled callable must not lock
+      // the create-password box (parity with _pushSignInFailure).
+      _unlockAccountComposer();
       final fallback = switch (e.code) {
         'invalid-email' =>
           'That email does not look valid. What’s the email we should use?',
@@ -1607,6 +1614,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
       _pushAi(text);
     } catch (e) {
+      _unlockAccountComposer();
       _pushAi(
         'I could not create the account yet: $e. Please try again.',
       );
@@ -1753,8 +1761,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   /// Why: Auth already failed (or was refused locally). Unlock before any guide
   /// call so a stalled / slow narrate cannot leave the password box dead —
-  /// especially on Flutter web, where a cleared obscure TextField can keep a
-  /// blinking caret that ignores keys. Remounts the field and restores focus.
+  /// on Flutter web and iOS, a cleared obscure TextField can keep a caret that
+  /// ignores keys. Remounts the field and restores focus.
   /// Bumps [_composerSubmitGen] so the submit's stale `finally` cannot clear a
   /// later attempt's busy flag.
   void _unlockAccountComposer() {
@@ -1948,6 +1956,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _chatMode = false;
       _gateStage = _AccessGateStage.awaitOtp;
     });
+    // Why: OTP entry must not wait on guide narrate — same lock risk as
+    // password retry after Auth already succeeded.
+    _unlockAccountComposer();
     final fallback = debugCode == null
         ? 'Account created. Check your inbox for a confirmation number, then type it here.'
         : 'Account created. We emailed a confirmation number to $email. '
@@ -2759,9 +2770,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _detailsConfirmed = true;
       _failedGuideText = null;
       _chatMode = false;
+      _showSecret = false;
       _gateStage = _AccessGateStage.password;
+      // Why: remount when switching into an obscure field — iOS can leave the
+      // previous (email/name) UITextField non-interactive after obscure flips.
+      _composerFieldEpoch++;
     });
     _pushAi(_passwordPrompt);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _composerFocus.requestFocus();
+    });
   }
 
   /// Buttons above the account composer: Retry after a guide failure, the
@@ -3060,8 +3079,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               key: ValueKey('account-composer-$_composerFieldEpoch'),
                               controller: _composer,
                               focusNode: _composerFocus,
-                              // Why: never disable for busy — web re-enable can
-                              // stick. Epoch Key remounts after obscure clear.
+                              // Why: never disable for busy — web/iOS re-enable
+                              // can stick. Epoch Key remounts after obscure clear.
                               // Why: password steps are a secure (obscured) box.
                               // Their keyboard is plain text, not visiblePassword
                               // and not the email keyboard, so @ and other symbols
