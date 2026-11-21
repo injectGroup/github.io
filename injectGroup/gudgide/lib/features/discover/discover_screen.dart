@@ -22,7 +22,9 @@ class _DiscoverCategory {
 
   final String id;
   final String label;
-  final GudgideBrandIcon icon;
+
+  /// Why: submenus use tintable text icons; 3D clay is main menubar only.
+  final GudgideIcon icon;
 }
 
 class DiscoverScreen extends StatefulWidget {
@@ -56,22 +58,22 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       const _DiscoverCategory(
         id: 'Religious',
         label: 'Religious',
-        icon: GudgideBrandIcon.discoverFaith,
+        icon: GudgideIcon.groups,
       ),
       const _DiscoverCategory(
         id: 'Shops',
         label: 'Shops',
-        icon: GudgideBrandIcon.discoverStores,
+        icon: GudgideIcon.tag,
       ),
       const _DiscoverCategory(
         id: 'Services',
         label: 'Services',
-        icon: GudgideBrandIcon.discoverServices,
+        icon: GudgideIcon.handshake,
       ),
       const _DiscoverCategory(
         id: 'Support',
         label: 'Support',
-        icon: GudgideBrandIcon.discoverSupport,
+        icon: GudgideIcon.supportAgent,
       ),
     ];
     if (FeatureFlags.companyListings) {
@@ -79,7 +81,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         const _DiscoverCategory(
           id: 'Travel',
           label: 'Travel',
-          icon: GudgideBrandIcon.discoverTravel,
+          icon: GudgideIcon.flightTakeoff,
         ),
       );
     }
@@ -464,9 +466,13 @@ class _DiscoverCategoryBottomBar extends StatelessWidget {
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: AppBrandIcon(
+                            child: AppIcon(
                               cat.icon,
                               size: 22,
+                              color: cat.id == selectedId
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                              forceSvg: true,
                               semanticLabel: cat.label,
                             ),
                           ),
