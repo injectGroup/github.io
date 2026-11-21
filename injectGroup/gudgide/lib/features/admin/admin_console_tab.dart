@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 
 /// Admin console sections (bottom nav destinations).
@@ -37,11 +36,11 @@ String adminTabLabel(AdminConsoleTab tab) => switch (tab) {
       AdminConsoleTab.team => 'Team',
     };
 
-IconData adminTabIcon(AdminConsoleTab tab) => switch (tab) {
-      AdminConsoleTab.dashboard => GudgideIcons.home,
-      AdminConsoleTab.safety => GudgideIcons.shield,
-      AdminConsoleTab.knowledge => GudgideIcons.document,
-      AdminConsoleTab.partners => GudgideIcons.handshake,
-      AdminConsoleTab.insights => GudgideIcons.insights,
-      AdminConsoleTab.team => GudgideIcons.groups,
+GudgideIcon adminTabIcon(AdminConsoleTab tab) => switch (tab) {
+      AdminConsoleTab.dashboard => GudgideIcon.home,
+      AdminConsoleTab.safety => GudgideIcon.shield,
+      AdminConsoleTab.knowledge => GudgideIcon.document,
+      AdminConsoleTab.partners => GudgideIcon.handshake,
+      AdminConsoleTab.insights => GudgideIcon.insights,
+      AdminConsoleTab.team => GudgideIcon.groups,
     };

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 
@@ -131,7 +132,7 @@ class RelocationProfilesPanel extends StatelessWidget {
                       ].join('\n'),
                     ),
                     isThreeLine: true,
-                    trailing: const Icon(GudgideIcons.chevronRight),
+                    trailing: const AppIcon(GudgideIcon.chevronRight),
                     onTap: () => CustomerProfileScreen.open(
                       context,
                       uid: doc.id,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -161,10 +162,11 @@ class _AdminAlertTile extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       leading: CircleAvatar(
         backgroundColor: scheme.primaryContainer,
-        child: Icon(
+        child: AppIcon(
           _iconFor(item.type),
           size: 20,
           color: scheme.onPrimaryContainer,
+          forceSvg: true,
         ),
       ),
       title: Text(
@@ -187,26 +189,26 @@ class _AdminAlertTile extends StatelessWidget {
           ],
         ],
       ),
-      trailing: Icon(GudgideIcons.circle, size: 10, color: scheme.error),
+      trailing: AppIcon(GudgideIcon.circle, size: 10, color: scheme.error),
       onTap: onTap,
     );
   }
 
-  IconData _iconFor(String type) {
+  GudgideIcon _iconFor(String type) {
     if (type.contains('flag') || type.contains('moderation')) {
-      return GudgideIcons.flag;
+      return GudgideIcon.flag;
     }
-    if (type.contains('feedback')) return GudgideIcons.feedback;
-    if (type.contains('deletion')) return GudgideIcons.personOff;
-    if (type.contains('report')) return GudgideIcons.warning;
-    if (type.contains('knowledge')) return GudgideIcons.document;
-    if (type.contains('partner')) return GudgideIcons.handshake;
+    if (type.contains('feedback')) return GudgideIcon.feedback;
+    if (type.contains('deletion')) return GudgideIcon.personOff;
+    if (type.contains('report')) return GudgideIcon.warning;
+    if (type.contains('knowledge')) return GudgideIcon.document;
+    if (type.contains('partner')) return GudgideIcon.handshake;
     if (type.contains('keyword') || type.contains('cluster')) {
-      return GudgideIcons.insights;
+      return GudgideIcon.insights;
     }
     if (type.contains('invite') || type.contains('team')) {
-      return GudgideIcons.groups;
+      return GudgideIcon.groups;
     }
-    return GudgideIcons.notifications;
+    return GudgideIcon.notifications;
   }
 }

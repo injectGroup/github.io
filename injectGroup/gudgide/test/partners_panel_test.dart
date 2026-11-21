@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/features/admin/partners_panel.dart';
 import 'package:gudgide/services/partner_service.dart';
@@ -118,8 +119,18 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Active'), findsOneWidget);
     expect(find.text('Before this partner can go live'), findsOneWidget);
     expect(find.text('Organisation details checked'), findsOneWidget);
-    expect(find.byIcon(GudgideIcons.checkCircle), findsOneWidget);
-    expect(find.byIcon(GudgideIcons.radioOff), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AppIcon && w.icon == GudgideIcon.checkCircle,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AppIcon && w.icon == GudgideIcon.radioOff,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('moving a partner asks first, then calls the server with the note', (tester) async {

@@ -226,14 +226,14 @@ class _NotificationTile extends StatelessWidget {
         alignment: Alignment.centerLeft,
         color: scheme.primaryContainer,
         foreground: scheme.onPrimaryContainer,
-        icon: GudgideIcons.email,
+        icon: GudgideIcon.email,
         label: 'Read',
       ),
       secondaryBackground: _SwipeBanner(
         alignment: Alignment.centerRight,
         color: scheme.errorContainer,
         foreground: scheme.onErrorContainer,
-        icon: GudgideIcons.delete,
+        icon: GudgideIcon.delete,
         label: 'Delete',
       ),
       confirmDismiss: onConfirmSwipe,
@@ -267,7 +267,7 @@ class _NotificationTile extends StatelessWidget {
             ],
           ],
         ),
-        trailing: Icon(GudgideIcons.circle, size: 10, color: scheme.error),
+        trailing: AppIcon(GudgideIcon.circle, size: 10, color: scheme.error),
         onTap: onTap,
       ),
     );
@@ -286,7 +286,7 @@ class _SwipeBanner extends StatelessWidget {
   final Alignment alignment;
   final Color color;
   final Color foreground;
-  final IconData icon;
+  final GudgideIcon icon;
   final String label;
 
   @override
@@ -301,7 +301,7 @@ class _SwipeBanner extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (alignment == Alignment.centerLeft) ...[
-                Icon(icon, color: foreground, size: 20),
+                AppIcon(icon, color: foreground, size: 20, forceSvg: true),
                 const SizedBox(width: 8),
                 Text(
                   label,
@@ -319,7 +319,7 @@ class _SwipeBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(icon, color: foreground, size: 20),
+                AppIcon(icon, color: foreground, size: 20, forceSvg: true),
               ],
             ],
           ),

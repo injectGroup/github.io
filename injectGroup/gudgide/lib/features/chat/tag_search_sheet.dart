@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
@@ -98,7 +99,7 @@ class _TagSearchSheetState extends State<TagSearchSheet> {
                   textInputAction: TextInputAction.search,
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(GudgideIcons.search),
+                    prefixIcon: const AppIcon(GudgideIcon.search),
                     hintText: isMention
                         ? 'Search @ members'
                         : 'Search # topics',

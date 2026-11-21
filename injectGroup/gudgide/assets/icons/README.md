@@ -26,24 +26,31 @@ Style source of truth for brand/nav: 3D matte clay (suitcase / plane / house / s
 
 ## Flutter
 
-### Icon font (tintable like Material)
+### Chrome icons (tintable like Material)
+
+Prefer **SVG via `AppIcon`** for in-app chrome (reliable tint; works with hot reload):
 
 ```dart
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 
-Icon(GudgideIcons.search, color: scheme.primary);
-Icon(GudgideIcons.flag, size: 16); // IconTheme color when omitted
+AppIcon(GudgideIcon.search, color: scheme.primary, forceSvg: true);
+AppIcon(GudgideIcon.flag, size: 16, forceSvg: true);
 ```
 
-Regenerate after adding/editing outline SVGs:
+Optional **icon font** (`GudgideIcons` / `IconData`) for true `Icon(...)` slots. After adding/changing the font in `pubspec.yaml`, do a **full restart** (hot reload will not load new font assets — missing glyphs show as □/X).
+
+```dart
+Icon(GudgideIcons.search, color: scheme.primary);
+```
+
+Regenerate the font after editing outline SVGs:
 
 ```bash
 cd scripts/icon-font && npm install && npm run generate
 ```
 
 ### Asset widgets (clay / brand)
-
-Use `AppIcon(GudgideIcon.xxx)` from `lib/widgets/app_icon.dart`.
 
 ```dart
 AppIcon(GudgideIcon.navChat, filled: selected, color: scheme.onSurface);

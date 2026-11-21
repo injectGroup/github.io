@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/customer_directory_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -166,8 +167,7 @@ class _CustomerProfileBody extends StatelessWidget {
                     backgroundColor: Theme.of(context)
                         .colorScheme
                         .surfaceContainerHighest,
-                    child: Icon(
-                      GudgideIcons.groups,
+                    child: AppIcon(GudgideIcon.groups,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),

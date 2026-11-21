@@ -579,7 +579,7 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: () => _then(widget.onReply!),
-                    icon: const Icon(GudgideIcons.reply, size: 18),
+                    icon: const AppIcon(GudgideIcon.reply, size: 18),
                     label: const Text('Reply'),
                   ),
                 ),
@@ -589,7 +589,7 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _then(widget.onReport!),
-                    icon: const Icon(GudgideIcons.flag, size: 18),
+                    icon: const AppIcon(GudgideIcon.flag, size: 18),
                     label: const Text('Report'),
                   ),
                 ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 
 /// One selectable module inside an Admin section tab.
@@ -15,7 +17,7 @@ class AdminModule {
   final String id;
   final String label;
   final String? subtitle;
-  final IconData? icon;
+  final GudgideIcon? icon;
   final WidgetBuilder builder;
 }
 
@@ -116,7 +118,12 @@ class _AdminModuleShellState extends State<AdminModuleShell> {
                   child: FilterChip(
                     avatar: m.icon == null
                         ? null
-                        : Icon(m.icon, size: 18, color: scheme.onSurface),
+                        : AppIcon(
+                            m.icon!,
+                            size: 18,
+                            color: scheme.onSurface,
+                            forceSvg: true,
+                          ),
                     label: Text(m.label),
                     selected: m.id == selected.id,
                     onSelected: (_) => setState(() => _selectedId = m.id),

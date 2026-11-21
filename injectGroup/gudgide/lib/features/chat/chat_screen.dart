@@ -1596,7 +1596,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     if (isAi)
                       TextButton.icon(
                         onPressed: () => _openAiReport(m.text),
-                        icon: const Icon(GudgideIcons.flag, size: 16),
+                        icon: const AppIcon(GudgideIcon.flag, size: 16),
                         label: const Text('Report this reply'),
                       ),
                   ],
@@ -1816,7 +1816,7 @@ class _RoomBubble extends StatelessWidget {
                 if (onReportReply != null)
                   TextButton.icon(
                     onPressed: onReportReply,
-                    icon: const Icon(GudgideIcons.flag, size: 16),
+                    icon: const AppIcon(GudgideIcon.flag, size: 16),
                     label: const Text('Report this reply'),
                   ),
                 if (!isAi && !isMine) ...[
@@ -1833,7 +1833,7 @@ class _RoomBubble extends StatelessWidget {
                         if (onReply != null)
                           _BubbleAction(
                             onPressed: onReply,
-                            icon: const Icon(GudgideIcons.reply, size: 16),
+                            icon: const AppIcon(GudgideIcon.reply, size: 16),
                             label: 'Reply',
                           ),
                         _BubbleAction(
@@ -1852,7 +1852,7 @@ class _RoomBubble extends StatelessWidget {
                         if (onReport != null)
                           _BubbleAction(
                             onPressed: onReport,
-                            icon: const Icon(GudgideIcons.flag, size: 16),
+                            icon: const AppIcon(GudgideIcon.flag, size: 16),
                             label: 'Report',
                           ),
                       ],

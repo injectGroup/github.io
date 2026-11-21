@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
@@ -170,7 +171,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                           children: [
                             _KpiCard(
                               width: tileW,
-                              icon: GudgideIcons.personAdd,
+                              icon: GudgideIcon.personAdd,
                               label: 'Registrations',
                               value: '${data.registrations}',
                               detail:
@@ -180,7 +181,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                             _KpiCard(
                               width: tileW,
-                              icon: GudgideIcons.premium,
+                              icon: GudgideIcon.premium,
                               label: 'Subscriptions',
                               value: '${data.plusSubscriptions}',
                               detail:
@@ -195,7 +196,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                             _KpiCard(
                               width: tileW,
-                              icon: GudgideIcons.flag,
+                              icon: GudgideIcon.flag,
                               label: 'Open targets',
                               value: '${data.openTargets}',
                               detail: 'Flags, reports, reviews, deletions',
@@ -209,7 +210,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                             _KpiCard(
                               width: tileW,
-                              icon: GudgideIcons.shield,
+                              icon: GudgideIcon.shield,
                               label: 'Safety queue',
                               value:
                                   '${data.openFlags + data.openReports}',
@@ -233,7 +234,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                       child: Column(
                         children: [
                           _SectionSummaryTile(
-                            icon: GudgideIcons.groups,
+                            icon: GudgideIcon.groups,
                             title: 'Customers',
                             detail: widget.canViewCustomerPii
                                 ? '${data.registrations} members · full PII'
@@ -241,7 +242,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             onTap: () => AdminFocus.requestCustomers(),
                           ),
                           _SectionSummaryTile(
-                            icon: GudgideIcons.document,
+                            icon: GudgideIcon.document,
                             title: 'Knowledge',
                             detail: data.knowledgePending == 0
                                 ? 'No reviews waiting'
@@ -254,7 +255,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                           ),
                           _SectionSummaryTile(
-                            icon: GudgideIcons.handshake,
+                            icon: GudgideIcon.handshake,
                             title: 'Partners',
                             detail: '${data.partners} in CRM',
                             onTap: () => AdminFocus.request(
@@ -265,7 +266,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                           ),
                           _SectionSummaryTile(
-                            icon: GudgideIcons.insights,
+                            icon: GudgideIcon.insights,
                             title: 'Insights',
                             detail: 'Keywords · journey · relocation',
                             onTap: () => AdminFocus.request(
@@ -277,7 +278,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                           ),
                           if (widget.isSuperAdmin)
                             _SectionSummaryTile(
-                              icon: GudgideIcons.groups,
+                              icon: GudgideIcon.groups,
                               title: 'Team',
                               detail: data.pendingInvites == 0
                                   ? 'No pending invites'
@@ -290,7 +291,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                               ),
                             ),
                           _SectionSummaryTile(
-                            icon: GudgideIcons.feedback,
+                            icon: GudgideIcon.feedback,
                             title: 'Feedback',
                             detail: data.openFeedback == 0
                                 ? 'Inbox clear'
@@ -303,7 +304,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                           ),
                           _SectionSummaryTile(
-                            icon: GudgideIcons.supportAgent,
+                            icon: GudgideIcon.supportAgent,
                             title: 'HITL escalations',
                             detail: data.openHitl == 0
                                 ? 'No open cases'
@@ -351,8 +352,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                                         )
                                       : CircleAvatar(
                                           radius: 18,
-                                          child: Icon(
-                                            GudgideIcons.groups,
+                                          child: AppIcon(GudgideIcon.groups,
                                             size: 18,
                                             color: scheme.onSurfaceVariant,
                                           ),
@@ -374,8 +374,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                                       emailVerified: m.emailVerified,
                                     ),
                                   ),
-                                  trailing: const Icon(
-                                    GudgideIcons.chevronRight,
+                                  trailing: const AppIcon(GudgideIcon.chevronRight,
                                   ),
                                   onTap: () => CustomerProfileScreen.open(
                                     context,
@@ -430,7 +429,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       trailing:
-                                          const Icon(GudgideIcons.chevronRight),
+                                          const AppIcon(GudgideIcon.chevronRight),
                                       onTap: () => AdminFocus.requestDeepLink(
                                         n.deepLink,
                                       ),
@@ -600,7 +599,7 @@ class _KpiCard extends StatelessWidget {
   });
 
   final double width;
-  final IconData icon;
+  final GudgideIcon icon;
   final String label;
   final String value;
   final String detail;
@@ -629,7 +628,7 @@ class _KpiCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 20, color: accent),
+                AppIcon(icon, size: 20, color: accent, forceSvg: true),
                 const SizedBox(height: 8),
                 Text(
                   value,
@@ -663,7 +662,7 @@ class _SectionSummaryTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final GudgideIcon icon;
   final String title;
   final String detail;
   final VoidCallback onTap;
@@ -675,11 +674,11 @@ class _SectionSummaryTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
         backgroundColor: scheme.primary.withValues(alpha: 0.12),
-        child: Icon(icon, color: scheme.primary, size: 20),
+        child: AppIcon(icon, color: scheme.primary, size: 20, forceSvg: true),
       ),
       title: Text(title),
       subtitle: Text(detail),
-      trailing: const Icon(GudgideIcons.chevronRight),
+      trailing: const AppIcon(GudgideIcon.chevronRight),
       onTap: onTap,
     );
   }

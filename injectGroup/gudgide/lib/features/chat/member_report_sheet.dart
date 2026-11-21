@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/member_report_rules.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/member_report_service.dart';
@@ -143,8 +144,8 @@ class _MemberReportSheetState extends State<MemberReportSheet> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(rule.label),
                   trailing: _selected == rule
-                      ? const Icon(GudgideIcons.checkCircle)
-                      : const Icon(GudgideIcons.radioOff),
+                      ? const AppIcon(GudgideIcon.checkCircle)
+                      : const AppIcon(GudgideIcon.radioOff),
                   onTap: _busy ? null : () => setState(() => _selected = rule),
                 ),
               TextField(

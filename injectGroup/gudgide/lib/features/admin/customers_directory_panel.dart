@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
@@ -181,7 +182,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                       hintText: canPii
                           ? 'customer@email.com'
                           : 'Staff: browse list · no email search',
-                      prefixIcon: const Icon(GudgideIcons.search),
+                      prefixIcon: const AppIcon(GudgideIcon.search),
                     ),
                     onSubmitted: (_) => _runSearch(),
                     onChanged: (_) => setState(() {}),
@@ -237,8 +238,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                               )
                             : CircleAvatar(
                                 radius: 18,
-                                child: Icon(
-                                  GudgideIcons.groups,
+                                child: AppIcon(GudgideIcon.groups,
                                   size: 18,
                                   color: Theme.of(context)
                                       .colorScheme
@@ -263,7 +263,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                             emailVerified: m.emailVerified,
                           ),
                         ),
-                        trailing: const Icon(GudgideIcons.chevronRight),
+                        trailing: const AppIcon(GudgideIcon.chevronRight),
                         onTap: () => _openProfile(m.uid),
                       ),
                   ],

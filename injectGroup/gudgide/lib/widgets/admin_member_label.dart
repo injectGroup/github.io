@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
@@ -106,8 +107,7 @@ class _AdminMemberLabelState extends State<AdminMemberLabel> {
             children: [
               Flexible(child: Text(label, style: widget.style)),
               const SizedBox(width: 4),
-              Icon(
-                GudgideIcons.chevronRight,
+              AppIcon(GudgideIcon.chevronRight,
                 size: 16,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
