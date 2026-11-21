@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
@@ -10,21 +9,19 @@ import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
-/// Company ops Dashboard — ownership header + cross-section KPI summary.
+/// Company ops Dashboard — focus band + KPI grid + section queues.
 ///
-/// Layout inspiration (structure only): greeting + focus + KPI grid + queues.
+/// Staff identity lives on [StaffProfileScreen] (header chip), not here.
 /// Visual language stays GudGide AppSectionCard / cream–gold chrome.
 class AdminDashboardPanel extends StatefulWidget {
   const AdminDashboardPanel({
     super.key,
-    required this.session,
     this.isSuperAdmin = false,
     this.firestore,
     this.directory,
     this.onOpenNotifications,
   });
 
-  final SessionState session;
   final bool isSuperAdmin;
   final FirebaseFirestore? firestore;
   final AdminMemberDirectory? directory;
@@ -126,84 +123,22 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
     await _snapshot;
   }
 
-  String get _greeting {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  }
-
-  String get _firstName {
-    final full = widget.session.profile.fullLegalName.trim();
-    if (full.isEmpty) {
-      final email = widget.session.profile.email.trim();
-      if (email.contains('@')) return email.split('@').first;
-      return 'Admin';
-    }
-    return full.split(RegExp(r'\s+')).first;
-  }
-
-  String get _roleLabel {
-    if (widget.isSuperAdmin) return 'Super admin';
-    if (widget.session.roles.contains('staff')) return 'Staff';
-    if (widget.session.roles.contains('partner')) return 'Partner';
-    return 'Admin';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final email = widget.session.profile.email.trim();
 
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$_greeting, $_firstName',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        [
-                          _roleLabel,
-                          if (email.isNotEmpty) email,
-                        ].join(' · '),
-                        style: GudGideChromeText.description(context),
-                      ),
-                    ],
-                  ),
-                ),
-                ProfilePhotoAvatar(
-                  photoUrl: widget.session.profile.profilePhotoUrl,
-                  photoBytes: widget.session.profilePhotoBytes,
-                  radius: 28,
-                ),
-              ],
-            ),
-          ),
           FutureBuilder<_CompanySnapshot>(
             future: _snapshot,
             builder: (context, snap) {
               final data = snap.data;
               if (snap.hasError) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('Could not load company snapshot: ${snap.error}'),
-                );
+                return Text('Could not load company snapshot: ${snap.error}');
               }
               if (data == null) {
                 return const Padding(
@@ -211,9 +146,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
+              return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _PriorityFocusCard(snapshot: data),
@@ -480,7 +413,6 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                     ),
                     const DeletionRequestsPanel(),
                   ],
-                ),
               );
             },
           ),

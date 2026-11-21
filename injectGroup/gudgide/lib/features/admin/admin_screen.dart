@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
@@ -19,6 +18,7 @@ import 'package:gudgide/features/admin/ops_tools_panel.dart';
 import 'package:gudgide/features/admin/partners_panel.dart';
 import 'package:gudgide/features/admin/reinstate_member_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
+import 'package:gudgide/features/admin/staff_profile_screen.dart';
 import 'package:gudgide/features/admin/team_invites_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
@@ -67,8 +67,9 @@ class _AdminScreenState extends State<AdminScreen> {
     return 'Admin';
   }
 
-  void _openEmployeeProfile() {
-    openAppNavTarget(context, 'profile.home');
+  void _openStaffProfile() {
+    // Why: Admin identity is employment context — do not open member Profile.
+    StaffProfileScreen.open(context, session: widget.session);
   }
 
   @override
@@ -140,10 +141,9 @@ class _AdminScreenState extends State<AdminScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Why: identity lives in the role box — photo + role only; name
-              // and edits happen on the Profile tab after tap.
+              // Why: staff employment profile — separate from member Profile.
               Tooltip(
-                message: 'Open profile',
+                message: 'Open staff profile',
                 child: Material(
                   color: scheme.surfaceContainerLowest,
                   shape: RoundedRectangleBorder(
@@ -154,7 +154,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: _openEmployeeProfile,
+                    onTap: _openStaffProfile,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                       child: Column(
@@ -224,8 +224,7 @@ class _AdminScreenState extends State<AdminScreen> {
     return switch (tab) {
       AdminConsoleTab.dashboard => AdminModuleShell(
           key: key,
-          // Why: ownership greeting lives inside AdminDashboardPanel — avoid a
-          // second "Dashboard" intro competing with the employee header.
+          // Why: Dashboard home is the ops snapshot — no competing intro.
           title: '',
           blurb: '',
           externalModuleId: _module,
@@ -237,7 +236,6 @@ class _AdminScreenState extends State<AdminScreen> {
               icon: Icons.dashboard_outlined,
               subtitle: 'Ops snapshot',
               builder: (_) => AdminDashboardPanel(
-                session: widget.session,
                 isSuperAdmin: _isSuper,
                 onOpenNotifications: _openNotifications,
               ),
