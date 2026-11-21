@@ -217,9 +217,12 @@ async function scheduleAccountDeletion(
 }
 
 /**
- * Cancel soft-delete when the user logs back in during the grace period.
+ * Cancel soft-delete when the user logs back in during the grace period,
+ * or when staff mark a retention save (convinced the member to stay).
+ *
+ * @param {{ uid: string, cancelledBy?: string, cancelledByUid?: string, note?: string }} opts
  */
-async function cancelAccountDeletion(db, { uid }) {
+async function cancelAccountDeletion(db, { uid, cancelledBy, cancelledByUid, note }) {
   const userRef = db.collection("users").doc(uid);
   const snap = await userRef.get();
   if (!snap.exists) {
@@ -241,14 +244,22 @@ async function cancelAccountDeletion(db, { uid }) {
     { merge: true }
   );
   if (requestId) {
+    const requestPatch = {
+      status: "cancelled",
+      cancelledAt: FieldValue.serverTimestamp(),
+      // Why: drop contact details once cancelled — request is no longer actionable.
+      // reasonCode / contactPreference stay: they hold no identity.
+      ...requestPiiRedaction(),
+    };
+    const by = String(cancelledBy || "").trim().slice(0, 64);
+    if (by) requestPatch.cancelledBy = by;
+    if (cancelledByUid) {
+      requestPatch.cancelledByUid = String(cancelledByUid).trim();
+    }
+    const retentionNote = String(note || "").trim().slice(0, 2000);
+    if (retentionNote) requestPatch.staffRetentionNote = retentionNote;
     await db.collection("accountDeletionRequests").doc(requestId).set(
-      {
-        status: "cancelled",
-        cancelledAt: FieldValue.serverTimestamp(),
-        // Why: drop contact details once cancelled — request is no longer actionable.
-        // reasonCode / contactPreference stay: they hold no identity.
-        ...requestPiiRedaction(),
-      },
+      requestPatch,
       { merge: true }
     );
   }
@@ -813,6 +824,7 @@ module.exports = {
   GRACE_DAYS,
   FORMER_MEMBER_NAMETAG,
   anonymizedAuthorId,
+  requestPiiRedaction,
   scheduleAccountDeletion,
   cancelAccountDeletion,
   hardAnonymizeAccount,

@@ -210,11 +210,10 @@ async function markFeedbackStatus(db, actorUid, { feedbackId, status }) {
   return { ok: true, feedbackId: id, status: next };
 }
 
-async function markDeletionContacted(
-  db,
-  actorUid,
-  { requestId, note, identityVerified }
-) {
+/**
+ * Staff with deletions + contact PII (or superAdmin) after identity verify.
+ */
+async function requireDeletionContactActor(db, actorUid, { identityVerified }) {
   const roles = await loadRoles(db, actorUid);
   const isSuper = roles.includes("superAdmin");
   if (!isSuper && !roles.includes("staff")) {
@@ -243,11 +242,27 @@ async function markDeletionContacted(
       "Confirm identityVerified after matching registered email/phone"
     );
   }
+  return { isSuper };
+}
+
+async function markDeletionContacted(
+  db,
+  actorUid,
+  { requestId, note, identityVerified }
+) {
+  await requireDeletionContactActor(db, actorUid, { identityVerified });
   const id = String(requestId || "").trim();
   if (!id) throw new HttpsError("invalid-argument", "requestId required");
   const ref = db.collection("accountDeletionRequests").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Deletion request not found");
+  const data = snap.data() || {};
+  if (data.status !== "scheduled") {
+    throw new HttpsError(
+      "failed-precondition",
+      "Only open scheduled deletion requests can be marked contacted"
+    );
+  }
   await ref.set(
     {
       staffContactedAt: FieldValue.serverTimestamp(),
@@ -260,6 +275,103 @@ async function markDeletionContacted(
     { merge: true }
   );
   return { ok: true, requestId: id };
+}
+
+/**
+ * Clear the Admin priority queue; leave soft-delete so the daily job erases.
+ * Why: outreach may be done while the member still wants the 30-day timeline.
+ */
+async function dismissDeletionRequest(
+  db,
+  actorUid,
+  { requestId, note, identityVerified }
+) {
+  await requireDeletionContactActor(db, actorUid, { identityVerified });
+  const id = String(requestId || "").trim();
+  if (!id) throw new HttpsError("invalid-argument", "requestId required");
+  const ref = db.collection("accountDeletionRequests").doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Deletion request not found");
+  const data = snap.data() || {};
+  if (data.status !== "scheduled") {
+    throw new HttpsError(
+      "failed-precondition",
+      "Only open scheduled deletion requests can be dismissed"
+    );
+  }
+  const { requestPiiRedaction } = require("./accountDeletion");
+  await ref.set(
+    {
+      status: "dismissed",
+      staffDismissedAt: FieldValue.serverTimestamp(),
+      staffDismissedByUid: actorUid,
+      staffDismissNote: String(note || "").trim().slice(0, 2000) || null,
+      identityVerifiedAt: FieldValue.serverTimestamp(),
+      identityVerifiedByUid: actorUid,
+      // Why: outreach finished — drop contact fields; uid stays until hard erase.
+      ...requestPiiRedaction(),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return { ok: true, requestId: id, status: "dismissed" };
+}
+
+/**
+ * Staff retention save: cancel soft-delete after convincing the member to stay.
+ * Distinct from ban reinstateMember.
+ */
+async function cancelDeletionConvincedToStay(
+  db,
+  actorUid,
+  { requestId, uid, note, identityVerified }
+) {
+  await requireDeletionContactActor(db, actorUid, { identityVerified });
+  const id = String(requestId || "").trim();
+  if (!id) throw new HttpsError("invalid-argument", "requestId required");
+  const ref = db.collection("accountDeletionRequests").doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Deletion request not found");
+  const data = snap.data() || {};
+  if (data.status !== "scheduled") {
+    throw new HttpsError(
+      "failed-precondition",
+      "Only open scheduled deletion requests can be reinstated"
+    );
+  }
+  const memberUid = String(uid || data.uid || "").trim();
+  if (!memberUid) {
+    throw new HttpsError("invalid-argument", "uid required");
+  }
+  if (data.uid && data.uid !== memberUid) {
+    throw new HttpsError(
+      "failed-precondition",
+      "uid does not match this deletion request"
+    );
+  }
+  const { cancelAccountDeletion } = require("./accountDeletion");
+  const result = await cancelAccountDeletion(db, {
+    uid: memberUid,
+    cancelledBy: "staff_retention",
+    cancelledByUid: actorUid,
+    note:
+      String(note || "").trim() ||
+      "Staff convinced member to stay (Admin Deletions)",
+  });
+  if (!result.cancelled) {
+    throw new HttpsError(
+      "failed-precondition",
+      result.reason === "not_scheduled"
+        ? "Member is not scheduled for deletion"
+        : "Could not cancel deletion"
+    );
+  }
+  return {
+    ok: true,
+    requestId: result.requestId || id,
+    uid: memberUid,
+    cancelledBy: "staff_retention",
+  };
 }
 
 async function resolveEscalation(db, actorUid, { caseId, status, note }) {
@@ -701,6 +813,8 @@ module.exports = {
   reinstateMember,
   markFeedbackStatus,
   markDeletionContacted,
+  dismissDeletionRequest,
+  cancelDeletionConvincedToStay,
   resolveEscalation,
   grantMemberPlan,
   setClusterStatus,

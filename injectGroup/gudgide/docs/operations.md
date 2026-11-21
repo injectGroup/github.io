@@ -67,6 +67,7 @@ Customer marketing HTML is **never BCC’d** to team@. Ops mails are dedicated r
 
 - Design: [docs/design/account-deletion.md](./design/account-deletion.md) · perimeter: [docs/design/compliance-perimeter.md](./design/compliance-perimeter.md)
 - Callables: `requestAccountDeletion`, `cancelAccountDeletion` (Auth required; soft-delete fields are Functions-owned)
+- Staff Deletions queue: `markDeletionContacted`, `dismissDeletionRequest` (leave for auto timeline), `cancelDeletionConvincedToStay` (retention save), `adminEraseAccountNow`
 - Staff erase-now: `adminEraseAccountNow` (deletions privilege; confirmPhrase `ERASE NOW`; same `hardAnonymizeAccount` map; blocked by rights `legalHold`)
 - Scheduler: `processScheduledAccountDeletions` — `15 4 * * *` UTC, batch of 5 due accounts (skips legal-hold accounts)
 - Cooling-off email uses branded shell (`buildAccountDeletionCoolingOffEmail`)

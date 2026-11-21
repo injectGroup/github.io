@@ -74,7 +74,10 @@ void main() {
         home: Scaffold(
           body: DeletionRequestsPanel(
             requests: Stream.value([
-              DeletionRequestEntry.fromMap('FDF8D0489F1C', _row()),
+              DeletionRequestEntry.fromMap('FDF8D0489F1C', {
+                ..._row(),
+                'uid': 'uid-ada',
+              }),
             ]),
           ),
         ),
@@ -89,6 +92,35 @@ void main() {
     expect(find.text('Call +447700900123'), findsOneWidget);
     expect(find.text('Why: It costs too much'), findsOneWidget);
     expect(find.textContaining('deletes 2026-12-20'), findsOneWidget);
+    expect(find.text('Mark contacted'), findsOneWidget);
+    expect(find.text('Dismiss'), findsOneWidget);
+    expect(find.text('Erase now'), findsOneWidget);
+    expect(find.text('Convinced to stay'), findsNothing);
+  });
+
+  testWidgets('contacted row offers convinced to stay instead of mark contacted',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DeletionRequestsPanel(
+            requests: Stream.value([
+              DeletionRequestEntry.fromMap('FDF8D0489F1C', {
+                ..._row(),
+                'uid': 'uid-ada',
+                'staffContactedAt':
+                    Timestamp.fromDate(DateTime.utc(2026, 11, 21)),
+              }),
+            ]),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Mark contacted'), findsNothing);
+    expect(find.text('Convinced to stay'), findsOneWidget);
+    expect(find.text('Dismiss'), findsOneWidget);
   });
 
   testWidgets('panel says so when nothing is open', (tester) async {

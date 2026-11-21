@@ -77,6 +77,53 @@ class OpsAdminService {
     }
   }
 
+  /// Drop from Admin queue; scheduled hard erase still runs when due.
+  Future<AdminOpsResult> dismissDeletionRequest({
+    required String requestId,
+    String note = '',
+    bool identityVerified = false,
+  }) async {
+    try {
+      final response =
+          await _functions.httpsCallable('dismissDeletionRequest').call({
+        'requestId': requestId,
+        'note': note,
+        'identityVerified': identityVerified,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return AdminOpsResult(ok: data['ok'] == true);
+    } on FirebaseFunctionsException catch (e) {
+      return AdminOpsResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminOpsResult(ok: false, message: '$e');
+    }
+  }
+
+  /// Cancel soft-delete after staff convinced the member to stay.
+  Future<AdminOpsResult> cancelDeletionConvincedToStay({
+    required String requestId,
+    required String uid,
+    String note = '',
+    bool identityVerified = false,
+  }) async {
+    try {
+      final response = await _functions
+          .httpsCallable('cancelDeletionConvincedToStay')
+          .call({
+        'requestId': requestId,
+        'uid': uid,
+        'note': note,
+        'identityVerified': identityVerified,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return AdminOpsResult(ok: data['ok'] == true);
+    } on FirebaseFunctionsException catch (e) {
+      return AdminOpsResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminOpsResult(ok: false, message: '$e');
+    }
+  }
+
   /// Immediate hard anonymization — skips the 30-day grace window.
   Future<AdminOpsResult> eraseAccountNow({
     required String uid,

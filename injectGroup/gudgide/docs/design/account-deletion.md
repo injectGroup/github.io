@@ -32,7 +32,14 @@ The team calls every member who deletes, to learn why and to help if they can.
 
 Both use the looping panic-office hero (`gudgide-email-panic-office-hero.gif`; its first frame is the still for clients that do not animate).
 
-**Admin dashboard:** `DeletionRequestsPanel` is the first block on the Admin screen. It streams `accountDeletionRequests` where `status == scheduled`, soonest deletion first, with the call/email action, reason and dates. It reads Firestore, so it still shows a request if the report email fails.
+**Admin dashboard:** `DeletionRequestsPanel` (Admin → Deletions) streams `accountDeletionRequests` where `status == scheduled`, soonest deletion first, with the call/email action, reason and dates. It reads Firestore, so it still shows a request if the report email fails.
+
+| Staff action | Callable | Effect |
+| --- | --- | --- |
+| Mark contacted | `markDeletionContacted` | Sets `staffContactedAt`; request stays in the queue |
+| Dismiss | `dismissDeletionRequest` | Status → `dismissed`; leaves Admin queue; **does not** clear `users.accountStatus` — `processScheduledAccountDeletions` still erases when due |
+| Convinced to stay | `cancelDeletionConvincedToStay` | Cancels soft-delete (same as grace login cancel) with `cancelledBy: staff_retention`; only offered after Mark contacted |
+| Erase now | `adminEraseAccountNow` | Immediate hard anonymization |
 
 **Retention:** the request doc holds name, email, phone and survey text only while open. Cancel and hard anonymization both remove `email`, `fullLegalName`, `phone` and `reasonDetail`; `reasonCode` and `contactPreference` stay as non-identifying statistics.
 
