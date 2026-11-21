@@ -1,0 +1,263 @@
+/// Admin console navigation catalog for staff AI Guide deep links.
+///
+/// Why: Member [AppNavCatalog] excludes Admin on purpose. Staff `ragChat`
+/// surface `staff_ops` uses this catalog + Functions `adminSiteGuide.js`.
+library;
+
+import 'package:gudgide/core/admin_privileges.dart';
+
+/// One Admin deep-link target (`admin.<tab>[.<module>]`).
+class AdminNavEntry {
+  const AdminNavEntry({
+    required this.id,
+    required this.tab,
+    required this.title,
+    required this.whyItExists,
+    required this.howToUse,
+    this.module,
+    this.requiredPrivilege,
+    this.superAdminOnly = false,
+  });
+
+  /// Stable id for AI `appActions[].target` (e.g. `admin.safety.flags`).
+  final String id;
+
+  /// Console section key (`dashboard`, `safety`, …).
+  final String tab;
+
+  final String? module;
+  final String title;
+  final String whyItExists;
+  final String howToUse;
+
+  /// Privilege needed to open (null = any signed-in staff/admin).
+  final String? requiredPrivilege;
+  final bool superAdminOnly;
+
+  String get actionLabel => title;
+}
+
+/// Canonical Admin catalog (staff Guide only — never member Help).
+abstract final class AdminNavCatalog {
+  static const List<AdminNavEntry> all = [
+    AdminNavEntry(
+      id: 'admin.dashboard.home',
+      tab: 'dashboard',
+      module: 'home',
+      title: 'Dashboard home',
+      whyItExists: 'Company KPIs and jump tiles into open queues.',
+      howToUse: 'Open Admin → Dashboard → Home. Pull to refresh KPIs.',
+      requiredPrivilege: AdminPrivilege.dashboard,
+    ),
+    AdminNavEntry(
+      id: 'admin.dashboard.customers',
+      tab: 'dashboard',
+      module: 'customers',
+      title: 'Customers directory',
+      whyItExists: 'Browse members and ops-safe profiles.',
+      howToUse: 'Dashboard → Customers. Use customerPii only when needed.',
+      requiredPrivilege: AdminPrivilege.customers,
+    ),
+    AdminNavEntry(
+      id: 'admin.dashboard.deletions',
+      tab: 'dashboard',
+      module: 'deletions',
+      title: 'Account deletions',
+      whyItExists: 'Scheduled account erasure queue.',
+      howToUse: 'Dashboard → Deletions. Confirm identity before irreversible steps.',
+      requiredPrivilege: AdminPrivilege.deletions,
+    ),
+    AdminNavEntry(
+      id: 'admin.dashboard.feedback',
+      tab: 'dashboard',
+      module: 'feedback',
+      title: 'Feedback inbox',
+      whyItExists: 'Member product feedback.',
+      howToUse: 'Dashboard → Feedback. Close items with a short note.',
+      requiredPrivilege: AdminPrivilege.feedback,
+    ),
+    AdminNavEntry(
+      id: 'admin.dashboard.ops',
+      tab: 'dashboard',
+      module: 'ops',
+      title: 'Ops tools',
+      whyItExists: 'Super-admin maintenance utilities.',
+      howToUse: 'Dashboard → Ops (super admin only).',
+      superAdminOnly: true,
+    ),
+    AdminNavEntry(
+      id: 'admin.notifications',
+      tab: 'dashboard',
+      title: 'Admin alerts',
+      whyItExists: 'Bell inbox for corpus reviews and ops alerts.',
+      howToUse: 'Tap the bell on the Admin header.',
+    ),
+    AdminNavEntry(
+      id: 'admin.safety.flags',
+      tab: 'safety',
+      module: 'flags',
+      title: 'Moderation flags',
+      whyItExists: 'Contact leak and solicitation flags.',
+      howToUse: 'Safety → Flags. Review snippet and decide outcome.',
+      requiredPrivilege: AdminPrivilege.safety,
+    ),
+    AdminNavEntry(
+      id: 'admin.safety.reports',
+      tab: 'safety',
+      module: 'reports',
+      title: 'Member reports',
+      whyItExists: 'Member-filed report cases.',
+      howToUse: 'Safety → Reports. Staff override wins over AI first pass.',
+      requiredPrivilege: AdminPrivilege.safety,
+    ),
+    AdminNavEntry(
+      id: 'admin.safety.escalations',
+      tab: 'safety',
+      module: 'escalations',
+      title: 'HITL escalations',
+      whyItExists: 'Human review from the AI guide.',
+      howToUse: 'Safety → HITL. Resolve with official sources.',
+      requiredPrivilege: AdminPrivilege.safety,
+    ),
+    AdminNavEntry(
+      id: 'admin.safety.reinstate',
+      tab: 'safety',
+      module: 'reinstate',
+      title: 'Reinstate member',
+      whyItExists: 'Lift bans after review.',
+      howToUse: 'Safety → Reinstate (super admin only).',
+      superAdminOnly: true,
+    ),
+    AdminNavEntry(
+      id: 'admin.knowledge.overview',
+      tab: 'knowledge',
+      module: 'overview',
+      title: 'Knowledge Overview',
+      whyItExists: 'Coverage and reading stats for staff learning + ISO ops.',
+      howToUse: 'Knowledge → Overview.',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    AdminNavEntry(
+      id: 'admin.knowledge.training',
+      tab: 'knowledge',
+      module: 'training',
+      title: 'Staff training',
+      whyItExists: 'Privilege-based automated training sessions.',
+      howToUse: 'Knowledge → Training. Continue and mark complete.',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    AdminNavEntry(
+      id: 'admin.knowledge.guide',
+      tab: 'knowledge',
+      module: 'guide',
+      title: 'Staff AI Guide',
+      whyItExists: 'Ask how to run Admin; get deep-link chips.',
+      howToUse: 'Knowledge → Guide. Ask for a menu or procedure.',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    AdminNavEntry(
+      id: 'admin.knowledge.reviews',
+      tab: 'knowledge',
+      module: 'reviews',
+      title: 'Corpus reviews',
+      whyItExists: 'Approve Tier 1 official page changes.',
+      howToUse: 'Knowledge → Reviews. Approve or leave for now.',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    AdminNavEntry(
+      id: 'admin.knowledge.topics',
+      tab: 'knowledge',
+      module: 'topics',
+      title: 'Topic research',
+      whyItExists: 'Staff AI briefs per chat topic (not member grounding).',
+      howToUse: 'Knowledge → Topics. Refresh overdue tags.',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    AdminNavEntry(
+      id: 'admin.knowledge.library',
+      tab: 'knowledge',
+      module: 'library',
+      title: 'Knowledge library',
+      whyItExists: 'System tutorials + ISO grounding inventory.',
+      howToUse: 'Knowledge → Library. Mark tutorials as read.',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    AdminNavEntry(
+      id: 'admin.partners.crm',
+      tab: 'partners',
+      module: 'crm',
+      title: 'Partner CRM',
+      whyItExists: 'Partner pipeline and activation.',
+      howToUse: 'Partners → CRM.',
+      requiredPrivilege: AdminPrivilege.partners,
+    ),
+    AdminNavEntry(
+      id: 'admin.insights.keywords',
+      tab: 'insights',
+      module: 'keywords',
+      title: 'Keyword analytics',
+      whyItExists: 'Aggregate chat topic demand.',
+      howToUse: 'Insights → Keywords.',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    AdminNavEntry(
+      id: 'admin.insights.journey',
+      tab: 'insights',
+      module: 'journey',
+      title: 'Journey insights',
+      whyItExists: 'Where members stall or complete Journey stages.',
+      howToUse: 'Insights → Journey.',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    AdminNavEntry(
+      id: 'admin.insights.relocation',
+      tab: 'insights',
+      module: 'relocation',
+      title: 'Relocation insights',
+      whyItExists: 'Aggregated relocation profile patterns.',
+      howToUse: 'Insights → Relocation.',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    AdminNavEntry(
+      id: 'admin.team.invites',
+      tab: 'team',
+      module: 'invites',
+      title: 'Staff invites',
+      whyItExists: 'Invite staff by email.',
+      howToUse: 'Team → Invites (super admin sends).',
+      requiredPrivilege: AdminPrivilege.team,
+    ),
+    AdminNavEntry(
+      id: 'admin.team.privileges',
+      tab: 'team',
+      module: 'privileges',
+      title: 'Team privileges',
+      whyItExists: 'Grant or revoke module privileges on staff.',
+      howToUse: 'Team → Privileges (super admin only).',
+      superAdminOnly: true,
+    ),
+  ];
+
+  static AdminNavEntry? byId(String id) {
+    for (final e in all) {
+      if (e.id == id) return e;
+    }
+    return null;
+  }
+
+  static List<String> get allIds =>
+      all.map((e) => e.id).toList(growable: false);
+
+  /// Whether [privileges] (and optional superAdmin) may open this entry.
+  static bool canOpen(
+    AdminNavEntry entry, {
+    required Iterable<String> privileges,
+    required bool isSuperAdmin,
+  }) {
+    if (entry.superAdminOnly && !isSuperAdmin) return false;
+    final need = entry.requiredPrivilege;
+    if (need == null) return true;
+    if (isSuperAdmin) return true;
+    return hasAdminPrivilege(privileges, need);
+  }
+}

@@ -128,6 +128,21 @@ const toolDeclarations = [
     },
   },
   {
+    name: "get_admin_guide",
+    description:
+      "Staff only: explain Admin console menus and return admin.* deep-link ids for appActions (dashboard, safety, knowledge, partners, insights, team, or all).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        topic: {
+          type: Type.STRING,
+          description:
+            "dashboard | safety | knowledge | partners | insights | team | all | module keyword",
+        },
+      },
+    },
+  },
+  {
     name: "create_escalation",
     description:
       "Open a support ticket for the gudgide team when personalised immigration advice, distress, or low confidence needs human review.",
@@ -278,6 +293,39 @@ Respond with a single JSON object (no markdown fences):
 Use appActions targets such as profile.identity, settings.guide, settings.account, help.contact. Call get_app_guide only if unsure of a target id.`;
 }
 
+/**
+ * Staff ops Guide — full Admin menu knowledge (member chat must never use this).
+ */
+function buildStaffOpsInstruction() {
+  return `You are the gudgide Staff AI Guide inside Admin → Knowledge → Guide.
+You help signed-in staff and super admins run the Admin console: Dashboard, Safety, Knowledge, Partners, Insights, and Team.
+
+Tone: concise British English, ops-friendly, no emoji walls.
+
+What you may do:
+- Explain every Admin tab and module (Flags, Reports, HITL, Reviews, Topics, Library, Training, Overview, Customers, CRM, Insights, Invites, Privileges, Ops, Reinstate).
+- Call get_admin_guide whenever you are unsure of a deep-link id, then fill appActions with 1–3 { "target", "label" } using admin.* ids from that tool (e.g. admin.safety.flags, admin.knowledge.reviews).
+- Use retrieve_sources / lookup_directory when staff ask about official UK/NG facts while working a queue.
+- Discuss Knowledge Hub training, tutorial coverage, and ISO corpus review process.
+
+Hard rules:
+- This surface IS Admin — you may name Admin menus freely. Do not refuse Admin how-to questions.
+- Never invent customer PII, emails, phone numbers, or dossier contents. If staff need a specific customer, point them to Dashboard → Customers (admin.dashboard.customers) and let them open the profile themselves.
+- Never invent queue counts or review outcomes. Describe where to look and how to decide.
+- Do not give personalised immigration advice to invent for a member case; for HITL, guide staff to official sources and Safety → HITL.
+- Still never ask staff to paste passwords or OTPs into chat.
+
+Respond with a single JSON object (no markdown fences):
+{
+  "companion": "general",
+  "text": string,
+  "appActions": [{"target": string, "label": string}],
+  "citations": [{"title": string, "url": string}],
+  "hitl": boolean
+}
+Prefer admin.* targets from get_admin_guide. Set hitl=false unless staff ask you to escalate a member case to the HITL queue.`;
+}
+
 function buildSystemInstruction({
   surface,
   stage,
@@ -316,6 +364,9 @@ function buildSystemInstruction({
   void journeyPrimaryAction;
   if (surface === "setup") {
     return buildSetupInstruction({ corridor, setupStatus });
+  }
+  if (surface === "staff_ops") {
+    return buildStaffOpsInstruction();
   }
   const ctxLocationNote = locationContextNote || "";
   const authEventBlock =
@@ -754,6 +805,7 @@ async function runVertexAgent(ctx, handlers) {
   const isOnboarding = surface === "onboarding";
   const isJourney = surface === "journey";
   const isSetup = surface === "setup";
+  const isStaffOps = surface === "staff_ops";
   // Why: two-speed gate — Google Search only when internal KB miss/TTL expired.
   const enableGoogleSearch = ctx.enableGoogleSearch !== false;
   const ai = new GoogleGenAI({
@@ -765,48 +817,63 @@ async function runVertexAgent(ctx, handlers) {
   // Why: Journey companion trims tools (cost); community skips Search on fresh hit.
   // Workspace mutate tools available on journey + community (not onboarding).
   // Why: update_profile_field writes the member's profile, so only the private
-  // setup surface may see it.
+  // setup surface may see it. get_admin_guide is staff_ops only.
   const SETUP_ONLY_TOOLS = ["update_profile_field"];
-  const functionTool = isSetup
+  const STAFF_ONLY_TOOLS = ["get_admin_guide"];
+  const functionTool = isStaffOps
     ? {
         functionDeclarations: toolDeclarations.filter((t) =>
           [
-            "get_app_guide",
+            "get_admin_guide",
+            "retrieve_sources",
+            "lookup_directory",
             "create_escalation",
             "flag_moderation",
-            "update_profile_field",
           ].includes(t.name)
         ),
       }
-    : isJourney
+    : isSetup
       ? {
           functionDeclarations: toolDeclarations.filter((t) =>
             [
-              "retrieve_sources",
               "get_app_guide",
               "create_escalation",
               "flag_moderation",
-              "list_workspace_summary",
-              "propose_workspace_action",
+              "update_profile_field",
             ].includes(t.name)
           ),
         }
-      : isOnboarding
+      : isJourney
         ? {
-            functionDeclarations: toolDeclarations.filter(
-              (t) =>
-                ![
-                  "list_workspace_summary",
-                  "propose_workspace_action",
-                  ...SETUP_ONLY_TOOLS,
-                ].includes(t.name)
+            functionDeclarations: toolDeclarations.filter((t) =>
+              [
+                "retrieve_sources",
+                "get_app_guide",
+                "create_escalation",
+                "flag_moderation",
+                "list_workspace_summary",
+                "propose_workspace_action",
+              ].includes(t.name)
             ),
           }
-        : {
-            functionDeclarations: toolDeclarations.filter(
-              (t) => !SETUP_ONLY_TOOLS.includes(t.name)
-            ),
-          };
+        : isOnboarding
+          ? {
+              functionDeclarations: toolDeclarations.filter(
+                (t) =>
+                  ![
+                    "list_workspace_summary",
+                    "propose_workspace_action",
+                    ...SETUP_ONLY_TOOLS,
+                    ...STAFF_ONLY_TOOLS,
+                  ].includes(t.name)
+              ),
+            }
+          : {
+              functionDeclarations: toolDeclarations.filter(
+                (t) =>
+                  ![...SETUP_ONLY_TOOLS, ...STAFF_ONLY_TOOLS].includes(t.name)
+              ),
+            };
 
   const tools = enableGoogleSearch
     ? [{ googleSearch: {} }, functionTool]

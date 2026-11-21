@@ -14,8 +14,11 @@ import 'package:gudgide/features/admin/escalation_queue_panel.dart';
 import 'package:gudgide/features/admin/feedback_inbox_panel.dart';
 import 'package:gudgide/features/admin/journey_insights_panel.dart';
 import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
+import 'package:gudgide/features/admin/knowledge_guide_panel.dart';
 import 'package:gudgide/features/admin/knowledge_library_panel.dart';
+import 'package:gudgide/features/admin/knowledge_overview_panel.dart';
 import 'package:gudgide/features/admin/knowledge_review_panel.dart';
+import 'package:gudgide/features/admin/staff_training_panel.dart';
 import 'package:gudgide/features/admin/member_reports_panel.dart';
 import 'package:gudgide/features/admin/moderation_flags_panel.dart';
 import 'package:gudgide/features/admin/ops_tools_panel.dart';
@@ -367,10 +370,29 @@ class _AdminScreenState extends State<AdminScreen> {
       AdminConsoleTab.knowledge => AdminModuleShell(
           key: key,
           title: 'Knowledge',
-          blurb: 'Corpus reviews, topic research, and the library.',
+          blurb:
+              'Staff tutorials, training, AI Guide, corpus reviews, topics, and library.',
           externalModuleId: _module,
-          initialModuleId: 'reviews',
+          initialModuleId: 'overview',
           modules: [
+            AdminModule(
+              id: 'overview',
+              label: 'Overview',
+              icon: GudgideIcon.home,
+              builder: (_) => KnowledgeOverviewPanel(session: widget.session),
+            ),
+            AdminModule(
+              id: 'training',
+              label: 'Training',
+              icon: GudgideIcon.verified,
+              builder: (_) => StaffTrainingPanel(session: widget.session),
+            ),
+            AdminModule(
+              id: 'guide',
+              label: 'Guide',
+              icon: GudgideIcon.chat,
+              builder: (_) => KnowledgeGuidePanel(session: widget.session),
+            ),
             AdminModule(
               id: 'reviews',
               label: 'Reviews',
@@ -391,9 +413,7 @@ class _AdminScreenState extends State<AdminScreen> {
               id: 'library',
               label: 'Library',
               icon: GudgideIcon.document,
-              builder: (_) => const SingleChildScrollView(
-                child: KnowledgeLibraryPanel(),
-              ),
+              builder: (_) => KnowledgeLibraryPanel(session: widget.session),
             ),
           ],
         ),

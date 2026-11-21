@@ -68,7 +68,8 @@ abstract final class AdminPrivilege {
         deletions => 'Scheduled account deletion queue.',
         feedback => 'Member feedback inbox.',
         safety => 'Moderation flags, member reports, and HITL queues.',
-        knowledge => 'Corpus reviews, topics, and library.',
+        knowledge =>
+          'Knowledge hub: tutorials, training, Guide, reviews, topics, library.',
         partners => 'Partner pipeline and activation.',
         insights => 'Keywords, journey, and relocation insights.',
         team => 'View Team invites (invite/revoke stay super admin).',

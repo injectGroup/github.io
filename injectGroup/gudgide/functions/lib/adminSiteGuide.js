@@ -1,0 +1,274 @@
+/**
+ * Admin console catalog for staff_ops ragChat.
+ * Keep ids aligned with lib/core/admin_nav_catalog.dart.
+ */
+
+const SECTIONS = [
+  {
+    id: "admin.dashboard.home",
+    tab: "dashboard",
+    module: "home",
+    title: "Dashboard home",
+    privilege: "dashboard",
+    why: "Company KPIs and jump tiles into open queues.",
+    how: "Open Admin → Dashboard → Home. Pull to refresh KPIs.",
+  },
+  {
+    id: "admin.dashboard.customers",
+    tab: "dashboard",
+    module: "customers",
+    title: "Customers directory",
+    privilege: "customers",
+    why: "Browse members and ops-safe profiles.",
+    how: "Dashboard → Customers. Use customerPii only when needed.",
+  },
+  {
+    id: "admin.dashboard.deletions",
+    tab: "dashboard",
+    module: "deletions",
+    title: "Account deletions",
+    privilege: "deletions",
+    why: "Scheduled account erasure queue.",
+    how: "Dashboard → Deletions.",
+  },
+  {
+    id: "admin.dashboard.feedback",
+    tab: "dashboard",
+    module: "feedback",
+    title: "Feedback inbox",
+    privilege: "feedback",
+    why: "Member product feedback.",
+    how: "Dashboard → Feedback.",
+  },
+  {
+    id: "admin.dashboard.ops",
+    tab: "dashboard",
+    module: "ops",
+    title: "Ops tools",
+    privilege: null,
+    superAdminOnly: true,
+    why: "Super-admin maintenance utilities.",
+    how: "Dashboard → Ops (super admin only).",
+  },
+  {
+    id: "admin.notifications",
+    tab: "dashboard",
+    title: "Admin alerts",
+    privilege: null,
+    why: "Bell inbox for corpus reviews and ops alerts.",
+    how: "Tap the bell on the Admin header.",
+  },
+  {
+    id: "admin.safety.flags",
+    tab: "safety",
+    module: "flags",
+    title: "Moderation flags",
+    privilege: "safety",
+    why: "Contact leak and solicitation flags.",
+    how: "Safety → Flags.",
+  },
+  {
+    id: "admin.safety.reports",
+    tab: "safety",
+    module: "reports",
+    title: "Member reports",
+    privilege: "safety",
+    why: "Member-filed report cases.",
+    how: "Safety → Reports.",
+  },
+  {
+    id: "admin.safety.escalations",
+    tab: "safety",
+    module: "escalations",
+    title: "HITL escalations",
+    privilege: "safety",
+    why: "Human review from the AI guide.",
+    how: "Safety → HITL.",
+  },
+  {
+    id: "admin.safety.reinstate",
+    tab: "safety",
+    module: "reinstate",
+    title: "Reinstate member",
+    privilege: null,
+    superAdminOnly: true,
+    why: "Lift bans after review.",
+    how: "Safety → Reinstate (super admin only).",
+  },
+  {
+    id: "admin.knowledge.overview",
+    tab: "knowledge",
+    module: "overview",
+    title: "Knowledge Overview",
+    privilege: "knowledge",
+    why: "Coverage and reading stats.",
+    how: "Knowledge → Overview.",
+  },
+  {
+    id: "admin.knowledge.training",
+    tab: "knowledge",
+    module: "training",
+    title: "Staff training",
+    privilege: "knowledge",
+    why: "Privilege-based training sessions.",
+    how: "Knowledge → Training.",
+  },
+  {
+    id: "admin.knowledge.guide",
+    tab: "knowledge",
+    module: "guide",
+    title: "Staff AI Guide",
+    privilege: "knowledge",
+    why: "Ask how to run Admin; get deep-link chips.",
+    how: "Knowledge → Guide.",
+  },
+  {
+    id: "admin.knowledge.reviews",
+    tab: "knowledge",
+    module: "reviews",
+    title: "Corpus reviews",
+    privilege: "knowledge",
+    why: "Approve Tier 1 official page changes.",
+    how: "Knowledge → Reviews.",
+  },
+  {
+    id: "admin.knowledge.topics",
+    tab: "knowledge",
+    module: "topics",
+    title: "Topic research",
+    privilege: "knowledge",
+    why: "Staff AI briefs per chat topic.",
+    how: "Knowledge → Topics.",
+  },
+  {
+    id: "admin.knowledge.library",
+    tab: "knowledge",
+    module: "library",
+    title: "Knowledge library",
+    privilege: "knowledge",
+    why: "System tutorials + ISO grounding inventory.",
+    how: "Knowledge → Library.",
+  },
+  {
+    id: "admin.partners.crm",
+    tab: "partners",
+    module: "crm",
+    title: "Partner CRM",
+    privilege: "partners",
+    why: "Partner pipeline and activation.",
+    how: "Partners → CRM.",
+  },
+  {
+    id: "admin.insights.keywords",
+    tab: "insights",
+    module: "keywords",
+    title: "Keyword analytics",
+    privilege: "insights",
+    why: "Aggregate chat topic demand.",
+    how: "Insights → Keywords.",
+  },
+  {
+    id: "admin.insights.journey",
+    tab: "insights",
+    module: "journey",
+    title: "Journey insights",
+    privilege: "insights",
+    why: "Where members stall on Journey.",
+    how: "Insights → Journey.",
+  },
+  {
+    id: "admin.insights.relocation",
+    tab: "insights",
+    module: "relocation",
+    title: "Relocation insights",
+    privilege: "insights",
+    why: "Aggregated relocation profile patterns.",
+    how: "Insights → Relocation.",
+  },
+  {
+    id: "admin.team.invites",
+    tab: "team",
+    module: "invites",
+    title: "Staff invites",
+    privilege: "team",
+    why: "Invite staff by email.",
+    how: "Team → Invites.",
+  },
+  {
+    id: "admin.team.privileges",
+    tab: "team",
+    module: "privileges",
+    title: "Team privileges",
+    privilege: null,
+    superAdminOnly: true,
+    why: "Grant or revoke module privileges.",
+    how: "Team → Privileges (super admin only).",
+  },
+];
+
+function listAdminActionIds() {
+  return SECTIONS.map((s) => s.id);
+}
+
+function getAdminGuide(topic) {
+  const t = String(topic || "all").toLowerCase().trim();
+  const filtered =
+    t === "all" || !t
+      ? SECTIONS
+      : SECTIONS.filter(
+          (s) =>
+            s.tab === t ||
+            s.id.includes(t) ||
+            String(s.module || "") === t ||
+            s.title.toLowerCase().includes(t)
+        );
+  return {
+    topic: t || "all",
+    tabs: [
+      "dashboard",
+      "safety",
+      "knowledge",
+      "partners",
+      "insights",
+      "team",
+    ],
+    sections: filtered.length ? filtered : SECTIONS,
+    appActionIds: listAdminActionIds(),
+  };
+}
+
+/**
+ * Keep admin.* targets the caller can open (privilege / superAdmin filter).
+ */
+function normalizeAdminAppActions(raw, { privileges = [], isSuperAdmin = false } = {}) {
+  const priv = new Set(
+    (Array.isArray(privileges) ? privileges : [])
+      .map((p) => String(p).trim())
+      .filter(Boolean)
+  );
+  const allowed = new Set(listAdminActionIds());
+  const out = [];
+  if (!Array.isArray(raw)) return out;
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const target = String(item.target || "").trim();
+    if (!allowed.has(target)) continue;
+    const section = SECTIONS.find((s) => s.id === target);
+    if (!section) continue;
+    if (section.superAdminOnly && !isSuperAdmin) continue;
+    if (section.privilege && !isSuperAdmin && !priv.has(section.privilege)) {
+      continue;
+    }
+    const label = String(item.label || section.title || target).trim();
+    out.push({ target, label });
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+module.exports = {
+  SECTIONS,
+  getAdminGuide,
+  listAdminActionIds,
+  normalizeAdminAppActions,
+};

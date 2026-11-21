@@ -1,0 +1,411 @@
+/// Staff Knowledge Hub tutorials (Admin ops manuals).
+///
+/// Why: System tutorials + per-module how-tos live outside the member Help
+/// catalog and outside ISO `ragCorpus`. Progress is tracked in
+/// `staffTraining/{uid}` — see `docs/design/staff-knowledge-hub.md`.
+library;
+
+import 'package:gudgide/core/admin_privileges.dart';
+
+/// Browse category for Library + Overview coverage.
+enum StaffKnowledgeCategory {
+  systemTutorials,
+  dashboard,
+  safety,
+  knowledgeOps,
+  partners,
+  insights,
+  team,
+  isoGrounding,
+}
+
+extension StaffKnowledgeCategoryX on StaffKnowledgeCategory {
+  String get id => switch (this) {
+        StaffKnowledgeCategory.systemTutorials => 'system',
+        StaffKnowledgeCategory.dashboard => 'dashboard',
+        StaffKnowledgeCategory.safety => 'safety',
+        StaffKnowledgeCategory.knowledgeOps => 'knowledge',
+        StaffKnowledgeCategory.partners => 'partners',
+        StaffKnowledgeCategory.insights => 'insights',
+        StaffKnowledgeCategory.team => 'team',
+        StaffKnowledgeCategory.isoGrounding => 'iso',
+      };
+
+  String get label => switch (this) {
+        StaffKnowledgeCategory.systemTutorials => 'System tutorials',
+        StaffKnowledgeCategory.dashboard => 'Dashboard',
+        StaffKnowledgeCategory.safety => 'Safety',
+        StaffKnowledgeCategory.knowledgeOps => 'Knowledge ops',
+        StaffKnowledgeCategory.partners => 'Partners',
+        StaffKnowledgeCategory.insights => 'Insights',
+        StaffKnowledgeCategory.team => 'Team',
+        StaffKnowledgeCategory.isoGrounding => 'ISO grounding',
+      };
+}
+
+/// One staff tutorial / reading unit.
+class StaffTutorial {
+  const StaffTutorial({
+    required this.id,
+    required this.category,
+    required this.title,
+    required this.summary,
+    required this.body,
+    this.adminDeepLink,
+    this.requiredPrivilege,
+    this.estimatedMinutes = 3,
+  });
+
+  final String id;
+  final StaffKnowledgeCategory category;
+  final String title;
+  final String summary;
+  final String body;
+
+  /// `admin.<tab>[.<module>]` deep link when the tutorial maps to a console module.
+  final String? adminDeepLink;
+
+  /// Privilege required to *open* the linked module (null = any staff).
+  final String? requiredPrivilege;
+  final int estimatedMinutes;
+}
+
+/// Canonical staff tutorial catalog (one entry per Admin module chip + hub intros).
+abstract final class StaffKnowledgeCatalog {
+  static const List<StaffKnowledgeCategory> categoryOrder = [
+    StaffKnowledgeCategory.systemTutorials,
+    StaffKnowledgeCategory.dashboard,
+    StaffKnowledgeCategory.safety,
+    StaffKnowledgeCategory.knowledgeOps,
+    StaffKnowledgeCategory.partners,
+    StaffKnowledgeCategory.insights,
+    StaffKnowledgeCategory.team,
+    StaffKnowledgeCategory.isoGrounding,
+  ];
+
+  static const List<StaffTutorial> all = [
+    // ——— System tutorials ———
+    StaffTutorial(
+      id: 'sys.console',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'Admin console overview',
+      summary: 'Six bottom sections and how module chips work.',
+      body:
+          'Admin is a segmented ops console: Dashboard, Safety, Knowledge, '
+          'Partners, Insights, and Team. Each section uses module chips so you '
+          'focus on one panel at a time. Your photo opens Staff identity (not '
+          'the member Profile). The bell opens Admin Alerts. Privileges control '
+          'which sections you see — super admins see everything.',
+      adminDeepLink: 'admin.dashboard.home',
+      estimatedMinutes: 4,
+    ),
+    StaffTutorial(
+      id: 'sys.privileges',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'Privileges and least access',
+      summary: 'How staff module access is assigned.',
+      body:
+          'Super admins grant privileges on Team → Privileges. Each privilege '
+          'unlocks a console area (Safety, Knowledge, Customers, and so on). '
+          'Customer personal details need the separate customerPii privilege. '
+          'When you receive a new privilege, Training auto-assigns the matching '
+          'session so you learn that area before working live queues.',
+      adminDeepLink: 'admin.team.privileges',
+      requiredPrivilege: AdminPrivilege.team,
+      estimatedMinutes: 3,
+    ),
+    StaffTutorial(
+      id: 'sys.guide',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'Staff AI Guide',
+      summary: 'Ask the Guide for directions and deep links across Admin.',
+      body:
+          'Open Knowledge → Guide and ask where to handle flags, reviews, or '
+          'partner CRM. The Guide knows every Admin menu and can offer Open chips '
+          'that jump you there. It will not invent customer PII. Member-facing '
+          'chat still cannot mention Admin — this Guide is staff-only.',
+      adminDeepLink: 'admin.knowledge.guide',
+      requiredPrivilege: AdminPrivilege.knowledge,
+      estimatedMinutes: 2,
+    ),
+
+    // ——— Dashboard ———
+    StaffTutorial(
+      id: 'dash.home',
+      category: StaffKnowledgeCategory.dashboard,
+      title: 'Dashboard home KPIs',
+      summary: 'Company snapshot and queue jump tiles.',
+      body:
+          'Home shows registrations, open targets, and section summaries. Tap a '
+          'tile to jump into Flags, Knowledge reviews, Feedback, or other queues. '
+          'Pull to refresh. Staff identity and QR live under the header photo.',
+      adminDeepLink: 'admin.dashboard.home',
+      requiredPrivilege: AdminPrivilege.dashboard,
+    ),
+    StaffTutorial(
+      id: 'dash.customers',
+      category: StaffKnowledgeCategory.dashboard,
+      title: 'Customers directory',
+      summary: 'Browse member profiles with privacy gates.',
+      body:
+          'Customers lists members for ops. Without customerPii you see ops-safe '
+          'fields only. Open a profile for journey status, plan tier, and notes. '
+          'Deep links look like admin.dashboard.customers.<uid>.',
+      adminDeepLink: 'admin.dashboard.customers',
+      requiredPrivilege: AdminPrivilege.customers,
+    ),
+    StaffTutorial(
+      id: 'dash.deletions',
+      category: StaffKnowledgeCategory.dashboard,
+      title: 'Account deletions',
+      summary: 'Scheduled deletion queue.',
+      body:
+          'Deletions lists accounts scheduled for erasure. Confirm identity before '
+          'any irreversible action. Prefer Functions-owned soft-delete status — '
+          'never invent a wipe from the client.',
+      adminDeepLink: 'admin.dashboard.deletions',
+      requiredPrivilege: AdminPrivilege.deletions,
+    ),
+    StaffTutorial(
+      id: 'dash.feedback',
+      category: StaffKnowledgeCategory.dashboard,
+      title: 'Feedback inbox',
+      summary: 'Member product feedback.',
+      body:
+          'Feedback collects member reports about the product. Triage open items, '
+          'close with a short note when done, and escalate Safety issues to the '
+          'Safety tab instead of burying them here.',
+      adminDeepLink: 'admin.dashboard.feedback',
+      requiredPrivilege: AdminPrivilege.feedback,
+    ),
+    StaffTutorial(
+      id: 'dash.ops',
+      category: StaffKnowledgeCategory.dashboard,
+      title: 'Ops tools (super admin)',
+      summary: 'Privileged operational utilities.',
+      body:
+          'Ops is super-admin only. Use it for privileged maintenance tools. Prefer '
+          'documented runbooks in docs/operations.md and never expose secrets in '
+          'chat or tickets.',
+      adminDeepLink: 'admin.dashboard.ops',
+    ),
+
+    // ——— Safety ———
+    StaffTutorial(
+      id: 'safety.flags',
+      category: StaffKnowledgeCategory.safety,
+      title: 'Moderation flags',
+      summary: 'Contact leak and off-platform solicitation flags.',
+      body:
+          'Flags open when chat or the AI detects contact-detail leaks or similar '
+          'risks. Review the snippet, decide keep/hide/strike per policy, and leave '
+          'a short rationale. Prefer least privilege on customer PII.',
+      adminDeepLink: 'admin.safety.flags',
+      requiredPrivilege: AdminPrivilege.safety,
+    ),
+    StaffTutorial(
+      id: 'safety.reports',
+      category: StaffKnowledgeCategory.safety,
+      title: 'Member reports',
+      summary: 'Reports members raise about other members or content.',
+      body:
+          'Reports are member-filed cases. Read the AI first-pass suggestion if '
+          'present, then decide the outcome yourself — staff override wins. Link '
+          'related customers when useful.',
+      adminDeepLink: 'admin.safety.reports',
+      requiredPrivilege: AdminPrivilege.safety,
+    ),
+    StaffTutorial(
+      id: 'safety.escalations',
+      category: StaffKnowledgeCategory.safety,
+      title: 'HITL escalations',
+      summary: 'Human-in-the-loop queue from the AI guide.',
+      body:
+          'HITL escalations open when the guide needs a human for personalised '
+          'immigration advice, distress, or low confidence. Respond with official '
+          'sources and clear next steps; resolve when the member is unblocked.',
+      adminDeepLink: 'admin.safety.escalations',
+      requiredPrivilege: AdminPrivilege.safety,
+    ),
+    StaffTutorial(
+      id: 'safety.reinstate',
+      category: StaffKnowledgeCategory.safety,
+      title: 'Reinstate member (super admin)',
+      summary: 'Lift bans after review.',
+      body:
+          'Reinstate is super-admin only. Confirm the ban history and reason before '
+          'lifting. Document why reinstatement is safe for the community.',
+      adminDeepLink: 'admin.safety.reinstate',
+    ),
+
+    // ——— Knowledge ops ———
+    StaffTutorial(
+      id: 'know.overview',
+      category: StaffKnowledgeCategory.knowledgeOps,
+      title: 'Knowledge Overview stats',
+      summary: 'Coverage, reading, and backlog at a glance.',
+      body:
+          'Overview shows tutorials completed vs missing, reading in progress, ISO '
+          'overdue sources, topic research coverage, and pending corpus reviews. '
+          'Use the jump chips to open Training, Library, Reviews, or Topics.',
+      adminDeepLink: 'admin.knowledge.overview',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    StaffTutorial(
+      id: 'know.training',
+      category: StaffKnowledgeCategory.knowledgeOps,
+      title: 'Automated training sessions',
+      summary: 'Privilege-based learning paths.',
+      body:
+          'Training assigns sessions from your privileges. Open a session, work '
+          'through each tutorial, and mark complete. New privileges enqueue the '
+          'matching session automatically.',
+      adminDeepLink: 'admin.knowledge.training',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    StaffTutorial(
+      id: 'know.reviews',
+      category: StaffKnowledgeCategory.knowledgeOps,
+      title: 'Corpus change reviews',
+      summary: 'Approve Tier 1 official page diffs.',
+      body:
+          'When the daily corpus watcher finds a Tier 1 change, the source waits '
+          'here. Compare the official page, Approve to ground chat again, or Leave '
+          'for now. Never approve content you have not checked.',
+      adminDeepLink: 'admin.knowledge.reviews',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    StaffTutorial(
+      id: 'know.topics',
+      category: StaffKnowledgeCategory.knowledgeOps,
+      title: 'Topic research briefs',
+      summary: 'Staff-only chat-topic research (not member grounding).',
+      body:
+          'Topics track AI research briefs per chat #tag bucket. Refresh overdue '
+          'topics. These briefs help staff; they do not ground member ragChat.',
+      adminDeepLink: 'admin.knowledge.topics',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    StaffTutorial(
+      id: 'know.library',
+      category: StaffKnowledgeCategory.knowledgeOps,
+      title: 'Library browse',
+      summary: 'System tutorials plus ISO grounding inventory.',
+      body:
+          'Library lists staff tutorials by category and the ISO sources/rules the '
+          'member AI may cite. Mark tutorials as read. Overdue official sources '
+          'sort first under ISO grounding.',
+      adminDeepLink: 'admin.knowledge.library',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+
+    // ——— Partners ———
+    StaffTutorial(
+      id: 'partners.crm',
+      category: StaffKnowledgeCategory.partners,
+      title: 'Partner CRM',
+      summary: 'Pipeline, notes, and activation.',
+      body:
+          'Partners CRM tracks partner organisations through the pipeline. Update '
+          'status and notes carefully — activation affects Discover listings and '
+          'Tier 2 rules. Partners who only have the partners role see this tab alone.',
+      adminDeepLink: 'admin.partners.crm',
+      requiredPrivilege: AdminPrivilege.partners,
+    ),
+
+    // ——— Insights ———
+    StaffTutorial(
+      id: 'insights.keywords',
+      category: StaffKnowledgeCategory.insights,
+      title: 'Keyword analytics',
+      summary: 'What members ask about in chat.',
+      body:
+          'Keywords summarise topic demand from community chat. Use it to prioritise '
+          'topic research and Journey content — not to identify individual members.',
+      adminDeepLink: 'admin.insights.keywords',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    StaffTutorial(
+      id: 'insights.journey',
+      category: StaffKnowledgeCategory.insights,
+      title: 'Journey insights',
+      summary: 'Aggregate Journey progress signals.',
+      body:
+          'Journey insights show where members stall or complete stages. Use trends '
+          'to improve curriculum — avoid drilling into personal dossiers unless you '
+          'have a legitimate ops reason.',
+      adminDeepLink: 'admin.insights.journey',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    StaffTutorial(
+      id: 'insights.relocation',
+      category: StaffKnowledgeCategory.insights,
+      title: 'Relocation profiles',
+      summary: 'Aggregated relocation profile fields.',
+      body:
+          'Relocation insights surface corridor and pathway patterns from progressive '
+          'profiles. Treat fields as sensitive; follow customer privacy rules.',
+      adminDeepLink: 'admin.insights.relocation',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+
+    // ——— Team ———
+    StaffTutorial(
+      id: 'team.invites',
+      category: StaffKnowledgeCategory.team,
+      title: 'Staff invites',
+      summary: 'Invite new staff by email.',
+      body:
+          'Invites let a super admin email a staff role. The invitee accepts from '
+          'their account. After accept, assign privileges so Training can enrol them.',
+      adminDeepLink: 'admin.team.invites',
+      requiredPrivilege: AdminPrivilege.team,
+    ),
+    StaffTutorial(
+      id: 'team.privileges',
+      category: StaffKnowledgeCategory.team,
+      title: 'Assign privileges',
+      summary: 'Grant or revoke module access on staff.',
+      body:
+          'Privileges is super-admin only for grant/revoke. Pick the least set the '
+          'person needs. Granting Safety or Knowledge also assigns the matching '
+          'Training session.',
+      adminDeepLink: 'admin.team.privileges',
+    ),
+
+    // ——— ISO grounding (meta — how the inventory works) ———
+    StaffTutorial(
+      id: 'iso.sources',
+      category: StaffKnowledgeCategory.isoGrounding,
+      title: 'Official sources (ragCorpus)',
+      summary: 'What member chat may cite from the corpus.',
+      body:
+          'Official sources are ISO-controlled documents in ragCorpus. Chat uses a '
+          'source only when it is active and verified. Tier 1 changes wait in Reviews. '
+          'The daily watcher renews verification dates; overdue items need attention.',
+      adminDeepLink: 'admin.knowledge.library',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+    StaffTutorial(
+      id: 'iso.rules',
+      category: StaffKnowledgeCategory.isoGrounding,
+      title: 'Verified rules',
+      summary: 'Partner and corridor rules that ground chat.',
+      body:
+          'Verified rules supplement the corpus for logistics (Tier 2/3). Inactive '
+          'rules are not used by chat. Check partnerId and country when reviewing.',
+      adminDeepLink: 'admin.knowledge.library',
+      requiredPrivilege: AdminPrivilege.knowledge,
+    ),
+  ];
+
+  static StaffTutorial? byId(String id) {
+    for (final t in all) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  static List<StaffTutorial> forCategory(StaffKnowledgeCategory category) =>
+      all.where((t) => t.category == category).toList(growable: false);
+}

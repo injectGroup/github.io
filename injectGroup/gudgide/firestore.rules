@@ -476,6 +476,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Staff Knowledge Hub training progress (tutorials + privilege sessions).
+    match /staffTraining/{userId} {
+      allow read: if signedIn() && (uid() == userId || hasRole('superAdmin'));
+      allow create, update: if signedIn() && uid() == userId && isStaff();
+      allow delete: if false;
+    }
+
     match /journeys/{userId} {
       allow read: if signedIn() && (uid() == userId || isStaff() || hasDossierInvite(userId));
       allow write: if signedIn() && (uid() == userId || isStaff());

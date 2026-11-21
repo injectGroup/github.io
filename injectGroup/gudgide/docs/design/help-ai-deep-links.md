@@ -37,7 +37,10 @@ Catalog ids are stable (`chat.home`, `profile.identity`, …). Keep Dart and JS 
 
 Admin is excluded from the member catalog.
 
+Staff Admin navigation uses a separate catalog (`lib/core/admin_nav_catalog.dart` + `functions/lib/adminSiteGuide.js`) on `ragChat` surface **`staff_ops`** only — see `docs/design/staff-knowledge-hub.md`.
+
 ## Related
 
 - Coach-marks spotlight tour: Help → **Take a tour** (`task-1794736646399`).
 - Shell section cards: `docs/design/shell-section-cards.md`.
+- Staff Knowledge Hub: `docs/design/staff-knowledge-hub.md`.

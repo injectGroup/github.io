@@ -315,7 +315,55 @@ async function setAdminPrivileges(db, actorUid, { userId, privileges }) {
     },
     { merge: true }
   );
+  // Why: new privileges should auto-enrol matching Knowledge Training sessions.
+  await ensureStaffTrainingSessions(db, uid, next).catch((err) =>
+    console.warn(
+      "staff_training_assign_failed",
+      String(err?.message || err).slice(0, 200)
+    )
+  );
   return { ok: true, userId: uid, privileges: next };
+}
+
+/** Privilege → training session ids (mirrors staff_training_catalog.dart). */
+const TRAINING_BY_PRIVILEGE = {
+  dashboard: "session.dashboard",
+  safety: "session.safety",
+  knowledge: "session.knowledge",
+  partners: "session.partners",
+  insights: "session.insights",
+  team: "session.team",
+};
+
+async function ensureStaffTrainingSessions(db, uid, privileges) {
+  const sessionIds = new Set(["session.system"]);
+  for (const p of privileges || []) {
+    const sid = TRAINING_BY_PRIVILEGE[String(p)];
+    if (sid) sessionIds.add(sid);
+  }
+  const ref = db.collection("staffTraining").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap.data() || {};
+    const sessions = { ...(data.sessions || {}) };
+    let changed = false;
+    const now = FieldValue.serverTimestamp();
+    for (const sid of sessionIds) {
+      if (sessions[sid]) continue;
+      sessions[sid] = {
+        status: "assigned",
+        assignedAt: now,
+        tutorialProgress: {},
+      };
+      changed = true;
+    }
+    if (!changed && snap.exists) return;
+    tx.set(
+      ref,
+      { uid, sessions, updatedAt: now },
+      { merge: true }
+    );
+  });
 }
 
 module.exports = {

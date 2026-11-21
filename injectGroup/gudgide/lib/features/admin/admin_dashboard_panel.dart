@@ -248,9 +248,11 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                                 ? 'No reviews waiting'
                                 : '${data.knowledgePending} pending review',
                             onTap: () => AdminFocus.request(
-                              const AdminFocusTarget(
+                              AdminFocusTarget(
                                 tab: AdminConsoleTab.knowledge,
-                                module: 'reviews',
+                                module: data.knowledgePending == 0
+                                    ? 'overview'
+                                    : 'reviews',
                               ),
                             ),
                           ),

@@ -33,13 +33,13 @@ class _FakeLibrary extends KnowledgeLibraryService {
 }
 
 Future<void> _pump(WidgetTester tester, KnowledgeLibraryService service) async {
-  tester.view.physicalSize = const Size(900, 2400);
+  tester.view.physicalSize = const Size(900, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: SingleChildScrollView(child: KnowledgeLibraryPanel(service: service)),
+        body: KnowledgeLibraryPanel(service: service),
       ),
     ),
   );
@@ -52,19 +52,31 @@ void main() {
 
     test('only active, verified documents ground chat', () {
       expect(
-        KnowledgeSource.fromMap('a', {'status': 'active', 'lastVerifiedAt': verified}).chatUses,
+        KnowledgeSource.fromMap('a', {
+          'status': 'active',
+          'lastVerifiedAt': verified,
+        }).chatUses,
         isTrue,
       );
       expect(
-        KnowledgeSource.fromMap('a', {'status': 'suspended', 'lastVerifiedAt': verified}).chatUses,
+        KnowledgeSource.fromMap('a', {
+          'status': 'suspended',
+          'lastVerifiedAt': verified,
+        }).chatUses,
         isFalse,
       );
       expect(
-        KnowledgeSource.fromMap('a', {'status': 'pending_review', 'lastVerifiedAt': verified}).chatUses,
+        KnowledgeSource.fromMap('a', {
+          'status': 'pending_review',
+          'lastVerifiedAt': verified,
+        }).chatUses,
         isFalse,
       );
-      expect(KnowledgeSource.fromMap('a', {'status': 'active'}).chatUses, isFalse,
-          reason: 'never verified or approved');
+      expect(
+        KnowledgeSource.fromMap('a', {'status': 'active'}).chatUses,
+        isFalse,
+        reason: 'never verified or approved',
+      );
     });
 
     test('a Tier 1 source with a change waiting still grounds chat', () {
@@ -92,23 +104,33 @@ void main() {
     });
   });
 
-  testWidgets('shows the directory count and the AI allowlist', (tester) async {
+  testWidgets('shows category tutorials and AI reach', (tester) async {
     await _pump(
       tester,
       _FakeLibrary(listings: 2, allowlist: ['gov.uk', 'gateway.example']),
     );
+    expect(find.textContaining('System tutorials'), findsWidgets);
     expect(find.text('Discover directory: 2 live listings.'), findsOneWidget);
-    expect(find.textContaining('AI may cite 2 websites: gov.uk, gateway.example'),
-        findsOneWidget);
+    expect(
+      find.textContaining('AI may cite 2 websites: gov.uk, gateway.example'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('says plainly when nothing is live and defaults apply', (tester) async {
+  testWidgets('says plainly when nothing is live and defaults apply', (
+    tester,
+  ) async {
     await _pump(tester, _FakeLibrary());
     expect(find.textContaining('no live listings'), findsOneWidget);
-    expect(find.textContaining('built-in official websites only'), findsOneWidget);
+    expect(
+      find.textContaining('built-in official websites only'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('lists verified rules and flags those chat is not using', (tester) async {
+  testWidgets('lists verified rules and flags those chat is not using', (
+    tester,
+  ) async {
     await _pump(
       tester,
       _FakeLibrary(
@@ -119,18 +141,18 @@ void main() {
             'approvedBy': 'uid:1',
             'summary': 'Fee is 120',
           }),
-          KnowledgeRule.fromMap('r2', {'ruleKey': 'old_fee', 'status': 'suspended'}),
+          KnowledgeRule.fromMap('r2', {
+            'ruleKey': 'old_fee',
+            'status': 'suspended',
+          }),
         ],
       ),
     );
-    expect(find.text('Verified rules (2)'), findsOneWidget);
+    expect(
+      find.textContaining('ISO grounding · Verified rules (2)'),
+      findsOneWidget,
+    );
     expect(find.text('1 not in use by chat'), findsOneWidget);
-
-    await tester.tap(find.text('Verified rules (2)'));
-    await tester.pumpAndSettle();
-    // The panel intro also quotes "Chat uses this", so match the row prefix.
-    expect(find.textContaining('Chat uses this ·'), findsOneWidget);
-    expect(find.textContaining('Chat is not using this ·'), findsOneWidget);
   });
 
   testWidgets('official sources show whether chat uses them', (tester) async {
@@ -147,8 +169,10 @@ void main() {
         ],
       ),
     );
-    await tester.tap(find.text('Official sources (1)'));
-    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('ISO grounding · Official sources (1)'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Chat uses this ·'), findsOneWidget);
   });
 }

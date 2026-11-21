@@ -98,6 +98,10 @@ const { planPublicProfileSync, nametagFromUser } = require("./lib/publicProfile"
 const { reactionDocId, legacyReactionMatches } = require("./lib/chatReactions");
 const { getAppGuide, normalizeAppActions } = require("./lib/siteGuide");
 const {
+  getAdminGuide,
+  normalizeAdminAppActions,
+} = require("./lib/adminSiteGuide");
+const {
   autocompleteAddress,
   reverseGeocodeAddress,
 } = require("./lib/places");
@@ -710,10 +714,34 @@ exports.ragChat = onCall(
     // Why: the setup assistant is a private 1:1 helper — it never reads or
     // writes community rooms, and it is metered separately from starter credits.
     const isSetup = surface === "setup";
+    // Why: Staff AI Guide knows Admin menus — never available to members.
+    const isStaffOps = surface === "staff_ops";
 
     // Why: account fields are collected before Auth exists; community requires sign-in.
     if (!request.auth && !isOnboarding) {
       throw new HttpsError("unauthenticated", "Sign in required");
+    }
+
+    let staffOpsPrivileges = [];
+    let staffOpsIsSuper = false;
+    if (isStaffOps) {
+      const staffUid = await requireStaffUid(request);
+      const staffDoc = (await db.collection("users").doc(staffUid).get()).data() || {};
+      const roles = Array.isArray(staffDoc.roles) ? staffDoc.roles.map(String) : [];
+      staffOpsIsSuper = roles.includes("superAdmin");
+      staffOpsPrivileges = Array.isArray(staffDoc.adminPrivileges)
+        ? staffDoc.adminPrivileges.map(String)
+        : [
+            "dashboard",
+            "customers",
+            "deletions",
+            "feedback",
+            "safety",
+            "knowledge",
+            "partners",
+            "insights",
+            "team",
+          ];
     }
 
     const message = String(request.data?.message || "").trim();
@@ -1027,6 +1055,9 @@ exports.ragChat = onCall(
       const setupTurn = await consumeSetupTurn(db, uid, { message });
       if (!setupTurn.allowed) throw quotaError(setupTurn.reason);
       setupTurnCounted = true;
+    } else if (uid && isStaffOps) {
+      // Why: staff Guide is an ops tool — do not burn member AI credits.
+      allowance = null;
     } else if (uid && !isOnboarding) {
       // Why: Journey companion is Stage 1 only for Free members (aiQuota.js).
       const journeyGate =
@@ -1099,6 +1130,10 @@ exports.ragChat = onCall(
         listings: await lookupDirectory(db, args || {}),
       }),
       get_app_guide: async (args) => getAppGuide(args?.topic),
+      get_admin_guide: async (args) => {
+        if (!isStaffOps) return { ok: false, error: "unavailable" };
+        return getAdminGuide(args?.topic);
+      },
       create_escalation: async (args) => {
         const id = await writeEscalation(
           uid,
@@ -1386,7 +1421,12 @@ exports.ragChat = onCall(
         text: agent.text,
         checklist: agent.checklist || [],
         citations,
-        appActions: normalizeAppActions(agent.appActions),
+        appActions: isStaffOps
+          ? normalizeAdminAppActions(agent.appActions, {
+              privileges: staffOpsPrivileges,
+              isSuperAdmin: staffOpsIsSuper,
+            })
+          : normalizeAppActions(agent.appActions),
         verifiedBadge,
         documentControl,
         hitl: Boolean(agent.hitl),
