@@ -318,6 +318,12 @@ service cloud.firestore {
       allow update, delete: if hasRole('superAdmin');
     }
 
+    // Shared ops inbox toggles (which Admin attention events email team@).
+    // Why: Staff profile edits these; missing fields mean ON in Functions.
+    match /config/opsEmailAlerts {
+      allow read, write: if isStaff();
+    }
+
     match /identityVerification/{userId} {
       allow read, write: if signedIn() && (uid() == userId || isStaff());
     }

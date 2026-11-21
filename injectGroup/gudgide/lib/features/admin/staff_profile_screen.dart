@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/ops_email_alert_prefs.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/profile/profile_photo_editor.dart';
+import 'package:gudgide/services/ops_email_prefs_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Staff / super-admin employment profile — separate from the member Profile tab.
 ///
@@ -282,10 +285,92 @@ class StaffProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (_isStaff) const _StaffOpsEmailNotificationsCard(),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Shared ops-inbox toggles — which Admin attention events also email team@.
+class _StaffOpsEmailNotificationsCard extends StatefulWidget {
+  const _StaffOpsEmailNotificationsCard();
+
+  @override
+  State<_StaffOpsEmailNotificationsCard> createState() =>
+      _StaffOpsEmailNotificationsCardState();
+}
+
+class _StaffOpsEmailNotificationsCardState
+    extends State<_StaffOpsEmailNotificationsCard> {
+  final OpsEmailPrefsService _service = OpsEmailPrefsService();
+  final Set<String> _saving = {};
+
+  Future<void> _onToggle(String id, bool next) async {
+    if (_saving.contains(id)) return;
+    setState(() => _saving.add(id));
+    try {
+      await _service.setCategory(id, next);
+    } catch (_) {
+      if (mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update team@ email preference.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving.remove(id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSectionCard(
+      title: 'Notifications',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Choose which Admin attention events also email '
+            '${GudGideLegal.contactEmail}. In-app Admin Alerts always stay on. '
+            'These toggles are shared for the whole ops inbox — all start on.',
+            style: GudGideChromeText.description(context),
+          ),
+          const SizedBox(height: 8),
+          StreamBuilder<Map<String, bool>>(
+            stream: _service.watchPrefs(),
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Text(
+                  'Could not load email preferences.',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
+              final prefs =
+                  snap.data ?? opsEmailPrefsWithDefaults(null);
+              return Column(
+                children: [
+                  for (final category in kOpsEmailAlertCategories)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(category.title),
+                      subtitle: Text(category.subtitle),
+                      value: prefs[category.id] ?? true,
+                      onChanged: _saving.contains(category.id)
+                          ? null
+                          : (on) => _onToggle(category.id, on),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

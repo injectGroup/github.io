@@ -156,6 +156,10 @@ const adminOps = require("./lib/adminOps");
 const { enrichMessage: enrichKeywordLayerA } = require("./lib/keywordLayerA");
 const { createAdminNotification } = require("./lib/adminNotifications");
 const {
+  shouldSendOpsEmail,
+  resolveOpsEmailCategory,
+} = require("./lib/opsEmailAlerts");
+const {
   buildReplyNotification,
   decideReplyNotification,
   replyTargetId,
@@ -229,6 +233,14 @@ async function safeSendMail(mailPassValue, payload) {
 
 async function notifyImportantAlert(mailPassValue, opts) {
   if (!mailPassValue) return null;
+  // Why: Staff profile can mute categories for the shared team@ inbox.
+  if (!(await shouldSendOpsEmail(db, opts))) {
+    console.log(
+      "ops_email_skipped",
+      JSON.stringify({ category: resolveOpsEmailCategory(opts) })
+    );
+    return null;
+  }
   const branded = buildAlertEmail(opts);
   return safeSendMail(mailPassValue, {
     to: REPORTING_EMAIL,
@@ -270,6 +282,10 @@ async function loadMemberContact(uid, fallbackEmail = "") {
 
 async function notifyMemberReport(mailPassValue, opts) {
   if (!mailPassValue) return null;
+  if (!(await shouldSendOpsEmail(db, { kind: "member_report" }))) {
+    console.log("ops_email_skipped", JSON.stringify({ category: "reports" }));
+    return null;
+  }
   const branded = buildMemberReportEmail(opts);
   return safeSendMail(mailPassValue, {
     to: REPORTING_EMAIL,
@@ -2012,22 +2028,26 @@ exports.sendRegistrationOtp = onCall(
       });
       emailed = true;
 
-      const ops = buildOtpOpsReportEmail({
-        uid,
-        email,
-        firstName,
-        pathway,
-        corridor,
-      });
-      const opsMeta = await safeSendMail(pass, {
-        to: REPORTING_EMAIL,
-        subject: ops.subject,
-        text: ops.text,
-        html: ops.html,
-        attachments: ops.attachments,
-        bccReporting: false,
-      });
-      opsReported = Boolean(opsMeta);
+      if (await shouldSendOpsEmail(db, "signup")) {
+        const ops = buildOtpOpsReportEmail({
+          uid,
+          email,
+          firstName,
+          pathway,
+          corridor,
+        });
+        const opsMeta = await safeSendMail(pass, {
+          to: REPORTING_EMAIL,
+          subject: ops.subject,
+          text: ops.text,
+          html: ops.html,
+          attachments: ops.attachments,
+          bccReporting: false,
+        });
+        opsReported = Boolean(opsMeta);
+      } else {
+        console.log("ops_email_skipped", JSON.stringify({ category: "signup" }));
+      }
     } catch (err) {
       mailError = err?.message || String(err);
       console.error("sendRegistrationOtp_mail_failed", mailError);
@@ -2127,7 +2147,7 @@ exports.verifyRegistrationOtp = onCall(
         bccReporting: false,
       });
     }
-    if (pass) {
+    if (pass && (await shouldSendOpsEmail(db, "signup"))) {
       const ops = buildSignupOpsReportEmail({
         uid,
         email,
@@ -2143,6 +2163,8 @@ exports.verifyRegistrationOtp = onCall(
         attachments: ops.attachments,
         bccReporting: false,
       });
+    } else if (pass) {
+      console.log("ops_email_skipped", JSON.stringify({ category: "signup" }));
     }
 
     return { verified: true, reportingEmail: REPORTING_EMAIL };
@@ -2439,7 +2461,7 @@ exports.submitFeedback = onCall(
       pass = null;
     }
     let opsReported = false;
-    if (pass) {
+    if (pass && (await shouldSendOpsEmail(db, { kind }))) {
       const ops = buildFeedbackOpsReportEmail({
         kind,
         menu,
@@ -2460,6 +2482,11 @@ exports.submitFeedback = onCall(
         bccReporting: false,
       });
       opsReported = Boolean(opsMeta);
+    } else if (pass) {
+      console.log(
+        "ops_email_skipped",
+        JSON.stringify({ category: resolveOpsEmailCategory({ kind }) })
+      );
     }
 
     return {
@@ -2533,24 +2560,28 @@ exports.reportPaymentEvent = onCall(
         });
         emailed = Boolean(meta);
       }
-      const ops = buildPaymentOpsReportEmail({
-        uid,
-        email,
-        product,
-        status,
-        gateway,
-        currency,
-        amountMinor,
-      });
-      const opsMeta = await safeSendMail(pass, {
-        to: REPORTING_EMAIL,
-        subject: ops.subject,
-        text: ops.text,
-        html: ops.html,
-        attachments: ops.attachments,
-        bccReporting: false,
-      });
-      opsReported = Boolean(opsMeta);
+      if (await shouldSendOpsEmail(db, "payment")) {
+        const ops = buildPaymentOpsReportEmail({
+          uid,
+          email,
+          product,
+          status,
+          gateway,
+          currency,
+          amountMinor,
+        });
+        const opsMeta = await safeSendMail(pass, {
+          to: REPORTING_EMAIL,
+          subject: ops.subject,
+          text: ops.text,
+          html: ops.html,
+          attachments: ops.attachments,
+          bccReporting: false,
+        });
+        opsReported = Boolean(opsMeta);
+      } else {
+        console.log("ops_email_skipped", JSON.stringify({ category: "payment" }));
+      }
     }
 
     return {
@@ -3682,6 +3713,24 @@ exports.watchCorpus = onSchedule(
 );
 
 /**
+ * Daily directory source re-check — bumps verifiedAt or pending_review on listing cards.
+ */
+exports.watchDirectoryListings = onSchedule(
+  {
+    schedule: "30 6 * * *",
+    timeZone: "UTC",
+    timeoutSeconds: 300,
+    memory: "256MiB",
+  },
+  async () => {
+    const { recheckDirectoryListings } = require("./lib/directoryRecheck");
+    const summary = await recheckDirectoryListings(db);
+    console.log("watchDirectoryListings_complete", JSON.stringify(summary));
+    return summary;
+  }
+);
+
+/**
  * Daily topic research: researches the most urgent never-researched or due
  * chat topics with live search. Each topic renews on its ISO review cycle;
  * the backlog drains over several days (see topicResearch.js).
@@ -4340,7 +4389,7 @@ exports.requestAccountDeletion = onCall(
         );
       }
     }
-    if (pass) {
+    if (pass && (await shouldSendOpsEmail(db, "deletion"))) {
       const ops = buildAccountDeletionOpsReportEmail({
         requestId: scheduled.requestId,
         uid,
