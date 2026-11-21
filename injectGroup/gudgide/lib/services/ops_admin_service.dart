@@ -76,4 +76,30 @@ class OpsAdminService {
       return AdminOpsResult(ok: false, message: '$e');
     }
   }
+
+  /// Immediate hard anonymization — skips the 30-day grace window.
+  Future<AdminOpsResult> eraseAccountNow({
+    required String uid,
+    required String reason,
+    bool identityVerified = false,
+  }) async {
+    try {
+      final response =
+          await _functions.httpsCallable('adminEraseAccountNow').call({
+        'uid': uid,
+        'reason': reason,
+        'confirmPhrase': 'ERASE NOW',
+        'identityVerified': identityVerified,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return AdminOpsResult(
+        ok: data['ok'] == true,
+        message: data['requestId']?.toString(),
+      );
+    } on FirebaseFunctionsException catch (e) {
+      return AdminOpsResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminOpsResult(ok: false, message: '$e');
+    }
+  }
 }

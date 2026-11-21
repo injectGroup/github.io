@@ -129,6 +129,8 @@ Full matrix: [design/iso-document-control.md](./design/iso-document-control.md).
 - Soft-delete chat messages only (audit trail for BigQuery / legal)
 - Chat media: compress on device with Flutter SDK / official `image_picker` (no third-party compressors); strip EXIF/GPS via re-encode before upload
 - ICO registration + DPIA before production high-risk PII and GCS Bucket Lock
+- Compliance register: [design/compliance-perimeter.md](./design/compliance-perimeter.md) (Path A OISC, OSA, rights desk, App Store privacy URL + Privacy Manifest, insurance/NDPC ops gates)
+- Public legal URLs on Hosting: `/privacy`, `/terms`, `/protection`, `/community-rules` (static HTML ahead of SPA rewrite)
 
 ## Out of MVP design scope
 

@@ -86,6 +86,15 @@ const SECTIONS = [
     how: "Safety → HITL.",
   },
   {
+    id: "admin.safety.rights",
+    tab: "safety",
+    module: "rights",
+    title: "Rights desk",
+    privilege: "deletions",
+    why: "UK GDPR / NDPA subject-access and related requests.",
+    how: "Safety → Rights. Export, legal hold, Art 19, close.",
+  },
+  {
     id: "admin.safety.reinstate",
     tab: "safety",
     module: "reinstate",

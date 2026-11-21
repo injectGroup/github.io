@@ -174,8 +174,10 @@ const {
   scheduleAccountDeletion,
   cancelAccountDeletion,
   processScheduledAccountDeletions,
+  adminEraseAccountNow,
   GRACE_DAYS,
 } = require("./lib/accountDeletion");
+const accountRights = require("./lib/accountRights");
 
 initializeApp();
 const db = getFirestore();
@@ -4665,6 +4667,50 @@ exports.markFeedbackStatus = onCall(async (request) => {
 exports.markDeletionContacted = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   return adminOps.markDeletionContacted(db, uid, request.data || {});
+});
+
+/** Staff: immediate hard anonymization (skip 30-day grace). */
+exports.adminEraseAccountNow = onCall(
+  { timeoutSeconds: 540, memory: "1GiB" },
+  async (request) => {
+    const uid = await requireStaffUid(request);
+    return adminEraseAccountNow(db, uid, request.data || {});
+  }
+);
+
+/** Member: open a UK GDPR / NDPA rights request. */
+exports.createRightsRequest = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  const userSnap = await db.collection("users").doc(uid).get();
+  const email =
+    String(userSnap.data()?.email || request.auth.token.email || "")
+      .trim()
+      .toLowerCase() || "";
+  return accountRights.createRightsRequest(db, {
+    uid,
+    email,
+    type: request.data?.type,
+    detail: request.data?.detail,
+    secondaryConfirm: request.data?.secondaryConfirm === true,
+  });
+});
+
+/** Staff: fulfil access/portability with a time-limited export download. */
+exports.fulfilRightsExport = onCall(
+  { timeoutSeconds: 300, memory: "1GiB" },
+  async (request) => {
+    const uid = await requireStaffUid(request);
+    return accountRights.fulfilAccessExport(db, uid, request.data || {});
+  }
+);
+
+/** Staff: update rights case (status, hold, Art 19, extension). */
+exports.updateRightsRequest = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return accountRights.updateRightsRequest(db, uid, request.data || {});
 });
 
 exports.resolveEscalation = onCall(async (request) => {

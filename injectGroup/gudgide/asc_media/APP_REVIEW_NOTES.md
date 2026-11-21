@@ -20,10 +20,26 @@ gudgide is a free community and AI guide for people moving between Nigeria and t
 | 18+ | Confirm you are 18 or older. |
 | VPN | A server check on the internet address. A device that shows a VPN, proxy or Tor signal may be stopped here. Turn it off and re-check. |
 
+## Age
+The product is **18+**. Onboarding requires an explicit confirmation. There are no child features.
+
+## Information, not immigration advice
+gudgide provides information about **published** immigration rules (with source and date). It does **not** provide personalised immigration advice. For advice about a specific case, use Discover → Find an immigration adviser (OISC/IAA register). AI answers carry that disclaimer.
+
+## Account deletion
+Settings → Delete account. Soft-delete with a **30-day** cooling-off (login cancels). Staff can accelerate anonymization on request. Privacy Policy: https://gudgide.web.app/privacy
+
+## Staff / Admin (if reviewing)
+Staff tools are role-gated. Most staff see ops codes only — not full customer PII. Demo: create a normal member account; Admin appears only for accounts granted staff/superAdmin. Dual identity: staff are also members.
+
+## Data locations
+Processing uses Firebase/Google (UK/EU regions where configured) and Nigeria support via RECAPTURE LTD under contractual safeguards. Details in the Privacy Policy.
+
 ## Known limits
 - A device with a VPN, proxy or private relay may be stopped at the VPN step. Contact team@gudgide.com if that happens.
 - AI replies are general information only and point to official sources.
 - Subscriptions and in-app purchases are not in this release.
+- Human adviser sessions and company booking listings are hidden in this build.
 
 ## Contact
 team@gudgide.com · Recapture Me Ltd (operator) · RECAPTURE LTD (Nigeria) supports Nigeria customers locally.

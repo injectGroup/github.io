@@ -8,7 +8,9 @@ Screenshots ready in:
 - Subtitle: `UK diaspora AI companion` (already set)
 - Primary category: **Lifestyle**
 - Secondary category: **Education**
-- Privacy Policy URL: `https://gudgide.web.app/privacy`
+- Privacy Policy URL: `https://gudgide.web.app/privacy` (static HTML — must load without app login)
+- Also: `/terms`, `/protection`, `/community-rules`; Play Data Safety: `PLAY_DATA_SAFETY.md`
+- Privacy Manifest: `ios/Runner/PrivacyInfo.xcprivacy` (Required Reason APIs)
 
 ## Age Rating
 - Set Up Age Rating → answer for social/chat + location; no unrestricted web, no gambling.

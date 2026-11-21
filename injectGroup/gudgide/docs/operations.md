@@ -63,12 +63,21 @@ Customer marketing HTML is **never BCC’d** to team@. Ops mails are dedicated r
 
 ## Account deletion (GDPR)
 
-- Design: [docs/design/account-deletion.md](./design/account-deletion.md)
+- Design: [docs/design/account-deletion.md](./design/account-deletion.md) · perimeter: [docs/design/compliance-perimeter.md](./design/compliance-perimeter.md)
 - Callables: `requestAccountDeletion`, `cancelAccountDeletion` (Auth required; soft-delete fields are Functions-owned)
-- Scheduler: `processScheduledAccountDeletions` — `15 4 * * *` UTC, batch of 5 due accounts
+- Staff erase-now: `adminEraseAccountNow` (deletions privilege; confirmPhrase `ERASE NOW`; same `hardAnonymizeAccount` map; blocked by rights `legalHold`)
+- Scheduler: `processScheduledAccountDeletions` — `15 4 * * *` UTC, batch of 5 due accounts (skips legal-hold accounts)
 - Cooling-off email uses branded shell (`buildAccountDeletionCoolingOffEmail`)
 - Audit: `accountDeletionEvents` + BigQuery `gudgide_iso.account_deletion_events` (no email/name)
 - Residual copies: previously sent branded emails cannot be recalled; document in DPIA if needed
+
+## Rights desk (DSAR / Art 15–22 + Art 19)
+
+- Callables: `createRightsRequest` (member), `fulfilRightsExport`, `updateRightsRequest` (staff with deletions or safety)
+- Collections: `accountRightsRequests`, `accountRightsEvents` (+ BQ `account_rights_events`)
+- Admin UI: Safety → Rights; member: Help → Your data & rights
+- Export: time-limited Storage signed URL under `rightsExports/{uid}/`
+- Legal hold pauses scheduled and admin erasure for that uid
 
 | Item | Value |
 | --- | --- |

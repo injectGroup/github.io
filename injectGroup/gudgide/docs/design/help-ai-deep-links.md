@@ -39,8 +39,26 @@ Admin is excluded from the member catalog.
 
 Staff Admin navigation uses a separate catalog (`lib/core/admin_nav_catalog.dart` + `functions/lib/adminSiteGuide.js`) on `ragChat` surface **`staff_ops`** only — see `docs/design/staff-knowledge-hub.md`.
 
+## Rights & legal deep links (compliance)
+
+| Id | Opens |
+| --- | --- |
+| `help.legal_terms` | Terms |
+| `help.legal_protection` | Customer Protection |
+| `help.legal_privacy` | Privacy Policy |
+| `help.legal_community_rules` | Community Rules |
+| `help.rights` | Your data & rights hub |
+| `help.rights.request` | Rights request form |
+| `settings.account` | Account / delete |
+| `settings.ai_consent` | AI guide toggle |
+| `admin.dashboard.deletions` | Deletion queue + erase-now |
+| `admin.safety.rights` | Rights case queue |
+
+Keep Dart (`app_nav_catalog.dart` / `admin_nav_catalog.dart`) and Functions (`siteGuide.js` / `adminSiteGuide.js`) aligned.
+
 ## Related
 
 - Coach-marks spotlight tour: Help → **Take a tour** (`task-1794736646399`).
 - Shell section cards: `docs/design/shell-section-cards.md`.
 - Staff Knowledge Hub: `docs/design/staff-knowledge-hub.md`.
+- Compliance perimeter: `docs/design/compliance-perimeter.md`.

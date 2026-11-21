@@ -7,6 +7,7 @@ import 'package:gudgide/widgets/top_notice.dart';
 class DeletionRequestEntry {
   const DeletionRequestEntry({
     required this.id,
+    required this.uid,
     required this.name,
     required this.email,
     required this.phone,
@@ -19,6 +20,7 @@ class DeletionRequestEntry {
   });
 
   final String id;
+  final String uid;
   final String name;
   final String email;
   final String phone;
@@ -41,6 +43,7 @@ class DeletionRequestEntry {
     final phone = text('phone');
     return DeletionRequestEntry(
       id: id,
+      uid: text('uid'),
       name: text('fullLegalName'),
       email: text('email'),
       phone: phone,
@@ -220,69 +223,150 @@ class _RequestTile extends StatelessWidget {
             '${item.staffContactedAt != null ? ' · contacted ${DeletionRequestsPanel._date(item.staffContactedAt)}' : ''}',
             style: theme.textTheme.bodySmall?.copyWith(color: onColor),
           ),
-          if (item.staffContactedAt == null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () async {
-                  final verified = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) {
-                      var checked = false;
-                      return StatefulBuilder(
-                        builder: (ctx, setLocal) {
-                          return AlertDialog(
-                            title: const Text('Verify identity'),
-                            content: CheckboxListTile(
-                              contentPadding: EdgeInsets.zero,
-                              value: checked,
-                              onChanged: (v) =>
-                                  setLocal(() => checked = v == true),
-                              title: const Text(
-                                'I verified the requester against the '
-                                'registered email or phone on file',
+          Wrap(
+            spacing: 8,
+            children: [
+              if (item.staffContactedAt == null)
+                TextButton(
+                  onPressed: () async {
+                    final verified = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) {
+                        var checked = false;
+                        return StatefulBuilder(
+                          builder: (ctx, setLocal) {
+                            return AlertDialog(
+                              title: const Text('Verify identity'),
+                              content: CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: checked,
+                                onChanged: (v) =>
+                                    setLocal(() => checked = v == true),
+                                title: const Text(
+                                  'I verified the requester against the '
+                                  'registered email or phone on file',
+                                ),
                               ),
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text('Cancel'),
-                              ),
-                              FilledButton(
-                                onPressed: checked
-                                    ? () => Navigator.pop(ctx, true)
-                                    : null,
-                                child: const Text('Confirm contacted'),
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                    },
-                  );
-                  if (verified != true || !context.mounted) return;
-                  final result = await OpsAdminService().markDeletionContacted(
-                    requestId: item.id,
-                    note: 'Contacted from Admin Overview',
-                    identityVerified: true,
-                  );
-                  if (!context.mounted) return;
-                  TopNoticeMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        result.ok
-                            ? 'Marked contacted'
-                            : (result.message ?? 'Could not update'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  onPressed: checked
+                                      ? () => Navigator.pop(ctx, true)
+                                      : null,
+                                  child: const Text('Confirm contacted'),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                    );
+                    if (verified != true || !context.mounted) return;
+                    final result = await OpsAdminService().markDeletionContacted(
+                      requestId: item.id,
+                      note: 'Contacted from Admin Overview',
+                      identityVerified: true,
+                    );
+                    if (!context.mounted) return;
+                    TopNoticeMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          result.ok
+                              ? 'Marked contacted'
+                              : (result.message ?? 'Could not update'),
+                        ),
                       ),
-                    ),
-                  );
-                },
-                child: Text(
-                  'Mark contacted',
-                  style: TextStyle(color: onColor),
+                    );
+                  },
+                  child: Text(
+                    'Mark contacted',
+                    style: TextStyle(color: onColor),
+                  ),
                 ),
-              ),
-            ),
+              if (item.uid.isNotEmpty)
+                TextButton(
+                  onPressed: () async {
+                    final reasonController = TextEditingController();
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) {
+                        var checked = false;
+                        return StatefulBuilder(
+                          builder: (ctx, setLocal) {
+                            return AlertDialog(
+                              title: const Text('Erase now'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'Runs the same anonymization as the '
+                                    'scheduled job, without waiting 30 days. '
+                                    'Type reason, verify identity, then confirm.',
+                                  ),
+                                  TextField(
+                                    controller: reasonController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Reason',
+                                    ),
+                                  ),
+                                  CheckboxListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    value: checked,
+                                    onChanged: (v) =>
+                                        setLocal(() => checked = v == true),
+                                    title: const Text(
+                                      'Identity verified against registered '
+                                      'email or phone',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  onPressed: checked
+                                      ? () => Navigator.pop(ctx, true)
+                                      : null,
+                                  child: const Text('ERASE NOW'),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                    );
+                    final reason = reasonController.text.trim();
+                    reasonController.dispose();
+                    if (confirmed != true || !context.mounted) return;
+                    final result = await OpsAdminService().eraseAccountNow(
+                      uid: item.uid,
+                      reason: reason,
+                      identityVerified: true,
+                    );
+                    if (!context.mounted) return;
+                    TopNoticeMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          result.ok
+                              ? 'Erased (${result.message ?? item.id})'
+                              : (result.message ?? 'Erase failed'),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Erase now',
+                    style: TextStyle(color: onColor),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

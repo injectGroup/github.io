@@ -43,7 +43,10 @@ Free and gudgide Plus sit side by side. Plus is a monthly subscription or a prep
 ## Open items for counsel
 
 - Digital Markets, Competition and Consumers Act 2024 subscription rules: confirm commencement date and any reminder and cooling-off duties that apply to renewals.
-- Immigration Advice Authority naming and the "formerly OISC" note.
+- Immigration Advice Authority naming and the "formerly OISC" note; **Path A** information-only confirmed for v1; **Path B** blocked until registration/partnership ([compliance-perimeter.md](./compliance-perimeter.md)).
 - Nigeria: confirm FCCPA wording, NDPC registration, and cross-border transfer rules.
 - Retention periods in the Privacy Policy match the draft schedule in reporting-and-risk.md section 7, which the DPO has not signed.
 - Device identifier notice and PECR position (D5).
+- Unfair contract terms (CRA 2015 Sch 2 / UCTA 1977) review of Terms before consumer launch claims.
+- CCR 2013 Sch 2 pre-contract information + express immediate-performance acknowledgement when Plus IAP ships ([pricing-and-billing.md](./pricing-and-billing.md)).
+- Professional indemnity + cyber insurance as ops launch gates (mandatory if Path B advice ships).

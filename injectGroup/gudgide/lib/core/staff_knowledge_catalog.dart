@@ -228,9 +228,10 @@ abstract final class StaffKnowledgeCatalog {
       title: 'Account deletions',
       summary: 'Scheduled deletion queue.',
       body:
-          'Deletions lists accounts scheduled for erasure. Confirm identity before '
-          'any irreversible action. Prefer Functions-owned soft-delete status — '
-          'never invent a wipe from the client.',
+          'Deletions lists accounts scheduled for erasure. Call members during the '
+          '30-day cooling-off. Erase now runs the same server anonymization without '
+          'waiting — type ERASE NOW after identity verify. Legal hold on a rights '
+          'case blocks erasure. Never invent a client-side wipe.',
       adminDeepLink: 'admin.dashboard.deletions',
       requiredPrivilege: AdminPrivilege.deletions,
     ),
@@ -294,6 +295,20 @@ abstract final class StaffKnowledgeCatalog {
           'sources and clear next steps; resolve when the member is unblocked.',
       adminDeepLink: 'admin.safety.escalations',
       requiredPrivilege: AdminPrivilege.safety,
+    ),
+    StaffTutorial(
+      id: 'safety.rights',
+      category: StaffKnowledgeCategory.safety,
+      title: 'Rights desk',
+      summary: 'Subject-access and related UK GDPR / NDPA requests.',
+      body:
+          'Open cases have a one-month due date (extend by two months with notice). '
+          'Verify identity, fulfil exports securely, set legal hold when a dispute '
+          'is live, record Art 19 recipient notifications or why they are '
+          'disproportionate, and never erase while hold is on. Erase-now on the '
+          'Deletions queue uses the same anonymization map as the nightly job.',
+      adminDeepLink: 'admin.safety.rights',
+      requiredPrivilege: AdminPrivilege.deletions,
     ),
     StaffTutorial(
       id: 'safety.reinstate',

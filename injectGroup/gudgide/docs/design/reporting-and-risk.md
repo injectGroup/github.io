@@ -126,7 +126,25 @@ An IP match on its own can never restrict anyone. Phone numbers are medium stren
 
 ## 8. Account deletion and bans
 
-A banned member can still ask to delete their account. Deleting the account must not clear the ban, or the ban means nothing. Policy: on deletion, keep only the `bans/{id}` record (raw IP, raw email, hashes, rule id, decision date) for the retention in section 7, and delete everything else under [account-deletion.md](./account-deletion.md). The member is told this in Terms section 7 and Customer Protection section 5, and can still ask for a review. Needs DPO and counsel confirmation of the legal basis for the retained record.
+A banned member can still ask to delete their account. Deleting the account must not clear the ban, or the ban means nothing.
+
+**Option A (recommended for Path A):** retain a **minimal** ban record after erasure — keyed hash of identifier + date + reason code, **no** raw name/email/phone/ID — under legitimate interests (fraud/safety) with a signed LIA; target retention **2 years**, reviewable. Disclose in the Privacy Policy. Until the LIA is signed, keep existing `bans/{id}` fields as designed but treat Option A as the compliance target ([compliance-perimeter.md](./compliance-perimeter.md)).
+
+Policy: on deletion, keep the ban record for the retention in section 7 (moving toward Option A minimisation), and delete everything else under [account-deletion.md](./account-deletion.md). The member is told this in Terms section 7 and Customer Protection section 5, and can still ask for a review.
+
+### Required LIAs (draft — DPO)
+
+| Processing | Basis |
+| --- | --- |
+| Fraud prevention / ban retention after erasure | LI |
+| Moderation / safety | LI |
+| Security logging / rate limiting | LI |
+| Product analytics (if not consent / DUAA exempt) | LI or consent |
+| AI guide | Consent (no LI) |
+
+### Safeguarding appendix
+
+See Help signposts and [compliance-perimeter.md](./compliance-perimeter.md) §4. Escalations for modern slavery / domestic abuse / under-18 / suicidal ideation → helplines + Trust & Safety lead; do not investigate in-app.
 
 ## 9. Who is affected, build order, and what P0 changes in the app
 

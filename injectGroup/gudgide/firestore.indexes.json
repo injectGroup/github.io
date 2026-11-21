@@ -39,6 +39,31 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "nextActionAt", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "accountRightsRequests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "dueAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "accountRightsRequests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "legalHold", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "accountRightsRequests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

@@ -601,6 +601,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Rights desk — Functions write; member may read own open/closed cases.
+    match /accountRightsRequests/{id} {
+      allow read: if isStaff() ||
+        (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /accountRightsEvents/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
     match /mail/{id} {
       allow read, write: if false;
     }

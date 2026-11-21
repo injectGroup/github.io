@@ -80,6 +80,8 @@ Refunds: web payments follow [legal-and-subscriptions.md](./legal-and-subscripti
 
 Tracked as Yuzu tasks: live checkout (Paystack, Stripe, Play Billing, iOS IAP), App Check, Apple review readiness.
 
+When live billing ships, implement CCR 2013 Sch 2 pre-contract information, express immediate-performance + cooling-off acknowledgement, in-app cancel, and DMCCA 2024 renewal reminders ([legal-and-subscriptions.md](./legal-and-subscriptions.md) · [compliance-perimeter.md](./compliance-perimeter.md)). Do not claim IAP in App Store listing until then.
+
 ## Hidden until the Apple gate is passed
 
 Advisor features and company/partner listings are hidden behind `FeatureFlags` (`lib/core/feature_flags.dart`) and its server mirror (`functions/lib/featureFlags.js`, env `GUDGIDE_FEATURE_ADVISORS=1` / `GUDGIDE_FEATURE_COMPANY_LISTINGS=1`). Hide, not delete: flipping the flags restores them. Re-enable plan after approval, then consider **B2B** (see [assisted-applications.md](./assisted-applications.md)).

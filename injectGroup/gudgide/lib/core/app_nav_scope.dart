@@ -5,6 +5,8 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
+import 'package:gudgide/features/help/rights_hub_screen.dart';
+import 'package:gudgide/features/help/rights_request_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
@@ -115,6 +117,17 @@ class AppNavController {
           shellContext,
           LegalDocKind.customerProtection,
         );
+      case AppNavOpen.legalPrivacy:
+        await LegalDocumentScreen.open(shellContext, LegalDocKind.privacy);
+      case AppNavOpen.legalCommunityRules:
+        await LegalDocumentScreen.open(
+          shellContext,
+          LegalDocKind.communityRules,
+        );
+      case AppNavOpen.rightsHub:
+        await RightsHubScreen.open(shellContext, session);
+      case AppNavOpen.rightsRequest:
+        await RightsRequestScreen.open(shellContext, session);
       case AppNavOpen.tour:
         startCoachTourFromHelp(shellContext);
       case AppNavOpen.shareDossier:

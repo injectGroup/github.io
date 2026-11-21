@@ -1069,7 +1069,8 @@ class _ChatScreenState extends State<ChatScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || m.authorId == uid || roomId == null) return;
     final key = '${m.id}:$type';
-    final label = type == 'verified' ? 'Verified' : 'Helpful';
+    // Why: Path A — "Verified" reads like assurance/advice; provenance framing is safer.
+    final label = type == 'verified' ? 'Checked' : 'Helpful';
     if (_givenReactions.containsKey(key)) {
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text('You already marked this $label')),

@@ -136,3 +136,19 @@ The corpus watcher used to set a changed Tier 1 source to `pending_review`, whic
 ## Seed data
 
 `functions/scripts/seedPartnerProspects.js` loads the researched ecosystem organisations as **unverified** `prospect` records (competitors and policy context included, never activatable). It adds no emails, people or websites beyond the research list, and does not load the 15 placeholder directory listings. Dry run by default; safe to re-run.
+
+## Due diligence before activation (deferred until `companyListings`)
+
+Path A keeps Discover company/partner contact flows behind `FeatureFlags.companyListings`. Before any advice-giving or rate-display partner goes live:
+
+| Check | Requirement |
+| --- | --- |
+| Immigration advice | OISC/IAA (or SRA/exempt) registration number on record **and** shown on listing |
+| Data processing | DPA / IDTA if personal data shared |
+| Insurance | PI where advice is given |
+| Complaints route | Partner’s published complaints process |
+| Financial rates | Counsel classifies FCA perimeter (credit / insurance / remittance vs travel prices) before display |
+| Travel agency | ATOL/ABTA/IATA (UK) or NCAA (NG) as applicable; show registration |
+| Listing accuracy | Substantiation file for any “rates” or capability claims (CAP Code) |
+
+See [compliance-perimeter.md](./compliance-perimeter.md).

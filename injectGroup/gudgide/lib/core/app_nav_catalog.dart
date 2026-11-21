@@ -32,6 +32,18 @@ enum AppNavOpen {
   /// Legal: Customer Protection.
   legalProtection,
 
+  /// Legal: Privacy Policy.
+  legalPrivacy,
+
+  /// Legal: Community Rules.
+  legalCommunityRules,
+
+  /// Help → Your data & rights hub.
+  rightsHub,
+
+  /// Help → Rights request form.
+  rightsRequest,
+
   /// Spotlight coach tour (Help → Take a tour).
   tour,
 
@@ -566,6 +578,52 @@ abstract final class AppNavCatalog {
           'Help → Legal → Customer Protection.',
       tabIndex: 4,
       open: AppNavOpen.legalProtection,
+    ),
+    AppNavEntry(
+      id: 'help.legal_privacy',
+      menu: 'Help',
+      title: 'Privacy Policy',
+      whyItExists: 'How we collect, use, and erase personal data.',
+      howToUse: 'Help → Legal → Privacy Policy.',
+      tabIndex: 4,
+      open: AppNavOpen.legalPrivacy,
+    ),
+    AppNavEntry(
+      id: 'help.legal_community_rules',
+      menu: 'Help',
+      title: 'Community Rules',
+      whyItExists: 'Rules for chat, reporting, and strikes.',
+      howToUse: 'Help → Legal → Community Rules.',
+      tabIndex: 4,
+      open: AppNavOpen.legalCommunityRules,
+    ),
+    AppNavEntry(
+      id: 'help.rights',
+      menu: 'Help',
+      title: 'Your data & rights',
+      whyItExists:
+          'Ask for a copy of your data, correction, erasure, or a human review.',
+      howToUse: 'Help → Your data & rights.',
+      tabIndex: 4,
+      open: AppNavOpen.rightsHub,
+    ),
+    AppNavEntry(
+      id: 'help.rights.request',
+      menu: 'Help',
+      title: 'Rights request',
+      whyItExists: 'Open a formal rights case with a one-month reply target.',
+      howToUse: 'Help → Your data & rights → Open a rights request.',
+      tabIndex: 4,
+      open: AppNavOpen.rightsRequest,
+    ),
+    AppNavEntry(
+      id: 'settings.ai_consent',
+      menu: 'Settings',
+      title: 'AI guide consent',
+      whyItExists: 'Turn the AI guide on or off; withdraws Vertex processing.',
+      howToUse: 'Profile → Settings → AI guide.',
+      tabIndex: 4,
+      open: AppNavOpen.settings,
     ),
   ];
 

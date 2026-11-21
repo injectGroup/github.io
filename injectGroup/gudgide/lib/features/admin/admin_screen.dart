@@ -38,6 +38,7 @@ import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/services/staff_training_service.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
+import 'package:gudgide/features/admin/rights_requests_panel.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
@@ -476,7 +477,7 @@ class _AdminScreenState extends State<AdminScreen> {
       AdminConsoleTab.safety => AdminModuleShell(
           key: key,
           title: 'Safety',
-          blurb: 'Flags, reports, HITL queues, and reinstate tools.',
+          blurb: 'Flags, reports, HITL, rights desk, and reinstate tools.',
           externalModuleId: _module,
           initialModuleId: 'flags',
           modules: [
@@ -506,6 +507,17 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
               ),
             ),
+            if (_hasPriv(AdminPrivilege.deletions) ||
+                _hasPriv(AdminPrivilege.safety) ||
+                _isSuper)
+              AdminModule(
+                id: 'rights',
+                label: 'Rights',
+                icon: GudgideIcon.verifiedUser,
+                builder: (_) => const SingleChildScrollView(
+                  child: RightsRequestsPanel(),
+                ),
+              ),
             if (_isSuper)
               AdminModule(
                 id: 'reinstate',

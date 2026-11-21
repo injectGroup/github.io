@@ -5,6 +5,7 @@ import 'package:gudgide/core/app_nav_catalog.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
+import 'package:gudgide/features/help/rights_hub_screen.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 
@@ -95,6 +96,24 @@ class HelpSupportScreen extends StatelessWidget {
                   for (final entry in AppNavCatalog.forMenu(menu))
                     _TutorialTile(entry: entry),
                 ],
+              ],
+            ),
+          ),
+          _HelpCategory(
+            title: 'Your data & rights',
+            scheme: scheme,
+            child: Column(
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const AppIcon(GudgideIcon.verifiedUser),
+                  title: const Text('Your data & rights'),
+                  subtitle: const Text(
+                    'Copy of your data, correction, erasure, restriction, appeals',
+                  ),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
+                  onTap: () => RightsHubScreen.open(context, session),
+                ),
               ],
             ),
           ),
@@ -213,6 +232,20 @@ class HelpSupportScreen extends StatelessWidget {
                       'Authority; in Nigeria, the FCCPC or the NDPC. Report scams to '
                       'the police, or in Nigeria to the EFCC. See Legal → Customer '
                       'Protection, sections 10 and 11.',
+                ),
+                _FaqTile(
+                  question: 'Where can I get urgent help outside gudgide?',
+                  answer:
+                      'Modern Slavery Helpline 08000 121 700 · Migrant Help 0808 8010 503 · '
+                      'National Domestic Abuse Helpline 0808 2000 247 · Samaritans 116 123 · '
+                      'Shout: text SHOUT to 85258. If you are in immediate danger, call the emergency services.',
+                ),
+                _FaqTile(
+                  question: 'Is GP or NHS information medical advice?',
+                  answer:
+                      'No. Links and Journey steps about GP registration or NHS services '
+                      'are general public information only. They are not a diagnosis or '
+                      'treatment. Speak to a qualified clinician for medical advice.',
                 ),
               ],
             ),

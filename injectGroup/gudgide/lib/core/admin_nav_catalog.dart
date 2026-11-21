@@ -121,6 +121,17 @@ abstract final class AdminNavCatalog {
       requiredPrivilege: AdminPrivilege.safety,
     ),
     AdminNavEntry(
+      id: 'admin.safety.rights',
+      tab: 'safety',
+      module: 'rights',
+      title: 'Rights desk',
+      whyItExists:
+          'UK GDPR / NDPA subject-access and related requests with deadlines.',
+      howToUse:
+          'Safety → Rights. Fulfil export, set legal hold, Art 19 notes, or close.',
+      requiredPrivilege: AdminPrivilege.deletions,
+    ),
+    AdminNavEntry(
       id: 'admin.safety.reinstate',
       tab: 'safety',
       module: 'reinstate',

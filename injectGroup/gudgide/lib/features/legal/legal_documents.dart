@@ -68,7 +68,7 @@ class LegalDocuments {
     const name = GudGideLegal.tradingName;
     return LegalDocumentModel(
       title: 'Terms and Conditions',
-      lastUpdated: '18 November 2026',
+      lastUpdated: '21 November 2026',
       intro:
           'These Terms govern your access to and use of $name. By creating an account or using the service, you agree to these Terms. If you do not agree, do not use $name.',
       operators: _operators,
@@ -169,7 +169,7 @@ class LegalDocuments {
     const name = GudGideLegal.tradingName;
     return LegalDocumentModel(
       title: 'Customer Protection Policy',
-      lastUpdated: '18 November 2026',
+      lastUpdated: '21 November 2026',
       intro:
           'This Policy explains how $name protects customers and how you can raise concerns. It applies alongside the Terms and Conditions.',
       operators: _operators,
@@ -292,7 +292,7 @@ class LegalDocuments {
     const name = GudGideLegal.tradingName;
     return LegalDocumentModel(
       title: 'Privacy Policy',
-      lastUpdated: '18 November 2026',
+      lastUpdated: '21 November 2026',
       intro:
           'This Policy explains what personal data $name collects, why, who sees it, how long we keep it, and the choices you have. It applies alongside the Terms and Conditions and the Customer Protection Policy.',
       operators: _operators,
@@ -380,16 +380,16 @@ class LegalDocuments {
         LegalSection(
           heading: '9. Deleting your account',
           paragraphs: [
-            'You can delete your account yourself: open Settings, choose Delete account, and confirm with your password. You are signed out, your mentorship listing is hidden, and a 30-day cooling-off period starts. If you sign in during those 30 days, the deletion is cancelled. We email you when you ask for deletion.',
-            'After 30 days we erase your sign-in, your profile details, your identity numbers and document files, your Workspace notes and calendar, and your Journey files. Community messages stay, with personal details removed, under the name Former Member. Journey progress and usage statistics stay without your identity. Feedback and support records are kept with personal details removed.',
-            'If your chat access was removed, a ban record stays after deletion, as set out in the Terms and Conditions, section 7. Payment records stay as set out in section 8. Emails we have already sent cannot be recalled.',
+            'You can delete your account yourself: open Settings, choose Delete account, and confirm with your password. You are signed out, your mentorship listing is hidden, and a 30-day cooling-off period starts. If you sign in during those 30 days, the deletion is cancelled. We email you when you ask for deletion. Our staff can complete anonymization sooner when you ask through Help → Your data & rights, or when needed for safety.',
+            'After 30 days (or sooner if staff complete it) we erase your sign-in, your profile details, your identity numbers and document files, your Workspace notes and calendar, and your Journey files. Community messages stay, with personal details removed, under the name Former Member. Journey progress and usage statistics stay without your identity. Feedback and support records are kept with personal details removed.',
+            'If your chat access was removed, a minimal ban record may stay after deletion so the ban cannot be avoided by deleting the account, as set out in the Terms and Conditions, section 7. Payment records stay as set out in section 8. Emails we have already sent cannot be recalled.',
           ],
         ),
         LegalSection(
           heading: '10. Your rights',
           paragraphs: [
-            'You can ask us to give you a copy of your data, correct it, erase it, restrict how we use it, move it, or stop using it for a purpose you object to. You can also ask for a person to review a decision made by automated means, such as a strike. Ask through in-app support. We aim to reply within one month.',
-            'To protect your identity, some details lock once you confirm them. Identity numbers and documents cannot be changed. Your legal name can be corrected once. Phone numbers, addresses, and your sign-in email can be changed once every 30 days. If one of these is wrong, ask in-app support.',
+            'You can ask us to give you a copy of your data, correct it, erase it, restrict how we use it, move it, or stop using it for a purpose you object to. You can also ask for a person to review a decision made by automated means, such as a strike. Open Help → Your data & rights in the app (or email team@gudgide.com). We aim to reply within one month. Complex requests may take up to two further months; we will tell you within the first month if we need that time.',
+            'To protect your identity, some details lock once you confirm them. Identity numbers and documents cannot be changed. Your legal name can be corrected once. Phone numbers, addresses, and your sign-in email can be changed once every 30 days. If one of these is wrong, open a correction request in Your data & rights.',
             'If you are unhappy with how we use your data, you can complain to the regulator in your country at any time. The Customer Protection Policy, sections 8, 9, and 11, names them.',
           ],
         ),
@@ -422,9 +422,9 @@ class LegalDocuments {
     const name = GudGideLegal.tradingName;
     return LegalDocumentModel(
       title: 'Community Rules',
-      lastUpdated: '18 November 2026',
+      lastUpdated: '21 November 2026',
       intro:
-          'These rules keep $name a safe place to ask questions and share experience. They apply in community chat and anywhere members talk to each other. They sit alongside the Terms and Conditions.',
+          'These rules keep $name a safe place to ask questions and share experience. They apply in community chat and anywhere members talk to each other. They sit alongside the Terms and Conditions. $name provides information about published rules; it does not give personalised immigration advice.',
       operators: _operators,
       sections: [
         LegalSection(
@@ -440,7 +440,7 @@ class LegalDocuments {
             'R7 · No threats, harm to children, sexual exploitation, or publishing someone’s private details.',
             'R8 · Do not pretend to be someone else.',
             'R9 · Do not use another account to get around a strike, restriction, or ban.',
-            'R10 · Do not present your own immigration or legal opinion as advice.',
+            'R10 · Do not give personalised immigration advice to other members, and do not present your own immigration or legal opinion as advice. Point people to official sources or a regulated Immigration Advice Authority adviser.',
             'R11 · Do not make false or malicious reports.',
           ],
         ),

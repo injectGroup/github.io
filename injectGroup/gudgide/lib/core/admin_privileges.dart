@@ -45,7 +45,7 @@ abstract final class AdminPrivilege {
         customerContactPii => 'Customer contact (email · name · phone)',
         customerIdentityPii => 'Customer identity docs · address · photo',
         customerPii => 'Customer PII (legacy)',
-        deletions => 'Account deletions',
+        deletions => 'Account deletions & rights desk',
         feedback => 'Feedback inbox',
         safety => 'Safety (flags · reports · HITL)',
         knowledge => 'Knowledge',
@@ -63,7 +63,8 @@ abstract final class AdminPrivilege {
         customerIdentityPii =>
           'See address, government IDs, and profile photo (named on-call only).',
         customerPii => 'Legacy combined PII — prefer contact + identity splits.',
-        deletions => 'Scheduled account deletion queue.',
+        deletions =>
+          'Scheduled deletion queue, erase-now, and rights desk fulfilment.',
         feedback => 'Member feedback inbox.',
         safety => 'Moderation flags, member reports, and HITL queues.',
         knowledge =>

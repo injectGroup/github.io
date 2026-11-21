@@ -568,10 +568,17 @@ async function redactSecondaryCollections(db, uid, anonId, email) {
 
 /**
  * Hard anonymization for one due account.
+ * @param {{ fulfilledBy?: string, adminReason?: string, actorUid?: string }} [opts]
  */
-async function hardAnonymizeAccount(db, userDoc) {
+async function hardAnonymizeAccount(db, userDoc, opts = {}) {
   const uid = userDoc.id;
   const data = userDoc.data() || {};
+  const { hasLegalHold } = require("./accountRights");
+  if (await hasLegalHold(db, uid)) {
+    const err = new Error("legal_hold_blocks_erasure");
+    err.code = "legal_hold";
+    throw err;
+  }
   const requestId =
     data.deletionRequestId || randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
   const email = String(data.email || "").trim().toLowerCase();
@@ -610,13 +617,23 @@ async function hardAnonymizeAccount(db, userDoc) {
   await db.collection("users").doc(uid).set(tombstone, { merge: true });
 
   // Redact open request doc (drop email/uid after fulfillment).
+  const requestPatch = {
+    status: "fulfilled",
+    fulfilledAt: FieldValue.serverTimestamp(),
+    uid: FieldValue.delete(),
+    ...requestPiiRedaction(),
+  };
+  if (opts.fulfilledBy) {
+    requestPatch.fulfilledBy = String(opts.fulfilledBy).slice(0, 64);
+  }
+  if (opts.adminReason) {
+    requestPatch.adminReason = String(opts.adminReason).trim().slice(0, 1000);
+  }
+  if (opts.actorUid) {
+    requestPatch.fulfilledByUid = opts.actorUid;
+  }
   await db.collection("accountDeletionRequests").doc(requestId).set(
-    {
-      status: "fulfilled",
-      fulfilledAt: FieldValue.serverTimestamp(),
-      uid: FieldValue.delete(),
-      ...requestPiiRedaction(),
-    },
+    requestPatch,
     { merge: true }
   );
 
@@ -663,9 +680,10 @@ async function processScheduledAccountDeletions(db, opts = {}) {
         uid: doc.id,
         ok: false,
         error: String(err?.message || err).slice(0, 300),
+        legalHold: err?.code === "legal_hold",
       });
       const requestId = doc.data()?.deletionRequestId;
-      if (requestId) {
+      if (requestId && err?.code !== "legal_hold") {
         await writeDeletionAudit(db, {
           requestId,
           status: "Failed",
@@ -676,6 +694,112 @@ async function processScheduledAccountDeletions(db, opts = {}) {
   return { processed: results.length, results };
 }
 
+/**
+ * Staff: erase immediately (same hardAnonymizeAccount map; skip grace).
+ */
+async function adminEraseAccountNow(
+  db,
+  actorUid,
+  { uid, reason, confirmPhrase, identityVerified }
+) {
+  const { HttpsError } = require("firebase-functions/v2/https");
+  const customerSafe = require("./customerSafe");
+  const roles = (await db.collection("users").doc(actorUid).get()).data()?.roles || [];
+  const isSuper = roles.includes("superAdmin");
+  if (!isSuper && !roles.includes("staff")) {
+    throw new HttpsError("permission-denied", "Staff only");
+  }
+  const actorSnap = await db.collection("users").doc(actorUid).get();
+  const privileges = customerSafe.effectivePrivileges(
+    roles,
+    actorSnap.data() || {}
+  );
+  if (!isSuper && !customerSafe.hasPriv(privileges, "deletions")) {
+    throw new HttpsError("permission-denied", "deletions privilege required");
+  }
+  if (identityVerified !== true) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Confirm identityVerified after matching registered email/phone"
+    );
+  }
+  if (String(confirmPhrase || "").trim() !== "ERASE NOW") {
+    throw new HttpsError(
+      "failed-precondition",
+      'Type confirmPhrase exactly: ERASE NOW'
+    );
+  }
+  const targetUid = String(uid || "").trim();
+  if (!targetUid) throw new HttpsError("invalid-argument", "uid required");
+  if (targetUid === actorUid) {
+    throw new HttpsError("failed-precondition", "Cannot erase your own staff account this way");
+  }
+  const adminReason = String(reason || "").trim();
+  if (adminReason.length < 8) {
+    throw new HttpsError("invalid-argument", "reason required (min 8 characters)");
+  }
+
+  const userRef = db.collection("users").doc(targetUid);
+  const userSnap = await userRef.get();
+  if (!userSnap.exists) throw new HttpsError("not-found", "User not found");
+  const userData = userSnap.data() || {};
+  if (userData.accountStatus === "anonymized") {
+    throw new HttpsError("failed-precondition", "Account already anonymized");
+  }
+
+  // Ensure a deletion request id exists for audit continuity.
+  let requestId = userData.deletionRequestId;
+  if (!requestId || userData.accountStatus !== "scheduled_for_deletion") {
+    const scheduled = await scheduleAccountDeletion(db, {
+      uid: targetUid,
+      email: userData.email,
+      fullLegalName: userData.fullLegalName,
+      survey: {
+        reasonCode: "admin_erase",
+        reasonLabel: "Admin erase-now",
+        reasonDetail: adminReason,
+        contactPreference: "email",
+        phone: null,
+      },
+    });
+    requestId = scheduled.requestId;
+  }
+
+  const fresh = await userRef.get();
+  const result = await hardAnonymizeAccount(db, fresh, {
+    fulfilledBy: "admin_immediate",
+    adminReason,
+    actorUid,
+  });
+
+  // Close any open rights erasure cases for this member.
+  try {
+    const rightsSnap = await db
+      .collection("accountRightsRequests")
+      .where("uid", "==", targetUid)
+      .where("type", "==", "erasure")
+      .where("status", "==", "open")
+      .limit(20)
+      .get();
+    for (const doc of rightsSnap.docs) {
+      await doc.ref.set(
+        {
+          status: "fulfilled",
+          fulfilledAt: FieldValue.serverTimestamp(),
+          fulfilledByUid: actorUid,
+          staffNote: `Fulfilled by admin erase-now (${result.requestId})`,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+  } catch (err) {
+    console.warn("admin_erase_rights_close_failed", err?.message || String(err));
+  }
+
+  return { ok: true, ...result };
+}
+
 module.exports = {
   GRACE_DAYS,
   FORMER_MEMBER_NAMETAG,
@@ -684,5 +808,6 @@ module.exports = {
   cancelAccountDeletion,
   hardAnonymizeAccount,
   processScheduledAccountDeletions,
+  adminEraseAccountNow,
   writeDeletionAudit,
 };

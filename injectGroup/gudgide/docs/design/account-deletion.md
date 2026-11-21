@@ -55,10 +55,18 @@ Deleting an account must not clear a ban. For a member whose chat access was rem
 - Firestore `accountDeletionEvents/{id}`: `{ requestId, status, fulfilledAt }` — **no email or name**.
 - BigQuery `gudgide_iso.account_deletion_events` — same PII-free fields.
 
+## Admin erase-now (skip grace)
+
+Staff with the `deletions` privilege (or superAdmin) may call `adminEraseAccountNow` to run `hardAnonymizeAccount` immediately — same anonymization map, no second wipe. Requires typed confirm + reason + identity checkbox. Open `accountDeletionRequests` are marked `fulfilled` with `fulfilledBy: admin_immediate`. Cancel-on-login cannot reverse a completed erase. Blocked while a linked rights case has `legalHold: true`.
+
+## Rights desk link
+
+Subject-access / other rights: [compliance-perimeter.md](./compliance-perimeter.md) · collections `accountRightsRequests` / `accountRightsEvents`.
+
 ## Out of scope
 
-- A "mark as contacted" action on the Admin panel (requests are read-only; a request leaves the list when it is cancelled or fulfilled)
 - CRM/Mailchimp purge (not linked)
 - Per-user DEK crypto-shredding
 - Rewriting planned-but-unbuilt BigQuery chat archives
 - FaceID (email/password re-auth only)
+- Path B OISC advice features ([assisted-applications.md](./assisted-applications.md))

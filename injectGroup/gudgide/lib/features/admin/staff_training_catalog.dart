@@ -79,10 +79,11 @@ abstract final class StaffTrainingCatalog {
     ),
     StaffTrainingSessionDef(
       id: 'session.deletions',
-      title: 'Account deletions',
-      summary: 'Verify identity before erasure contact.',
+      title: 'Account deletions & rights',
+      summary:
+          'Verify identity, follow up cooling-off, erase-now, and rights desk SLA.',
       requiredPrivilege: AdminPrivilege.deletions,
-      tutorialIds: ['dash.deletions'],
+      tutorialIds: ['dash.deletions', 'safety.rights'],
     ),
     StaffTrainingSessionDef(
       id: 'session.feedback',

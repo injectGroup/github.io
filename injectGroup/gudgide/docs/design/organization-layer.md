@@ -30,3 +30,19 @@ Grow **Team** modules first; add a seventh tab only if needed later.
 ## Explicit never
 
 Staff impersonation · bulk PII export without audit · outbound email-from-Admin outside queues.
+
+## Employment law checklist (deferred — counsel/ops)
+
+When UK staff or workers are hired (not required for App Store Path A):
+
+| Item | Notes |
+| --- | --- |
+| Right to work (Immigration Act 2014) | Check before start; retain copy + date; repeat before permission ends |
+| Written statement of particulars (ERA 1996 s.1) | Day one for employees/workers |
+| Worker vs employee vs contractor | Document classification; avoid disguised employment / IR35 risk |
+| Working Time / NMW / pension auto-enrolment | If eligible UK workers |
+| Equality Act | Reasonable adjustments for staff |
+| Staff data retention | Separate from member CRM; RTW 2y after end; payroll 6y HMRC |
+| Nigerian staff (RECAPTURE LTD) | Local Labour Act / PENCOM / FIRS + NDPA; UK↔NG transfer mechanism if they access UK member data |
+
+Do not unlock `FeatureFlags.organization` until this checklist and contracts are owned.
