@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/ai_consent.dart';
@@ -1650,9 +1651,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   /// Password sign-in that opens the MFA dialog when Auth demands a factor.
+  ///
+  /// [mfaContextMessage] clarifies signup→existing-account paths so a staff
+  /// authenticator prompt is not mistaken for a brand-new customer account.
   Future<void> _signInHandlingMfa({
     required String email,
     required String password,
+    String? mfaContextMessage,
   }) async {
     try {
       await _auth.signInWithEmailPassword(
@@ -1662,11 +1667,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     } on AdminMfaChallengeException catch (challenge) {
       if (!mounted) rethrow;
+      // Why: unlock the composer before the modal so Cancel / wrong code cannot
+      // leave the password box dead under a stalled busy flag.
+      _unlockAccountComposer();
       final ok = await showMfaChallengeDialog(
         context: context,
         session: widget.session,
         challenge: challenge,
         auth: _auth,
+        contextMessage: mfaContextMessage,
       );
       if (!ok) {
         throw FirebaseAuthException(code: 'mfa-cancelled');
@@ -1683,7 +1692,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // no longer show anything. The app-level messenger outlives this screen.
     final messenger = TopNoticeMessenger.of(context);
     try {
-      await _signInHandlingMfa(email: email, password: password);
+      await _signInHandlingMfa(
+        email: email,
+        password: password,
+        mfaContextMessage:
+            'This email already has a gudgide account with two-factor sign-in. '
+            'Enter the authenticator code for $email — or Cancel and use a '
+            'different email to create a new customer account.',
+      );
       messenger.showSnackBar(
         const SnackBar(
           content: Text(_signedInToExistingAccountNotice),
@@ -1848,6 +1864,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _afterReturningSignIn() async {
+    TextInput.finishAutofillContext(shouldSave: true);
     // Why: sign-in already restored a completed account, so AppShell is
     // replacing this screen with the app; nothing more to say here.
     if (widget.session.onboardingComplete) return;
@@ -1989,6 +2006,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _afterRegisteredAccount() async {
+    // Why: commit the new email+password pair so the browser does not keep
+    // offering the previous origin credential (often the staff MFA account).
+    TextInput.finishAutofillContext(shouldSave: true);
     // Why: re-sync local onboarding pathway onto session before OTP so a
     // go-back mistap cannot leave a stale Student pathway on the email.
     if (pathway != null) {
@@ -2150,26 +2170,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   bool _looksLikeEmail(String value) => InputValidators.looksLikeEmail(value);
 
-  String get _composerHint => switch (_gateStage) {
-        _AccessGateStage.clarifyProfile =>
-          'Explain the mismatch, or ask a question…',
-        _AccessGateStage.firstName => 'Type your first name…',
-        _AccessGateStage.lastName => 'Type your last name…',
-        _AccessGateStage.email => 'Type your email…',
-        _AccessGateStage.destinationNotifyEmail =>
-          'Type the email for launch notify…',
-        _AccessGateStage.confirmDetails => 'Tell me what to change…',
-        _AccessGateStage.password =>
-          _chatMode ? 'Tell me what to change…' : 'Type your password…',
-        _AccessGateStage.existingAccount => _chatMode
-            ? 'Tell me what to change…'
-            : 'Correct password, or a different email…',
-        _AccessGateStage.signIn =>
-          _chatMode ? 'Tell me what’s going wrong…' : 'Type your password…',
-        _AccessGateStage.signInEmail => 'Type the email you sign in with…',
-        _AccessGateStage.awaitOtp => 'Type the email code, or ask me…',
-        _ => 'Type your reply…',
-      };
+  /// Email currently bound to password / OTP steps — shown next to the composer
+  /// so a remembered staff account cannot be mistaken for a customer signup.
+  String get _activeAccountEmail =>
+      InputValidators.normalizeEmail(widget.session.profile.email);
+
+  String get _composerHint {
+    final email = _activeAccountEmail;
+    final passwordFor = email.isEmpty
+        ? 'Type your password…'
+        : 'Password for $email…';
+    return switch (_gateStage) {
+      _AccessGateStage.clarifyProfile =>
+        'Explain the mismatch, or ask a question…',
+      _AccessGateStage.firstName => 'Type your first name…',
+      _AccessGateStage.lastName => 'Type your last name…',
+      _AccessGateStage.email => 'Type your email…',
+      _AccessGateStage.destinationNotifyEmail =>
+        'Type the email for launch notify…',
+      _AccessGateStage.confirmDetails => 'Tell me what to change…',
+      _AccessGateStage.password =>
+        _chatMode ? 'Tell me what to change…' : passwordFor,
+      _AccessGateStage.existingAccount => _chatMode
+          ? 'Tell me what to change…'
+          : (email.isEmpty
+              ? 'Correct password, or a different email…'
+              : 'Password for $email, or a different email…'),
+      _AccessGateStage.signIn =>
+        _chatMode ? 'Tell me what’s going wrong…' : passwordFor,
+      _AccessGateStage.signInEmail => 'Type the email you sign in with…',
+      _AccessGateStage.awaitOtp => 'Type the email code, or ask me…',
+      _ => 'Type your reply…',
+    };
+  }
+
+  bool get _showAccountEmailChip {
+    if (_chatMode) return false;
+    final email = _activeAccountEmail;
+    if (email.isEmpty) return false;
+    return _gateStage == _AccessGateStage.password ||
+        _gateStage == _AccessGateStage.existingAccount ||
+        _gateStage == _AccessGateStage.signIn ||
+        _gateStage == _AccessGateStage.awaitOtp;
+  }
+
+  /// Create-password vs sign-in autofill — wrong hint lets the browser inject
+  /// the last origin credential (often the staff account on a shared device).
+  List<String>? get _passwordAutofillHints {
+    if (_chatMode || !_isSecretStage) return null;
+    if (_gateStage == _AccessGateStage.password) {
+      return const [AutofillHints.newPassword];
+    }
+    return const [AutofillHints.password];
+  }
 
   void _rejectLegalAge() {
     if (_gateStage != _AccessGateStage.age &&
@@ -3122,75 +3175,159 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ] else if (_needsAccountComposer) ...[
                       ..._accountQuickActions(),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              key: ValueKey('account-composer-$_composerFieldEpoch'),
-                              controller: _composer,
-                              focusNode: _composerFocus,
-                              // Why: never disable for busy — web/iOS re-enable
-                              // can stick. Epoch Key remounts after obscure clear.
-                              // Why: password steps are a secure (obscured) box.
-                              // Their keyboard is plain text, not visiblePassword
-                              // and not the email keyboard, so @ and other symbols
-                              // are reachable. Chat mode is plain text the user
-                              // may read back.
-                              obscureText: _isSecretStage &&
-                                  !_chatMode &&
-                                  !_showSecret,
-                              autocorrect: _chatMode || !_isCredentialStage,
-                              enableSuggestions: !_isSecretStage || _chatMode,
-                              // Why: never let iOS rewrite password punctuation.
-                              smartDashesType: _isSecretStage && !_chatMode
-                                  ? SmartDashesType.disabled
-                                  : SmartDashesType.enabled,
-                              smartQuotesType: _isSecretStage && !_chatMode
-                                  ? SmartQuotesType.disabled
-                                  : SmartQuotesType.enabled,
-                              // Why: the confirmation step also accepts words
-                              // ("didn't get it", "wrong email"), so no number pad.
-                              // Password steps must use text (not email / not
-                              // visiblePassword) so 123 → #+= shows # and symbols.
-                              keyboardType: _chatMode ||
-                                      _isSecretStage ||
-                                      _gateStage == _AccessGateStage.awaitOtp
-                                  ? TextInputType.text
-                                  : _gateStage == _AccessGateStage.email ||
-                                          _gateStage ==
-                                              _AccessGateStage.signInEmail
-                                      ? TextInputType.emailAddress
-                                      : TextInputType.name,
-                              textCapitalization: TextCapitalization.none,
-                              textInputAction: TextInputAction.send,
-                              decoration: InputDecoration(
-                                hintText: _composerHint,
-                                suffixIcon: _isSecretStage && !_chatMode
-                                    ? IconButton(
-                                        tooltip: _showSecret
-                                            ? 'Hide password'
-                                            : 'Show password',
-                                        onPressed: () => setState(
-                                          () => _showSecret = !_showSecret,
-                                        ),
-                                        icon: AppIcon(
-                                          _showSecret
-                                              ? GudgideIcon.visibilityOff
-                                              : GudgideIcon.visibilityOn,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              onSubmitted: (_) => _submitAccountComposer(),
+                      if (_showAccountEmailChip) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _gateStage == _AccessGateStage.awaitOtp
+                                  ? 'Code for $_activeAccountEmail'
+                                  : _gateStage == _AccessGateStage.password
+                                      ? 'Creating account for $_activeAccountEmail'
+                                      : 'Signing in as $_activeAccountEmail',
+                              key: const ValueKey('account-email-chip'),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelLarge
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          ChatSendButton(
-                            busy: _accountBusy,
-                            onPressed:
-                                _accountBusy ? null : _submitAccountComposer,
-                          ),
-                        ],
+                        ),
+                      ],
+                      // Why: AutofillGroup + username hint pairs the session
+                      // email with the password field so the browser does not
+                      // inject the last origin credential (often staff MFA).
+                      AutofillGroup(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_isSecretStage &&
+                                !_chatMode &&
+                                _activeAccountEmail.isNotEmpty)
+                              ExcludeSemantics(
+                                child: Offstage(
+                                  offstage: true,
+                                  child: TextFormField(
+                                    key: ValueKey(
+                                      'autofill-username-$_activeAccountEmail',
+                                    ),
+                                    initialValue: _activeAccountEmail,
+                                    readOnly: true,
+                                    autofillHints: const [
+                                      AutofillHints.username,
+                                      AutofillHints.email,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    key: ValueKey(
+                                      'account-composer-$_composerFieldEpoch',
+                                    ),
+                                    controller: _composer,
+                                    focusNode: _composerFocus,
+                                    // Why: never disable for busy — web/iOS
+                                    // re-enable can stick. Epoch Key remounts
+                                    // after obscure clear.
+                                    // Why: password steps are a secure
+                                    // (obscured) box. Their keyboard is plain
+                                    // text, not visiblePassword and not the
+                                    // email keyboard, so @ and other symbols
+                                    // are reachable. Chat mode is plain text
+                                    // the user may read back.
+                                    obscureText: _isSecretStage &&
+                                        !_chatMode &&
+                                        !_showSecret,
+                                    autocorrect:
+                                        _chatMode || !_isCredentialStage,
+                                    enableSuggestions:
+                                        !_isSecretStage || _chatMode,
+                                    autofillHints: _passwordAutofillHints ??
+                                        (_gateStage ==
+                                                    _AccessGateStage.email ||
+                                                _gateStage ==
+                                                    _AccessGateStage
+                                                        .signInEmail
+                                            ? const [
+                                                AutofillHints.email,
+                                                AutofillHints.username,
+                                              ]
+                                            : null),
+                                    // Why: never let iOS rewrite password
+                                    // punctuation.
+                                    smartDashesType:
+                                        _isSecretStage && !_chatMode
+                                            ? SmartDashesType.disabled
+                                            : SmartDashesType.enabled,
+                                    smartQuotesType:
+                                        _isSecretStage && !_chatMode
+                                            ? SmartQuotesType.disabled
+                                            : SmartQuotesType.enabled,
+                                    // Why: the confirmation step also accepts
+                                    // words ("didn't get it", "wrong email"),
+                                    // so no number pad. Password steps must
+                                    // use text (not email / not
+                                    // visiblePassword) so 123 → #+= shows #.
+                                    keyboardType: _chatMode ||
+                                            _isSecretStage ||
+                                            _gateStage ==
+                                                _AccessGateStage.awaitOtp
+                                        ? TextInputType.text
+                                        : _gateStage ==
+                                                    _AccessGateStage.email ||
+                                                _gateStage ==
+                                                    _AccessGateStage
+                                                        .signInEmail
+                                            ? TextInputType.emailAddress
+                                            : TextInputType.name,
+                                    textCapitalization:
+                                        TextCapitalization.none,
+                                    textInputAction: TextInputAction.send,
+                                    decoration: InputDecoration(
+                                      hintText: _composerHint,
+                                      suffixIcon:
+                                          _isSecretStage && !_chatMode
+                                              ? IconButton(
+                                                  tooltip: _showSecret
+                                                      ? 'Hide password'
+                                                      : 'Show password',
+                                                  onPressed: () => setState(
+                                                    () => _showSecret =
+                                                        !_showSecret,
+                                                  ),
+                                                  icon: AppIcon(
+                                                    _showSecret
+                                                        ? GudgideIcon
+                                                            .visibilityOff
+                                                        : GudgideIcon
+                                                            .visibilityOn,
+                                                  ),
+                                                )
+                                              : null,
+                                    ),
+                                    onSubmitted: (_) =>
+                                        _submitAccountComposer(),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ChatSendButton(
+                                  busy: _accountBusy,
+                                  onPressed: _accountBusy
+                                      ? null
+                                      : _submitAccountComposer,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ] else ...[
                       ..._options(),

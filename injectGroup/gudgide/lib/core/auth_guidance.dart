@@ -68,9 +68,13 @@ class AuthGuidance {
   static const credentialsRejected = AuthGuidance(
     outcome: 'credentials_rejected',
     message:
-        'That email and password don’t match. Try again, or tap “Forgot password?” and I’ll email you a reset link.',
+        'That email and password don’t match. Check the email shown above the '
+        'password box (a saved staff login on this device can fill the wrong '
+        'password), try again, or tap “Forgot password?”.',
     instruction:
-        'Sign-in was rejected: the email and password do not match. $_neverRevealAccount '
+        'Sign-in was rejected: the email and password do not match. Remind them '
+        'to confirm the email shown above the password box — a password manager '
+        'may have filled another account’s password. $_neverRevealAccount '
         'Offer to retry the password or to email a reset link.',
   );
 
@@ -95,10 +99,14 @@ class AuthGuidance {
   static const mfaRequired = AuthGuidance(
     outcome: 'mfa_required',
     message:
-        'Enter the 6-digit code from your authenticator or password manager to finish signing in.',
+        'That account has two-factor sign-in. Enter the 6-digit authenticator '
+        'code for the email shown in the dialog (Cancel if that is not the '
+        'account you meant).',
     instruction:
-        'Sign-in needs a second factor. Ask them for the authenticator / passkey code. '
-        'Never ask them to paste the code into chat — the app has a dedicated field.',
+        'Sign-in needs a second factor for the email shown in the MFA dialog. '
+        'If they meant a different customer email, tell them to Cancel and use '
+        '“Not you? Start fresh” or “Use a different email”. Never ask them to '
+        'paste the code into chat — the app has a dedicated field.',
   );
 
   static const mfaCancelled = AuthGuidance(

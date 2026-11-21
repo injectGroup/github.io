@@ -136,7 +136,14 @@ Future<void> _reachCreatePassword(
   await _send(tester, 'Ada Okafor');
   expect(find.widgetWithText(FilledButton, 'Yes, that’s right'), findsOneWidget);
   await _tap(tester, 'Yes, that’s right');
-  expect(find.text('Type your password…'), findsOneWidget);
+  expect(
+    find.text('Password for new.member@example.com…'),
+    findsOneWidget,
+  );
+  expect(
+    find.text('Creating account for new.member@example.com'),
+    findsOneWidget,
+  );
 }
 
 Future<void> _send(WidgetTester tester, String text) async {

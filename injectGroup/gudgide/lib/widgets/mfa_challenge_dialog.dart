@@ -5,11 +5,16 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/core/session_state.dart';
 
 /// Compact TOTP / authenticator prompt after password when Auth requires MFA.
+///
+/// Why: always show [AdminMfaChallengeException.email]. On a shared device the
+/// remembered staff account can surface this dialog while the user thinks they
+/// are signing into a customer email that never enrolled an authenticator.
 Future<bool> showMfaChallengeDialog({
   required BuildContext context,
   required SessionState session,
   required AdminMfaChallengeException challenge,
   AccountAuthClient? auth,
+  String? contextMessage,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -18,6 +23,7 @@ Future<bool> showMfaChallengeDialog({
       session: session,
       challenge: challenge,
       auth: auth ?? AuthService(),
+      contextMessage: contextMessage,
     ),
   );
   return result == true;
@@ -28,11 +34,13 @@ class _MfaChallengeDialog extends StatefulWidget {
     required this.session,
     required this.challenge,
     required this.auth,
+    this.contextMessage,
   });
 
   final SessionState session;
   final AdminMfaChallengeException challenge;
   final AccountAuthClient auth;
+  final String? contextMessage;
 
   @override
   State<_MfaChallengeDialog> createState() => _MfaChallengeDialogState();
@@ -98,21 +106,42 @@ class _MfaChallengeDialogState extends State<_MfaChallengeDialog> {
   Widget build(BuildContext context) {
     final needPasswordAgain =
         _useBackup && (widget.challenge.password ?? '').isEmpty;
+    final email = widget.challenge.email.trim();
+    final theme = Theme.of(context);
     return AlertDialog(
       title: Text(_useBackup ? 'Use a backup code' : 'Verify it’s you'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (email.isNotEmpty) ...[
+            Text(
+              'Account',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              email,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Text(
-            _useBackup
-                ? 'Enter one unused backup code from when you set up 2FA '
-                    '(format AB12-CD34).'
-                : widget.challenge.hasTotpHint
-                    ? 'Enter the 6-digit code from your authenticator or password '
-                        'manager (passkey-style unlock).'
-                    : 'Enter your second-factor code to finish signing in.',
-            style: Theme.of(context).textTheme.bodyMedium,
+            widget.contextMessage?.trim().isNotEmpty == true
+                ? widget.contextMessage!.trim()
+                : _useBackup
+                    ? 'Enter one unused backup code from when you set up 2FA '
+                        '(format AB12-CD34).'
+                    : widget.challenge.hasTotpHint
+                        ? 'Enter the 6-digit code from the authenticator enrolled '
+                            'for this email (not a different gudgide account).'
+                        : 'Enter your second-factor code to finish signing in '
+                            'to this email.',
+            style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
           if (needPasswordAgain) ...[
