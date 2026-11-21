@@ -151,6 +151,7 @@ const {
 } = require("./lib/strikes");
 const adminOps = require("./lib/adminOps");
 const { enrichMessage: enrichKeywordLayerA } = require("./lib/keywordLayerA");
+const { createAdminNotification } = require("./lib/adminNotifications");
 const {
   buildReplyNotification,
   decideReplyNotification,
@@ -334,6 +335,17 @@ async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) 
     changeSummary,
     whatYouCanDo,
   });
+  await createAdminNotification(db, {
+    type: "escalation",
+    title: documentId ? "Knowledge / HITL escalation" : "HITL escalation",
+    body: `${reason} · ${String(snippet || "").slice(0, 120)}`,
+    deepLink: documentId
+      ? "admin.knowledge.reviews"
+      : "admin.safety.escalations",
+    sourceId: `esc_${ref.id}`,
+  }).catch((err) =>
+    console.warn("admin_notif_escalation_failed", err?.message || String(err))
+  );
   // Why: member sees HITL open in-app; staff still get ops email above.
   if (uid && uid !== "anonymous") {
     await createUserNotification(db, {
@@ -426,6 +438,15 @@ async function writeModerationFlag(uid, reason, text) {
     createdAt: FieldValue.serverTimestamp(),
     status: "open",
   });
+  await createAdminNotification(db, {
+    type: "moderation_flag",
+    title: "New moderation flag",
+    body: `${reason || "flag"} · ${String(text || "").slice(0, 120)}`,
+    deepLink: "admin.safety.flags",
+    sourceId: `flag_${ref.id}`,
+  }).catch((err) =>
+    console.warn("admin_notif_flag_failed", err?.message || String(err))
+  );
   return ref.id;
 }
 
@@ -1476,6 +1497,17 @@ exports.moderateMessage = onCall(
     }).catch((err) =>
       console.warn("notif_moderation_failed", err?.message || String(err))
     );
+    if (strikePlan?.counted) {
+      await createAdminNotification(db, {
+        type: "moderation_strike",
+        title: `Strike ${strikePlan.strikeCount} of 3`,
+        body: notice.slice(0, 200),
+        deepLink: "admin.safety.flags",
+        sourceId: `strike_${uid}_${strikePlan.strikeCount}_${roomId}`,
+      }).catch((err) =>
+        console.warn("admin_notif_strike_failed", err?.message || String(err))
+      );
+    }
     return {
       allowed: false,
       caution: notice,
@@ -1552,6 +1584,18 @@ exports.reportChatMessage = onCall({ secrets: [mailPass] }, async (request) => {
       hiddenAt: FieldValue.serverTimestamp(),
     });
   }
+
+  await createAdminNotification(db, {
+    type: "member_report",
+    title: report.severe
+      ? "Severe member report"
+      : "New member report",
+    body: `${MEMBER_REPORT_RULES[report.ruleId]?.label || report.ruleId} · room ${report.roomId}`,
+    deepLink: "admin.safety.reports",
+    sourceId: `report_${caseDoc.caseId}`,
+  }).catch((err) =>
+    console.warn("admin_notif_report_failed", err?.message || String(err))
+  );
 
   let pass = null;
   try {
@@ -2366,6 +2410,15 @@ exports.submitFeedback = onCall(
       screenshots: screenshotUrls,
       createdAt: FieldValue.serverTimestamp(),
     });
+    await createAdminNotification(db, {
+      type: "feedback",
+      title: kind === "email_operators" ? "Email operators" : "New feedback",
+      body: `${menu} · ${note.slice(0, 140)}`,
+      deepLink: "admin.dashboard.feedback",
+      sourceId: `feedback_${ref.id}`,
+    }).catch((err) =>
+      console.warn("admin_notif_feedback_failed", err?.message || String(err))
+    );
 
     let pass = null;
     try {

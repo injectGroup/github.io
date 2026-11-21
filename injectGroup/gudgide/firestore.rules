@@ -374,6 +374,12 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
+    // Staff Admin activity inbox (broadcast). Clients mark read via users/{uid}.adminNotifReadAt.
+    match /adminNotifications/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
     // Keyword analytics Layer A — Functions write; staff read for Admin Insights.
     match /keywordHits/{id} {
       allow read: if isStaff();

@@ -1,0 +1,55 @@
+/**
+ * Broadcast Admin activity notices for the staff console inbox.
+ * Why: one collection for all staff — deepLink routes into Admin tab/module.
+ */
+
+const { FieldValue } = require("firebase-admin/firestore");
+const { createHash } = require("crypto");
+
+function stableId(type, sourceId) {
+  const raw = `${type}__${sourceId || ""}`;
+  if (raw.length <= 80 && /^[a-zA-Z0-9_-]+$/.test(raw)) return raw;
+  const hash = createHash("sha256").update(raw).digest("hex").slice(0, 24);
+  return `${type}_${hash}`.slice(0, 80);
+}
+
+/**
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {{ type: string, title: string, body: string, deepLink: string,
+ *           sourceId?: string, audience?: string }} opts
+ */
+async function createAdminNotification(db, opts) {
+  const type = String(opts?.type || "").trim();
+  const title = String(opts?.title || "").trim().slice(0, 200);
+  const body = String(opts?.body || "").trim().slice(0, 1000);
+  const deepLink = String(opts?.deepLink || "admin.dashboard").trim().slice(0, 120);
+  const sourceId = opts?.sourceId
+    ? String(opts.sourceId).trim().slice(0, 160)
+    : null;
+  const audience = opts?.audience === "superAdmin" ? "superAdmin" : "staff";
+
+  if (!type || !title) return { ok: false, skipped: "invalid_args" };
+
+  const ref = sourceId
+    ? db.collection("adminNotifications").doc(stableId(type, sourceId))
+    : db.collection("adminNotifications").doc();
+
+  if (sourceId) {
+    const existing = await ref.get();
+    if (existing.exists) return { ok: true, skipped: "duplicate", id: ref.id };
+  }
+
+  await ref.set({
+    type,
+    title,
+    body,
+    deepLink,
+    sourceId,
+    audience,
+    createdAt: FieldValue.serverTimestamp(),
+    schemaVersion: 1,
+  });
+  return { ok: true, id: ref.id };
+}
+
+module.exports = { createAdminNotification };

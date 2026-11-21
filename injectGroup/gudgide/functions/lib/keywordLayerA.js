@@ -4,6 +4,7 @@
  */
 
 const { FieldValue } = require("firebase-admin/firestore");
+const { createAdminNotification } = require("./adminNotifications");
 
 const BUILD_SOLUTION_THRESHOLD = 20;
 const ROLLING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -239,6 +240,7 @@ async function enrichMessage(db, {
     if (hit.bucket !== "problem" && hit.bucket !== "opportunity") continue;
     const clusterId = clusterIdFor(hit.subCategoryId, hit.matchedPhrase);
     const ref = db.collection("problemClusters").doc(clusterId);
+    let justReady = false;
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const data = snap.exists ? snap.data() || {} : {};
@@ -282,6 +284,7 @@ async function enrichMessage(db, {
         { merge: true }
       );
       if (status === "ready_to_build" && data.status !== "ready_to_build") {
+        justReady = true;
         readyAlerts += 1;
         const alertRef = db.collection("buildSolutionAlerts").doc();
         tx.set(alertRef, {
@@ -291,6 +294,15 @@ async function enrichMessage(db, {
         });
       }
     });
+    if (justReady) {
+      await createAdminNotification(db, {
+        type: "build_solution",
+        title: "Build Solution ready",
+        body: `${hit.label}: ${hit.matchedPhrase} hit the unique-user threshold`,
+        deepLink: "admin.insights.keywords",
+        sourceId: `cluster_${clusterId}`,
+      }).catch(() => {});
+    }
   }
 
   return { hits: hits.length, safetyFlags, readyAlerts };

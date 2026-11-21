@@ -16,5 +16,5 @@ When editing Profile, Journey, Discover, Workspace, or Admin tab bodies:
 6. Nested Discover listing rows may use a lighter inner Material; they stay **inside** an `AppSectionCard`.
 7. **Journey Stages exception:** Stages section title on scaffold background; stage rows full-bleed (no outer `AppSectionCard`) with expand control stacked above the stage title. Actions / Badges stay cards.
 8. **Workspace exception:** calendar day/week/month chrome (`WorkspaceCalendarChrome`) and the flat agenda (`WorkspaceCalendarSection`) sit on the scaffold background — do **not** wrap them in `AppSectionCard`. Rescue stays a card; Notes use a pushed screen with `AppSectionCard`.
-9. **Admin:** segmented console (Overview · Safety · Knowledge · Partners · Insights · Team). Use `AppSectionIntro` per tab and `AppSectionCard` for actionable panels; keep deletion as the priority `errorContainer` band on Overview. Partner-only roles see Partners only.
+9. **Admin:** bottom `NavigationBar` for Dashboard · Safety · Knowledge · Partners · Insights · Team; each tab uses `AdminModuleShell` module chips (not endless stacked panels). Dashboard has KPIs + admin notification center. Keep deletion as the priority `errorContainer` band. Partner-only roles see Partners only.
 10. Canonical contract: `docs/design/shell-section-cards.md`.

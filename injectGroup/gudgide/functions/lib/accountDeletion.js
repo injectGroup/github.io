@@ -188,6 +188,19 @@ async function scheduleAccountDeletion(
     createdAt: FieldValue.serverTimestamp(),
   });
 
+  try {
+    const { createAdminNotification } = require("./adminNotifications");
+    await createAdminNotification(db, {
+      type: "account_deletion",
+      title: "Account deletion scheduled",
+      body: `${String(fullLegalName || email || uid).slice(0, 80)} · due ${due.toISOString().slice(0, 10)}`,
+      deepLink: "admin.dashboard.deletions",
+      sourceId: `deletion_${requestId}`,
+    });
+  } catch (err) {
+    console.warn("admin_notif_deletion_failed", err?.message || String(err));
+  }
+
   return { requestId, dueAt: due.toISOString(), graceDays: GRACE_DAYS };
 }
 

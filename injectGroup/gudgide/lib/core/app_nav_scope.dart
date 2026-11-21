@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_nav_catalog.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
@@ -41,6 +42,27 @@ class AppNavController {
 
   /// Switch tab and/or open the pushed surface for [targetId].
   Future<void> open(BuildContext context, String targetId) async {
+    // Why: Admin deep links are staff-only and not in the member Help catalog.
+    if (targetId.startsWith('admin.')) {
+      final nav = Navigator.of(context, rootNavigator: false);
+      final shellContext = nav.context;
+      nav.popUntil((route) => route.isFirst);
+      if (!session.isAdmin) {
+        if (shellContext.mounted) {
+          TopNoticeMessenger.of(shellContext).showSnackBar(
+            const SnackBar(
+              content: Text('Enable Staff / admin in Settings first.'),
+            ),
+          );
+        }
+        return;
+      }
+      // Admin is always the last shell tab when visible.
+      onSelectTab(5);
+      AdminFocus.requestDeepLink(targetId);
+      return;
+    }
+
     final entry = AppNavCatalog.byId(targetId);
     if (entry == null) {
       if (context.mounted) {

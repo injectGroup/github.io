@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
-import 'package:gudgide/features/admin/admin_screen.dart';
+import 'package:gudgide/features/admin/admin_console_tab.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 
 void main() {
-  test('staff roles get full Admin console tabs including Team', () {
+  test('staff roles get Dashboard + full Admin console tabs including Team', () {
     expect(
       adminTabsForRoles(['staff']),
       [
-        AdminConsoleTab.overview,
+        AdminConsoleTab.dashboard,
         AdminConsoleTab.safety,
         AdminConsoleTab.knowledge,
         AdminConsoleTab.partners,
@@ -28,6 +29,20 @@ void main() {
 
   test('superAdmin includes Team', () {
     expect(adminTabsForRoles(['superAdmin']), contains(AdminConsoleTab.team));
+  });
+
+  test('AdminFocus parses deep links into tab + module', () {
+    final flags = AdminFocus.parseDeepLink('admin.safety.flags');
+    expect(flags?.tab, AdminConsoleTab.safety);
+    expect(flags?.module, 'flags');
+
+    final dash = AdminFocus.parseDeepLink('admin.dashboard.feedback');
+    expect(dash?.tab, AdminConsoleTab.dashboard);
+    expect(dash?.module, 'feedback');
+
+    final alerts = AdminFocus.parseDeepLink('admin.notifications');
+    expect(alerts?.tab, AdminConsoleTab.dashboard);
+    expect(alerts?.module, 'notifications');
   });
 
   test('FakeAdminAccess revokeInvite removes email', () async {
