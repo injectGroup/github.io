@@ -543,9 +543,6 @@ class _WebNavTab extends StatelessWidget {
                       ? theme.activeLabelWeight
                       : theme.inactiveLabelWeight,
                   fontFamily: theme.labelFontFamily,
-                  decoration: selected ? TextDecoration.underline : null,
-                  decorationColor: theme.activeColor,
-                  decorationThickness: 1,
                 ),
               ),
             ],
