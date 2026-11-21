@@ -11,6 +11,8 @@
 
 Style source of truth for brand/nav: 3D matte clay (suitcase / plane / house / star) and Discover colored orbs. Chrome `IconData` glyphs match the outline SVG grid (Material-like strokes).
 
+Places of worship (`gg_church`, `gg_temple`, `gg_mosque`) ship in every pack: UI outline/filled SVG + PNG exports, icon font, brand flat SVG, and clay 3D under `brand/png` + `ui3d/png`. Discover Faith submenu uses the tintable mosque glyph (`GudgideIcon.mosque`).
+
 ## Grid (UI)
 
 - ViewBox: `0 0 24 24`

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+  <!-- Gudgide UI icon: 24x24 grid, filled, #000 for tinting -->
+  <path fill="#000000" d="M12 2.5 8.6 8.8h6.8L12 2.5z"/>
+  <path fill="#000000" d="M7 8.8 4.8 13h14.4L16.8 8.8H7z"/>
+  <path fill="#000000" d="M4.5 13h2.5v7.5H4.5z"/>
+  <path fill="#000000" d="M17 13h2.5v7.5H17z"/>
+  <path fill="#000000" d="M3 19.5h18v2H3z"/>
+  <path fill="#000000" d="M7.5 13h9v7.5h-2.2v-3.2c0-1.35-1.1-2.3-2.3-2.3s-2.3.95-2.3 2.3v3.2H7.5V13z"/>
+</svg>

@@ -122,6 +122,10 @@ enum GudgideIcon {
   reply,
   tag,
   circle,
+  // Places of worship (Discover Religious + future filters)
+  church,
+  temple,
+  mosque,
 }
 
 extension GudgideIconAsset on GudgideIcon {
@@ -234,6 +238,9 @@ extension GudgideIconAsset on GudgideIcon {
         GudgideIcon.reply => 'gg_reply',
         GudgideIcon.tag => 'gg_tag',
         GudgideIcon.circle => 'gg_circle',
+        GudgideIcon.church => 'gg_church',
+        GudgideIcon.temple => 'gg_temple',
+        GudgideIcon.mosque => 'gg_mosque',
       };
 
   /// Whether a filled SVG exists for this glyph.
@@ -268,7 +275,10 @@ extension GudgideIconAsset on GudgideIcon {
         GudgideIcon.fire ||
         GudgideIcon.flag ||
         GudgideIcon.forum ||
-        GudgideIcon.explore =>
+        GudgideIcon.explore ||
+        GudgideIcon.church ||
+        GudgideIcon.temple ||
+        GudgideIcon.mosque =>
           true,
         _ => false,
       };
@@ -298,6 +308,9 @@ enum GudgideBrandIcon {
   aiSparkle,
   badgeMedal,
   streakFire,
+  church,
+  temple,
+  mosque,
 }
 
 extension GudgideBrandIconAsset on GudgideBrandIcon {
@@ -318,6 +331,9 @@ extension GudgideBrandIconAsset on GudgideBrandIcon {
         GudgideBrandIcon.aiSparkle => 'gg_ai_sparkle',
         GudgideBrandIcon.badgeMedal => 'gg_badge_medal',
         GudgideBrandIcon.streakFire => 'gg_streak_fire',
+        GudgideBrandIcon.church => 'gg_church',
+        GudgideBrandIcon.temple => 'gg_temple',
+        GudgideBrandIcon.mosque => 'gg_mosque',
       };
 
   /// Device-pixel aware path; Flutter picks by pixel ratio via AssetImage variants

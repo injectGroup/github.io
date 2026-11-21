@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+  <!-- Gudgide UI icon: 24x24 grid, ~2px stroke, #000 for tinting -->
+  <path stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M12 2.5v4M10.2 4h3.6"/>
+  <path stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M12 6.5 7.5 10.5h9L12 6.5z"/>
+  <path stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M5.5 20.5h13v-8.5H5.5v8.5z"/>
+  <path stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M10.2 20.5v-3.5c0-1 .8-1.7 1.8-1.7s1.8.7 1.8 1.7v3.5"/>
+  <path stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M7.5 14.5v2M16.5 14.5v2"/>
+</svg>
