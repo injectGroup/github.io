@@ -14,6 +14,22 @@ const {
   buildCorpusChangeReviewCopy,
   ISO_TIERS,
 } = require("./documentControl");
+const { createAdminNotification } = require("./adminNotifications");
+
+/** Admin Alerts for corpus HITL when writeEscalation is not wired. */
+async function notifyCorpusHitl(db, { type, title, body, sourceId }) {
+  try {
+    await createAdminNotification(db, {
+      type,
+      title,
+      body,
+      deepLink: "admin.knowledge.reviews",
+      sourceId,
+    });
+  } catch (err) {
+    console.warn("admin_notif_corpus_hitl_failed", err?.message || String(err));
+  }
+}
 
 /**
  * Narrow a page to its main content before text extraction.
@@ -194,13 +210,20 @@ async function runCorpusWatcher(db, opts = {}) {
           escalationExtra
         );
       } else {
-        await db.collection("escalations").add({
+        const escRef = await db.collection("escalations").add({
           userId: null,
           reason: "corpus_change_tier1",
           transcriptSnippet: review.snippet.slice(0, 1500),
           ...escalationExtra,
           status: "open",
           createdAt: now,
+        });
+        // Why: scheduled path uses writeEscalation (which notifies); tests/fallback must too.
+        await notifyCorpusHitl(db, {
+          type: "knowledge_review",
+          title: "Knowledge change needs review",
+          body: `${review.title || doc.id} · Tier 1 material change`,
+          sourceId: `esc_${escRef.id}`,
         });
       }
       results.pendingReview += 1;
@@ -222,13 +245,19 @@ async function runCorpusWatcher(db, opts = {}) {
           },
           { merge: true }
         );
-        await db.collection("escalations").add({
+        const escRef = await db.collection("escalations").add({
           userId: null,
           reason: "partner_price_jump",
           snippet: `Tier 2 price jump >15%: ${doc.id}`,
           documentId: doc.id,
           status: "open",
           createdAt: now,
+        });
+        await notifyCorpusHitl(db, {
+          type: "partner_price_jump",
+          title: "Corpus price jump needs review",
+          body: `Tier 2 price jump >15%: ${doc.id}`,
+          sourceId: `esc_${escRef.id}`,
         });
         results.pendingReview += 1;
         continue;

@@ -76,7 +76,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         ],
       ),
       body: StreamBuilder<List<AdminActivityNotice>>(
-        stream: _service.watchUnreadInbox(),
+        // Why: show every attention-required change (not only post-watermark
+        // unread) so Mark all read never hides open Safety/Knowledge work.
+        stream: _service.watchInbox(),
         builder: (context, snap) {
           if (snap.hasError) {
             return Center(
@@ -108,11 +110,14 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               ],
             );
           }
+          final unreadCount = items.where((n) => n.isUnread).length;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
               AppSectionCard(
-                title: 'Inbox',
+                title: unreadCount > 0
+                    ? 'Inbox · $unreadCount unread'
+                    : 'Inbox',
                 child: Column(
                   children: [
                     for (var i = 0; i < items.length; i++) ...[
@@ -171,7 +176,9 @@ class _AdminAlertTile extends StatelessWidget {
       ),
       title: Text(
         item.title,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        style: TextStyle(
+          fontWeight: item.isUnread ? FontWeight.w700 : FontWeight.w500,
+        ),
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +196,9 @@ class _AdminAlertTile extends StatelessWidget {
           ],
         ],
       ),
-      trailing: AppIcon(GudgideIcon.circle, size: 10, color: scheme.error),
+      trailing: item.isUnread
+          ? AppIcon(GudgideIcon.circle, size: 10, color: scheme.error)
+          : null,
       onTap: onTap,
     );
   }

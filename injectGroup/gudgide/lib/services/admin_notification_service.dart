@@ -13,43 +13,40 @@ class AdminNotificationService {
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
 
-  Stream<List<AdminActivityNotice>> watchInbox({int limit = 40}) {
+  Stream<QuerySnapshot<Map<String, dynamic>>> _noticeSnapshots({int limit = 40}) {
     return _db
         .collection('adminNotifications')
         .orderBy('createdAt', descending: true)
         .limit(limit)
-        .snapshots()
-        .map(
-          (snap) => snap.docs
-              .map((d) => AdminActivityNotice.fromDoc(d))
-              .toList(growable: false),
-        );
+        .snapshots();
+  }
+
+  Stream<List<AdminActivityNotice>> watchInbox({int limit = 40}) {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) {
+      return _noticeSnapshots(limit: limit).map(
+        (snap) => snap.docs
+            .map((d) => AdminActivityNotice.fromDoc(d))
+            .toList(growable: false),
+      );
+    }
+    // Why: nest notice snapshots under the watermark so new alerts and Mark
+    // all read both refresh the Alerts window without a one-shot get().
+    return _db.collection('users').doc(uid).snapshots().asyncExpand((userSnap) {
+      final readAt = _readAtFromUser(userSnap.data());
+      return _noticeSnapshots(limit: limit).map(
+        (snap) => snap.docs
+            .map((d) => AdminActivityNotice.fromDoc(d, readAt: readAt))
+            .toList(growable: false),
+      );
+    });
   }
 
   /// Unread admin alerts relative to this user's `adminNotifReadAt` watermark.
-  ///
-  /// Why: Profile inbox only shows unread rows; Admin Alerts screen matches that.
   Stream<List<AdminActivityNotice>> watchUnreadInbox({int limit = 40}) {
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) return Stream.value(const []);
-    return _db.collection('users').doc(uid).snapshots().asyncMap((userSnap) async {
-      final readAt = userSnap.data()?['adminNotifReadAt'];
-      final readAtDate = readAt is Timestamp
-          ? readAt.toDate()
-          : DateTime.fromMillisecondsSinceEpoch(0);
-      final snap = await _db
-          .collection('adminNotifications')
-          .orderBy('createdAt', descending: true)
-          .limit(limit)
-          .get();
-      return snap.docs
-          .map(AdminActivityNotice.fromDoc)
-          .where((n) {
-            final at = n.createdAt;
-            return at == null || at.isAfter(readAtDate);
-          })
-          .toList(growable: false);
-    });
+    return watchInbox(limit: limit).map(
+      (items) => items.where((n) => n.isUnread).toList(growable: false),
+    );
   }
 
   Stream<int> watchUnreadCount() {
@@ -72,6 +69,12 @@ class AdminNotificationService {
       rethrow;
     }
   }
+
+  static DateTime _readAtFromUser(Map<String, dynamic>? data) {
+    final readAt = data?['adminNotifReadAt'];
+    if (readAt is Timestamp) return readAt.toDate();
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
 }
 
 class AdminActivityNotice {
@@ -83,6 +86,7 @@ class AdminActivityNotice {
     required this.deepLink,
     this.createdAt,
     this.sourceId,
+    this.isUnread = true,
   });
 
   final String id;
@@ -92,20 +96,26 @@ class AdminActivityNotice {
   final String deepLink;
   final DateTime? createdAt;
   final String? sourceId;
+  final bool isUnread;
 
   factory AdminActivityNotice.fromDoc(
-    QueryDocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
+    QueryDocumentSnapshot<Map<String, dynamic>> doc, {
+    DateTime? readAt,
+  }) {
     final data = doc.data();
     final created = data['createdAt'];
+    final createdAt = created is Timestamp ? created.toDate() : null;
+    final watermark = readAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final unread = createdAt == null || createdAt.isAfter(watermark);
     return AdminActivityNotice(
       id: doc.id,
       type: '${data['type'] ?? 'admin'}',
       title: '${data['title'] ?? 'Admin update'}',
       body: '${data['body'] ?? ''}',
       deepLink: '${data['deepLink'] ?? 'admin.dashboard'}',
-      createdAt: created is Timestamp ? created.toDate() : null,
+      createdAt: createdAt,
       sourceId: data['sourceId']?.toString(),
+      isUnread: unread,
     );
   }
 }

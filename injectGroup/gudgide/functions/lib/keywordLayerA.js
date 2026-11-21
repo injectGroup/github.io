@@ -200,6 +200,8 @@ async function enrichMessage(db, {
   const batch = db.batch();
   const now = FieldValue.serverTimestamp();
   const quote = anonymiseQuote(text);
+  // Why: collect flag ids so Admin Alerts can deep-link after the batch commits.
+  const safetyFlagNotices = [];
 
   for (const hit of hits) {
     const clusterId = clusterIdFor(hit.subCategoryId, hit.matchedPhrase);
@@ -231,9 +233,25 @@ async function enrichMessage(db, {
         source: "keyword_layer_a",
       });
       safetyFlags += 1;
+      safetyFlagNotices.push({
+        flagId: flagRef.id,
+        reason: hit.subCategoryId,
+        label: hit.label,
+        phrase: hit.matchedPhrase,
+      });
     }
   }
   await batch.commit();
+
+  for (const notice of safetyFlagNotices) {
+    await createAdminNotification(db, {
+      type: "moderation_flag",
+      title: "Keyword safety flag",
+      body: `${notice.label || notice.reason}: ${String(notice.phrase || "").slice(0, 100)}`,
+      deepLink: "admin.safety.flags",
+      sourceId: `flag_${notice.flagId}`,
+    }).catch(() => {});
+  }
 
   // Cluster upserts need reads — do serially after hit writes.
   for (const hit of hits) {

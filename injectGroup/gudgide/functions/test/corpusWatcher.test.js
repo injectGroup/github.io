@@ -16,6 +16,8 @@ function fakeDb(rows) {
   const store = new Map(Object.entries(rows));
   const escalations = [];
   const versions = [];
+  const adminNotifications = new Map();
+  let escSeq = 0;
   const refFor = (id) => ({
     id,
     set: async (patch) => store.set(id, { ...store.get(id), ...patch }),
@@ -24,6 +26,7 @@ function fakeDb(rows) {
     store,
     escalations,
     versions,
+    adminNotifications,
     collection(name) {
       if (name === "ragCorpus") {
         return {
@@ -42,7 +45,31 @@ function fakeDb(rows) {
         return { doc: () => ({ set: async (row) => versions.push(row) }) };
       }
       if (name === "escalations") {
-        return { add: async (row) => escalations.push(row) };
+        return {
+          add: async (row) => {
+            escSeq += 1;
+            const id = `esc_${escSeq}`;
+            escalations.push({ id, ...row });
+            return { id };
+          },
+        };
+      }
+      if (name === "adminNotifications") {
+        return {
+          doc: (id) => {
+            const docId = id || `auto_${adminNotifications.size + 1}`;
+            return {
+              id: docId,
+              get: async () => ({
+                exists: adminNotifications.has(docId),
+                data: () => adminNotifications.get(docId),
+              }),
+              set: async (row) => {
+                adminNotifications.set(docId, row);
+              },
+            };
+          },
+        };
       }
       throw new Error(`unexpected collection ${name}`);
     },
@@ -98,6 +125,10 @@ test("Tier 1 change keeps the document active and groundable while review is pen
     assert.doesNotMatch(doc.pendingSummary, /Cookies on GOV\.UK/);
     assert.equal(db.escalations.length, 1);
     assert.equal(db.versions.length, 1);
+    assert.equal(db.adminNotifications.size, 1);
+    const alert = [...db.adminNotifications.values()][0];
+    assert.equal(alert.type, "knowledge_review");
+    assert.equal(alert.deepLink, "admin.knowledge.reviews");
   } finally {
     restore();
   }

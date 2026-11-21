@@ -121,7 +121,7 @@ async function upsertPartnerRule(db, opts) {
   );
 
   if (hitl) {
-    await db.collection("escalations").add({
+    const escRef = await db.collection("escalations").add({
       userId: changedBy,
       reason: "partner_price_jump",
       transcriptSnippet: `Partner ${partnerId} rule ${ruleKey} jumped >15%`,
@@ -130,6 +130,19 @@ async function upsertPartnerRule(db, opts) {
       status: "open",
       createdAt: new Date(),
     });
+    // Why: price-jump HITL is staff work — must land in Admin Alerts, not only Knowledge queue.
+    try {
+      const { createAdminNotification } = require("./adminNotifications");
+      await createAdminNotification(db, {
+        type: "partner_price_jump",
+        title: "Partner price jump needs review",
+        body: `${partnerId} · ${ruleKey} jumped >15%`,
+        deepLink: "admin.knowledge.reviews",
+        sourceId: `partner_hitl_${escRef.id}`,
+      });
+    } catch (err) {
+      console.warn("admin_notif_partner_hitl_failed", err?.message || String(err));
+    }
   }
 
   return { ok: true, documentId, status: control.status, hitl };
