@@ -27,6 +27,21 @@ Separate **company ops** (people, departments, meetings, targets, promotions) fr
 
 Grow **Team** modules first; add a seventh tab only if needed later.
 
+## Seeded catalog (pre-gate — `lib/core/org_departments.dart`)
+
+Used by Team → Invites / Departments and Staff settings (ids on
+`adminInvites` + `users.staffDepartmentId` / `staffTeamId`):
+
+| Department | Teams (examples) |
+| --- | --- |
+| Trust & Safety | Flags & reports · HITL · Reinstate |
+| Knowledge / Compliance | Corpus · Training · ISO |
+| Customer Success | Feedback · Deletions · Support |
+| Partnerships | Pipeline · Activation |
+| Product / Insights | Keywords · Journey gaps |
+| People / Ops | People · Access |
+| Platform | Ops tools · Bootstrap |
+
 ## Explicit never
 
 Staff impersonation · bulk PII export without audit · outbound email-from-Admin outside queues.

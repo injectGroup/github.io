@@ -194,6 +194,9 @@ class _StaffPrivilegeTileState extends State<_StaffPrivilegeTile> {
           subtitle: Text(
             [
               if (widget.row.email.isNotEmpty) widget.row.email,
+              if (widget.row.departmentLabel.isNotEmpty)
+                widget.row.departmentLabel,
+              if (widget.row.teamLabel.isNotEmpty) widget.row.teamLabel,
               '$granted privilege${granted == 1 ? '' : 's'}',
             ].join(' · '),
           ),

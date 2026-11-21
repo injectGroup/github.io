@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/org_departments.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
@@ -58,6 +59,8 @@ void main() {
     final invite = await access.inviteStaff(
       first,
       email: 'Staff@gudgide.com',
+      departmentId: GudGideOrg.trustSafety.id,
+      teamId: 'ts_flags',
     );
     expect(invite.ok, isTrue);
     expect(first.staffEmails, contains('staff@gudgide.com'));
@@ -70,12 +73,30 @@ void main() {
     expect(enabled.ok, isTrue);
     expect(staff.roles, contains('staff'));
     expect(staff.isAdmin, isTrue);
+    expect(staff.profile.staffDepartmentId, GudGideOrg.trustSafety.id);
+    expect(staff.profile.staffDepartment, GudGideOrg.trustSafety.label);
+    expect(staff.profile.staffTeamId, 'ts_flags');
+  });
+
+  test('invite without department fails', () async {
+    final first = sessionFor(uid: 'u1', email: 'owner@gudgide.com');
+    await access.setAdminEnabled(first, enabled: true);
+    final result = await access.inviteStaff(
+      first,
+      email: 'x@gudgide.com',
+      departmentId: 'not-a-dept',
+    );
+    expect(result.ok, isFalse);
+    expect(result.message, contains('department'));
   });
 
   test('non-superAdmin cannot invite', () async {
     final customer = sessionFor(uid: 'u2', email: 'customer@gudgide.com');
-    final result =
-        await access.inviteStaff(customer, email: 'x@gudgide.com');
+    final result = await access.inviteStaff(
+      customer,
+      email: 'x@gudgide.com',
+      departmentId: GudGideOrg.platform.id,
+    );
     expect(result.ok, isFalse);
   });
 }

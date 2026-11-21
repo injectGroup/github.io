@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/admin_privileges.dart';
+import 'package:gudgide/core/org_departments.dart';
 import 'package:gudgide/core/session_state.dart';
 
 /// Result of enabling / disabling the Admin dashboard switch.
@@ -19,6 +20,10 @@ class AdminInviteRecord {
     required this.email,
     required this.role,
     this.partnerId,
+    this.departmentId,
+    this.departmentLabel,
+    this.teamId,
+    this.teamLabel,
     this.createdAt,
     this.acceptedAt,
     this.invitedByUid,
@@ -27,6 +32,10 @@ class AdminInviteRecord {
   final String email;
   final String role;
   final String? partnerId;
+  final String? departmentId;
+  final String? departmentLabel;
+  final String? teamId;
+  final String? teamLabel;
   final DateTime? createdAt;
   final DateTime? acceptedAt;
   final String? invitedByUid;
@@ -40,10 +49,18 @@ class AdminInviteRecord {
       return v is Timestamp ? v.toDate() : null;
     }
 
+    final departmentId = data['departmentId']?.toString();
+    final teamId = data['teamId']?.toString();
     return AdminInviteRecord(
       email: _normalizeEmail('${data['email'] ?? doc.id}'),
       role: '${data['role'] ?? 'staff'}',
       partnerId: data['partnerId']?.toString(),
+      departmentId: departmentId,
+      departmentLabel: data['departmentLabel']?.toString() ??
+          GudGideOrg.departmentLabel(departmentId),
+      teamId: teamId,
+      teamLabel: data['teamLabel']?.toString() ??
+          GudGideOrg.teamLabel(departmentId, teamId),
       createdAt: ts('createdAt'),
       acceptedAt: ts('acceptedAt'),
       invitedByUid: data['invitedByUid']?.toString(),
@@ -63,6 +80,8 @@ abstract class AdminAccessClient {
   Future<AdminSwitchResult> inviteStaff(
     SessionState session, {
     required String email,
+    required String departmentId,
+    String? teamId,
   });
 
   Stream<List<AdminInviteRecord>> watchInvites({int limit = 50});
@@ -99,6 +118,8 @@ class StaffPrivilegeRow {
     required this.displayName,
     required this.privileges,
     required this.roles,
+    this.departmentLabel = '',
+    this.teamLabel = '',
   });
 
   final String uid;
@@ -106,6 +127,8 @@ class StaffPrivilegeRow {
   final String displayName;
   final List<String> privileges;
   final List<String> roles;
+  final String departmentLabel;
+  final String teamLabel;
 }
 
 /// Process-wide store so Fake clients share claim/invite state in tests.
@@ -249,6 +272,22 @@ class FakeAdminAccess implements AdminAccessClient {
     final roles = List<String>.from(_store.rolesByUid[uid] ?? const []);
     if (!roles.contains(role)) roles.add(role);
     _store.rolesByUid[uid] = roles;
+    final inviteMeta = _inviteMeta[email];
+    final dept = GudGideOrg.departmentById(inviteMeta?.departmentId);
+    final team = GudGideOrg.teamById(
+      inviteMeta?.departmentId,
+      inviteMeta?.teamId,
+    );
+    if (dept != null) {
+      session.patchProfile(
+        (cur) => cur.copyWith(
+          staffDepartment: dept.label,
+          staffDepartmentId: dept.id,
+          staffTeam: team?.label ?? '',
+          staffTeamId: team?.id ?? '',
+        ),
+      );
+    }
     session.applyAdminAccess(
       roles: roles,
       bootstrapClaimed: true,
@@ -262,6 +301,8 @@ class FakeAdminAccess implements AdminAccessClient {
   Future<AdminSwitchResult> inviteStaff(
     SessionState session, {
     required String email,
+    required String departmentId,
+    String? teamId,
   }) async {
     if (!session.roles.contains('superAdmin')) {
       return const AdminSwitchResult(
@@ -276,10 +317,22 @@ class FakeAdminAccess implements AdminAccessClient {
         message: 'Enter a valid staff email.',
       );
     }
+    final dept = GudGideOrg.departmentById(departmentId);
+    if (dept == null) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Pick a department for this invite.',
+      );
+    }
+    final team = GudGideOrg.teamById(dept.id, teamId);
     _store.invitesByEmail[normalized] = 'staff';
     _inviteMeta[normalized] = AdminInviteRecord(
       email: normalized,
       role: 'staff',
+      departmentId: dept.id,
+      departmentLabel: dept.label,
+      teamId: team?.id,
+      teamLabel: team?.label,
       createdAt: DateTime.now(),
     );
     if (!session.staffEmails.contains(normalized)) {
@@ -626,17 +679,45 @@ class AdminAccessService implements AdminAccessClient {
         );
       }
 
-      final role = '${invite.data()?['role'] ?? 'staff'}';
+      final inviteData = invite.data() ?? const <String, dynamic>{};
+      final role = '${inviteData['role'] ?? 'staff'}';
       final nextRoles = List<String>.from(session.roles);
       if (!nextRoles.contains(role)) nextRoles.add(role);
-      await _db.collection('users').doc(uid).set({
+      final dept = GudGideOrg.departmentById(
+        inviteData['departmentId']?.toString(),
+      );
+      final team = GudGideOrg.teamById(
+        dept?.id,
+        inviteData['teamId']?.toString(),
+      );
+      final employment = <String, dynamic>{
         'roles': nextRoles,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      };
+      if (dept != null) {
+        employment['staffDepartment'] = dept.label;
+        employment['staffDepartmentId'] = dept.id;
+        employment['staffTeam'] = team?.label ?? '';
+        employment['staffTeamId'] = team?.id ?? '';
+      }
+      await _db
+          .collection('users')
+          .doc(uid)
+          .set(employment, SetOptions(merge: true));
       await _inviteRef(email).set({
         'acceptedAt': FieldValue.serverTimestamp(),
         'acceptedByUid': uid,
       }, SetOptions(merge: true));
+      if (dept != null) {
+        session.patchProfile(
+          (cur) => cur.copyWith(
+            staffDepartment: dept.label,
+            staffDepartmentId: dept.id,
+            staffTeam: team?.label ?? '',
+            staffTeamId: team?.id ?? '',
+          ),
+        );
+      }
       session.applyAdminAccess(
         roles: nextRoles,
         bootstrapClaimed: true,
@@ -670,6 +751,8 @@ class AdminAccessService implements AdminAccessClient {
   Future<AdminSwitchResult> inviteStaff(
     SessionState session, {
     required String email,
+    required String departmentId,
+    String? teamId,
   }) async {
     if (!session.roles.contains('superAdmin')) {
       return const AdminSwitchResult(
@@ -684,11 +767,23 @@ class AdminAccessService implements AdminAccessClient {
         message: 'Enter a valid staff email.',
       );
     }
+    final dept = GudGideOrg.departmentById(departmentId);
+    if (dept == null) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Pick a department for this invite.',
+      );
+    }
+    final team = GudGideOrg.teamById(dept.id, teamId);
     final inviter = _auth.currentUser?.uid;
     try {
       await _inviteRef(normalized).set({
         'email': normalized,
         'role': 'staff',
+        'departmentId': dept.id,
+        'departmentLabel': dept.label,
+        'teamId': team?.id,
+        'teamLabel': team?.label,
         'invitedByUid': inviter,
         'createdAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -857,6 +952,17 @@ class AdminAccessService implements AdminAccessClient {
         final email = _normalizeEmail('${data['email'] ?? ''}');
         final name = '${data['fullLegalName'] ?? ''}'.trim();
         final stored = parseStoredAdminPrivileges(data['adminPrivileges']);
+        final deptId = '${data['staffDepartmentId'] ?? ''}';
+        final teamId = '${data['staffTeamId'] ?? ''}';
+        final deptLabel = GudGideOrg.departmentLabel(
+          deptId,
+          fallback: '${data['staffDepartment'] ?? ''}',
+        );
+        final teamLabel = GudGideOrg.teamLabel(
+          deptId,
+          teamId,
+          fallback: '${data['staffTeam'] ?? ''}',
+        );
         rows.add(
           StaffPrivilegeRow(
             uid: doc.id,
@@ -869,6 +975,8 @@ class AdminAccessService implements AdminAccessClient {
               storedPrivileges: stored,
             ),
             roles: roles,
+            departmentLabel: deptLabel,
+            teamLabel: teamLabel,
           ),
         );
       }

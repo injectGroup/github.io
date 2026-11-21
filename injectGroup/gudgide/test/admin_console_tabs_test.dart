@@ -84,6 +84,8 @@ void main() {
     final invite = await access.inviteStaff(
       superS,
       email: 'staff@gudgide.com',
+      departmentId: 'customer_success',
+      teamId: 'cs_feedback',
     );
     expect(invite.ok, isTrue);
 

@@ -139,9 +139,9 @@ abstract final class StaffTrainingCatalog {
     StaffTrainingSessionDef(
       id: 'session.team',
       title: 'Team access',
-      summary: 'Invites and privilege assignment.',
+      summary: 'Departments, invites, and privilege assignment.',
       requiredPrivilege: AdminPrivilege.team,
-      tutorialIds: ['team.invites', 'team.privileges'],
+      tutorialIds: ['team.invites', 'team.departments', 'team.privileges'],
     ),
   ];
 

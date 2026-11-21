@@ -441,11 +441,26 @@ abstract final class StaffKnowledgeCatalog {
       id: 'team.invites',
       category: StaffKnowledgeCategory.team,
       title: 'Staff invites',
-      summary: 'Invite new staff by email.',
+      summary: 'Invite staff by email into a department and team.',
       body:
-          'Invites let a super admin email a staff role. The invitee accepts from '
-          'their account. After accept, assign privileges so Training can enrol them.',
+          'Invites require a department (Trust & Safety, Knowledge, CS, '
+          'Partnerships, Insights, People/Ops, or Platform) and an optional team. '
+          'The invitee accepts from Settings → Staff / admin; employment labels '
+          'copy onto their Staff ID. After accept, assign the suggested privilege '
+          'pack so Training can enrol them.',
       adminDeepLink: 'admin.team.invites',
+      requiredPrivilege: AdminPrivilege.team,
+    ),
+    StaffTutorial(
+      id: 'team.departments',
+      category: StaffKnowledgeCategory.team,
+      title: 'Departments & teams',
+      summary: 'Company structure used on invites and Staff ID.',
+      body:
+          'Team → Departments lists the seven GudGide departments and their '
+          'squads. Use the same catalog when inviting or editing Staff settings. '
+          'Meetings, targets, and promotions stay behind the Organization flag.',
+      adminDeepLink: 'admin.team.departments',
       requiredPrivilege: AdminPrivilege.team,
     ),
     StaffTutorial(

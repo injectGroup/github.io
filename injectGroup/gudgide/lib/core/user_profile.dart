@@ -116,6 +116,9 @@ class UserProfile {
     this.emailNotificationsEnabled = true,
     this.staffJobTitle = '',
     this.staffDepartment = '',
+    this.staffDepartmentId = '',
+    this.staffTeam = '',
+    this.staffTeamId = '',
 
     /// When true, the post-onboarding shell spotlight tour was finished or skipped.
     this.shellTourComplete = false,
@@ -199,8 +202,17 @@ class UserProfile {
   /// Employment title shown on the Staff ID card (Admin profile).
   String staffJobTitle;
 
-  /// Employment department on the Staff ID card (Admin profile).
+  /// Employment department label on the Staff ID card (Admin profile).
   String staffDepartment;
+
+  /// Canonical [GudGideOrg] department id (empty when unset / legacy free-text).
+  String staffDepartmentId;
+
+  /// Squad / team label within the department.
+  String staffTeam;
+
+  /// Canonical team id under [staffDepartmentId].
+  String staffTeamId;
 
   /// Spotlight coach tour finished or skipped (persisted).
   bool shellTourComplete;
@@ -464,6 +476,9 @@ class UserProfile {
     'emailNotificationsEnabled': emailNotificationsEnabled,
     'staffJobTitle': staffJobTitle,
     'staffDepartment': staffDepartment,
+    'staffDepartmentId': staffDepartmentId,
+    'staffTeam': staffTeam,
+    'staffTeamId': staffTeamId,
     'shellTourComplete': shellTourComplete,
     'secondaryResidenceRequired': secondaryResidenceRequired,
     // Why: clients persist pins; reputation.points must stay Functions-owned
@@ -558,6 +573,9 @@ class UserProfile {
       emailNotificationsEnabled: data['emailNotificationsEnabled'] != false,
       staffJobTitle: (data['staffJobTitle'] as String?) ?? '',
       staffDepartment: (data['staffDepartment'] as String?) ?? '',
+      staffDepartmentId: (data['staffDepartmentId'] as String?) ?? '',
+      staffTeam: (data['staffTeam'] as String?) ?? '',
+      staffTeamId: (data['staffTeamId'] as String?) ?? '',
       shellTourComplete: data['shellTourComplete'] == true,
       secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,
       reputation: ReputationSnapshot.fromFirestore(
@@ -627,6 +645,9 @@ class UserProfile {
     bool? emailNotificationsEnabled,
     String? staffJobTitle,
     String? staffDepartment,
+    String? staffDepartmentId,
+    String? staffTeam,
+    String? staffTeamId,
     bool? shellTourComplete,
     bool? secondaryResidenceRequired,
     ReputationSnapshot? reputation,
@@ -675,6 +696,9 @@ class UserProfile {
           emailNotificationsEnabled ?? this.emailNotificationsEnabled,
       staffJobTitle: staffJobTitle ?? this.staffJobTitle,
       staffDepartment: staffDepartment ?? this.staffDepartment,
+      staffDepartmentId: staffDepartmentId ?? this.staffDepartmentId,
+      staffTeam: staffTeam ?? this.staffTeam,
+      staffTeamId: staffTeamId ?? this.staffTeamId,
       shellTourComplete: shellTourComplete ?? this.shellTourComplete,
       secondaryResidenceRequired:
           secondaryResidenceRequired ?? this.secondaryResidenceRequired,

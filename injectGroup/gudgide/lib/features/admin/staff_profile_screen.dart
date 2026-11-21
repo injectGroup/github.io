@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/org_departments.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/staff_id.dart';
 import 'package:gudgide/core/theme.dart';
@@ -128,9 +129,11 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
   }
 
   String _defaultDepartment(StaffContributionSnapshot snap) {
-    if (snap.roles.contains('partner') && !snap.isStaff) return 'Partners';
-    if (snap.isSuperAdmin) return 'Platform · Safety · Knowledge · Team';
-    return 'Operations';
+    if (snap.roles.contains('partner') && !snap.isStaff) {
+      return GudGideOrg.partnerships.label;
+    }
+    if (snap.isSuperAdmin) return GudGideOrg.platform.label;
+    return GudGideOrg.peopleOps.label;
   }
 
   String _jobTitle(StaffContributionSnapshot snap) {
@@ -144,8 +147,18 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
 
   String _department(StaffContributionSnapshot snap) {
     if (_isSelf) {
-      final custom = widget.session.profile.staffDepartment.trim();
-      return custom.isEmpty ? _defaultDepartment(snap) : custom;
+      final p = widget.session.profile;
+      final label = GudGideOrg.departmentLabel(
+        p.staffDepartmentId,
+        fallback: p.staffDepartment,
+      );
+      final team = GudGideOrg.teamLabel(
+        p.staffDepartmentId,
+        p.staffTeamId,
+        fallback: p.staffTeam,
+      );
+      if (label.isEmpty) return _defaultDepartment(snap);
+      return team.isEmpty ? label : '$label · $team';
     }
     final custom = snap.staffDepartment.trim();
     return custom.isEmpty ? _defaultDepartment(snap) : custom;

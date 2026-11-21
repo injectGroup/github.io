@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/core/org_departments.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
@@ -28,6 +30,8 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
   late final AdminAccessClient _admin =
       widget.adminAccess ?? AdminAccessService();
   bool _busy = false;
+  String? _departmentId;
+  String? _teamId;
 
   @override
   void dispose() {
@@ -35,19 +39,41 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
     super.dispose();
   }
 
+  OrgDepartment? get _department => GudGideOrg.departmentById(_departmentId);
+
   Future<void> _send() async {
     final email = InputValidators.normalizeEmail(invite.text);
     if (!InputValidators.email(email).isOk || _busy) return;
+    final deptId = _departmentId;
+    if (deptId == null || GudGideOrg.departmentById(deptId) == null) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pick a department before inviting.')),
+      );
+      return;
+    }
     setState(() => _busy = true);
-    final result = await _admin.inviteStaff(widget.session, email: email);
+    final result = await _admin.inviteStaff(
+      widget.session,
+      email: email,
+      departmentId: deptId,
+      teamId: _teamId,
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (result.ok) {
       invite.clear();
+      final dept = GudGideOrg.departmentById(deptId);
+      final packHint = dept?.suggestedPrivilegePackId;
+      final pack = packHint == null
+          ? null
+          : AdminPrivilegePacks.byId(packHint);
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Invite sent. $email will see Staff / admin in Settings.',
+            pack == null
+                ? 'Invite sent. $email will see Staff / admin in Settings.'
+                : 'Invite sent to $email · ${dept!.label}. '
+                    'Assign the "${pack.label}" pack after they accept.',
           ),
         ),
       );
@@ -84,6 +110,10 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isSuper = widget.session.roles.contains('superAdmin');
+    final dept = _department;
+    final canSend = !_busy &&
+        InputValidators.email(invite.text).isOk &&
+        dept != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -91,9 +121,9 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
           title: 'Team access',
           child: Text(
             isSuper
-                ? 'You are the super admin. Invite staff by email — they see '
-                    'the Staff / admin switch in Settings. Partner invites also '
-                    'appear here when sent from Partners CRM.'
+                ? 'Invite staff by email into a department (and optional team). '
+                    'They see the Staff / admin switch in Settings. Partner invites '
+                    'also appear here when sent from Partners CRM.'
                 : 'Staff can view this console; only the super admin manages invites.',
           ),
         ),
@@ -110,16 +140,62 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
                   autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.send,
+                  textInputAction: TextInputAction.next,
                   onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _send(),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  // ignore: deprecated_member_use — value until Flutter migrates all call sites
+                  value: _departmentId,
+                  decoration: const InputDecoration(
+                    labelText: 'Department',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final d in GudGideOrg.departments)
+                      DropdownMenuItem(
+                        value: d.id,
+                        child: Text(d.label),
+                      ),
+                  ],
+                  onChanged: (id) {
+                    setState(() {
+                      _departmentId = id;
+                      _teamId = null;
+                    });
+                  },
+                ),
+                if (dept != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${dept.owns} · Admin: ${dept.adminSurface}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    // ignore: deprecated_member_use
+                    value: _teamId,
+                    decoration: const InputDecoration(
+                      labelText: 'Team (optional)',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('No specific team'),
+                      ),
+                      for (final t in dept.teams)
+                        DropdownMenuItem<String?>(
+                          value: t.id,
+                          child: Text(t.label),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() => _teamId = id),
+                  ),
+                ],
+                const SizedBox(height: 12),
                 FilledButton(
-                  onPressed:
-                      _busy || !InputValidators.email(invite.text).isOk
-                          ? null
-                          : _send,
+                  onPressed: canSend ? _send : null,
                   child: Text(_busy ? 'Sending…' : 'Send invite'),
                 ),
               ],
@@ -155,6 +231,9 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
                       subtitle: Text(
                         [
                           row.role,
+                          if ((row.departmentLabel ?? '').isNotEmpty)
+                            row.departmentLabel!,
+                          if ((row.teamLabel ?? '').isNotEmpty) row.teamLabel!,
                           if (row.partnerId != null)
                             'partner ${row.partnerId}',
                           'created ${_fmt(row.createdAt)}',
