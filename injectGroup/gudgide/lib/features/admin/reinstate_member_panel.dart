@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/input_validators.dart';
+import 'package:gudgide/services/admin_member_directory.dart';
 import 'package:gudgide/services/moderation_flags_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -7,9 +8,10 @@ import 'package:gudgide/widgets/validated_text_field.dart';
 
 /// SuperAdmin lookup: clear ban / set strike count per moderation-strikes runbook.
 class ReinstateMemberPanel extends StatefulWidget {
-  const ReinstateMemberPanel({super.key, this.service});
+  const ReinstateMemberPanel({super.key, this.service, this.directory});
 
   final ModerationFlagsService? service;
+  final AdminMemberDirectory? directory;
 
   @override
   State<ReinstateMemberPanel> createState() => _ReinstateMemberPanelState();
@@ -18,33 +20,52 @@ class ReinstateMemberPanel extends StatefulWidget {
 class _ReinstateMemberPanelState extends State<ReinstateMemberPanel> {
   late final ModerationFlagsService _service =
       widget.service ?? ModerationFlagsService();
-  final _uid = TextEditingController();
+  late final AdminMemberDirectory _directory =
+      widget.directory ?? AdminMemberDirectory();
+  final _email = TextEditingController();
   final _note = TextEditingController();
   int _strikes = 0;
   bool _busy = false;
+  AdminMemberIdentity? _identity;
   Map<String, dynamic>? _preview;
 
   @override
   void dispose() {
-    _uid.dispose();
+    _email.dispose();
     _note.dispose();
     super.dispose();
   }
 
   Future<void> _lookup() async {
-    final id = _uid.text.trim();
-    if (id.isEmpty) return;
-    final data = await _service.loadUser(id);
+    final identity = await _directory.resolve(_email.text.trim());
     if (!mounted) return;
-    setState(() => _preview = data);
+    if (identity == null) {
+      setState(() {
+        _identity = null;
+        _preview = null;
+      });
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No member found for that email')),
+      );
+      return;
+    }
+    final data = await _service.loadUser(identity.uid);
+    if (!mounted) return;
+    setState(() {
+      _identity = identity;
+      _preview = data;
+    });
   }
 
   Future<void> _apply() async {
-    final id = _uid.text.trim();
-    if (id.isEmpty || _busy) return;
-    setState(() => _busy = true);
+    final identity = _identity ?? await _directory.resolve(_email.text.trim());
+    if (identity == null || _busy) return;
+    setState(() {
+      _busy = true;
+      _identity = identity;
+    });
     final result = await _service.reinstateMember(
-      userId: id,
+      userId: identity.uid,
       banStrikes: _strikes,
       note: _note.text.trim(),
     );
@@ -54,7 +75,7 @@ class _ReinstateMemberPanelState extends State<ReinstateMemberPanel> {
       SnackBar(
         content: Text(
           result.ok
-              ? 'Updated strikes to $_strikes and cleared ban'
+              ? '${identity.registrationId}: strikes set to $_strikes, ban cleared'
               : (result.message ?? 'Failed'),
         ),
       ),
@@ -73,23 +94,33 @@ class _ReinstateMemberPanelState extends State<ReinstateMemberPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Look up a member by uid. Super admin can clear a chat ban and set '
-            'banStrikes to 0–2.',
+            'Look up a member by registration email. Super admin can clear a '
+            'chat ban and set ban strikes to 0–2.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 8),
           ValidatedTextField(
-            controller: _uid,
-            label: 'Member uid',
-            validator: (v) => v.trim().isEmpty
-                ? const FieldCheck.error('Enter a member uid')
-                : const FieldCheck.ok(),
-            onChanged: (_) => setState(() {}),
+            controller: _email,
+            label: 'Member email',
+            validator: InputValidators.email,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            autofillHints: const [AutofillHints.email],
+            onChanged: (_) => setState(() {
+              _identity = null;
+              _preview = null;
+            }),
           ),
           const SizedBox(height: 8),
           OutlinedButton(onPressed: _lookup, child: const Text('Look up')),
-          if (_preview != null) ...[
+          if (_identity != null) ...[
             const SizedBox(height: 8),
+            Text(
+              _identity!.listLine,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             Text(
               banned
                   ? 'Banned · strikes ${strikes ?? '—'}'
@@ -98,7 +129,7 @@ class _ReinstateMemberPanelState extends State<ReinstateMemberPanel> {
             ),
           ],
           const SizedBox(height: 8),
-          Text('Set banStrikes to', style: theme.textTheme.labelLarge),
+          Text('Set ban strikes to', style: theme.textTheme.labelLarge),
           SegmentedButton<int>(
             segments: const [
               ButtonSegment(value: 0, label: Text('0')),
@@ -119,7 +150,7 @@ class _ReinstateMemberPanelState extends State<ReinstateMemberPanel> {
           ),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: _busy || _uid.text.trim().isEmpty ? null : _apply,
+            onPressed: _busy || _email.text.trim().isEmpty ? null : _apply,
             child: Text(_busy ? 'Saving…' : 'Reinstate / adjust strikes'),
           ),
         ],

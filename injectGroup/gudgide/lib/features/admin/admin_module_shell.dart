@@ -97,13 +97,14 @@ class _AdminModuleShellState extends State<AdminModuleShell> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: AppSectionIntro(
-            title: widget.title,
-            child: Text(widget.blurb),
+        if (widget.title.trim().isNotEmpty || widget.blurb.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: AppSectionIntro(
+              title: widget.title.isEmpty ? ' ' : widget.title,
+              child: Text(widget.blurb),
+            ),
           ),
-        ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),

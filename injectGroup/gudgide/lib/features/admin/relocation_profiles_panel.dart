@@ -74,10 +74,18 @@ class RelocationProfilesPanel extends StatelessWidget {
                 final rp = Map<String, dynamic>.from(
                   data['relocationProfile'] as Map? ?? {},
                 );
-                final name = [
+                final legal =
+                    '${data['fullLegalName'] ?? ''}'.trim();
+                final legacyName = [
                   data['firstName'],
                   data['lastName'],
                 ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' ');
+                final email = '${data['email'] ?? ''}'.trim();
+                final name = legal.isNotEmpty
+                    ? legal
+                    : (legacyName.isNotEmpty
+                        ? legacyName
+                        : (email.isNotEmpty ? email : 'Unknown member'));
                 final pathway = '${data['pathway'] ?? ''}'.trim();
                 final lines = <String>[];
                 for (final e in _labels.entries) {
@@ -87,12 +95,13 @@ class RelocationProfilesPanel extends StatelessWidget {
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    name.isEmpty ? doc.id : name,
+                    name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
                     [
+                      if (email.isNotEmpty && email != name) email,
                       if (pathway.isNotEmpty) pathway,
                       ...lines.take(6),
                       if (lines.length > 6) '+${lines.length - 6} more',

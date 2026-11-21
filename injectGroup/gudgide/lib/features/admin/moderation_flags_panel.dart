@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/services/moderation_flags_service.dart';
+import 'package:gudgide/widgets/admin_member_label.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
@@ -88,13 +89,16 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
                       if (f.needsStaffReview) 'needs review',
                     ].join(' · '),
                   ),
-                  subtitle: Text(
-                    [
-                      'user ${f.userId}',
-                      if (f.roomId.isNotEmpty) 'room ${f.roomId}',
-                      f.text,
-                      if (f.createdAt != null) f.createdAt!.toIso8601String(),
-                    ].join('\n'),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AdminMemberLabel(userId: f.userId),
+                      if (f.roomId.isNotEmpty)
+                        Text('Room ${f.roomId}'),
+                      Text(f.text),
+                      if (f.createdAt != null)
+                        Text(f.createdAt!.toIso8601String()),
+                    ],
                   ),
                   trailing: Wrap(
                     spacing: 4,

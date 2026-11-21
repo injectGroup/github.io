@@ -26,6 +26,7 @@ import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
 export 'package:gudgide/features/admin/admin_console_tab.dart';
 
@@ -63,6 +64,14 @@ class _AdminScreenState extends State<AdminScreen> {
     if (_isStaff) return 'staff';
     if (_isPartnerOnly) return 'partner';
     return 'admin';
+  }
+
+  String get _employeeName {
+    final name = widget.session.profile.fullLegalName.trim();
+    if (name.isNotEmpty) return name;
+    final email = widget.session.profile.email.trim();
+    if (email.isNotEmpty) return email.split('@').first;
+    return 'Admin';
   }
 
   @override
@@ -129,17 +138,30 @@ class _AdminScreenState extends State<AdminScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
           child: Row(
             children: [
+              ProfilePhotoAvatar(
+                photoUrl: widget.session.profile.profilePhotoUrl,
+                photoBytes: widget.session.profilePhotoBytes,
+                radius: 22,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Admin', style: GudGideChromeText.pageTitle(context)),
+                    Text(
+                      _employeeName,
+                      style: GudGideChromeText.pageTitle(context),
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                      _isPartnerOnly
-                          ? 'Partner console'
-                          : 'Operations console',
+                      [
+                        _isPartnerOnly ? 'Partner console' : 'Admin',
+                        if (widget.session.profile.email.trim().isNotEmpty)
+                          widget.session.profile.email.trim(),
+                      ].join(' · '),
                       style: GudGideChromeText.description(context),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -196,9 +218,10 @@ class _AdminScreenState extends State<AdminScreen> {
     return switch (tab) {
       AdminConsoleTab.dashboard => AdminModuleShell(
           key: key,
-          title: 'Dashboard',
-          blurb:
-              'KPIs, priority deletions, shortcuts, and the admin notification center.',
+          // Why: ownership greeting lives inside AdminDashboardPanel — avoid a
+          // second "Dashboard" intro competing with the employee header.
+          title: '',
+          blurb: '',
           externalModuleId: _module,
           initialModuleId: 'home',
           modules: [

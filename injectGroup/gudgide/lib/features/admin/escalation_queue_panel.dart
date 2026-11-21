@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/services/escalation_queue_service.dart';
+import 'package:gudgide/widgets/admin_member_label.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
@@ -63,12 +64,15 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
                   contentPadding: EdgeInsets.zero,
                   isThreeLine: true,
                   title: Text('${c.kind} · ${c.reason}'),
-                  subtitle: Text(
-                    [
-                      if (c.userId.isNotEmpty) 'user ${c.userId}',
-                      c.snippet,
-                      if (c.createdAt != null) c.createdAt!.toIso8601String(),
-                    ].join('\n'),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (c.userId.isNotEmpty)
+                        AdminMemberLabel(userId: c.userId),
+                      Text(c.snippet),
+                      if (c.createdAt != null)
+                        Text(c.createdAt!.toIso8601String()),
+                    ],
                   ),
                   trailing: TextButton(
                     onPressed: () => _resolve(c),
