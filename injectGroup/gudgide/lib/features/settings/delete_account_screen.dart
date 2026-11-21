@@ -333,6 +333,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               autocorrect: false,
               enableSuggestions: false,
               enabled: !_submitting,
+              keyboardType: TextInputType.text,
               autofillHints: const [AutofillHints.password],
               textInputAction: TextInputAction.done,
               errorOverride: _error,

@@ -300,10 +300,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Password entry steps. `existingAccount` is the retry after a wrong
   /// password; it also accepts a different email, so it shares the plain text
   /// keyboard (an email keyboard hides most symbols) and the Show/Hide toggle.
-  bool get _isSecretStage =>
-      _gateStage == _AccessGateStage.password ||
-      _gateStage == _AccessGateStage.signIn ||
-      _gateStage == _AccessGateStage.existingAccount;
+  bool get _isSecretStage => _stageIsSecret(_gateStage);
+
+  static bool _stageIsSecret(_AccessGateStage stage) =>
+      stage == _AccessGateStage.password ||
+      stage == _AccessGateStage.signIn ||
+      stage == _AccessGateStage.existingAccount;
+
+  /// Assign [_gateStage]. When moving into a password step from a non-password
+  /// step, remount the composer so iOS cannot keep an email keyboard that
+  /// hides `#` and other symbols. Call only from `setState`.
+  void _applyGateStage(_AccessGateStage next) {
+    final enteringSecret =
+        _stageIsSecret(next) && !_stageIsSecret(_gateStage);
+    _gateStage = next;
+    if (!enteringSecret) return;
+    _showSecret = false;
+    _composerFieldEpoch++;
+  }
+
+  void _focusComposerAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _composerFocus.requestFocus();
+    });
+  }
 
   bool get _needsClarifyComposer =>
       _gateStage == _AccessGateStage.clarifyProfile;
@@ -376,9 +397,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _welcomeDone = true;
       welcomeBusy = false;
       step = 0;
-      _gateStage =
-          _aiConsentOnFile ? _AccessGateStage.signIn : _AccessGateStage.aiConsent;
+      _applyGateStage(
+        _aiConsentOnFile ? _AccessGateStage.signIn : _AccessGateStage.aiConsent,
+      );
     });
+    if (_aiConsentOnFile) _focusComposerAfterFrame();
     final greeting = account.firstName.isEmpty
         ? 'Welcome back.'
         : 'Welcome back, ${account.firstName}.';
@@ -420,10 +443,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() {
       _consentBusy = false;
       _aiConsentOnFile = granted;
-      _gateStage = returning == null
-          ? _AccessGateStage.location
-          : _AccessGateStage.signIn;
+      _applyGateStage(
+        returning == null
+            ? _AccessGateStage.location
+            : _AccessGateStage.signIn,
+      );
     });
+    if (returning != null) _focusComposerAfterFrame();
     final lead = granted
         ? 'Thank you, I am on now.'
         : 'No problem, the companion AI stays off.';
@@ -1235,8 +1261,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() {
       _detailsConfirmed = false;
       _chatMode = false;
-      _gateStage = _AccessGateStage.existingAccount;
+      _applyGateStage(_AccessGateStage.existingAccount);
     });
+    _focusComposerAfterFrame();
     // Why: fixed copy, not guide narration — this is the one place we state that
     // an account exists, so it must read the same with the guide offline.
     _pushAi(
@@ -1408,9 +1435,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (emailNeedsCheck && await _routeRegisteredEmailToLogin()) return;
     if (!mounted) return;
     setState(() {
-      _gateStage = next;
+      _applyGateStage(next);
       _chatMode = false;
     });
+    if (_stageIsSecret(next)) _focusComposerAfterFrame();
     String? suffix;
     if (next == _AccessGateStage.confirmDetails &&
         (fieldsChanged || previousStage != _AccessGateStage.confirmDetails)) {
@@ -1666,7 +1694,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       await _afterSignedInExistingAccount();
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      setState(() => _gateStage = _AccessGateStage.existingAccount);
+      setState(() => _applyGateStage(_AccessGateStage.existingAccount));
       if (_isWrongPasswordCode(e.code)) {
         await _pushSignInFailure(
           AuthGuidance.credentialsRejected,
@@ -1683,7 +1711,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (e) {
       if (!mounted) return;
       _unlockAccountComposer();
-      setState(() => _gateStage = _AccessGateStage.existingAccount);
+      setState(() => _applyGateStage(_AccessGateStage.existingAccount));
       _pushAi(
         'I couldn’t sign you in: $e. Try the correct password, or use a '
         'different email to create a new account.',
@@ -1843,10 +1871,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _useSignInEmail(String email, String aiText) {
     widget.session.patchProfile((p) => p.copyWith(email: email));
     setState(() {
-      _gateStage = _AccessGateStage.signIn;
+      _applyGateStage(_AccessGateStage.signIn);
       _chatMode = false;
       _resetRequestedFor = null;
     });
+    _focusComposerAfterFrame();
     _pushAi(
       [aiText, 'Enter the password for $email.']
           .where((s) => s.isNotEmpty)
@@ -2770,17 +2799,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _detailsConfirmed = true;
       _failedGuideText = null;
       _chatMode = false;
-      _showSecret = false;
-      _gateStage = _AccessGateStage.password;
-      // Why: remount when switching into an obscure field — iOS can leave the
-      // previous (email/name) UITextField non-interactive after obscure flips.
-      _composerFieldEpoch++;
+      _applyGateStage(_AccessGateStage.password);
     });
     _pushAi(_passwordPrompt);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _composerFocus.requestFocus();
-    });
+    _focusComposerAfterFrame();
   }
 
   /// Buttons above the account composer: Retry after a guide failure, the
@@ -3091,8 +3113,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   !_showSecret,
                               autocorrect: _chatMode || !_isCredentialStage,
                               enableSuggestions: !_isSecretStage || _chatMode,
+                              // Why: never let iOS rewrite password punctuation.
+                              smartDashesType: _isSecretStage && !_chatMode
+                                  ? SmartDashesType.disabled
+                                  : SmartDashesType.enabled,
+                              smartQuotesType: _isSecretStage && !_chatMode
+                                  ? SmartQuotesType.disabled
+                                  : SmartQuotesType.enabled,
                               // Why: the confirmation step also accepts words
                               // ("didn't get it", "wrong email"), so no number pad.
+                              // Password steps must use text (not email / not
+                              // visiblePassword) so 123 → #+= shows # and symbols.
                               keyboardType: _chatMode ||
                                       _isSecretStage ||
                                       _gateStage == _AccessGateStage.awaitOtp

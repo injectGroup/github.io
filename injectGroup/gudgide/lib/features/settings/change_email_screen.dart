@@ -237,6 +237,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
               obscureText: _obscure,
               autocorrect: false,
               enableSuggestions: false,
+              keyboardType: TextInputType.text,
               autofillHints: const [AutofillHints.password],
               textInputAction: TextInputAction.done,
               errorOverride: _passwordError,

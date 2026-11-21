@@ -173,6 +173,10 @@ void main() {
       );
       expect(find.text('Welcome back'), findsOneWidget);
       expect(find.textContaining('Step 1 of 6'), findsNothing);
+      final composer = tester.widget<TextField>(find.byType(TextField));
+      expect(composer.keyboardType, TextInputType.text);
+      expect(composer.obscureText, isTrue);
+      expect(find.byTooltip('Show password'), findsOneWidget);
     });
 
     testWidgets('skips the welcome beats and the location / 18+ / VPN gates',
@@ -361,6 +365,19 @@ void main() {
   });
 
   group('create-password unlock', () {
+    testWidgets(
+        'create-password uses a text keyboard with Show, not the email keyboard',
+        (tester) async {
+      await _reachCreatePassword(tester, auth: FakeAccountAuth());
+
+      final composer = tester.widget<TextField>(find.byType(TextField));
+      // Why: email keyboard hides # and most symbols on iPhone.
+      expect(composer.keyboardType, TextInputType.text);
+      expect(composer.obscureText, isTrue);
+      expect(composer.smartDashesType, SmartDashesType.disabled);
+      expect(find.byTooltip('Show password'), findsOneWidget);
+    });
+
     testWidgets('a refused create-password attempt stays typeable',
         (tester) async {
       await _reachCreatePassword(tester, auth: FakeAccountAuth());
