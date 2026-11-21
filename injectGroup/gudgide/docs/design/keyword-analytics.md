@@ -217,7 +217,8 @@ Matrix: Lifecycle stage (Planning → Arrival → Year 1 → Settled) × Problem
 - Unique-user cluster counters (30d / 20) for Problem bucket
 - Admin Keyword Analytics UI: filters, KPIs, tracker, safety panel
 - Unit tests for matcher + threshold
-- Demo/fixture data when Firestore empty
+- Demo/fixture data when Firestore empty (Admin Insights falls back to demo until clusters exist)
+- Live Layer A: `onChatMessageKeywordLayerA` writes `keywordHits` / upserts `problemClusters`; safety thr=1 opens `moderationFlags`
 
 ### Should
 

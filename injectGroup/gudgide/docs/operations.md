@@ -16,14 +16,17 @@
 - Free members get 10 one-time starter credits; Plus gets 150 messages and 10 grounded turns per month — see [design/pricing-and-billing.md](./design/pricing-and-billing.md).
 - Set a GCP budget alert on `gudgide`; review Vertex spend monthly against active Plus members.
 - Add Firestore TTL policies on `onboardingThrottle`, `onboardingSessions` and `passwordResetThrottle` (field `expireAt`).
-- Grant or revoke Plus manually (until payments exist): `node functions/scripts/grantPlan.js <uid> plus [days]`.
+- Grant or revoke Plus manually (until payments exist): **Admin → Overview → Ops tools** (`grantMemberPlan` callable) or CLI `node functions/scripts/grantPlan.js <uid> plus [days]`.
+- Smoke registration email: **Admin → Overview → Ops tools** (also accepts Firestore `superAdmin`/`staff` roles).
 - Deploy `firestore.rules` together with Functions so clients cannot write `planTier`.
 
 ## Support path
 - In-app feedback / Email operators → callable `submitFeedback` → Firestore `feedback` + Admin staff inbox
 - Each submission emails a branded ops report to **`team@gudgide.com`** with the user's full details (name, email, phones, addresses, corridor/pathway, identity level, ID numbers when present, message)
-- Moderation flags → `moderationFlags` (three-strike ban; strike 2 and 3 email `[alert:moderation]` and need staff review — runbook in [design/moderation-strikes.md](./design/moderation-strikes.md))
-- HITL escalations → Firestore `escalations` + staff review
+- Moderation flags → `moderationFlags` (three-strike ban; strike 2 and 3 email `[alert:moderation]` and need staff review — **Admin → Safety**; runbook in [design/moderation-strikes.md](./design/moderation-strikes.md))
+- HITL escalations → Firestore `escalations` + **Admin → Safety** (member reports + HITL/AI queue)
+- Feedback inbox → **Admin → Overview** (mark reviewed/closed)
+- Keyword Layer A → `keywordHits` / `problemClusters` + **Admin → Insights**
 - **Reporting email:** `team@gudgide.com` (BCC / dedicated ops copies for signup, payments, alerts, feedback)
 
 ## Branded email + ops reporting

@@ -1,19 +1,29 @@
-import 'package:gudgide/core/input_validators.dart';
-import 'package:gudgide/widgets/top_notice.dart';
-import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
+import 'package:gudgide/features/admin/escalation_queue_panel.dart';
+import 'package:gudgide/features/admin/feedback_inbox_panel.dart';
+import 'package:gudgide/features/admin/journey_insights_panel.dart';
 import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
 import 'package:gudgide/features/admin/knowledge_library_panel.dart';
 import 'package:gudgide/features/admin/knowledge_review_panel.dart';
 import 'package:gudgide/features/admin/member_reports_panel.dart';
+import 'package:gudgide/features/admin/moderation_flags_panel.dart';
+import 'package:gudgide/features/admin/ops_tools_panel.dart';
 import 'package:gudgide/features/admin/partners_panel.dart';
+import 'package:gudgide/features/admin/reinstate_member_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
+import 'package:gudgide/features/admin/team_invites_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 
+/// Segmented ops console for staff / superAdmin / partner.
+///
+/// Tabs: Overview · Safety · Knowledge · Partners · Insights · Team.
+/// Partner-only accounts see Partners (and a short intro) — not staff streams.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({
     super.key,
@@ -30,177 +40,295 @@ class AdminScreen extends StatefulWidget {
   State<AdminScreen> createState() => _AdminScreenState();
 }
 
-class _AdminScreenState extends State<AdminScreen> {
-  final invite = TextEditingController();
-  late final AdminAccessClient _adminAccess =
-      widget.adminAccess ?? AdminAccessService();
-  late final FeedbackService _feedback =
-      widget.feedbackService ?? FeedbackService();
-  bool _inviteBusy = false;
+enum AdminConsoleTab {
+  overview,
+  safety,
+  knowledge,
+  partners,
+  insights,
+  team,
+}
+
+/// Role → visible Admin console tabs (partner sees Partners only).
+List<AdminConsoleTab> adminTabsForRoles(Iterable<String> roles) {
+  final set = roles.toSet();
+  final isSuper = set.contains('superAdmin');
+  final isStaff = isSuper || set.contains('staff');
+  final isPartnerOnly = !isStaff && set.contains('partner');
+  if (isPartnerOnly) return const [AdminConsoleTab.partners];
+  return [
+    AdminConsoleTab.overview,
+    AdminConsoleTab.safety,
+    AdminConsoleTab.knowledge,
+    AdminConsoleTab.partners,
+    AdminConsoleTab.insights,
+    if (isSuper || isStaff) AdminConsoleTab.team,
+  ];
+}
+
+class _AdminScreenState extends State<AdminScreen>
+    with SingleTickerProviderStateMixin {
+  TabController? _tabs;
+  List<AdminConsoleTab> _visible = const [];
+
+  bool get _isSuper => widget.session.roles.contains('superAdmin');
+  bool get _isStaff =>
+      _isSuper || widget.session.roles.contains('staff');
+  bool get _isPartnerOnly =>
+      !_isStaff && widget.session.roles.contains('partner');
+
+  String _label(AdminConsoleTab tab) => switch (tab) {
+        AdminConsoleTab.overview => 'Overview',
+        AdminConsoleTab.safety => 'Safety',
+        AdminConsoleTab.knowledge => 'Knowledge',
+        AdminConsoleTab.partners => 'Partners',
+        AdminConsoleTab.insights => 'Insights',
+        AdminConsoleTab.team => 'Team',
+      };
+
+  String get _roleBadge {
+    if (_isSuper) return 'superAdmin';
+    if (_isStaff) return 'staff';
+    if (_isPartnerOnly) return 'partner';
+    return 'admin';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTabs();
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.session.roles.join() != widget.session.roles.join()) {
+      _syncTabs();
+    }
+  }
+
+  void _syncTabs() {
+    final next = adminTabsForRoles(widget.session.roles);
+    if (_listEq(_visible, next) && _tabs != null) return;
+    _tabs?.dispose();
+    _visible = next;
+    _tabs = TabController(length: next.length, vsync: this);
+    setState(() {});
+  }
+
+  bool _listEq(List<AdminConsoleTab> a, List<AdminConsoleTab> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
   void dispose() {
-    invite.dispose();
+    _tabs?.dispose();
     super.dispose();
-  }
-
-  Future<void> _sendInvite() async {
-    final email = InputValidators.normalizeEmail(invite.text);
-    if (!InputValidators.email(email).isOk || _inviteBusy) return;
-    setState(() => _inviteBusy = true);
-    final result =
-        await _adminAccess.inviteStaff(widget.session, email: email);
-    if (!mounted) return;
-    setState(() => _inviteBusy = false);
-    if (result.ok) {
-      invite.clear();
-      TopNoticeMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Invite sent. $email will see Staff / admin in Settings.',
-          ),
-        ),
-      );
-    } else if (result.message != null) {
-      TopNoticeMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message!)),
-      );
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.session;
-    final isSuper = s.roles.contains('superAdmin');
+    final tabs = _tabs;
+    if (tabs == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Admin',
+                      style: GudGideChromeText.pageTitle(context),
+                    ),
+                  ),
+                  Chip(
+                    label: Text(_roleBadge),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _isPartnerOnly
+                    ? 'Partner console — manage your organisation CRM.'
+                    : _isSuper
+                        ? 'Super admin console — safety, knowledge, partners, insights, and team.'
+                        : 'Staff console — review queues and knowledge ops.',
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 8),
+              TabBar(
+                controller: tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [for (final t in _visible) Tab(text: _label(t))],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: tabs,
+            children: [
+              for (final t in _visible) _buildTab(t),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTab(AdminConsoleTab tab) {
+    return switch (tab) {
+      AdminConsoleTab.overview => _OverviewTab(
+          session: widget.session,
+          isSuper: _isSuper,
+          feedbackService: widget.feedbackService,
+        ),
+      AdminConsoleTab.safety => _SafetyTab(isSuper: _isSuper),
+      AdminConsoleTab.knowledge => const _KnowledgeTab(),
+      AdminConsoleTab.partners => ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_isPartnerOnly)
+              const AppSectionIntro(
+                title: 'Partners',
+                child: Text(
+                  'Your partner CRM. Staff and super admins use the same surface.',
+                ),
+              ),
+            PartnersPanel(isSuperAdmin: _isSuper),
+          ],
+        ),
+      AdminConsoleTab.insights => const _InsightsTab(),
+      AdminConsoleTab.team => ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TeamInvitesPanel(
+              session: widget.session,
+              adminAccess: widget.adminAccess,
+            ),
+          ],
+        ),
+    };
+  }
+}
+
+class _OverviewTab extends StatelessWidget {
+  const _OverviewTab({
+    required this.session,
+    required this.isSuper,
+    this.feedbackService,
+  });
+
+  final SessionState session;
+  final bool isSuper;
+  final FeedbackService? feedbackService;
+
+  @override
+  Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Admin dashboard', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text(
-          isSuper
-              ? 'You are the super admin. Invite staff by email — they will see the Staff / admin switch in Settings.'
-              : 'Staff dashboard. Flagged users and feedback land here.',
-          style: Theme.of(context).textTheme.bodyMedium,
+        const AppSectionIntro(
+          title: 'Overview',
+          child: Text(
+            'Priority deletion follow-ups, feedback inbox, and ops tools. '
+            'Safety queues live on the Safety tab.',
+          ),
         ),
-        const SizedBox(height: 16),
         const DeletionRequestsPanel(),
+        const SizedBox(height: 8),
+        FeedbackInboxPanel(
+          session: session,
+          feedbackService: feedbackService,
+        ),
         if (isSuper) ...[
-          const SizedBox(height: 16),
-          ValidatedTextField(
-            controller: invite,
-            label: 'Invite staff email',
-            validator: InputValidators.email,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            autofillHints: const [AutofillHints.email],
-            textInputAction: TextInputAction.send,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _sendInvite(),
-          ),
           const SizedBox(height: 8),
-          FilledButton(
-            onPressed: _inviteBusy || !InputValidators.email(invite.text).isOk
-                ? null
-                : _sendInvite,
-            child: Text(_inviteBusy ? 'Sending…' : 'Send invite'),
-          ),
-          const SizedBox(height: 16),
-          Text('Invites', style: Theme.of(context).textTheme.labelLarge),
-          if (s.staffEmails.isEmpty) const Text('No invites yet'),
-          ...s.staffEmails.map((e) => ListTile(title: Text(e))),
+          const OpsToolsPanel(),
         ],
-        const SizedBox(height: 24),
-        const KnowledgeReviewPanel(),
-        const SizedBox(height: 24),
-        const TopicResearchPanel(),
-        const SizedBox(height: 24),
-        const KnowledgeLibraryPanel(),
-        const SizedBox(height: 24),
-        PartnersPanel(isSuperAdmin: isSuper),
-        const SizedBox(height: 8),
-        const MemberReportsPanel(),
-        const SizedBox(height: 24),
-        const KeywordAnalyticsPanel(),
-        const SizedBox(height: 24),
-        const RelocationProfilesPanel(),
-        const SizedBox(height: 24),
-        Text('Moderation flags', style: Theme.of(context).textTheme.labelLarge),
-        if (s.flags.isEmpty) const Text('No flags yet'),
-        ...s.flags.map(
-          (f) => ListTile(
-            title: Text(f.reason),
-            subtitle: Text(f.at.toIso8601String()),
+      ],
+    );
+  }
+}
+
+class _SafetyTab extends StatelessWidget {
+  const _SafetyTab({required this.isSuper});
+
+  final bool isSuper;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const AppSectionIntro(
+          title: 'Safety',
+          child: Text(
+            'Live moderation flags, member reports, HITL escalations, and '
+            'reinstate tools for chat bans.',
           ),
         ),
-        const SizedBox(height: 8),
-        Text('Feedback inbox', style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 4),
-        Text(
-          'Live inbox · also emailed to team@gudgide.com',
-          style: Theme.of(context).textTheme.bodySmall,
+        ModerationFlagsPanel(isSuperAdmin: isSuper),
+        if (isSuper) const ReinstateMemberPanel(),
+        const MemberReportsPanel(),
+        const EscalationQueuePanel(),
+      ],
+    );
+  }
+}
+
+class _KnowledgeTab extends StatelessWidget {
+  const _KnowledgeTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: const [
+        AppSectionIntro(
+          title: 'Knowledge',
+          child: Text(
+            'Tier 1 corpus reviews, topic research briefs, and the knowledge library.',
+          ),
         ),
-        StreamBuilder<List<StaffFeedbackEntry>>(
-          stream: _feedback.watchInbox(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Could not load inbox: ${snapshot.error}',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              );
-            }
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                !snapshot.hasData) {
-              return const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final items = snapshot.data ?? const <StaffFeedbackEntry>[];
-            if (items.isEmpty) {
-              // Why: show device-local submissions if remote inbox is empty.
-              if (s.feedback.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('No feedback yet'),
-                );
-              }
-              return Column(
-                children: s.feedback
-                    .map(
-                      (f) => ListTile(
-                        title: Text('${f.menu} · ${f.kind}'),
-                        subtitle: Text(f.note),
-                      ),
-                    )
-                    .toList(),
-              );
-            }
-            return Column(
-              children: items
-                  .map(
-                    (f) => ListTile(
-                      title: Text('${f.menu} · ${f.kind.replaceAll('_', ' ')}'),
-                      subtitle: Text(
-                        [
-                          if (f.userSummary.isNotEmpty) f.userSummary,
-                          f.note,
-                          if (f.screenshotUrls.isNotEmpty)
-                            'Screenshots:\n${f.screenshotUrls.join('\n')}',
-                          if (f.createdAt != null)
-                            f.createdAt!.toIso8601String(),
-                        ].join('\n'),
-                      ),
-                      isThreeLine: true,
-                    ),
-                  )
-                  .toList(),
-            );
-          },
+        KnowledgeReviewPanel(),
+        TopicResearchPanel(),
+        KnowledgeLibraryPanel(),
+      ],
+    );
+  }
+}
+
+class _InsightsTab extends StatelessWidget {
+  const _InsightsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: const [
+        AppSectionIntro(
+          title: 'Insights',
+          child: Text(
+            'Keyword analytics (live clusters when available), journey insights, '
+            'and relocation profile gaps.',
+          ),
         ),
+        KeywordAnalyticsPanel(),
+        JourneyInsightsPanel(),
+        RelocationProfilesPanel(),
       ],
     );
   }

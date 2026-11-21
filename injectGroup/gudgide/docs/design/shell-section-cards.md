@@ -39,6 +39,7 @@ Nested Discover listings may use a **lighter nested** fill (`surfaceContainerHig
 | Journey | Journey (+ pathway · corridor) | Overview (active stage · optional target); **Stages** title + full-bleed stage rows (exception) | Actions · Badges (when present) |
 | Discover | Discover title | About this directory | Listings · Meet & Greet · Categories |
 | Workspace | Calendar chrome on scaffold background (day/week/month) | — | Rescue (when falling behind); Notes live on pushed `WorkspaceNotesScreen` |
+| Admin | Sticky “Admin” + role badge + section `TabBar` | Per-tab intro (Overview / Safety / …) | Actionable panels inside each tab (`AppSectionCard`); deletion stays priority `errorContainer` on Overview |
 
 ## Anti-regression (agents & humans)
 
@@ -51,4 +52,4 @@ Nested Discover listings may use a **lighter nested** fill (`surfaceContainerHig
 
 ## Out of scope
 
-Chat composer, sheets, onboarding steps, and admin surfaces may use other layouts unless they are explicitly promoted into this shell contract later.
+Chat composer, sheets, and onboarding steps may use other layouts. **Admin is in scope** for section cards inside its tabbed console (see screen map above).

@@ -374,6 +374,20 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
+    // Keyword analytics Layer A — Functions write; staff read for Admin Insights.
+    match /keywordHits/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /problemClusters/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /buildSolutionAlerts/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
     // Why: listings are a projection of an activated partner (Functions write
     // them in partnerSetStatus). Client writes were open to any partner-role
     // user, who could then edit any organisation's listing.

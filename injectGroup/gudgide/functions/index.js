@@ -146,6 +146,12 @@ const {
   deleteNotifications,
 } = require("./lib/notifications");
 const {
+  applyStrike,
+  staffAlertReasonFor,
+} = require("./lib/strikes");
+const adminOps = require("./lib/adminOps");
+const { enrichMessage: enrichKeywordLayerA } = require("./lib/keywordLayerA");
+const {
   buildReplyNotification,
   decideReplyNotification,
   replyTargetId,
@@ -887,7 +893,39 @@ exports.ragChat = onCall(
     // Why: phone numbers and addresses are exactly what a member types to finish
     // setup; the exfiltration check protects shared rooms, which setup never uses.
     if (CONTACT_LEAK.test(message) && !isOnboarding && !isSetup) {
-      await writeModerationFlag(uid, "contact_exfiltration", message);
+      // Why: contact leak is a strike trigger — applyStrike owns the flag row.
+      let strikePlan = null;
+      try {
+        strikePlan = await applyStrike(db, uid, {
+          reason: "contact_exfiltration",
+          roomId: roomId || "community",
+          text: message,
+        });
+      } catch (err) {
+        console.error("applyStrike_ragChat_failed", err?.message || err);
+        await writeModerationFlag(uid, "contact_exfiltration", message);
+      }
+      if (strikePlan?.counted) {
+        const alertReason = staffAlertReasonFor(strikePlan.stage);
+        if (alertReason) {
+          await notifyImportantAlert(mailPassValue, {
+            kind: "moderation",
+            reason: alertReason,
+            uid,
+            snippet: message,
+          }).catch(() => {});
+        }
+        await createUserNotification(db, {
+          uid,
+          type: "moderation",
+          title: `Community strike ${strikePlan.strikeCount} of 3`,
+          body: strikePlan.notice,
+          deepLink: "chat.home",
+          sourceId: `strike_${uid}_${strikePlan.strikeCount}`,
+        }).catch((err) =>
+          console.warn("notif_strike_failed", err?.message || String(err))
+        );
+      }
       return withOptionalRoomPublish(
         roomId,
         {
@@ -895,11 +933,21 @@ exports.ragChat = onCall(
           companion: "general",
           hitl: false,
           text:
+            strikePlan?.notice ||
             "Sharing contact details or moving conversations off-platform is not allowed. This has been flagged for review.",
           citations: GOVUK_SOURCES.slice(0, 2),
           checklist: [],
           extract: null,
           toolsUsed: ["flag_moderation"],
+          strike: strikePlan
+            ? {
+                counted: strikePlan.counted,
+                strikeCount: strikePlan.strikeCount,
+                stage: strikePlan.stage,
+                banned: strikePlan.banned,
+                trustScore: strikePlan.trustScore,
+              }
+            : null,
         },
         roomPublishOpts
       );
@@ -1379,43 +1427,67 @@ exports.moderateMessage = onCall(
     const text = String(request.data?.text || "");
     const roomId = String(request.data?.roomId || "community");
     const flagged = CONTACT_LEAK.test(text);
-    if (flagged) {
-      await db.collection("moderationFlags").add({
-        userId: request.auth.uid,
-        roomId,
-        text: text.slice(0, 500),
+    if (!flagged) {
+      return { allowed: true, caution: null, strike: null };
+    }
+    const uid = request.auth.uid;
+    let strikePlan;
+    try {
+      strikePlan = await applyStrike(db, uid, {
         reason: "contact_exfiltration",
-        createdAt: FieldValue.serverTimestamp(),
-        status: "open",
+        roomId,
+        text,
       });
-      let pass = null;
-      try {
-        pass = mailPass.value();
-      } catch (_) {
-        pass = null;
-      }
+    } catch (err) {
+      console.error("applyStrike_moderateMessage_failed", err?.message || err);
+      await writeModerationFlag(uid, "contact_exfiltration", text);
+      strikePlan = null;
+    }
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    const alertReason =
+      strikePlan?.counted
+        ? staffAlertReasonFor(strikePlan.stage) || "contact_exfiltration"
+        : "contact_exfiltration";
+    if (!strikePlan?.counted || staffAlertReasonFor(strikePlan.stage)) {
       await notifyImportantAlert(pass, {
         kind: "moderation",
-        reason: "contact_exfiltration",
-        uid: request.auth.uid,
+        reason: alertReason,
+        uid,
         snippet: text,
       });
-      await createUserNotification(db, {
-        uid: request.auth.uid,
-        type: "moderation",
-        title: "Message flagged for review",
-        body:
-          "Sharing contact details off-platform is not allowed. This has been flagged for review.",
-        deepLink: "chat.home",
-        sourceId: `moderation_contact_${roomId}_${request.auth.uid}`,
-      }).catch((err) =>
-        console.warn("notif_moderation_failed", err?.message || String(err))
-      );
     }
+    const notice =
+      strikePlan?.notice ||
+      "Sharing contact details off-platform is not allowed. This has been flagged for review.";
+    await createUserNotification(db, {
+      uid,
+      type: "moderation",
+      title: strikePlan?.counted
+        ? `Community strike ${strikePlan.strikeCount} of 3`
+        : "Message flagged for review",
+      body: notice,
+      deepLink: "chat.home",
+      sourceId: `moderation_contact_${roomId}_${uid}`,
+    }).catch((err) =>
+      console.warn("notif_moderation_failed", err?.message || String(err))
+    );
     return {
-      allowed: !flagged,
-      caution: flagged
-        ? "Sharing contact details off-platform is not allowed. This has been flagged for review."
+      allowed: false,
+      caution: notice,
+      strike: strikePlan
+        ? {
+            counted: strikePlan.counted,
+            skipped: strikePlan.skipped,
+            strikeCount: strikePlan.strikeCount,
+            stage: strikePlan.stage,
+            banned: strikePlan.banned,
+            trustScore: strikePlan.trustScore,
+          }
         : null,
     };
   }
@@ -2440,12 +2512,18 @@ exports.smokeTestRegistrationEmail = onCall(
       throw new HttpsError("unauthenticated", "Sign in required");
     }
     const token = request.auth.token || {};
-    const isAdmin =
+    let isAdmin =
       token.admin === true ||
       token.superAdmin === true ||
       (Array.isArray(token.roles) &&
         (token.roles.includes("admin") ||
           token.roles.includes("superAdmin")));
+    // Why: production roles live on users/{uid}.roles; custom claims may lag.
+    if (!isAdmin) {
+      const roles = (await db.collection("users").doc(request.auth.uid).get())
+        .data()?.roles || [];
+      isAdmin = roles.includes("superAdmin") || roles.includes("staff");
+    }
     if (!isAdmin) {
       throw new HttpsError("permission-denied", "admin required");
     }
@@ -4234,4 +4312,76 @@ exports.processScheduledAccountDeletions = onSchedule(
     return result;
   }
 );
+
+/** Layer A keyword enrichment — runs alongside AI audit on new chat messages. */
+exports.onChatMessageKeywordLayerA = onDocumentCreated(
+  "chatRooms/{roomId}/messages/{messageId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return null;
+    const data = snap.data() || {};
+    if (data.fromAi || data.isSystem) return null;
+    const text = String(data.text || "").trim();
+    if (text.length < 12) return null;
+    const roomId = event.params.roomId;
+    const corridor = roomId.startsWith("ng_")
+      ? "NG"
+      : roomId.startsWith("uk_")
+        ? "UK"
+        : null;
+    try {
+      return await enrichKeywordLayerA(db, {
+        messageId: event.params.messageId,
+        roomId,
+        userId: String(data.authorId || data.userId || ""),
+        text,
+        corridor,
+        lifecycleStage: data.lifecycleStage || null,
+      });
+    } catch (err) {
+      console.error("keyword_layer_a_failed", err?.message || err);
+      return null;
+    }
+  }
+);
+
+exports.updateModerationFlag = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.updateModerationFlag(db, uid, request.data || {});
+});
+
+exports.reinstateMember = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.reinstateMember(db, uid, request.data || {});
+});
+
+exports.markFeedbackStatus = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.markFeedbackStatus(db, uid, request.data || {});
+});
+
+exports.markDeletionContacted = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.markDeletionContacted(db, uid, request.data || {});
+});
+
+exports.resolveEscalation = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.resolveEscalation(db, uid, request.data || {});
+});
+
+exports.grantMemberPlan = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.grantMemberPlan(db, uid, request.data || {});
+});
+
+exports.setClusterStatus = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.setClusterStatus(db, uid, request.data || {});
+});
+
+exports.revokeAdminInvite = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.revokeAdminInvite(db, uid, request.data || {});
+});
 

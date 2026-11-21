@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -11,6 +12,44 @@ class AdminSwitchResult {
   final String? message;
 }
 
+/// One `adminInvites/{email}` row for the Team tab.
+class AdminInviteRecord {
+  const AdminInviteRecord({
+    required this.email,
+    required this.role,
+    this.partnerId,
+    this.createdAt,
+    this.acceptedAt,
+    this.invitedByUid,
+  });
+
+  final String email;
+  final String role;
+  final String? partnerId;
+  final DateTime? createdAt;
+  final DateTime? acceptedAt;
+  final String? invitedByUid;
+
+  factory AdminInviteRecord.fromDoc(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+    DateTime? ts(String key) {
+      final v = data[key];
+      return v is Timestamp ? v.toDate() : null;
+    }
+
+    return AdminInviteRecord(
+      email: _normalizeEmail('${data['email'] ?? doc.id}'),
+      role: '${data['role'] ?? 'staff'}',
+      partnerId: data['partnerId']?.toString(),
+      createdAt: ts('createdAt'),
+      acceptedAt: ts('acceptedAt'),
+      invitedByUid: data['invitedByUid']?.toString(),
+    );
+  }
+}
+
 /// First-claimer superAdmin + invite-gated Staff / admin switch.
 abstract class AdminAccessClient {
   Future<void> refreshAccess(SessionState session);
@@ -21,6 +60,13 @@ abstract class AdminAccessClient {
   });
 
   Future<AdminSwitchResult> inviteStaff(
+    SessionState session, {
+    required String email,
+  });
+
+  Stream<List<AdminInviteRecord>> watchInvites({int limit = 50});
+
+  Future<AdminSwitchResult> revokeInvite(
     SessionState session, {
     required String email,
   });
@@ -51,6 +97,7 @@ class FakeAdminAccess implements AdminAccessClient {
       : _store = store ?? InMemoryAdminStore.instance;
 
   final InMemoryAdminStore _store;
+  final Map<String, AdminInviteRecord> _inviteMeta = {};
 
   @override
   Future<void> refreshAccess(SessionState session) async {
@@ -180,9 +227,45 @@ class FakeAdminAccess implements AdminAccessClient {
       );
     }
     _store.invitesByEmail[normalized] = 'staff';
+    _inviteMeta[normalized] = AdminInviteRecord(
+      email: normalized,
+      role: 'staff',
+      createdAt: DateTime.now(),
+    );
     if (!session.staffEmails.contains(normalized)) {
       session.inviteStaff(normalized);
     }
+    return const AdminSwitchResult(ok: true);
+  }
+
+  @override
+  Stream<List<AdminInviteRecord>> watchInvites({int limit = 50}) async* {
+    final rows = _inviteMeta.values.toList()
+      ..sort(
+        (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
+          a.createdAt ?? DateTime(0),
+        ),
+      );
+    yield rows.take(limit).toList();
+  }
+
+  @override
+  Future<AdminSwitchResult> revokeInvite(
+    SessionState session, {
+    required String email,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can revoke invites.',
+      );
+    }
+    final normalized = _normalizeEmail(email);
+    _store.invitesByEmail.remove(normalized);
+    _inviteMeta.remove(normalized);
+    session.replaceStaffEmails(
+      session.staffEmails.where((e) => e != normalized).toList(),
+    );
     return const AdminSwitchResult(ok: true);
   }
 }
@@ -192,11 +275,14 @@ class AdminAccessService implements AdminAccessClient {
   AdminAccessService({
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
+    FirebaseFunctions? functions,
   })  : _auth = auth ?? FirebaseAuth.instance,
-        _db = firestore ?? FirebaseFirestore.instance;
+        _db = firestore ?? FirebaseFirestore.instance,
+        _functions = functions ?? FirebaseFunctions.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
+  final FirebaseFunctions _functions;
 
   DocumentReference<Map<String, dynamic>> get _bootstrapRef =>
       _db.collection('config').doc('adminBootstrap');
@@ -434,6 +520,62 @@ class AdminAccessService implements AdminAccessClient {
         ok: false,
         message: e.message ?? 'Invite failed (${e.code}).',
       );
+    }
+  }
+
+  @override
+  Stream<List<AdminInviteRecord>> watchInvites({int limit = 50}) {
+    return _db
+        .collection('adminInvites')
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map(
+          (snap) => snap.docs.map(AdminInviteRecord.fromDoc).toList(),
+        );
+  }
+
+  @override
+  Future<AdminSwitchResult> revokeInvite(
+    SessionState session, {
+    required String email,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can revoke invites.',
+      );
+    }
+    final normalized = _normalizeEmail(email);
+    try {
+      final response =
+          await _functions.httpsCallable('revokeAdminInvite').call({
+        'email': normalized,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      if (data['ok'] == true) {
+        session.replaceStaffEmails(
+          session.staffEmails.where((e) => e != normalized).toList(),
+        );
+        return const AdminSwitchResult(ok: true);
+      }
+      return const AdminSwitchResult(ok: false, message: 'Revoke failed.');
+    } on FirebaseFunctionsException catch (e) {
+      return AdminSwitchResult(ok: false, message: e.message ?? e.code);
+    } on FirebaseException catch (e) {
+      // Fallback: direct delete when callable unavailable (rules allow superAdmin).
+      try {
+        await _inviteRef(normalized).delete();
+        session.replaceStaffEmails(
+          session.staffEmails.where((e) => e != normalized).toList(),
+        );
+        return const AdminSwitchResult(ok: true);
+      } catch (_) {
+        return AdminSwitchResult(
+          ok: false,
+          message: e.message ?? 'Revoke failed (${e.code}).',
+        );
+      }
     }
   }
 }

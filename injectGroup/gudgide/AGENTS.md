@@ -8,7 +8,7 @@ Follow Yuzu UI-first gate and SDLC 7-phase order for new work.
 
 ## Shell UI contract
 
-Profile, Journey, Discover, and Workspace put **actionable** blocks in titled **`AppSectionCard`** on the page background; non-actionable overview/about copy uses **`AppSectionIntro`** (no card). Do not flatten actionable sections back to an unsectioned stream. Canonical doc: [`docs/design/shell-section-cards.md`](docs/design/shell-section-cards.md). Cursor rule: `.cursor/rules/gudgide-shell-section-cards.mdc`. Workspace design: [`docs/design/workspace.md`](docs/design/workspace.md).
+Profile, Journey, Discover, Workspace, and Admin put **actionable** blocks in titled **`AppSectionCard`** on the page background; non-actionable overview/about copy uses **`AppSectionIntro`** (no card). Admin is a segmented console (Overview · Safety · Knowledge · Partners · Insights · Team). Do not flatten actionable sections back to an unsectioned stream. Canonical doc: [`docs/design/shell-section-cards.md`](docs/design/shell-section-cards.md). Cursor rule: `.cursor/rules/gudgide-shell-section-cards.mdc`. Workspace design: [`docs/design/workspace.md`](docs/design/workspace.md).
 
 ## SDLC documentation
 

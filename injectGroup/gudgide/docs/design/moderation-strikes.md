@@ -61,11 +61,10 @@ Not strike triggers yet: AI-judged `flag_moderation` tool calls (risk of false p
 ## Staff runbook
 
 1. **Strike 2 or 3 email** (`team@gudgide.com`, subject `[alert:moderation]`): open `moderationFlags` for the `userId`, read the flagged text, decide if the strike was fair.
-2. **Reinstate (appeal)**: a `superAdmin` edits `users/{uid}`: set `banned` to `false` and `banStrikes` to the agreed count (0–2); set `reputation.strikes` to the same number and `reputation.trustScore` to match. Close the flag by setting its `status`. No appeal screen exists yet — members email `support@gudgide.com`.
-3. **Leave a trail:** add a short note on the flag doc explaining the decision.
+2. **Reinstate (appeal)**: open **Admin → Safety → Strikes & reinstate** (or Reinstate on a flag row). The `reinstateMember` callable clears `banned`, sets `banStrikes` to 0–2, updates reputation trust, and closes open flags. Members without console access still email `support@gudgide.com`.
+3. **Leave a trail:** add a short note on the flag doc (Close action / reinstate note) explaining the decision.
 
 ## Open follow-ups
 
-- Staff screen to review flags and reinstate without editing Firestore by hand.
 - Strike expiry: **decided — strikes never expire**; only a staff review removes one ([reporting-and-risk.md](./reporting-and-risk.md) D2).
-- `moderationFlags` is not yet shown in the Admin dashboard from Firestore (the Admin list is session-local).
+- `moderationFlags` open queue is on **Admin → Safety** (Firestore live; not session-local).

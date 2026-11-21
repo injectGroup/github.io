@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 
 /// Staff view of Journey gap fields merged onto `users/{uid}.relocationProfile`.
 class RelocationProfilesPanel extends StatelessWidget {
@@ -29,11 +30,11 @@ class RelocationProfilesPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final db = firestore ?? FirebaseFirestore.instance;
     final theme = Theme.of(context);
-    return Column(
+    return AppSectionCard(
+      title: 'Relocation profiles',
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Relocation profiles', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 4),
         Text(
           'Gap fields collected during Journey chat (for consultations).',
           style: theme.textTheme.bodySmall,
@@ -104,6 +105,7 @@ class RelocationProfilesPanel extends StatelessWidget {
           },
         ),
       ],
+      ),
     );
   }
 }

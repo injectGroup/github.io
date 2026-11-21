@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/services/ops_admin_service.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// One open `accountDeletionRequests` row, as staff need it to follow up.
 class DeletionRequestEntry {
@@ -13,6 +15,7 @@ class DeletionRequestEntry {
     required this.reasonDetail,
     required this.requestedAt,
     required this.dueAt,
+    this.staffContactedAt,
   });
 
   final String id;
@@ -26,6 +29,7 @@ class DeletionRequestEntry {
   final String reasonDetail;
   final DateTime? requestedAt;
   final DateTime? dueAt;
+  final DateTime? staffContactedAt;
 
   factory DeletionRequestEntry.fromMap(String id, Map<String, dynamic> data) {
     String text(String key) => '${data[key] ?? ''}'.trim();
@@ -45,6 +49,7 @@ class DeletionRequestEntry {
       reasonDetail: text('reasonDetail'),
       requestedAt: time('requestedAt'),
       dueAt: time('dueAt'),
+      staffContactedAt: time('staffContactedAt'),
     );
   }
 
@@ -211,9 +216,36 @@ class _RequestTile extends StatelessWidget {
           Text(
             'Requested ${DeletionRequestsPanel._date(item.requestedAt)} · '
             'deletes ${DeletionRequestsPanel._date(item.dueAt)} · '
-            'request ${item.id}',
+            'request ${item.id}'
+            '${item.staffContactedAt != null ? ' · contacted ${DeletionRequestsPanel._date(item.staffContactedAt)}' : ''}',
             style: theme.textTheme.bodySmall?.copyWith(color: onColor),
           ),
+          if (item.staffContactedAt == null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () async {
+                  final result = await OpsAdminService().markDeletionContacted(
+                    requestId: item.id,
+                    note: 'Contacted from Admin Overview',
+                  );
+                  if (!context.mounted) return;
+                  TopNoticeMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        result.ok
+                            ? 'Marked contacted'
+                            : (result.message ?? 'Could not update'),
+                      ),
+                    ),
+                  );
+                },
+                child: Text(
+                  'Mark contacted',
+                  style: TextStyle(color: onColor),
+                ),
+              ),
+            ),
         ],
       ),
     );

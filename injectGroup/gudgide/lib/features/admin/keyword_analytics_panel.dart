@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/services/keyword_analytics.dart';
+import 'package:gudgide/services/keyword_analytics_service.dart';
 import 'package:gudgide/services/keyword_taxonomy.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 /// Admin Keyword Analytics — Build Solution tracker + safety pulse.
 ///
-/// MVP reads [KeywordAnalyticsDemo] until Firestore `problemClusters` is wired.
+/// Live Firestore `problemClusters` when present; demo fallback when empty.
 class KeywordAnalyticsPanel extends StatefulWidget {
-  const KeywordAnalyticsPanel({super.key, this.snapshot});
+  const KeywordAnalyticsPanel({super.key, this.snapshot, this.service});
 
   final KeywordAnalyticsSnapshot? snapshot;
+  final KeywordAnalyticsService? service;
 
   @override
   State<KeywordAnalyticsPanel> createState() => _KeywordAnalyticsPanelState();
@@ -19,15 +23,99 @@ class KeywordAnalyticsPanel extends StatefulWidget {
 
 class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
   late KeywordAnalyticsSnapshot _data;
+  late final KeywordAnalyticsService _service =
+      widget.service ?? KeywordAnalyticsService();
   String _timeframe = '30d';
   String _corridor = 'All';
   String _lifecycle = 'All';
   ProblemCluster? _inspecting;
+  bool _live = false;
 
   @override
   void initState() {
     super.initState();
     _data = widget.snapshot ?? KeywordAnalyticsDemo.snapshot();
+    if (widget.snapshot == null) {
+      _service.watchSnapshot().listen((snap) {
+        if (!mounted) return;
+        setState(() {
+          _data = snap;
+          _live = true;
+        });
+      });
+    }
+  }
+
+  Future<void> _exportCluster(ProblemCluster c) async {
+    final spec = [
+      'Cluster: ${c.title}',
+      'Id: ${c.id}',
+      'Unique users: ${c.uniqueCount}',
+      'Status: ${c.status.label}',
+      'Quotes:',
+      ...c.sampleQuotes.map((q) => '- $q'),
+    ].join('\n');
+    await Clipboard.setData(ClipboardData(text: spec));
+    if (!mounted) return;
+    TopNoticeMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Cluster spec copied to clipboard')),
+    );
+  }
+
+  Future<void> _markInProgress(ProblemCluster c) async {
+    final result = await _service.setClusterStatus(
+      clusterId: c.id,
+      status: 'in_progress',
+    );
+    if (!mounted) return;
+    if (result.ok) {
+      setState(() {
+        final list = [..._data.clusters];
+        final i = list.indexWhere((x) => x.id == c.id);
+        if (i >= 0) {
+          list[i] = list[i].copyWith(status: ClusterStatus.inProgress);
+          _data = KeywordAnalyticsSnapshot(
+            clusters: list,
+            safetyQueue: _data.safetyQueue,
+            serviceGaps: _data.serviceGaps,
+            activeSolutionTriggers:
+                list.where((x) => x.isTriggered).length,
+            communityHealthScore: _data.communityHealthScore,
+            aiResolutionRate: _data.aiResolutionRate,
+            safetyInterventions: _data.safetyInterventions,
+            heatmap: _data.heatmap,
+          );
+          _inspecting = list[i];
+        }
+      });
+    }
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.ok
+              ? 'Cluster marked In Progress'
+              : (result.message ?? 'Could not update cluster'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _safetyAction(SafetyQueueItem item, {required bool approve}) async {
+    final result = await _service.resolveSafetyFlag(
+      flagId: item.id,
+      status: 'closed',
+      staffNote: approve ? 'Approved in keyword pulse' : 'Delete & warn from keyword pulse',
+    );
+    if (!mounted) return;
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.ok
+              ? (approve ? 'Flag closed' : 'Flag closed · warn recorded')
+              : (result.message ?? 'Action failed'),
+        ),
+      ),
+    );
   }
 
   @override
@@ -36,15 +124,17 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
     final scheme = theme.colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
-    return Column(
+    return AppSectionCard(
+      title: 'Keyword analytics',
+      bottomPadding: 14,
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Keyword analytics', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 4),
         Text(
           'Problem clusters from community chat. Build Solution fires at '
           '${KeywordTaxonomy.buildSolutionThreshold} unique users '
-          '(${KeywordTaxonomy.rollingWindowDays}-day window).',
+          '(${KeywordTaxonomy.rollingWindowDays}-day window).'
+          '${_live ? ' · Live Firestore' : ' · Demo fallback when empty'}',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -156,34 +246,11 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
           _InspectDrawer(
             cluster: _inspecting!,
             onClose: () => setState(() => _inspecting = null),
-            onMarkInProgress: () {
-              setState(() {
-                final list = [..._data.clusters];
-                final i = list.indexWhere((c) => c.id == _inspecting!.id);
-                if (i >= 0) {
-                  list[i] = list[i].copyWith(
-                    status: ClusterStatus.inProgress,
-                  );
-                  _data = KeywordAnalyticsSnapshot(
-                    clusters: list,
-                    safetyQueue: _data.safetyQueue,
-                    serviceGaps: _data.serviceGaps,
-                    activeSolutionTriggers: list.where((c) => c.isTriggered).length,
-                    communityHealthScore: _data.communityHealthScore,
-                    aiResolutionRate: _data.aiResolutionRate,
-                    safetyInterventions: _data.safetyInterventions,
-                    heatmap: _data.heatmap,
-                  );
-                  _inspecting = list[i];
-                }
-              });
-              TopNoticeMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Cluster marked In Progress')),
-              );
-            },
+            onMarkInProgress: () => _markInProgress(_inspecting!),
           ),
         ],
       ],
+      ),
     );
   }
 
@@ -244,15 +311,7 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
                               child: const Text('View quotes'),
                             ),
                             TextButton(
-                              onPressed: () {
-                                TopNoticeMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Export to product spec — coming soon',
-                                    ),
-                                  ),
-                                );
-                              },
+                              onPressed: () => _exportCluster(c),
                               child: const Text('Export spec'),
                             ),
                           ],
@@ -331,11 +390,13 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
                       spacing: 4,
                       children: [
                         TextButton(
-                          onPressed: () {},
+                          onPressed: () =>
+                              _safetyAction(item, approve: true),
                           child: const Text('Approve'),
                         ),
                         TextButton(
-                          onPressed: () {},
+                          onPressed: () =>
+                              _safetyAction(item, approve: false),
                           child: const Text('Delete & warn'),
                         ),
                       ],

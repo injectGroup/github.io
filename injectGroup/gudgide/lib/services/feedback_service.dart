@@ -10,11 +10,15 @@ class FeedbackService {
   FeedbackService({
     FirebaseFunctions? functions,
     FirebaseFirestore? firestore,
-  })  : _functions = functions ?? FirebaseFunctions.instance,
-        _db = firestore ?? FirebaseFirestore.instance;
+  })  : _functionsOrNull = functions,
+        _dbOrNull = firestore;
 
-  final FirebaseFunctions _functions;
-  final FirebaseFirestore _db;
+  final FirebaseFunctions? _functionsOrNull;
+  final FirebaseFirestore? _dbOrNull;
+
+  FirebaseFunctions get _functions =>
+      _functionsOrNull ?? FirebaseFunctions.instance;
+  FirebaseFirestore get _db => _dbOrNull ?? FirebaseFirestore.instance;
 
   /// Matches `FEEDBACK_MAX_SCREENSHOTS` in functions/index.js.
   static const maxScreenshots = 3;
@@ -94,6 +98,36 @@ class FeedbackService {
               .toList(growable: false),
         );
   }
+
+  /// Mark feedback open / reviewed / closed (staff).
+  Future<FeedbackStatusResult> markStatus({
+    required String feedbackId,
+    required String status,
+  }) async {
+    try {
+      final response =
+          await _functions.httpsCallable('markFeedbackStatus').call({
+        'feedbackId': feedbackId,
+        'status': status,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return FeedbackStatusResult(ok: data['ok'] == true);
+    } on FirebaseFunctionsException catch (e) {
+      if (kDebugMode) {
+        debugPrint('markFeedbackStatus failed: ${e.code} ${e.message}');
+      }
+      return FeedbackStatusResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return FeedbackStatusResult(ok: false, message: '$e');
+    }
+  }
+}
+
+class FeedbackStatusResult {
+  const FeedbackStatusResult({required this.ok, this.message});
+
+  final bool ok;
+  final String? message;
 }
 
 class FeedbackSubmitResult {

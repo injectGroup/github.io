@@ -1,0 +1,77 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
+import 'package:gudgide/services/moderation_flags_service.dart';
+
+/// SuperAdmin ops tools surfaced on the Admin Overview tab.
+class OpsAdminService {
+  OpsAdminService({FirebaseFunctions? functions})
+      : _functions = functions ?? FirebaseFunctions.instance;
+
+  final FirebaseFunctions _functions;
+
+  Future<AdminOpsResult> grantPlan({
+    required String userId,
+    required String tier,
+    int? days,
+  }) async {
+    try {
+      final payload = <String, dynamic>{
+        'userId': userId,
+        'tier': tier,
+        'days': ?days,
+      };
+      final response =
+          await _functions.httpsCallable('grantMemberPlan').call(payload);
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return AdminOpsResult(ok: data['ok'] == true);
+    } on FirebaseFunctionsException catch (e) {
+      if (kDebugMode) {
+        debugPrint('grantMemberPlan failed: ${e.code} ${e.message}');
+      }
+      return AdminOpsResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminOpsResult(ok: false, message: '$e');
+    }
+  }
+
+  Future<AdminOpsResult> smokeRegistrationEmail({String? to}) async {
+    try {
+      final response = await _functions
+          .httpsCallable('smokeTestRegistrationEmail')
+          .call(<String, dynamic>{
+        if (to != null && to.trim().isNotEmpty) 'to': to.trim(),
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return AdminOpsResult(
+        ok: data['ok'] == true,
+        message: data['to']?.toString(),
+      );
+    } on FirebaseFunctionsException catch (e) {
+      if (kDebugMode) {
+        debugPrint('smokeTestRegistrationEmail failed: ${e.code} ${e.message}');
+      }
+      return AdminOpsResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminOpsResult(ok: false, message: '$e');
+    }
+  }
+
+  Future<AdminOpsResult> markDeletionContacted({
+    required String requestId,
+    String note = '',
+  }) async {
+    try {
+      final response =
+          await _functions.httpsCallable('markDeletionContacted').call({
+        'requestId': requestId,
+        'note': note,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return AdminOpsResult(ok: data['ok'] == true);
+    } on FirebaseFunctionsException catch (e) {
+      return AdminOpsResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminOpsResult(ok: false, message: '$e');
+    }
+  }
+}
