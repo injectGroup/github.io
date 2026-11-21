@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
-import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/admin/admin_dashboard_panel.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
@@ -59,19 +59,16 @@ class _AdminScreenState extends State<AdminScreen> {
   bool get _isPartnerOnly =>
       !_isStaff && widget.session.roles.contains('partner');
 
-  String get _roleBadge {
-    if (_isSuper) return 'superAdmin';
-    if (_isStaff) return 'staff';
-    if (_isPartnerOnly) return 'partner';
-    return 'admin';
+  /// Human-readable role under the header photo (no legal name required).
+  String get _roleLabel {
+    if (_isSuper) return 'Super admin';
+    if (_isStaff) return 'Staff';
+    if (_isPartnerOnly) return 'Partner';
+    return 'Admin';
   }
 
-  String get _employeeName {
-    final name = widget.session.profile.fullLegalName.trim();
-    if (name.isNotEmpty) return name;
-    final email = widget.session.profile.email.trim();
-    if (email.isNotEmpty) return email.split('@').first;
-    return 'Admin';
+  void _openEmployeeProfile() {
+    openAppNavTarget(context, 'profile.home');
   }
 
   @override
@@ -128,7 +125,8 @@ class _AdminScreenState extends State<AdminScreen> {
     if (_visible.isEmpty) {
       return const Center(child: Text('No Admin sections for this role'));
     }
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final tab = _visible[_index.clamp(0, _visible.length - 1)];
 
     return Column(
@@ -137,42 +135,47 @@ class _AdminScreenState extends State<AdminScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProfilePhotoAvatar(
-                photoUrl: widget.session.profile.profilePhotoUrl,
-                photoBytes: widget.session.profilePhotoBytes,
-                radius: 22,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _employeeName,
-                      style: GudGideChromeText.pageTitle(context),
+              // Why: identity lives in the role box — photo + role only; name
+              // and edits happen on the Profile tab after tap.
+              Tooltip(
+                message: 'Open profile',
+                child: Material(
+                  color: scheme.surfaceContainerLowest,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.5),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        _isPartnerOnly ? 'Partner console' : 'Admin',
-                        if (widget.session.profile.email.trim().isNotEmpty)
-                          widget.session.profile.email.trim(),
-                      ].join(' · '),
-                      style: GudGideChromeText.description(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _openEmployeeProfile,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ProfilePhotoAvatar(
+                            photoUrl: widget.session.profile.profilePhotoUrl,
+                            photoBytes: widget.session.profilePhotoBytes,
+                            radius: 36,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _roleLabel,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              Chip(
-                label: Text(_roleBadge),
-                visualDensity: VisualDensity.compact,
-                side: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.5),
-                ),
-              ),
+              const Spacer(),
               if (!_isPartnerOnly)
                 IconButton(
                   tooltip: 'Admin notifications',
