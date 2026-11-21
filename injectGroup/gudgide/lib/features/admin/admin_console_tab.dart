@@ -74,3 +74,52 @@ GudgideIcon adminTabIcon(AdminConsoleTab tab) => switch (tab) {
       AdminConsoleTab.insights => GudgideIcon.insights,
       AdminConsoleTab.team => GudgideIcon.groups,
     };
+
+String adminTabBlurb(AdminConsoleTab tab) => switch (tab) {
+      AdminConsoleTab.dashboard =>
+        'Home KPIs, customers, feedback, and deletions',
+      AdminConsoleTab.safety => 'Flags, reports, and HITL queues',
+      AdminConsoleTab.knowledge =>
+        'Tutorials, training, Guide, reviews, and library',
+      AdminConsoleTab.partners => 'Partner pipeline and activation',
+      AdminConsoleTab.insights => 'Keywords, journey, and relocation signals',
+      AdminConsoleTab.team => 'Invites, privileges, and staff accounts',
+    };
+
+String adminTabDeepLink(AdminConsoleTab tab) => switch (tab) {
+      AdminConsoleTab.dashboard => 'admin.dashboard',
+      AdminConsoleTab.safety => 'admin.safety',
+      AdminConsoleTab.knowledge => 'admin.knowledge.overview',
+      AdminConsoleTab.partners => 'admin.partners',
+      AdminConsoleTab.insights => 'admin.insights',
+      AdminConsoleTab.team => 'admin.team',
+    };
+
+GudgideIcon adminPrivilegeIcon(String id) => switch (id) {
+      AdminPrivilege.dashboard => GudgideIcon.home,
+      AdminPrivilege.customers => GudgideIcon.user,
+      AdminPrivilege.customerPii => GudgideIcon.lock,
+      AdminPrivilege.deletions => GudgideIcon.delete,
+      AdminPrivilege.feedback => GudgideIcon.feedback,
+      AdminPrivilege.safety => GudgideIcon.shield,
+      AdminPrivilege.knowledge => GudgideIcon.document,
+      AdminPrivilege.partners => GudgideIcon.handshake,
+      AdminPrivilege.insights => GudgideIcon.insights,
+      AdminPrivilege.team => GudgideIcon.groups,
+      _ => GudgideIcon.shield,
+    };
+
+String? adminPrivilegeDeepLink(String id) => switch (id) {
+      AdminPrivilege.dashboard => 'admin.dashboard',
+      AdminPrivilege.customers ||
+      AdminPrivilege.customerPii =>
+        'admin.dashboard.customers',
+      AdminPrivilege.deletions => 'admin.dashboard.deletions',
+      AdminPrivilege.feedback => 'admin.dashboard.feedback',
+      AdminPrivilege.safety => 'admin.safety',
+      AdminPrivilege.knowledge => 'admin.knowledge.overview',
+      AdminPrivilege.partners => 'admin.partners',
+      AdminPrivilege.insights => 'admin.insights',
+      AdminPrivilege.team => 'admin.team',
+      _ => null,
+    };

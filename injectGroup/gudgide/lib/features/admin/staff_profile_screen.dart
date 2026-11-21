@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/core/ops_email_alert_prefs.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/staff_id.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
+import 'package:gudgide/features/admin/staff_settings_screen.dart';
 import 'package:gudgide/features/admin/staff_stat_detail_screen.dart';
 import 'package:gudgide/features/profile/profile_photo_editor.dart';
 import 'package:gudgide/services/admin_access_service.dart';
-import 'package:gudgide/services/auth_service.dart';
-import 'package:gudgide/services/ops_email_prefs_service.dart';
 import 'package:gudgide/services/staff_contribution_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -170,66 +170,9 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
     return snap.email.isEmpty ? 'Not on file' : snap.email;
   }
 
-  Future<void> _editField(
-    BuildContext context, {
-    required String title,
-    required String initial,
-    required Future<void> Function(String value) onSave,
-  }) async {
-    final controller = TextEditingController(text: initial);
-    final next = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(title),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-    controller.dispose();
-    if (next == null) return;
-    try {
-      await onSave(next);
-      if (context.mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Saved.')),
-        );
-      }
-    } catch (_) {
-      if (context.mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save.')),
-        );
-      }
-    }
-  }
-
-  Future<void> _saveJobTitle(String value) async {
-    widget.session.patchProfile((cur) => cur.copyWith(staffJobTitle: value));
-    await AuthService().persistProfile(widget.session);
-  }
-
-  Future<void> _saveDepartment(String value) async {
-    widget.session.patchProfile((cur) => cur.copyWith(staffDepartment: value));
-    await AuthService().persistProfile(widget.session);
+  void _openAdminDeepLink(String link) {
+    Navigator.of(context).pop();
+    AdminFocus.requestDeepLink(link);
   }
 
   Future<void> _applyRoles(
@@ -299,8 +242,6 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
   }
 
   Widget _buildBody(BuildContext context, StaffContributionSnapshot contrib) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final badgeId = staffBadgeIdForUid(contrib.uid.isNotEmpty ? contrib.uid : null);
     final roleTitle = _roleTitle(contrib);
     final qrPayload = staffQrPayload(
@@ -312,10 +253,14 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
     final department = _department(contrib);
     final displayName = _displayName(contrib);
     final workEmail = _workEmail(contrib);
-    final accessLabels = adminTabsForRoles(
+    final privileges = effectiveAdminPrivileges(
+      roles: contrib.roles,
+      storedPrivileges: contrib.privileges,
+    );
+    final consoleTabs = adminTabsForRoles(
       contrib.roles,
       privileges: contrib.privileges,
-    ).map(adminTabLabel).toList();
+    );
     final photoUrl = _isSelf
         ? widget.session.profile.profilePhotoUrl
         : contrib.profilePhotoUrl;
@@ -363,36 +308,8 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
           title: 'Employment',
           child: Column(
             children: [
-              if (_isSelf) ...[
-                _EditableTile(
-                  label: 'Job title',
-                  value: jobTitle,
-                  onEdit: () => _editField(
-                    context,
-                    title: 'Job title',
-                    initial: widget.session.profile.staffJobTitle.trim().isEmpty
-                        ? _defaultJobTitle(contrib)
-                        : widget.session.profile.staffJobTitle,
-                    onSave: _saveJobTitle,
-                  ),
-                ),
-                _EditableTile(
-                  label: 'Department',
-                  value: department,
-                  onEdit: () => _editField(
-                    context,
-                    title: 'Department',
-                    initial:
-                        widget.session.profile.staffDepartment.trim().isEmpty
-                            ? _defaultDepartment(contrib)
-                            : widget.session.profile.staffDepartment,
-                    onSave: _saveDepartment,
-                  ),
-                ),
-              ] else ...[
-                _InfoTile(label: 'Job title', value: jobTitle),
-                _InfoTile(label: 'Department', value: department),
-              ],
+              _InfoTile(label: 'Job title', value: jobTitle),
+              _InfoTile(label: 'Department', value: department),
               _InfoTile(label: 'Work email', value: workEmail),
               _InfoTile(label: 'Role', value: roleTitle),
               _InfoTile(
@@ -445,39 +362,214 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
             ],
           ),
         ),
-        AppSectionCard(
-          title: 'Console access',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (accessLabels.isEmpty)
-                Text(
-                  'No Admin sections for this role.',
-                  style: theme.textTheme.bodyMedium,
-                )
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final label in accessLabels)
-                      Chip(
-                        label: Text(label),
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor:
-                            scheme.primaryContainer.withValues(alpha: 0.55),
-                      ),
-                  ],
-                ),
-            ],
-          ),
+        _ConsoleAccessSection(
+          privileges: privileges,
+          consoleTabs: consoleTabs,
+          canOpenModules: _isSelf,
+          onOpenDeepLink: _openAdminDeepLink,
         ),
         if (_isSelf &&
             (widget.session.roles.contains('staff') ||
-                widget.session.roles.contains('superAdmin')))
-          const _StaffOpsEmailNotificationsCard(),
+                widget.session.roles.contains('superAdmin') ||
+                widget.session.roles.contains('partner')))
+          _StaffProfileMenus(
+            onSettings: () => StaffSettingsScreen.open(
+              context,
+              session: widget.session,
+            ),
+            onKnowledge: () => _openAdminDeepLink('admin.knowledge.overview'),
+            onAlerts: () => _openAdminDeepLink('admin.notifications'),
+          ),
       ],
+    );
+  }
+}
+
+/// Granted Admin modules — list rows with icon, label, blurb (not chip clutter).
+class _ConsoleAccessSection extends StatelessWidget {
+  const _ConsoleAccessSection({
+    required this.privileges,
+    required this.consoleTabs,
+    required this.canOpenModules,
+    required this.onOpenDeepLink,
+  });
+
+  final List<String> privileges;
+  final List<AdminConsoleTab> consoleTabs;
+  final bool canOpenModules;
+  final void Function(String link) onOpenDeepLink;
+
+  @override
+  Widget build(BuildContext context) {
+    // Why: prefer privilege rows; fall back to console tabs when privileges empty.
+    final modules = privileges.isNotEmpty
+        ? privileges
+        : consoleTabs.map((t) => t.name).toList();
+
+    return AppSectionCard(
+      title: 'Console access',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            canOpenModules
+                ? 'Modules on this Staff ID. Tap a row to open that Admin area.'
+                : 'Modules granted on this Staff ID.',
+            style: GudGideChromeText.description(context),
+          ),
+          const SizedBox(height: 10),
+          if (modules.isEmpty)
+            Text(
+              'No Admin modules for this role.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            )
+          else
+            for (var i = 0; i < modules.length; i++) ...[
+              if (i > 0) const Divider(height: 1),
+              _ConsoleAccessRow(
+                privilegeId: modules[i],
+                canOpen: canOpenModules,
+                onOpen: onOpenDeepLink,
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ConsoleAccessRow extends StatelessWidget {
+  const _ConsoleAccessRow({
+    required this.privilegeId,
+    required this.canOpen,
+    required this.onOpen,
+  });
+
+  final String privilegeId;
+  final bool canOpen;
+  final void Function(String link) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isTabName = AdminConsoleTab.values.any((t) => t.name == privilegeId);
+    final title = isTabName
+        ? adminTabLabel(
+            AdminConsoleTab.values.firstWhere((t) => t.name == privilegeId),
+          )
+        : AdminPrivilege.label(privilegeId);
+    final blurb = isTabName
+        ? adminTabBlurb(
+            AdminConsoleTab.values.firstWhere((t) => t.name == privilegeId),
+          )
+        : AdminPrivilege.blurb(privilegeId);
+    final icon = isTabName
+        ? adminTabIcon(
+            AdminConsoleTab.values.firstWhere((t) => t.name == privilegeId),
+          )
+        : adminPrivilegeIcon(privilegeId);
+    final link = isTabName
+        ? adminTabDeepLink(
+            AdminConsoleTab.values.firstWhere((t) => t.name == privilegeId),
+          )
+        : adminPrivilegeDeepLink(privilegeId);
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        alignment: Alignment.center,
+        child: AppIcon(icon, size: 20, color: scheme.primary),
+      ),
+      title: Text(
+        title,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+      subtitle: Text(blurb),
+      trailing: canOpen && link != null
+          ? AppIcon(
+              GudgideIcon.chevronRight,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            )
+          : null,
+      onTap: canOpen && link != null ? () => onOpen(link) : null,
+    );
+  }
+}
+
+/// Bottom shortcuts — Settings hosts notifications and employment prefs.
+class _StaffProfileMenus extends StatelessWidget {
+  const _StaffProfileMenus({
+    required this.onSettings,
+    required this.onKnowledge,
+    required this.onAlerts,
+  });
+
+  final VoidCallback onSettings;
+  final VoidCallback onKnowledge;
+  final VoidCallback onAlerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final links = <(GudgideIcon, String, String, VoidCallback)>[
+      (
+        GudgideIcon.settings,
+        'Settings',
+        'Employment labels · team@ email prefs',
+        onSettings,
+      ),
+      (
+        GudgideIcon.document,
+        'Knowledge',
+        'Tutorials, training, and reading honesty',
+        onKnowledge,
+      ),
+      (
+        GudgideIcon.notifications,
+        'Admin Alerts',
+        'In-app ops inbox for attention items',
+        onAlerts,
+      ),
+    ];
+
+    return AppSectionCard(
+      title: 'Menus',
+      child: Column(
+        children: [
+          for (var i = 0; i < links.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(vertical: 4),
+              leading: AppIcon(
+                links[i].$1,
+                size: 22,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: Text(
+                links[i].$2,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              subtitle: Text(links[i].$3),
+              trailing: AppIcon(
+                GudgideIcon.chevronRight,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onTap: links[i].$4,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -1096,33 +1188,6 @@ class _IdMetaLine extends StatelessWidget {
   }
 }
 
-class _EditableTile extends StatelessWidget {
-  const _EditableTile({
-    required this.label,
-    required this.value,
-    required this.onEdit,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(label),
-      subtitle: Text(value),
-      trailing: IconButton(
-        tooltip: 'Edit $label',
-        onPressed: onEdit,
-        icon: const AppIcon(GudgideIcon.edit, size: 20),
-      ),
-      onTap: onEdit,
-    );
-  }
-}
-
 class _InfoTile extends StatelessWidget {
   const _InfoTile({
     required this.label,
@@ -1141,86 +1206,6 @@ class _InfoTile extends StatelessWidget {
       title: Text(label),
       subtitle: Text(value),
       trailing: trailing,
-    );
-  }
-}
-
-/// Shared ops-inbox toggles — which Admin attention events also email team@.
-class _StaffOpsEmailNotificationsCard extends StatefulWidget {
-  const _StaffOpsEmailNotificationsCard();
-
-  @override
-  State<_StaffOpsEmailNotificationsCard> createState() =>
-      _StaffOpsEmailNotificationsCardState();
-}
-
-class _StaffOpsEmailNotificationsCardState
-    extends State<_StaffOpsEmailNotificationsCard> {
-  final OpsEmailPrefsService _service = OpsEmailPrefsService();
-  final Set<String> _saving = {};
-
-  Future<void> _onToggle(String id, bool next) async {
-    if (_saving.contains(id)) return;
-    setState(() => _saving.add(id));
-    try {
-      await _service.setCategory(id, next);
-    } catch (_) {
-      if (mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not update team@ email preference.'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving.remove(id));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSectionCard(
-      title: 'Notifications',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Choose which Admin attention events also email '
-            '${GudGideLegal.contactEmail}. In-app Admin Alerts always stay on. '
-            'These toggles are shared for the whole ops inbox — all start on.',
-            style: GudGideChromeText.description(context),
-          ),
-          const SizedBox(height: 8),
-          StreamBuilder<Map<String, bool>>(
-            stream: _service.watchPrefs(),
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return Text(
-                  'Could not load email preferences.',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                );
-              }
-              final prefs = snap.data ?? opsEmailPrefsWithDefaults(null);
-              return Column(
-                children: [
-                  for (final category in kOpsEmailAlertCategories)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(category.title),
-                      subtitle: Text(category.subtitle),
-                      value: prefs[category.id] ?? true,
-                      onChanged: _saving.contains(category.id)
-                          ? null
-                          : (on) => _onToggle(category.id, on),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
     );
   }
 }
