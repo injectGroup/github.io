@@ -19,6 +19,7 @@ import 'package:gudgide/features/chat/community_rules.dart';
 import 'package:gudgide/features/chat/chat_topic_taxonomy.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
+import 'package:gudgide/features/chat/message_caution_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
@@ -762,6 +763,29 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
+    // Why: show the red caution sheet before hard blocks so members can edit
+    // and avoid escalations; soft-risk Send anyway posts as a red bubble.
+    var caution = ModerationService.assessSendCaution(text);
+    // Why: allowed mentors should not be warned for legitimate mentorship posts.
+    final mentorshipAllowed =
+        FeatureFlags.advisors && session.canOfferMentorship;
+    if (caution?.kind == MessageCautionKind.mentorship && mentorshipAllowed) {
+      caution = null;
+    }
+    var cautionAcknowledged = false;
+    String? cautionKind;
+    if (caution != null) {
+      final outcome = await MessageCautionSheet.open(
+        context,
+        caution: caution,
+        draft: text,
+      );
+      if (!mounted) return;
+      if (outcome != MessageCautionOutcome.sendAnyway) return;
+      cautionAcknowledged = caution.marksRedBubble;
+      cautionKind = caution.kind.name;
+    }
+
     if (ModerationService.looksLikeContactExfil(text)) {
       controller.clear();
       setState(() => lookingDown = false);
@@ -832,6 +856,8 @@ class _ChatScreenState extends State<ChatScreen> {
           replyTo: replyTarget == null
               ? null
               : ReplyRef.fromMessage(replyTarget),
+          cautionAcknowledged: cautionAcknowledged,
+          cautionKind: cautionKind,
         );
         if (!mounted) return;
         setState(() {
@@ -1664,12 +1690,19 @@ class _RoomBubble extends StatelessWidget {
     final name = tag?.displayName ?? (isAi ? 'gudgide AI' : 'Member');
     final meta = nametagMetaLine(message, isMine: mine);
 
-    final bubbleColor = isAi
+    // Why: soft-risk sends that passed the red caution gate stay visibly red
+    // for the author and peers so the acknowledgment is not silent.
+    final cautionMarked = message.isCautionMarked;
+    final bubbleColor = cautionMarked
+        ? scheme.errorContainer
+        : isAi
         ? chatColors.aiBubble
         : mine
         ? chatColors.userBubble
         : scheme.surfaceContainerLowest;
-    final onBubble = isAi
+    final onBubble = cautionMarked
+        ? scheme.onErrorContainer
+        : isAi
         ? chatColors.onAiBubble
         : mine
         ? chatColors.onUserBubble
@@ -1735,6 +1768,15 @@ class _RoomBubble extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(color: GudGideColors.goldBright),
                         ),
+                      if (cautionMarked)
+                        TextSpan(
+                          text: ' · caution',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: scheme.error,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
                     ],
                   ),
                   textAlign: alignRight ? TextAlign.right : TextAlign.left,
@@ -1756,7 +1798,10 @@ class _RoomBubble extends StatelessWidget {
                         bottomRight: Radius.circular(alignRight ? 6 : 18),
                       ),
                       border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.45),
+                        color: cautionMarked
+                            ? scheme.error.withValues(alpha: 0.65)
+                            : scheme.outlineVariant.withValues(alpha: 0.45),
+                        width: cautionMarked ? 1.5 : 1,
                       ),
                     ),
                     child: Column(

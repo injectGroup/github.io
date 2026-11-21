@@ -357,6 +357,8 @@ class RoomMessage {
     this.citations = const [],
     this.appActions = const [],
     this.replyTo,
+    this.cautionAcknowledged = false,
+    this.cautionKind,
   });
 
   final String id;
@@ -387,9 +389,18 @@ class RoomMessage {
   /// Set when this message is a direct reply to another message.
   final ReplyRef? replyTo;
 
+  /// Member saw the red caution gate and chose Send anyway for a soft-risk draft.
+  final bool cautionAcknowledged;
+
+  /// Stable kind id from [MessageCautionKind] when [cautionAcknowledged] is true.
+  final String? cautionKind;
+
   bool get isActive => status == 'active';
 
   bool get isLocalOptimistic => id.startsWith('local-');
+
+  /// Soft-risk send that should render as a red bubble.
+  bool get isCautionMarked => cautionAcknowledged && !fromAi && !isSystem;
 
   factory RoomMessage.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? {};
@@ -446,6 +457,8 @@ class RoomMessage {
       citations: citations,
       appActions: appActions,
       replyTo: ReplyRef.fromMap(d['replyTo']),
+      cautionAcknowledged: d['cautionAcknowledged'] == true,
+      cautionKind: d['cautionKind'] as String?,
     );
   }
 }
@@ -563,6 +576,8 @@ class CommunityChatService {
     ChatRoomInfo? room,
     bool priority = false,
     ReplyRef? replyTo,
+    bool cautionAcknowledged = false,
+    String? cautionKind,
   }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) {
@@ -609,6 +624,13 @@ class CommunityChatService {
           'verifiedCount': 0,
           'priority': silverPriority,
           if (replyTo != null) 'replyTo': replyTo.toMap(),
+          // Why: client-stamped after the red caution gate; staff can see the
+          // member acknowledged risk. Not in the Functions-owned deny list.
+          if (cautionAcknowledged) 'cautionAcknowledged': true,
+          if (cautionAcknowledged &&
+              cautionKind != null &&
+              cautionKind.trim().isNotEmpty)
+            'cautionKind': cautionKind.trim(),
         });
 
     // Why: local cache + UI must not wait solely on the live tail query, which
@@ -623,6 +645,8 @@ class CommunityChatService {
       nametag: nametag,
       priority: silverPriority,
       replyTo: replyTo,
+      cautionAcknowledged: cautionAcknowledged,
+      cautionKind: cautionAcknowledged ? cautionKind : null,
     );
     upsertCached(roomId, local);
     return local;
