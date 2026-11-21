@@ -194,9 +194,33 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     );
     if (!mounted) return;
     if (_search.text.trim() != query) return;
+
+    // Why: a longer typed string can briefly return empty while a shorter
+    // prefix already matched — keep prior rows that still contain the query
+    // so the list does not flash blank between keystrokes.
+    var predictions = result.predictions;
+    var source = result.source;
+    if (predictions.isEmpty &&
+        source != 'error' &&
+        _predictions.isNotEmpty) {
+      final q = query.toLowerCase();
+      final kept = _predictions
+          .where(
+            (p) =>
+                p.fullText.toLowerCase().contains(q) ||
+                p.primaryText.toLowerCase().contains(q) ||
+                p.secondaryText.toLowerCase().contains(q),
+          )
+          .toList();
+      if (kept.isNotEmpty) {
+        predictions = kept;
+        source = 'cached';
+      }
+    }
+
     setState(() {
-      _predictions = result.predictions;
-      _source = result.source;
+      _predictions = predictions;
+      _source = source;
       _searching = false;
     });
   }

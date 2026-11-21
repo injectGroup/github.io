@@ -5,6 +5,10 @@ const {
   splitHouseAndStreet,
   mapNominatimAddress,
   mapGoogleComponents,
+  relaxAddressQuery,
+  uniqueQueryVariants,
+  filterByQueryTokens,
+  significantQueryTokens,
 } = require("../lib/places");
 
 describe("places helpers", () => {
@@ -53,5 +57,38 @@ describe("places helpers", () => {
     assert.equal(mapped.street, "Downing Street");
     assert.equal(mapped.city, "London");
     assert.equal(mapped.postalCode, "SW1A 2AA");
+  });
+
+  it("relaxes suite / house prefixes for OSM matching", () => {
+    // Why: Suite/Unit strip also consumes the following unit number.
+    assert.equal(
+      relaxAddressQuery("Suit 15 Woodfield Business"),
+      "Woodfield Business",
+    );
+    assert.equal(relaxAddressQuery("15 Woodfield Business"), "Woodfield Business");
+    assert.equal(relaxAddressQuery("Suite 4A High Street"), "High Street");
+  });
+
+  it("builds unique relaxed query variants", () => {
+    const variants = uniqueQueryVariants("Suit 15 Woodfield Business");
+    assert.equal(variants[0], "Suit 15 Woodfield Business");
+    assert.ok(variants.includes("Woodfield Business"));
+    assert.ok(variants.includes("Woodfield"));
+  });
+
+  it("filters photon-style junk by query tokens", () => {
+    assert.deepEqual(significantQueryTokens("Suit 15 Woodfield Business"), [
+      "woodfield",
+      "business",
+    ]);
+    const filtered = filterByQueryTokens(
+      [
+        { fullText: "52 Upper Street, London, England" },
+        { fullText: "Woodfield Business Centre, Doncaster" },
+      ],
+      "Suit 15 Woodfield Business",
+    );
+    assert.equal(filtered.length, 1);
+    assert.match(filtered[0].fullText, /Woodfield/i);
   });
 });

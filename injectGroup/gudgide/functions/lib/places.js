@@ -36,15 +36,43 @@ const OSM_UA = "gudgide-address-finder/1.0 (team@gudgide.com)";
  * @returns {Promise<{predictions: Array<object>, source: string}>}
  */
 async function autocompleteAddress({ input, regionCode, mapsApiKey }) {
-  const q = String(input || "").trim();
+  const q = String(input || "").trim().replace(/\s+/g, " ");
   if (q.length < 2) {
     return { predictions: [], source: "none" };
   }
   const region = regionCode === "ng" ? "ng" : "gb";
 
+  // Why: users often type "Suite 15 Woodfield…" — providers miss the full
+  // string but hit after stripping unit/house prefixes. Try original first,
+  // then progressively relaxed variants.
+  const variants = uniqueQueryVariants(q);
+  for (const variant of variants) {
+    const hit = await autocompleteOnce({
+      input: variant,
+      region,
+      mapsApiKey,
+      // Score against the typed string so relaxed hits still look relevant.
+      relevanceQuery: q,
+    });
+    if (hit.predictions.length > 0) {
+      return hit;
+    }
+  }
+
+  return { predictions: [], source: "none" };
+}
+
+/**
+ * Single-pass provider chain (Google → postcodes.io → Nominatim → Photon).
+ * @param {{ input: string, region: 'gb'|'ng', mapsApiKey?: string, relevanceQuery: string }} opts
+ */
+async function autocompleteOnce({ input, region, mapsApiKey, relevanceQuery }) {
   if (mapsApiKey) {
     try {
-      const google = await googleAutocomplete(q, region, mapsApiKey);
+      const google = filterByQueryTokens(
+        await googleAutocomplete(input, region, mapsApiKey),
+        relevanceQuery,
+      );
       if (google.length > 0) {
         return { predictions: google, source: "google" };
       }
@@ -54,9 +82,9 @@ async function autocompleteAddress({ input, regionCode, mapsApiKey }) {
   }
 
   // Why: UK users often type a postcode first; postcodes.io is cloud-friendly.
-  if (region === "gb" && looksLikeUkPostcode(q)) {
+  if (region === "gb" && looksLikeUkPostcode(input)) {
     try {
-      const pc = await postcodesIoAutocomplete(q);
+      const pc = await postcodesIoAutocomplete(input);
       if (pc.length > 0) {
         return { predictions: pc, source: "postcodes.io" };
       }
@@ -66,7 +94,10 @@ async function autocompleteAddress({ input, regionCode, mapsApiKey }) {
   }
 
   try {
-    const osm = await nominatimAutocomplete(q, region);
+    const osm = filterByQueryTokens(
+      await nominatimAutocomplete(input, region),
+      relevanceQuery,
+    );
     if (osm.length > 0) {
       return { predictions: osm, source: "nominatim" };
     }
@@ -75,7 +106,11 @@ async function autocompleteAddress({ input, regionCode, mapsApiKey }) {
   }
 
   try {
-    const photon = await photonAutocomplete(q, region);
+    // Why: Photon is fuzzy and can return unrelated streets; require token overlap.
+    const photon = filterByQueryTokens(
+      await photonAutocomplete(input, region),
+      relevanceQuery,
+    );
     if (photon.length > 0) {
       return { predictions: photon, source: "photon" };
     }
@@ -84,6 +119,112 @@ async function autocompleteAddress({ input, regionCode, mapsApiKey }) {
   }
 
   return { predictions: [], source: "none" };
+}
+
+/**
+ * Build original + relaxed query variants (Suite/Unit strip, house number strip,
+ * drop trailing tokens). Caps length so we do not hammer providers.
+ * @param {string} q
+ * @returns {string[]}
+ */
+function uniqueQueryVariants(q) {
+  const out = [];
+  const seen = new Set();
+  const push = (value) => {
+    const v = String(value || "").trim().replace(/\s+/g, " ");
+    if (v.length < 2) return;
+    const key = v.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(v);
+  };
+
+  push(q);
+  let cur = q;
+  for (let i = 0; i < 4; i += 1) {
+    const next = relaxAddressQuery(cur);
+    if (!next) break;
+    push(next);
+    cur = next;
+  }
+  return out;
+}
+
+/**
+ * Broaden a typed address so OSM/Photon can match.
+ * e.g. "Suit 15 Woodfield Business" → "15 Woodfield Business" → "Woodfield Business"
+ * @param {string} raw
+ * @returns {string}
+ */
+function relaxAddressQuery(raw) {
+  const q = String(raw || "").trim().replace(/\s+/g, " ");
+  if (q.length < 2) return "";
+
+  const withoutUnit = q
+    .replace(
+      /^(suite?|unit|flat|apt\.?|apartment|floor)\s*[A-Za-z0-9/-]*\s+/i,
+      "",
+    )
+    .trim();
+  if (
+    withoutUnit.length >= 2 &&
+    withoutUnit.toLowerCase() !== q.toLowerCase()
+  ) {
+    return withoutUnit;
+  }
+
+  const withoutHouse = q.replace(/^\d+[A-Za-z]?\s+/, "").trim();
+  if (
+    withoutHouse.length >= 2 &&
+    withoutHouse.toLowerCase() !== q.toLowerCase()
+  ) {
+    return withoutHouse;
+  }
+
+  const parts = q.split(" ").filter(Boolean);
+  // Why: "Woodfield Business" is often missing from OSM; "Woodfield" still hits.
+  if (parts.length >= 2) {
+    return parts.slice(0, -1).join(" ").trim();
+  }
+
+  return "";
+}
+
+/**
+ * Drop provider hits that share no tokens with what the user typed.
+ * Why: Photon especially returns distant fuzzy matches that look like "search broken".
+ * Require at least one significant token so relaxed single-word retries still pass.
+ * @param {Array<object>} predictions
+ * @param {string} input
+ */
+function filterByQueryTokens(predictions, input) {
+  const list = Array.isArray(predictions) ? predictions : [];
+  const tokens = significantQueryTokens(input);
+  if (tokens.length === 0) return list;
+  return list.filter((p) => {
+    const hay = String(p?.fullText || p?.primaryText || "").toLowerCase();
+    return tokens.some((t) => hay.includes(t));
+  });
+}
+
+/** Tokens worth matching (≥3 chars), skipping suite/flat noise words. */
+function significantQueryTokens(input) {
+  const stop = new Set([
+    "suite",
+    "suit",
+    "unit",
+    "flat",
+    "apt",
+    "apartment",
+    "floor",
+    "the",
+    "and",
+    "for",
+  ]);
+  return String(input || "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3 && !stop.has(t) && !/^\d+[a-z]?$/.test(t));
 }
 
 /**
@@ -406,4 +547,8 @@ module.exports = {
   splitHouseAndStreet,
   mapGoogleComponents,
   looksLikeUkPostcode,
+  relaxAddressQuery,
+  uniqueQueryVariants,
+  filterByQueryTokens,
+  significantQueryTokens,
 };
