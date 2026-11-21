@@ -80,11 +80,18 @@ class _AdminScreenState extends State<AdminScreen> {
       if (target == null || !mounted) return;
       final i = _visible.indexOf(target.tab);
       if (i < 0) return;
+      final openInbox = target.openNotifications;
       setState(() {
         _index = i;
-        _module = target.module;
+        _module = openInbox ? null : target.module;
       });
       AdminFocus.pending.value = null;
+      // Why: deep link admin.notifications pushes Alerts like the Profile bell.
+      if (openInbox) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) AdminNotificationsScreen.open(context);
+        });
+      }
     };
     AdminFocus.pending.addListener(_focusListener!);
     // Consume any pending focus set before this screen mounted.
@@ -112,12 +119,8 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   void _openNotifications() {
-    AdminFocus.request(
-      const AdminFocusTarget(
-        tab: AdminConsoleTab.dashboard,
-        module: 'notifications',
-      ),
-    );
+    // Why: same as Profile bell — push a dedicated screen; do not switch modules.
+    AdminNotificationsScreen.open(context);
   }
 
   @override
@@ -256,14 +259,6 @@ class _AdminScreenState extends State<AdminScreen> {
                   session: widget.session,
                   feedbackService: widget.feedbackService,
                 ),
-              ),
-            ),
-            AdminModule(
-              id: 'notifications',
-              label: 'Alerts',
-              icon: Icons.notifications_outlined,
-              builder: (_) => const SingleChildScrollView(
-                child: AdminNotificationsPanel(),
               ),
             ),
             if (_isSuper)

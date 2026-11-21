@@ -472,7 +472,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             alignment: Alignment.centerLeft,
                             child: TextButton(
                               onPressed: widget.onOpenNotifications,
-                              child: const Text('Open notification center'),
+                              child: const Text('Open alerts'),
                             ),
                           ),
                         ],

@@ -26,26 +26,34 @@ class AdminNotificationService {
         );
   }
 
-  Stream<int> watchUnreadCount() {
+  /// Unread admin alerts relative to this user's `adminNotifReadAt` watermark.
+  ///
+  /// Why: Profile inbox only shows unread rows; Admin Alerts screen matches that.
+  Stream<List<AdminActivityNotice>> watchUnreadInbox({int limit = 40}) {
     final uid = _auth.currentUser?.uid;
-    if (uid == null) return Stream.value(0);
+    if (uid == null) return Stream.value(const []);
     return _db.collection('users').doc(uid).snapshots().asyncMap((userSnap) async {
       final readAt = userSnap.data()?['adminNotifReadAt'];
-      final readAtDate =
-          readAt is Timestamp ? readAt.toDate() : DateTime.fromMillisecondsSinceEpoch(0);
+      final readAtDate = readAt is Timestamp
+          ? readAt.toDate()
+          : DateTime.fromMillisecondsSinceEpoch(0);
       final snap = await _db
           .collection('adminNotifications')
           .orderBy('createdAt', descending: true)
-          .limit(40)
+          .limit(limit)
           .get();
-      var count = 0;
-      for (final doc in snap.docs) {
-        final created = doc.data()['createdAt'];
-        final at = created is Timestamp ? created.toDate() : null;
-        if (at == null || at.isAfter(readAtDate)) count += 1;
-      }
-      return count;
+      return snap.docs
+          .map(AdminActivityNotice.fromDoc)
+          .where((n) {
+            final at = n.createdAt;
+            return at == null || at.isAfter(readAtDate);
+          })
+          .toList(growable: false);
     });
+  }
+
+  Stream<int> watchUnreadCount() {
+    return watchUnreadInbox().map((items) => items.length);
   }
 
   Future<void> markAllRead() async {

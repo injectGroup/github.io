@@ -42,7 +42,8 @@ void main() {
 
     final alerts = AdminFocus.parseDeepLink('admin.notifications');
     expect(alerts?.tab, AdminConsoleTab.dashboard);
-    expect(alerts?.module, 'notifications');
+    expect(alerts?.module, isNull);
+    expect(alerts?.openNotifications, isTrue);
   });
 
   test('FakeAdminAccess revokeInvite removes email', () async {

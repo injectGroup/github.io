@@ -6,12 +6,16 @@ class AdminFocusTarget {
   const AdminFocusTarget({
     required this.tab,
     this.module,
+    this.openNotifications = false,
   });
 
   final AdminConsoleTab tab;
 
   /// Optional module id within the tab (e.g. `flags`, `feedback`, `keywords`).
   final String? module;
+
+  /// When true, push the Admin Alerts screen (Profile bell pattern) — not a module.
+  final bool openNotifications;
 }
 
 /// Shell-wide pending Admin focus request.
@@ -25,8 +29,15 @@ abstract final class AdminFocus {
     if (!raw.startsWith('admin.')) return null;
     final parts = raw.split('.');
     if (parts.length < 2) return null;
+    // Why: admin.notifications opens the pushed Alerts screen, not a Dashboard chip.
+    if (parts[1] == 'notifications') {
+      return const AdminFocusTarget(
+        tab: AdminConsoleTab.dashboard,
+        openNotifications: true,
+      );
+    }
     final tab = switch (parts[1]) {
-      'dashboard' || 'overview' || 'notifications' => AdminConsoleTab.dashboard,
+      'dashboard' || 'overview' => AdminConsoleTab.dashboard,
       'safety' => AdminConsoleTab.safety,
       'knowledge' => AdminConsoleTab.knowledge,
       'partners' => AdminConsoleTab.partners,
@@ -36,10 +47,6 @@ abstract final class AdminFocus {
     };
     if (tab == null) return null;
     final module = parts.length >= 3 ? parts.sublist(2).join('.') : null;
-    // Why: admin.notifications opens the Dashboard notifications module.
-    if (parts[1] == 'notifications') {
-      return AdminFocusTarget(tab: AdminConsoleTab.dashboard, module: 'notifications');
-    }
     return AdminFocusTarget(tab: tab, module: module);
   }
 

@@ -4,104 +4,190 @@ import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// Admin notification center — activity feed with deep-links into modules.
-class AdminNotificationsPanel extends StatefulWidget {
-  const AdminNotificationsPanel({super.key, this.service});
+/// Admin alerts inbox — pushed full screen from the Admin bell (Profile pattern).
+class AdminNotificationsScreen extends StatefulWidget {
+  const AdminNotificationsScreen({super.key, this.service});
 
   final AdminNotificationService? service;
 
+  static Future<void> open(
+    BuildContext context, {
+    AdminNotificationService? service,
+  }) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdminNotificationsScreen(service: service),
+      ),
+    );
+  }
+
   @override
-  State<AdminNotificationsPanel> createState() =>
-      _AdminNotificationsPanelState();
+  State<AdminNotificationsScreen> createState() =>
+      _AdminNotificationsScreenState();
 }
 
-class _AdminNotificationsPanelState extends State<AdminNotificationsPanel> {
+class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   late final AdminNotificationService _service =
       widget.service ?? AdminNotificationService();
-  bool _marking = false;
+  bool _markingAll = false;
 
   Future<void> _markAll() async {
-    if (_marking) return;
-    setState(() => _marking = true);
+    if (_markingAll) return;
+    setState(() => _markingAll = true);
     try {
       await _service.markAllRead();
-      if (mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Marked admin notifications read')),
-        );
-      }
     } catch (_) {
       if (mounted) {
         TopNoticeMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not mark as read')),
+          const SnackBar(content: Text('Could not mark all as read.')),
         );
       }
     } finally {
-      if (mounted) setState(() => _marking = false);
+      if (mounted) setState(() => _markingAll = false);
     }
+  }
+
+  void _onTap(AdminActivityNotice item) {
+    final link = item.deepLink.trim();
+    Navigator.of(context).pop();
+    if (link.isEmpty) return;
+    AdminFocus.requestDeepLink(link);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AppSectionCard(
-      title: 'Admin notification center',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Safety, feedback, deletions, knowledge, and partner activity land '
-            'here. Tap an item to open the exact Admin place.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: _marking ? null : _markAll,
-              child: Text(_marking ? 'Marking…' : 'Mark all read'),
-            ),
-          ),
-          StreamBuilder<List<AdminActivityNotice>>(
-            stream: _service.watchInbox(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text('Could not load: ${snapshot.error}');
-              }
-              if (!snapshot.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              final items = snapshot.data!;
-              if (items.isEmpty) {
-                return const Text('No admin notifications yet');
-              }
-              return Column(
-                children: [
-                  for (final n in items)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      isThreeLine: true,
-                      leading: Icon(_iconFor(n.type)),
-                      title: Text(n.title),
-                      subtitle: Text(
-                        [
-                          n.body,
-                          if (n.createdAt != null)
-                            n.createdAt!.toIso8601String(),
-                          n.deepLink,
-                        ].join('\n'),
-                      ),
-                      trailing: const Icon(Icons.arrow_forward),
-                      onTap: () => AdminFocus.requestDeepLink(n.deepLink),
-                    ),
-                ],
-              );
-            },
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Alerts'),
+        actions: [
+          TextButton(
+            onPressed: _markingAll ? null : _markAll,
+            child: _markingAll
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Mark all read'),
           ),
         ],
       ),
+      body: StreamBuilder<List<AdminActivityNotice>>(
+        stream: _service.watchUnreadInbox(),
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Could not load alerts.',
+                  style: TextStyle(color: scheme.error),
+                ),
+              ),
+            );
+          }
+          final items = snap.data;
+          if (items == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (items.isEmpty) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              children: [
+                AppSectionIntro(
+                  title: 'Inbox',
+                  child: Text(
+                    'You are all caught up. Safety, feedback, deletions, '
+                    'knowledge, and partner activity will appear here.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+              ],
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            children: [
+              AppSectionCard(
+                title: 'Inbox',
+                child: Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      _AdminAlertTile(
+                        item: items[i],
+                        onTap: () => _onTap(items[i]),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Tap an alert to open the exact Admin place',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AdminAlertTile extends StatelessWidget {
+  const _AdminAlertTile({
+    required this.item,
+    required this.onTap,
+  });
+
+  final AdminActivityNotice item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final when = item.createdAt;
+    final timeLabel = when == null
+        ? ''
+        : MaterialLocalizations.of(context).formatShortDate(when.toLocal());
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      leading: CircleAvatar(
+        backgroundColor: scheme.primaryContainer,
+        child: Icon(
+          _iconFor(item.type),
+          size: 20,
+          color: scheme.onPrimaryContainer,
+        ),
+      ),
+      title: Text(
+        item.title,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 2),
+          Text(item.body),
+          if (timeLabel.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              timeLabel,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ],
+      ),
+      trailing: Icon(Icons.circle, size: 10, color: scheme.error),
+      onTap: onTap,
     );
   }
 
