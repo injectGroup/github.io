@@ -40,13 +40,20 @@ class ProfilePhotoAvatar extends StatelessWidget {
     return borderRadius ?? BorderRadius.circular(12);
   }
 
-  Widget _defaultClay(BuildContext context) {
-    // Why: fill the tile with the African clay bust (same as Profile nav), not a
-    // tiny centered silhouette / letter-style person icon.
+  Widget _defaultUserIcon(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // Why: 3D clay is menubar-only; empty photos use the tintable font/SVG user glyph.
     return SizedBox(
       width: _size,
       height: _size,
-      child: AppIcon(GudgideIcon.user, size: _size),
+      child: Center(
+        child: AppIcon(
+          GudgideIcon.user,
+          filled: true,
+          size: radius,
+          color: scheme.onPrimaryContainer,
+        ),
+      ),
     );
   }
 
@@ -66,7 +73,7 @@ class ProfilePhotoAvatar extends StatelessWidget {
         fit: BoxFit.cover,
       );
     } else if (network == null) {
-      image = _defaultClay(context);
+      image = _defaultUserIcon(context);
     } else {
       // Why: errorBuilder avoids a blank tile when CORS/CDN fails after reload.
       image = Image.network(
@@ -74,7 +81,8 @@ class ProfilePhotoAvatar extends StatelessWidget {
         width: _size,
         height: _size,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _defaultClay(context),
+        errorBuilder: (context, error, stackTrace) =>
+            _defaultUserIcon(context),
       );
     }
 

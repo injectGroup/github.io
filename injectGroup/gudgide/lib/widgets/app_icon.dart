@@ -5,8 +5,8 @@ import '../core/icons/gudgide_icons.dart';
 
 /// Gudgide UI icon.
 ///
-/// Prefer 3D clay PNG when available (`assets/icons/ui3d/`) so chrome matches
-/// the brand reference. Fall back to tintable monochrome SVG.
+/// 3D clay PNGs (`assets/icons/ui3d/`) are menubar-only. Everywhere else uses
+/// the tintable monochrome pack (SVG / GudgideIcons font artwork).
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
@@ -27,6 +27,7 @@ class AppIcon extends StatelessWidget {
   /// Force monochrome SVG (e.g. when a parent must tint).
   final bool forceSvg;
 
+  /// Why: clay 3D assets are exclusive to the liquid bottom menubar destinations.
   static const Set<GudgideIcon> _clayPng = {
     GudgideIcon.navChat,
     GudgideIcon.navDiscover,
@@ -34,11 +35,6 @@ class AppIcon extends StatelessWidget {
     GudgideIcon.navWorkspace,
     GudgideIcon.navProfile,
     GudgideIcon.navAdmin,
-    GudgideIcon.user,
-    GudgideIcon.send,
-    GudgideIcon.search,
-    GudgideIcon.settings,
-    GudgideIcon.aiSparkle,
   };
 
   String? _clayFileName() {
@@ -50,12 +46,6 @@ class AppIcon extends StatelessWidget {
       GudgideIcon.navWorkspace => 'gg_nav_workspace',
       GudgideIcon.navProfile => 'gg_nav_profile',
       GudgideIcon.navAdmin => 'gg_nav_admin',
-      // Why: empty-photo / person slots use the African clay bust, not flat silhouette.
-      GudgideIcon.user => 'gg_default_profile',
-      GudgideIcon.send => 'gg_send',
-      GudgideIcon.search => 'gg_search',
-      GudgideIcon.settings => 'gg_settings',
-      GudgideIcon.aiSparkle => 'gg_ai_sparkle',
       _ => null,
     };
   }
@@ -63,10 +53,6 @@ class AppIcon extends StatelessWidget {
   String? _clayPath(BuildContext context) {
     final file = _clayFileName();
     if (file == null) return null;
-    // ai_sparkle lives in brand pack
-    if (icon == GudgideIcon.aiSparkle) {
-      return 'assets/icons/brand/png/2x/$file.png';
-    }
     // Why: always-2x looked soft on 3x phones (Pro Max); pick by DPR.
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final folder = dpr >= 2.75 ? '3x' : dpr >= 1.5 ? '2x' : '1x';
