@@ -163,10 +163,8 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (widget.session != null) ...[
+                    if (widget.session != null)
                       AdminSecurityDashboardCard(session: widget.session!),
-                      const SizedBox(height: 12),
-                    ],
                     _PriorityFocusCard(snapshot: data),
                     const SizedBox(height: 12),
                     LayoutBuilder(

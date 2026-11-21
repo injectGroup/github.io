@@ -7,14 +7,18 @@ import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/admin_security_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 
-/// Polished Dashboard security / passkey status card.
+/// Dashboard security nag — hidden once authenticator MFA is enrolled.
 class AdminSecurityDashboardCard extends StatefulWidget {
   const AdminSecurityDashboardCard({
     super.key,
     required this.session,
+    this.onSecurityChanged,
   });
 
   final SessionState session;
+
+  /// Fired after a security reload (e.g. MFA enrolled) so the access gate can clear.
+  final VoidCallback? onSecurityChanged;
 
   @override
   State<AdminSecurityDashboardCard> createState() =>
@@ -34,7 +38,7 @@ class _AdminSecurityDashboardCardState
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool notifyParent = false}) async {
     setState(() => _loading = true);
     try {
       final state = await _security.loadState();
@@ -53,88 +57,95 @@ class _AdminSecurityDashboardCardState
         _fallbackProtected = enrolled;
       });
     }
+    if (notifyParent) {
+      widget.onSecurityChanged?.call();
+    }
   }
 
   bool _fallbackProtected = false;
 
+  /// Authenticator MFA alone satisfies the Dashboard auth nag; passkey is optional.
+  bool get _authComplete =>
+      (_state?.mfaFactorCount ?? 0) > 0 || _fallbackProtected;
+
   @override
   Widget build(BuildContext context) {
+    // Why: hide as soon as Auth MFA is enrolled — do not wait for a passkey.
+    if (_loading || _authComplete) {
+      return const SizedBox.shrink();
+    }
+
     final scheme = Theme.of(context).colorScheme;
     final isSuper = widget.session.roles.contains('superAdmin');
-    final protected = _state?.isProtected ?? _fallbackProtected;
     final deviceCount = _state?.devices.length ?? 0;
     final maxDevices = _state?.maxDevices ??
         AdminSecurityPolicy.maxActiveDevices(isSuperAdmin: isSuper);
 
-    return AppSectionCard(
-      title: 'Sign-in security',
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              GudGideColors.accentCream.withValues(alpha: 0.95),
-              scheme.surfaceContainerLow,
-              GudGideColors.accentSoft.withValues(alpha: 0.7),
-            ],
-          ),
-          border: Border.all(
-            color: GudGideColors.goldBright.withValues(alpha: 0.35),
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: protected
-                        ? GudGideColors.primary.withValues(alpha: 0.12)
-                        : scheme.errorContainer,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    protected ? Icons.verified_user_outlined : Icons.shield_outlined,
-                    color: protected ? GudGideColors.primary : scheme.error,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        protected ? 'Protected' : 'Action required',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: GudGideColors.primaryText,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        protected
-                            ? 'Passkey preference and authenticator keep Admin locked. '
-                                '${AdminSecurityPolicy.limitLabel(isSuperAdmin: isSuper)}.'
-                            : 'Enroll a passkey (preferred) and authenticator before '
-                                'working queues. Nicknames help you recognise each device.',
-                        style: GudGideChromeText.description(context),
-                      ),
-                    ],
-                  ),
-                ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppSectionCard(
+        title: 'Sign-in security',
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                GudGideColors.accentCream.withValues(alpha: 0.95),
+                scheme.surfaceContainerLow,
+                GudGideColors.accentSoft.withValues(alpha: 0.7),
               ],
             ),
-            const SizedBox(height: 14),
-            if (_loading)
-              const LinearProgressIndicator(minHeight: 2)
-            else
+            border: Border.all(
+              color: GudGideColors.goldBright.withValues(alpha: 0.35),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.shield_outlined,
+                      color: scheme.error,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Action required',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: GudGideColors.primaryText,
+                                  ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Enroll an authenticator before working queues. '
+                          'A passkey is optional. '
+                          '${AdminSecurityPolicy.limitLabel(isSuperAdmin: isSuper)}.',
+                          style: GudGideChromeText.description(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -148,10 +159,8 @@ class _AdminSecurityDashboardCardState
                   ),
                   _StatusChip(
                     icon: Icons.phonelink_lock_outlined,
-                    label: (_state?.mfaFactorCount ?? 0) > 0
-                        ? '${_state!.mfaFactorCount} authenticator'
-                        : 'No authenticator',
-                    ok: (_state?.mfaFactorCount ?? 0) > 0 || _fallbackProtected,
+                    label: 'No authenticator',
+                    ok: false,
                   ),
                   _StatusChip(
                     icon: Icons.devices_outlined,
@@ -160,27 +169,28 @@ class _AdminSecurityDashboardCardState
                   ),
                 ],
               ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                FilledButton(
-                  onPressed: () async {
-                    await StaffSettingsScreen.open(
-                      context,
-                      session: widget.session,
-                    );
-                    await _load();
-                  },
-                  child: Text(protected ? 'Manage security' : 'Protect this account'),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: _load,
-                  child: const Text('Refresh'),
-                ),
-              ],
-            ),
-          ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  FilledButton(
+                    onPressed: () async {
+                      await StaffSettingsScreen.open(
+                        context,
+                        session: widget.session,
+                      );
+                      await _load(notifyParent: true);
+                    },
+                    child: const Text('Protect this account'),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => _load(notifyParent: true),
+                    child: const Text('Refresh'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -91,7 +91,8 @@ class _AdminScreenState extends State<AdminScreen> {
   bool get _adminAccessBlocked {
     if (!_isStaff) return false;
     if (_mfaEnrolled == false) return true;
-    if (_systemTrainingDone == false) return true;
+    // Why: System training gates staff/admin only — super admin skips it.
+    if (!_isSuper && _systemTrainingDone == false) return true;
     return false;
   }
 
@@ -123,15 +124,18 @@ class _AdminScreenState extends State<AdminScreen> {
     }
     final enrolled = await _mfa.hasEnrolledFactors();
     var trainingOk = true;
-    final uid = (widget.session.profile.uid ?? '').trim();
-    if (uid.isNotEmpty) {
-      await _training.ensureAssignedSessions(
-        uid: uid,
-        privileges: widget.session.adminPrivileges,
-        isSuperAdmin: _isSuper,
-      );
-      final sessions = await _training.watchSessions(uid).first;
-      trainingOk = sessions['session.system']?.isCompleted == true;
+    // Why: super admin may use the dashboard without System onboarding.
+    if (!_isSuper) {
+      final uid = (widget.session.profile.uid ?? '').trim();
+      if (uid.isNotEmpty) {
+        await _training.ensureAssignedSessions(
+          uid: uid,
+          privileges: widget.session.adminPrivileges,
+          isSuperAdmin: _isSuper,
+        );
+        final sessions = await _training.watchSessions(uid).first;
+        trainingOk = sessions['session.system']?.isCompleted == true;
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -284,12 +288,14 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Widget _accessGateCard() {
-    final needsMfa = _mfaEnrolled == false;
-    final needsTraining = _systemTrainingDone == false;
+    final needsTraining = !_isSuper && _systemTrainingDone == false;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
-        AdminSecurityDashboardCard(session: widget.session),
+        AdminSecurityDashboardCard(
+          session: widget.session,
+          onSecurityChanged: _refreshAccessGates,
+        ),
         if (needsTraining) ...[
           const SizedBox(height: 8),
           AppSectionCard(
@@ -321,11 +327,10 @@ class _AdminScreenState extends State<AdminScreen> {
             ),
           ),
         ],
-        if (!needsMfa && !needsTraining)
-          TextButton(
-            onPressed: _refreshAccessGates,
-            child: const Text('Refresh access'),
-          ),
+        TextButton(
+          onPressed: _refreshAccessGates,
+          child: const Text('Refresh access'),
+        ),
       ],
     );
   }
