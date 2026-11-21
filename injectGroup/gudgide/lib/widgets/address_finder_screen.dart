@@ -10,6 +10,7 @@ import 'package:gudgide/core/profile_merge.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/places_client.dart';
 import 'package:gudgide/widgets/change_policy_note.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
@@ -28,12 +29,14 @@ class AddressFinderScreen extends StatefulWidget {
     required this.session,
     this.auth,
     this.places,
+    this.locationGate,
     this.lockedCountry,
   });
 
   final SessionState session;
   final AuthService? auth;
   final PlacesClient? places;
+  final LocationGateClient? locationGate;
 
   /// When set, country toggle is fixed (UK or Nigeria section on Profile).
   final AddressCountry? lockedCountry;
@@ -43,6 +46,7 @@ class AddressFinderScreen extends StatefulWidget {
     required SessionState session,
     AuthService? auth,
     PlacesClient? places,
+    LocationGateClient? locationGate,
     AddressCountry? lockedCountry,
   }) {
     return Navigator.of(context).push<void>(
@@ -51,6 +55,7 @@ class AddressFinderScreen extends StatefulWidget {
           session: session,
           auth: auth,
           places: places,
+          locationGate: locationGate,
           lockedCountry: lockedCountry,
         ),
       ),
@@ -74,6 +79,7 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
   List<PlacePrediction> _predictions = [];
   String _source = 'none';
   bool _searching = false;
+  bool _locating = false;
   bool _saving = false;
   bool _applyingSuggestion = false;
   String? _selectedPrimary;
@@ -84,6 +90,8 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
 
   AuthService get _auth => widget.auth ?? AuthService();
   PlacesClient get _places => widget.places ?? CloudPlacesClient();
+  LocationGateClient get _locationGate =>
+      widget.locationGate ?? GeolocatorLocationGate();
 
   @override
   void initState() {
@@ -196,21 +204,16 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     if (_search.text.trim() != query) return;
 
     // Why: a longer typed string can briefly return empty while a shorter
-    // prefix already matched — keep prior rows that still contain the query
-    // so the list does not flash blank between keystrokes.
+    // prefix already matched — keep prior rows that still share tokens so the
+    // list does not flash blank between keystrokes (full-string contains
+    // fails on typos like woodfiled vs Woodfield).
     var predictions = result.predictions;
     var source = result.source;
     if (predictions.isEmpty &&
         source != 'error' &&
         _predictions.isNotEmpty) {
-      final q = query.toLowerCase();
       final kept = _predictions
-          .where(
-            (p) =>
-                p.fullText.toLowerCase().contains(q) ||
-                p.primaryText.toLowerCase().contains(q) ||
-                p.secondaryText.toLowerCase().contains(q),
-          )
+          .where((p) => _predictionMatchesQuery(p, query))
           .toList();
       if (kept.isNotEmpty) {
         predictions = kept;
@@ -225,25 +228,117 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     });
   }
 
-  Future<void> _selectPrediction(PlacePrediction prediction) async {
+  /// Soft token overlap so mistyped long queries still keep useful rows.
+  bool _predictionMatchesQuery(PlacePrediction p, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return false;
+    final hay =
+        '${p.fullText} ${p.primaryText} ${p.secondaryText}'.toLowerCase();
+    if (hay.contains(q)) return true;
+    final tokens = q
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((t) => t.length >= 3)
+        .toList();
+    if (tokens.isEmpty) return false;
+    final need = tokens.length >= 4 ? 2 : 1;
+    var hits = 0;
+    for (final t in tokens) {
+      if (hay.contains(t)) {
+        hits += 1;
+      } else {
+        for (final word in hay.split(RegExp(r'[^a-z0-9]+'))) {
+          if (word.length < 5 || t.length < 5) continue;
+          final n = t.length < 5 ? t.length : 5;
+          if (word.length >= n && t.length >= n && word.startsWith(t.substring(0, n))) {
+            hits += 1;
+            break;
+          }
+          if (word.length >= n && t.length >= n && t.startsWith(word.substring(0, n))) {
+            hits += 1;
+            break;
+          }
+        }
+      }
+      if (hits >= need) return true;
+    }
+    return hits >= need;
+  }
+
+  Future<void> _onFindMePressed() async {
+    if (_locating) return;
+    final notices = InlineNoticeManager.instance;
+    final slot = _noticeSlot;
+    setState(() => _locating = true);
+    notices.loading(slot, 'Finding your location…');
+    try {
+      final result = await _locationGate.requestLocationDetailed();
+      if (!mounted) return;
+      if (!result.isSuccess || result.fix == null) {
+        notices.error(slot, _findMeBlockMessage(result.block));
+        return;
+      }
+      final fix = result.fix!;
+      final parts = await _places.reverseGeocode(
+        latitude: fix.latitude,
+        longitude: fix.longitude,
+        country: _country.name,
+      );
+      if (!mounted) return;
+      if (parts == null || !parts.hasAny) {
+        notices.error(
+          slot,
+          'We found you, but couldn’t resolve a street address — try search or type it below.',
+        );
+        return;
+      }
+      _applyAddressParts(
+        parts,
+        selectedLabel: parts.fullText.isNotEmpty
+            ? parts.fullText.split(',').first.trim()
+            : 'Current location',
+      );
+      notices.success(slot, 'Filled from your current location');
+    } catch (e, st) {
+      debugPrint('address_find_me_failed: $e\n$st');
+      if (mounted) {
+        notices.error(slot, 'Couldn’t find your location — try again');
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  String _findMeBlockMessage(LocationAccessBlock? block) {
+    switch (block) {
+      case LocationAccessBlock.servicesDisabled:
+        return 'Turn on Location Services, then tap Find me again.';
+      case LocationAccessBlock.permissionDeniedForever:
+        return 'Location access is off for gudgide — enable it in Settings, then tap Find me.';
+      case LocationAccessBlock.permissionDenied:
+        return 'Allow location access when prompted, or type your address below.';
+      case LocationAccessBlock.timedOut:
+        return 'Location timed out — try again, or search / type your address.';
+      case LocationAccessBlock.unavailable:
+      case null:
+        return 'Couldn’t get your location — try search or type your address below.';
+    }
+  }
+
+  void _applyAddressParts(
+    PlaceAddressParts parts, {
+    required String selectedLabel,
+  }) {
     _applyingSuggestion = true;
     try {
-      var parts = prediction.parts;
-      final details = await _places.placeDetails(placeId: prediction.placeId);
-      if (details != null && details.hasAny) {
-        parts = details;
-      }
-      if (!mounted) return;
       setState(() {
-        _selectedPrimary = prediction.primaryText;
+        _selectedPrimary = selectedLabel;
         _predictions = [];
         _search.clear();
         if (parts.houseNumber.isNotEmpty) _house.text = parts.houseNumber;
         if (parts.street.isNotEmpty) {
           _street.text = parts.street;
-        } else if (prediction.primaryText.isNotEmpty &&
-            parts.houseNumber.isEmpty) {
-          _street.text = prediction.primaryText;
+        } else if (parts.fullText.isNotEmpty && parts.houseNumber.isEmpty) {
+          _street.text = parts.fullText.split(',').first.trim();
         }
         if (parts.line2.isNotEmpty) _line2.text = parts.line2;
         if (parts.city.isNotEmpty) _city.text = parts.city;
@@ -253,6 +348,29 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
     } finally {
       _applyingSuggestion = false;
     }
+  }
+
+  Future<void> _selectPrediction(PlacePrediction prediction) async {
+    var parts = prediction.parts;
+    final details = await _places.placeDetails(placeId: prediction.placeId);
+    if (details != null && details.hasAny) {
+      parts = details;
+    }
+    if (!mounted) return;
+    if (parts.street.isEmpty &&
+        prediction.primaryText.isNotEmpty &&
+        parts.houseNumber.isEmpty) {
+      parts = PlaceAddressParts(
+        houseNumber: parts.houseNumber,
+        street: prediction.primaryText,
+        city: parts.city,
+        region: parts.region,
+        postalCode: parts.postalCode,
+        line2: parts.line2,
+        fullText: parts.fullText.isNotEmpty ? parts.fullText : prediction.fullText,
+      );
+    }
+    _applyAddressParts(parts, selectedLabel: prediction.primaryText);
     InlineNoticeManager.instance.clear(_noticeSlot);
   }
 
@@ -287,6 +405,14 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
       region: _region.text,
       postalCode: _postal.text,
     );
+    double? lat;
+    double? lng;
+    // Why: Discover Near Me uses profile coords from the UK postcode.
+    if (_country == AddressCountry.uk && _postal.text.trim().isNotEmpty) {
+      final geo = await _places.geocodeUkPostcode(_postal.text.trim());
+      lat = geo?.lat;
+      lng = geo?.lng;
+    }
     widget.session.patchProfile((cur) {
       final merged = ProfileMerge.apply(
         cur,
@@ -320,6 +446,9 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
         addressCity: _city.text.trim(),
         addressRegion: _region.text.trim(),
         addressPostalCode: _postal.text.trim(),
+        addressLat: lat,
+        addressLng: lng,
+        clearAddressCoords: _country != AddressCountry.uk,
       );
     });
     await _auth.persistProfile(widget.session, stampFields: [_policyField]);
@@ -411,7 +540,24 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                       },
                     ),
                   const SizedBox(height: 24),
-                  Text('Find address', style: textTheme.titleSmall),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('Find address', style: textTheme.titleSmall),
+                      ),
+                      TextButton.icon(
+                        onPressed: _locating ? null : () => unawaited(_onFindMePressed()),
+                        icon: _locating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const AppIcon(GudgideIcon.location, size: 18),
+                        label: Text(_locating ? 'Finding…' : 'Find me'),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _search,

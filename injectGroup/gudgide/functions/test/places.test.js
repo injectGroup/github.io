@@ -5,10 +5,14 @@ const {
   splitHouseAndStreet,
   mapNominatimAddress,
   mapGoogleComponents,
+  mapGoogleGeocodeComponents,
   relaxAddressQuery,
+  applyUkSpelling,
   uniqueQueryVariants,
   filterByQueryTokens,
   significantQueryTokens,
+  tokenMatchesHay,
+  editDistanceAtMost1,
 } = require("../lib/places");
 
 describe("places helpers", () => {
@@ -90,5 +94,64 @@ describe("places helpers", () => {
     );
     assert.equal(filtered.length, 1);
     assert.match(filtered[0].fullText, /Woodfield/i);
+  });
+
+  it("recovers long mistyped Woodfield / Carr Hill queries", () => {
+    const q = "woodfiled business center carr hil";
+    const variants = uniqueQueryVariants(q);
+    assert.ok(variants.includes(q));
+    assert.ok(
+      variants.some((v) => /centre/i.test(v)),
+      "should try UK spelling centre",
+    );
+    assert.ok(
+      variants.some((v) => !/woodfiled/i.test(v) && /business/i.test(v)),
+      "should drop mistyped woodfiled token",
+    );
+    assert.equal(editDistanceAtMost1("woodfiled", "woodfield"), true);
+    assert.equal(tokenMatchesHay("woodfiled", "woodfield business centre"), true);
+    const filtered = filterByQueryTokens(
+      [
+        { fullText: "52 Upper Street, London, England" },
+        {
+          fullText:
+            "Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE, UK",
+        },
+      ],
+      q,
+    );
+    assert.equal(filtered.length, 1);
+    assert.match(filtered[0].fullText, /Woodfield/i);
+  });
+
+  it("maps classic Google Geocoding components", () => {
+    const mapped = mapGoogleGeocodeComponents([
+      { types: ["street_number"], long_name: "15", short_name: "15" },
+      {
+        types: ["route"],
+        long_name: "Carr Hill",
+        short_name: "Carr Hill",
+      },
+      {
+        types: ["postal_town"],
+        long_name: "Doncaster",
+        short_name: "Doncaster",
+      },
+      {
+        types: ["postal_code"],
+        long_name: "DN4 8DE",
+        short_name: "DN4 8DE",
+      },
+      { types: ["country"], long_name: "United Kingdom", short_name: "GB" },
+    ]);
+    assert.equal(mapped.houseNumber, "15");
+    assert.equal(mapped.street, "Carr Hill");
+    assert.equal(mapped.city, "Doncaster");
+    assert.equal(mapped.postalCode, "DN4 8DE");
+    assert.equal(mapped.countryCode, "gb");
+  });
+
+  it("applies UK spelling for centre", () => {
+    assert.equal(applyUkSpelling("business center"), "business centre");
   });
 });

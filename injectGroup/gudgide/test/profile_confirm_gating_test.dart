@@ -53,6 +53,14 @@ class _FakePlaces implements PlacesClient {
   @override
   Future<PlaceAddressParts?> placeDetails({required String placeId}) async =>
       null;
+
+  @override
+  Future<PlaceAddressParts?> reverseGeocode({
+    required double latitude,
+    required double longitude,
+    required String country,
+  }) async =>
+      null;
 }
 
 FilledButton _button(WidgetTester tester) =>

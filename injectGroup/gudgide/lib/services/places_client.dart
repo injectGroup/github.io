@@ -11,6 +11,8 @@ class PlaceAddressParts {
     this.postalCode = '',
     this.line2 = '',
     this.fullText = '',
+    this.lat,
+    this.lng,
   });
 
   final String houseNumber;
@@ -20,6 +22,8 @@ class PlaceAddressParts {
   final String postalCode;
   final String line2;
   final String fullText;
+  final double? lat;
+  final double? lng;
 
   bool get hasAny =>
       houseNumber.isNotEmpty ||
@@ -37,6 +41,8 @@ class PlaceAddressParts {
       postalCode: '${data['postalCode'] ?? ''}'.trim(),
       line2: '${data['line2'] ?? ''}'.trim(),
       fullText: '${data['fullText'] ?? ''}'.trim(),
+      lat: (data['lat'] as num?)?.toDouble(),
+      lng: (data['lng'] as num?)?.toDouble(),
     );
   }
 }
@@ -91,6 +97,16 @@ abstract class PlacesClient {
   });
 
   Future<PlaceAddressParts?> placeDetails({required String placeId});
+
+  /// Reverse-geocode a GPS fix for Find me.
+  Future<PlaceAddressParts?> reverseGeocode({
+    required double latitude,
+    required double longitude,
+    required String country,
+  });
+
+  /// UK postcode → lat/lng for Discover Near Me.
+  Future<({double lat, double lng})?> geocodeUkPostcode(String postalCode);
 }
 
 class CloudPlacesClient implements PlacesClient {
@@ -157,11 +173,8 @@ class CloudPlacesClient implements PlacesClient {
   @override
   Future<PlaceAddressParts?> placeDetails({required String placeId}) async {
     final id = placeId.trim();
-    // Why: osm / photon / postcodes.io suggestions already carry components.
-    if (id.isEmpty ||
-        id.startsWith('osm:') ||
-        id.startsWith('photon:') ||
-        id.startsWith('pc:')) {
+    // Why: osm / photon suggestions already carry components; pc: resolves coords.
+    if (id.isEmpty || id.startsWith('osm:') || id.startsWith('photon:')) {
       return null;
     }
     try {
@@ -172,6 +185,56 @@ class CloudPlacesClient implements PlacesClient {
       return PlaceAddressParts.fromMap(data);
     } catch (e, st) {
       debugPrint('placesPlaceDetails failed: $e\n$st');
+      return null;
+    }
+  }
+
+  @override
+  Future<({double lat, double lng})?> geocodeUkPostcode(String postalCode) async {
+    final code = postalCode.trim();
+    if (code.isEmpty) return null;
+    try {
+      final callable = _functions.httpsCallable('placesGeocode');
+      final result = await callable.call(<String, dynamic>{
+        'postalCode': code,
+        'country': 'uk',
+      });
+      final data = _asStringKeyedMap(result.data);
+      if (data == null || data['ok'] != true) return null;
+      final lat = (data['lat'] as num?)?.toDouble();
+      final lng = (data['lng'] as num?)?.toDouble();
+      if (lat == null || lng == null) return null;
+      return (lat: lat, lng: lng);
+    } catch (e, st) {
+      debugPrint('placesGeocode failed: $e\n$st');
+      return null;
+    }
+  }
+
+  @override
+  Future<PlaceAddressParts?> reverseGeocode({
+    required double latitude,
+    required double longitude,
+    required String country,
+  }) async {
+    try {
+      final callable = _functions.httpsCallable('placesReverseGeocode');
+      final result = await callable.call(<String, dynamic>{
+        'latitude': latitude,
+        'longitude': longitude,
+        'country': country,
+      });
+      final data = _asStringKeyedMap(result.data);
+      if (data == null || data['ok'] != true) {
+        debugPrint('placesReverseGeocode: not ok ${result.data}');
+        return null;
+      }
+      return PlaceAddressParts.fromMap(data);
+    } on FirebaseFunctionsException catch (e, st) {
+      debugPrint('placesReverseGeocode failed: ${e.code} ${e.message}\n$st');
+      return null;
+    } catch (e, st) {
+      debugPrint('placesReverseGeocode failed: $e\n$st');
       return null;
     }
   }
@@ -259,25 +322,89 @@ class FakePlacesClient implements PlacesClient {
               ),
             ),
           ];
-    final hits = pool
-        .where(
-          (p) =>
-              p.fullText.toLowerCase().contains(q) ||
-              p.primaryText.toLowerCase().contains(q),
-        )
+    final tokens = q
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((t) => t.length >= 3)
         .toList();
+    final hits = pool.where((p) {
+      final hay = p.fullText.toLowerCase();
+      if (hay.contains(q) || p.primaryText.toLowerCase().contains(q)) {
+        return true;
+      }
+      // Why: tolerate mistypes like woodfiled / center / hil against the sample.
+      if (tokens.isEmpty) return false;
+      var hits = 0;
+      for (final t in tokens) {
+        if (hay.contains(t)) {
+          hits += 1;
+          continue;
+        }
+        for (final word in hay.split(RegExp(r'[^a-z0-9]+'))) {
+          if (word.length >= 5 &&
+              t.length >= 5 &&
+              (word.startsWith(t.substring(0, t.length.clamp(0, 5))) ||
+                  t.startsWith(word.substring(0, word.length.clamp(0, 5))))) {
+            hits += 1;
+            break;
+          }
+        }
+      }
+      return hits >= (tokens.length >= 4 ? 2 : 1);
+    }).toList();
     return PlacesAutocompleteResult(
-      predictions: hits.isEmpty ? pool : hits,
+      predictions: hits.isEmpty ? const [] : hits,
       source: 'nominatim',
     );
   }
 
   @override
   Future<PlaceAddressParts?> placeDetails({required String placeId}) async {
-    final result = await autocomplete(input: '10', country: 'uk');
-    for (final p in result.predictions) {
+    // Why: look up by id directly — autocomplete filters can hide short queries.
+    final uk = await autocomplete(input: 'Downing', country: 'uk');
+    final ng = await autocomplete(input: 'Moleye', country: 'ng');
+    for (final p in [...uk.predictions, ...ng.predictions]) {
       if (p.placeId == placeId) return p.parts;
     }
     return null;
+  }
+
+  @override
+  Future<PlaceAddressParts?> reverseGeocode({
+    required double latitude,
+    required double longitude,
+    required String country,
+  }) async {
+    final isNg = country == 'nigeria' || country == 'ng';
+    if (isNg) {
+      return const PlaceAddressParts(
+        houseNumber: '24',
+        street: 'Moleye Street',
+        city: 'Lagos',
+        region: 'Lagos',
+        fullText: '24 Moleye Street, Yaba, Lagos, Nigeria',
+      );
+    }
+    return const PlaceAddressParts(
+      houseNumber: '15',
+      street: 'Woodfield Business Centre',
+      line2: 'Carr Hill',
+      city: 'Doncaster',
+      postalCode: 'DN4 8DE',
+      fullText:
+          'Suit 15 Woodfield Business Centre, Carr Hill, Doncaster DN4 8DE, UK',
+      lat: 53.508,
+      lng: -1.128,
+    );
+  }
+
+  @override
+  Future<({double lat, double lng})?> geocodeUkPostcode(String postalCode) async {
+    final code = postalCode.trim().toUpperCase().replaceAll(' ', '');
+    if (code.startsWith('SW1')) return (lat: 51.5034, lng: -0.1276);
+    if (code.startsWith('WC1')) return (lat: 51.52, lng: -0.1246);
+    if (code.startsWith('DN4')) return (lat: 53.508, lng: -1.128);
+    if (code.isEmpty) return null;
+    return (lat: 51.5074, lng: -0.1278);
   }
 }

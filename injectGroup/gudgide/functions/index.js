@@ -97,7 +97,10 @@ const {
 const { planPublicProfileSync, nametagFromUser } = require("./lib/publicProfile");
 const { reactionDocId, legacyReactionMatches } = require("./lib/chatReactions");
 const { getAppGuide, normalizeAppActions } = require("./lib/siteGuide");
-const { autocompleteAddress } = require("./lib/places");
+const {
+  autocompleteAddress,
+  reverseGeocodeAddress,
+} = require("./lib/places");
 const {
   REPORTING_EMAIL,
   sendMail,
@@ -2790,6 +2793,35 @@ exports.uploadIdentityImage = onCall(
 /**
  * Structured address parts for a Google place id (house number, street, …).
  */
+exports.placesGeocode = onCall(
+  {
+    timeoutSeconds: 20,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const postalCode = String(request.data?.postalCode || "").trim();
+    const country = String(request.data?.country || "uk")
+      .trim()
+      .toLowerCase();
+    if (!postalCode) {
+      throw new HttpsError("invalid-argument", "postalCode required");
+    }
+    if (country !== "uk" && country !== "gb") {
+      return { ok: false, reason: "uk_only" };
+    }
+    const { geocodeUkPostcode } = require("./lib/places");
+    try {
+      return await geocodeUkPostcode(postalCode);
+    } catch (err) {
+      console.error("places_geocode_failed", err?.message || String(err));
+      throw new HttpsError("internal", err?.message || "geocode_failed");
+    }
+  },
+);
+
 exports.placesPlaceDetails = onCall(
   {
     timeoutSeconds: 30,
@@ -2816,6 +2848,52 @@ exports.placesPlaceDetails = onCall(
       throw new HttpsError(
         "internal",
         err?.message || "address_details_failed",
+      );
+    }
+  },
+);
+
+/**
+ * Reverse-geocode GPS for Address Find me (UK / Nigeria).
+ */
+exports.placesReverseGeocode = onCall(
+  {
+    timeoutSeconds: 30,
+    memory: "256MiB",
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const latitude = Number(request.data?.latitude);
+    const longitude = Number(request.data?.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw new HttpsError("invalid-argument", "latitude and longitude required");
+    }
+    const country = String(request.data?.country || "uk")
+      .trim()
+      .toLowerCase();
+    const regionCode = country === "nigeria" || country === "ng" ? "ng" : "gb";
+    const key = String(process.env.GOOGLE_MAPS_API_KEY || "").trim();
+    try {
+      const result = await reverseGeocodeAddress({
+        latitude,
+        longitude,
+        regionCode,
+        mapsApiKey: key || undefined,
+      });
+      console.info("places_reverse_ok", {
+        regionCode,
+        ok: result.ok,
+        source: result.source || null,
+        reason: result.reason || null,
+      });
+      return result;
+    } catch (err) {
+      console.error("places_reverse_failed", err?.message || String(err));
+      throw new HttpsError(
+        "internal",
+        err?.message || "address_reverse_failed",
       );
     }
   },

@@ -43,5 +43,30 @@ void main() {
       expect(result.predictions, isNotEmpty);
       expect(result.source, 'nominatim');
     });
+
+    test('finds Woodfield despite mistyped long query', () async {
+      final client = FakePlacesClient();
+      final result = await client.autocomplete(
+        input: 'woodfiled business center carr hil',
+        country: 'uk',
+      );
+      expect(result.predictions, isNotEmpty);
+      expect(
+        result.predictions.first.fullText.toLowerCase(),
+        contains('woodfield'),
+      );
+    });
+
+    test('reverseGeocode returns a UK sample address', () async {
+      final client = FakePlacesClient();
+      final parts = await client.reverseGeocode(
+        latitude: 53.5,
+        longitude: -1.1,
+        country: 'uk',
+      );
+      expect(parts, isNotNull);
+      expect(parts!.street.toLowerCase(), contains('woodfield'));
+      expect(parts.postalCode, 'DN4 8DE');
+    });
   });
 }
