@@ -1,15 +1,21 @@
 /**
  * Address autocomplete + place details — Google Places API (New) first,
- * Nominatim fallback.
+ * then Nominatim, then Photon (Komoot). UK postcode-shaped queries also
+ * try postcodes.io.
  *
  * Why: Flutter web cannot call Google Places JSON APIs (CORS). A callable
- * keeps the Maps key server-side and still works when Places is not yet
- * enabled on the browser key (OSM fallback keeps the finder usable).
+ * keeps the Maps key server-side. Nominatim often rate-limits under burst
+ * typing from Cloud Functions, so Photon / postcodes.io keep the finder
+ * usable when `GOOGLE_MAPS_API_KEY` is unset.
  */
 
 const GOOGLE_AUTOCOMPLETE =
   "https://places.googleapis.com/v1/places:autocomplete";
 const NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search";
+const PHOTON_SEARCH = "https://photon.komoot.io/api/";
+const POSTCODES_IO = "https://api.postcodes.io/postcodes";
+
+const OSM_UA = "gudgide-address-finder/1.0 (team@gudgide.com)";
 
 /**
  * @typedef {{
@@ -47,8 +53,37 @@ async function autocompleteAddress({ input, regionCode, mapsApiKey }) {
     }
   }
 
-  const osm = await nominatimAutocomplete(q, region);
-  return { predictions: osm, source: osm.length ? "nominatim" : "none" };
+  // Why: UK users often type a postcode first; postcodes.io is cloud-friendly.
+  if (region === "gb" && looksLikeUkPostcode(q)) {
+    try {
+      const pc = await postcodesIoAutocomplete(q);
+      if (pc.length > 0) {
+        return { predictions: pc, source: "postcodes.io" };
+      }
+    } catch (err) {
+      console.warn("places_postcodes_io_failed", err?.message || String(err));
+    }
+  }
+
+  try {
+    const osm = await nominatimAutocomplete(q, region);
+    if (osm.length > 0) {
+      return { predictions: osm, source: "nominatim" };
+    }
+  } catch (err) {
+    console.warn("places_nominatim_failed", err?.message || String(err));
+  }
+
+  try {
+    const photon = await photonAutocomplete(q, region);
+    if (photon.length > 0) {
+      return { predictions: photon, source: "photon" };
+    }
+  } catch (err) {
+    console.warn("places_photon_failed", err?.message || String(err));
+  }
+
+  return { predictions: [], source: "none" };
 }
 
 /**
@@ -63,9 +98,13 @@ async function placeDetails({ placeId, mapsApiKey }) {
     return { ok: false, reason: "missing_place_id" };
   }
 
-  // Why: Nominatim autocomplete already embeds addressdetails on each
-  // prediction; osm: ids are place_id tokens that lookup cannot resolve.
-  if (id.startsWith("osm:")) {
+  // Why: Nominatim/Photon/postcodes predictions already embed components;
+  // osm: / photon: / pc: ids are not Google place resources.
+  if (
+    id.startsWith("osm:") ||
+    id.startsWith("photon:") ||
+    id.startsWith("pc:")
+  ) {
     return { ok: false, reason: "use_prediction_components" };
   }
 
@@ -186,7 +225,7 @@ async function nominatimAutocomplete(input, regionCode) {
   const res = await fetch(url, {
     headers: {
       // Why: Nominatim requires a valid identifying User-Agent.
-      "User-Agent": "gudgide-address-finder/1.0 (team@gudgide.com)",
+      "User-Agent": OSM_UA,
       Accept: "application/json",
     },
   });
@@ -207,6 +246,127 @@ async function nominatimAutocomplete(input, regionCode) {
       ...mapped,
     };
   });
+}
+
+/**
+ * Photon (Komoot) — OpenStreetMap-based fallback when Nominatim fails.
+ * Filter client-side to UK / Nigeria.
+ */
+async function photonAutocomplete(input, regionCode) {
+  const url = new URL(PHOTON_SEARCH);
+  url.searchParams.set("q", input);
+  url.searchParams.set("limit", "8");
+  url.searchParams.set("lang", "en");
+  const want = regionCode === "ng" ? "ng" : "gb";
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": OSM_UA,
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`photon_http_${res.status}`);
+  }
+  const data = await res.json();
+  const features = Array.isArray(data.features) ? data.features : [];
+  return features
+    .map((f, index) => mapPhotonFeature(f, index))
+    .filter((p) => p.fullText)
+    .filter((p) => !p.countryCode || p.countryCode === want)
+    .slice(0, 6);
+}
+
+function mapPhotonFeature(feature, index) {
+  const props = feature?.properties || {};
+  const houseNumber = String(props.housenumber || "");
+  const street = String(props.street || props.name || "");
+  const city = String(props.city || props.town || props.village || "");
+  const region = String(props.state || props.county || "");
+  const postalCode = String(props.postcode || "");
+  const countryCode = String(props.countrycode || "").toLowerCase();
+  const name = String(props.name || "");
+  const primary =
+    [houseNumber, street || name].filter(Boolean).join(" ").trim() || name;
+  const secondary = [city, region, postalCode, props.country]
+    .filter(Boolean)
+    .join(", ");
+  const fullText = [primary, secondary].filter(Boolean).join(", ");
+  const osmType = String(props.osm_type || "n").charAt(0);
+  const osmId = props.osm_id != null ? `${osmType}${props.osm_id}` : index;
+  return {
+    placeId: `photon:${osmId}`,
+    primaryText: primary,
+    secondaryText: secondary,
+    fullText,
+    houseNumber,
+    street: street || (houseNumber ? "" : name),
+    city,
+    region,
+    postalCode,
+    countryCode,
+  };
+}
+
+/** Loose UK postcode detector (outcode or full). */
+function looksLikeUkPostcode(raw) {
+  const q = String(raw || "").trim().toUpperCase().replace(/\s+/g, " ");
+  return /^(GIR\s?0AA|[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}|[A-Z]{1,2}\d[A-Z\d]?)$/.test(
+    q,
+  );
+}
+
+async function postcodesIoAutocomplete(input) {
+  const cleaned = String(input || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(cleaned) || cleaned === "GIR0AA") {
+    const res = await fetch(`${POSTCODES_IO}/${encodeURIComponent(cleaned)}`);
+    if (res.status === 404) return [];
+    if (!res.ok) throw new Error(`postcodes_io_http_${res.status}`);
+    const data = await res.json();
+    const row = data?.result;
+    if (!row) return [];
+    return [mapPostcodesIoResult(row)];
+  }
+  const res = await fetch(
+    `${POSTCODES_IO}/${encodeURIComponent(cleaned)}/autocomplete`,
+  );
+  if (!res.ok) throw new Error(`postcodes_io_auto_http_${res.status}`);
+  const data = await res.json();
+  const codes = Array.isArray(data?.result) ? data.result.slice(0, 6) : [];
+  const detailed = await Promise.all(
+    codes.map(async (code) => {
+      try {
+        const r = await fetch(`${POSTCODES_IO}/${encodeURIComponent(code)}`);
+        if (!r.ok) return null;
+        const body = await r.json();
+        return body?.result ? mapPostcodesIoResult(body.result) : null;
+      } catch (_) {
+        return null;
+      }
+    }),
+  );
+  return detailed.filter(Boolean);
+}
+
+function mapPostcodesIoResult(row) {
+  const postalCode = String(row.postcode || "");
+  const city = String(
+    row.admin_district || row.parish || row.nuts || row.region || "",
+  );
+  const region = String(row.region || row.european_electoral_region || "");
+  const primary = postalCode;
+  const secondary = [city, region, "United Kingdom"].filter(Boolean).join(", ");
+  return {
+    placeId: `pc:${postalCode.replace(/\s+/g, "")}`,
+    primaryText: primary,
+    secondaryText: secondary,
+    fullText: [primary, secondary].filter(Boolean).join(", "),
+    houseNumber: "",
+    street: "",
+    city,
+    region,
+    postalCode,
+    countryCode: "gb",
+  };
 }
 
 function mapNominatimAddress(address) {
@@ -245,4 +405,5 @@ module.exports = {
   mapNominatimAddress,
   splitHouseAndStreet,
   mapGoogleComponents,
+  looksLikeUkPostcode,
 };

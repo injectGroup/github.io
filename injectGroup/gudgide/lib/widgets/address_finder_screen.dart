@@ -442,6 +442,20 @@ class _AddressFinderScreenState extends State<AddressFinderScreen> {
                       ),
                     ),
                   ],
+                  if (!_searching &&
+                      _source != 'error' &&
+                      _source != 'none' &&
+                      _predictions.isEmpty &&
+                      _search.text.trim().length >= 2) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'No matches yet — try a street, area, or postcode, or '
+                      'fill the fields below.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   if (_predictions.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Material(

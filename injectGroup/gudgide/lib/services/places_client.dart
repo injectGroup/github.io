@@ -117,15 +117,21 @@ class CloudPlacesClient implements PlacesClient {
         'input': trimmed,
         'country': country,
       });
-      final data = Map<String, dynamic>.from(result.data as Map);
-      final raw = data['predictions'];
+      final data = _asStringKeyedMap(result.data);
+      if (data == null) {
+        debugPrint('placesAutocomplete: unexpected payload ${result.data}');
+        return const PlacesAutocompleteResult(
+          predictions: [],
+          source: 'error',
+        );
+      }
       final list = <PlacePrediction>[];
+      final raw = data['predictions'];
       if (raw is List) {
         for (final row in raw) {
-          if (row is Map) {
-            list.add(
-              PlacePrediction.fromMap(Map<String, dynamic>.from(row)),
-            );
+          final map = _asStringKeyedMap(row);
+          if (map != null) {
+            list.add(PlacePrediction.fromMap(map));
           }
         }
       }
@@ -151,18 +157,35 @@ class CloudPlacesClient implements PlacesClient {
   @override
   Future<PlaceAddressParts?> placeDetails({required String placeId}) async {
     final id = placeId.trim();
-    if (id.isEmpty || id.startsWith('osm:')) return null;
+    // Why: osm / photon / postcodes.io suggestions already carry components.
+    if (id.isEmpty ||
+        id.startsWith('osm:') ||
+        id.startsWith('photon:') ||
+        id.startsWith('pc:')) {
+      return null;
+    }
     try {
       final callable = _functions.httpsCallable('placesPlaceDetails');
       final result = await callable.call(<String, dynamic>{'placeId': id});
-      final data = Map<String, dynamic>.from(result.data as Map);
-      if (data['ok'] != true) return null;
+      final data = _asStringKeyedMap(result.data);
+      if (data == null || data['ok'] != true) return null;
       return PlaceAddressParts.fromMap(data);
     } catch (e, st) {
       debugPrint('placesPlaceDetails failed: $e\n$st');
       return null;
     }
   }
+}
+
+/// Why: Cloud Functions payloads on web/iOS can arrive as maps with dynamic
+/// keys (or nested JS maps). A hard `as Map` cast throws and looked like
+/// "search broken" with an empty result list + error source.
+Map<String, dynamic>? _asStringKeyedMap(Object? value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is Map) {
+    return value.map((key, dynamic val) => MapEntry('$key', val));
+  }
+  return null;
 }
 
 /// Offline / widget-test stand-in with a few UK + NG samples.
