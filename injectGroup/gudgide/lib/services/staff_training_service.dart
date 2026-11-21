@@ -7,26 +7,65 @@ class TutorialProgress {
   const TutorialProgress({
     this.openedAt,
     this.completedAt,
+    this.activeSeconds = 0,
+    this.markedRead = false,
   });
 
   final DateTime? openedAt;
   final DateTime? completedAt;
 
+  /// Accumulated foreground seconds while the tutorial sheet was open.
+  final int activeSeconds;
+
+  /// Explicit "Mark as read" — stronger signal than open alone.
+  final bool markedRead;
+
   bool get started => openedAt != null;
-  bool get completed => completedAt != null;
+  bool get completed => completedAt != null || markedRead;
 
   factory TutorialProgress.fromMap(Map<String, dynamic>? raw) {
     if (raw == null) return const TutorialProgress();
     return TutorialProgress(
       openedAt: _asDate(raw['openedAt']),
       completedAt: _asDate(raw['completedAt']),
+      activeSeconds: (raw['activeSeconds'] as num?)?.toInt() ?? 0,
+      markedRead: raw['markedRead'] == true || raw['completedAt'] != null,
     );
   }
 
   Map<String, dynamic> toMap() => {
         if (openedAt != null) 'openedAt': Timestamp.fromDate(openedAt!),
         if (completedAt != null) 'completedAt': Timestamp.fromDate(completedAt!),
+        'activeSeconds': activeSeconds,
+        'markedRead': markedRead,
       };
+}
+
+/// Whether dwell + mark-as-read make a real read likely.
+///
+/// Why: staff can tap Mark as read instantly — compare dwell to ~40% of the
+/// catalog estimate (floor 20s) before calling it likely.
+enum TutorialReadLikelihood { likely, unlikely, unknown }
+
+TutorialReadLikelihood tutorialReadLikelihood({
+  required TutorialProgress progress,
+  required int estimatedMinutes,
+}) {
+  if (!progress.started && !progress.completed) {
+    return TutorialReadLikelihood.unknown;
+  }
+  final need = (estimatedMinutes * 60 * 0.4).round().clamp(20, 30 * 60);
+  if (progress.activeSeconds >= need && progress.markedRead) {
+    return TutorialReadLikelihood.likely;
+  }
+  if (progress.markedRead && progress.activeSeconds < 15) {
+    return TutorialReadLikelihood.unlikely;
+  }
+  if (progress.activeSeconds >= need) return TutorialReadLikelihood.likely;
+  if (progress.completed || progress.started) {
+    return TutorialReadLikelihood.unlikely;
+  }
+  return TutorialReadLikelihood.unknown;
 }
 
 class StaffTrainingSessionProgress {
@@ -260,6 +299,7 @@ class StaffTrainingService {
     required String uid,
     required String tutorialId,
     String? sessionId,
+    int? activeSeconds,
   }) async {
     final now = FieldValue.serverTimestamp();
     final ref = _doc(uid);
@@ -267,18 +307,52 @@ class StaffTrainingService {
       'updatedAt': now,
       'libraryProgress.$tutorialId.openedAt': now,
       'libraryProgress.$tutorialId.completedAt': now,
+      'libraryProgress.$tutorialId.markedRead': true,
     };
+    if (activeSeconds != null && activeSeconds > 0) {
+      updates['libraryProgress.$tutorialId.activeSeconds'] = activeSeconds;
+    }
     if (sessionId != null) {
       updates['sessions.$sessionId.tutorialProgress.$tutorialId.openedAt'] =
           now;
       updates['sessions.$sessionId.tutorialProgress.$tutorialId.completedAt'] =
           now;
+      updates['sessions.$sessionId.tutorialProgress.$tutorialId.markedRead'] =
+          true;
+      if (activeSeconds != null && activeSeconds > 0) {
+        updates['sessions.$sessionId.tutorialProgress.$tutorialId.activeSeconds'] =
+            activeSeconds;
+      }
       updates['sessions.$sessionId.status'] = 'in_progress';
     }
     await ref.set(updates, SetOptions(merge: true));
     if (sessionId != null) {
       await _maybeCompleteSession(uid: uid, sessionId: sessionId);
     }
+  }
+
+  /// Persist dwell time without forcing mark-as-read.
+  Future<void> recordTutorialDwell({
+    required String uid,
+    required String tutorialId,
+    required int activeSeconds,
+    String? sessionId,
+  }) async {
+    if (activeSeconds <= 0) return;
+    final now = FieldValue.serverTimestamp();
+    final updates = <String, dynamic>{
+      'updatedAt': now,
+      'libraryProgress.$tutorialId.activeSeconds': activeSeconds,
+      'libraryProgress.$tutorialId.openedAt': now,
+    };
+    if (sessionId != null) {
+      updates['sessions.$sessionId.tutorialProgress.$tutorialId.activeSeconds'] =
+          activeSeconds;
+      updates['sessions.$sessionId.tutorialProgress.$tutorialId.openedAt'] =
+          now;
+      updates['sessions.$sessionId.status'] = 'in_progress';
+    }
+    await _doc(uid).set(updates, SetOptions(merge: true));
   }
 
   Future<void> _maybeCompleteSession({

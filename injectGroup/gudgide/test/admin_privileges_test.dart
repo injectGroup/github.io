@@ -118,4 +118,83 @@ void main() {
     expect(result.ok, isTrue);
     expect(store.privilegesByUid['helper'], ['feedback', 'safety']);
   });
+
+  test('FakeAdminAccess setStaffRoles can promote to superAdmin', () async {
+    final store = InMemoryAdminStore();
+    store.reset();
+    store.rolesByUid['boss'] = ['superAdmin'];
+    store.rolesByUid['helper'] = ['staff'];
+    final access = FakeAdminAccess(store: store);
+    final superS = SessionState();
+    superS.applyProfile(
+      UserProfile(uid: 'boss', email: 'boss@gudgide.com', emailVerified: true),
+    );
+    superS.applyAdminAccess(
+      roles: const ['superAdmin'],
+      bootstrapClaimed: true,
+      canSeeAdminSwitch: true,
+      isAdmin: true,
+      adminPrivileges: effectiveAdminPrivileges(roles: ['superAdmin']),
+    );
+
+    final result = await access.setStaffRoles(
+      superS,
+      userId: 'helper',
+      roles: const ['staff', 'superAdmin'],
+    );
+    expect(result.ok, isTrue);
+    expect(store.rolesByUid['helper'], ['staff', 'superAdmin']);
+  });
+
+  test('FakeAdminAccess setStaffRoles blocks demoting last super admin',
+      () async {
+    final store = InMemoryAdminStore();
+    store.reset();
+    store.rolesByUid['boss'] = ['superAdmin'];
+    store.rolesByUid['only'] = ['staff', 'superAdmin'];
+    final access = FakeAdminAccess(store: store);
+    final superS = SessionState();
+    superS.applyProfile(
+      UserProfile(uid: 'boss', email: 'boss@gudgide.com', emailVerified: true),
+    );
+    superS.applyAdminAccess(
+      roles: const ['superAdmin'],
+      bootstrapClaimed: true,
+      canSeeAdminSwitch: true,
+      isAdmin: true,
+      adminPrivileges: effectiveAdminPrivileges(roles: ['superAdmin']),
+    );
+
+    // Why: boss is also super — demoting "only" is fine when another remains.
+    final ok = await access.setStaffRoles(
+      superS,
+      userId: 'only',
+      roles: const ['staff'],
+    );
+    expect(ok.ok, isTrue);
+    expect(store.rolesByUid['only'], ['staff']);
+
+    // Last remaining super besides self cannot demote self via this API anyway;
+    // demoting the only other when boss is the sole remaining is already done.
+    store.rolesByUid['boss'] = ['superAdmin'];
+    store.rolesByUid.remove('only');
+    store.rolesByUid['last'] = ['staff', 'superAdmin'];
+    // Simulate only one other super with no boss in store as super for target
+    // last — boss demotes last while boss remains → ok.
+    final demote = await access.setStaffRoles(
+      superS,
+      userId: 'last',
+      roles: const ['staff'],
+    );
+    expect(demote.ok, isTrue);
+
+    store.rolesByUid.remove('boss');
+    store.rolesByUid['lonely'] = ['staff', 'superAdmin'];
+    final blocked = await access.setStaffRoles(
+      superS,
+      userId: 'lonely',
+      roles: const ['staff'],
+    );
+    expect(blocked.ok, isFalse);
+  });
 }

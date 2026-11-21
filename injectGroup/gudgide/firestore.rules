@@ -477,9 +477,11 @@ service cloud.firestore {
     }
 
     // Staff Knowledge Hub training progress (tutorials + privilege sessions).
+    // Why: super admin opens peer Staff ID knowledge honesty; self always reads own.
     match /staffTraining/{userId} {
       allow read: if signedIn() && (uid() == userId || hasRole('superAdmin'));
-      allow create, update: if signedIn() && uid() == userId && isStaff();
+      allow create, update: if signedIn() &&
+        ((uid() == userId && isStaff()) || hasRole('superAdmin'));
       allow delete: if false;
     }
 

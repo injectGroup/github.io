@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/staff_profile_screen.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -167,9 +168,22 @@ class _StaffPrivilegeTileState extends State<_StaffPrivilegeTile> {
               '$granted privilege${granted == 1 ? '' : 's'}',
             ].join(' · '),
           ),
-          trailing: TextButton(
-            onPressed: () => setState(() => _expanded = !_expanded),
-            child: Text(_expanded ? 'Hide' : 'Edit'),
+          trailing: Wrap(
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: () => StaffProfileScreen.open(
+                  context,
+                  session: widget.session,
+                  subjectUid: widget.row.uid,
+                ),
+                child: const Text('Staff ID'),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _expanded = !_expanded),
+                child: Text(_expanded ? 'Hide' : 'Edit'),
+              ),
+            ],
           ),
         ),
         if (_expanded) ...[
@@ -189,6 +203,17 @@ class _StaffPrivilegeTileState extends State<_StaffPrivilegeTile> {
             child: FilledButton(
               onPressed: _busy ? null : _save,
               child: Text(_busy ? 'Saving…' : 'Save privileges'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => StaffProfileScreen.open(
+                context,
+                session: widget.session,
+                subjectUid: widget.row.uid,
+              ),
+              child: const Text('Open Staff ID · roles & stats'),
             ),
           ),
           const Divider(height: 24),

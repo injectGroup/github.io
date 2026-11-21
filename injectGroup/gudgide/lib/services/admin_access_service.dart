@@ -79,6 +79,13 @@ abstract class AdminAccessClient {
     required List<String> privileges,
   });
 
+  /// Super admin: assign account roles (staff / partner / superAdmin).
+  Future<AdminSwitchResult> setStaffRoles(
+    SessionState session, {
+    required String userId,
+    required List<String> roles,
+  });
+
   /// Staff users eligible for privilege editing (uid → email / name).
   Stream<List<StaffPrivilegeRow>> watchStaffMembers({int limit = 40});
 }
@@ -348,6 +355,61 @@ class FakeAdminAccess implements AdminAccessClient {
         .toList()
       ..sort();
     _store.privilegesByUid[uid] = next;
+    return const AdminSwitchResult(ok: true);
+  }
+
+  @override
+  Future<AdminSwitchResult> setStaffRoles(
+    SessionState session, {
+    required String userId,
+    required List<String> roles,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can change roles.',
+      );
+    }
+    final uid = userId.trim();
+    if (uid.isEmpty) {
+      return const AdminSwitchResult(ok: false, message: 'User required');
+    }
+    if (uid == session.profile.uid) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'You cannot change your own roles from here.',
+      );
+    }
+    final allowed = {'staff', 'superAdmin', 'partner'};
+    final next = roles
+        .map((e) => e.trim())
+        .where(allowed.contains)
+        .toSet()
+        .toList();
+    if (next.contains('superAdmin') && !next.contains('staff')) {
+      next.add('staff');
+    }
+    if (next.isEmpty) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'At least one role is required.',
+      );
+    }
+    next.sort();
+    final wasSuper =
+        (_store.rolesByUid[uid] ?? const []).contains('superAdmin');
+    if (wasSuper && !next.contains('superAdmin')) {
+      final otherSupers = _store.rolesByUid.entries
+          .where((e) => e.key != uid && e.value.contains('superAdmin'))
+          .length;
+      if (otherSupers == 0) {
+        return const AdminSwitchResult(
+          ok: false,
+          message: 'Cannot remove the last super admin.',
+        );
+      }
+    }
+    _store.rolesByUid[uid] = next;
     return const AdminSwitchResult(ok: true);
   }
 
@@ -722,6 +784,42 @@ class AdminAccessService implements AdminAccessClient {
       return const AdminSwitchResult(
         ok: false,
         message: 'Could not update privileges.',
+      );
+    } on FirebaseFunctionsException catch (e) {
+      return AdminSwitchResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminSwitchResult(ok: false, message: '$e');
+    }
+  }
+
+  @override
+  Future<AdminSwitchResult> setStaffRoles(
+    SessionState session, {
+    required String userId,
+    required List<String> roles,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can change roles.',
+      );
+    }
+    final uid = userId.trim();
+    if (uid.isEmpty) {
+      return const AdminSwitchResult(ok: false, message: 'User required');
+    }
+    try {
+      final response = await _functions.httpsCallable('setStaffRoles').call({
+        'userId': uid,
+        'roles': roles,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      if (data['ok'] == true) {
+        return const AdminSwitchResult(ok: true);
+      }
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Could not update roles.',
       );
     } on FirebaseFunctionsException catch (e) {
       return AdminSwitchResult(ok: false, message: e.message ?? e.code);

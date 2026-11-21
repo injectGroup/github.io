@@ -4677,6 +4677,12 @@ exports.setAdminPrivileges = onCall(async (request) => {
   return adminOps.setAdminPrivileges(db, uid, request.data || {});
 });
 
+/** Super admin: assign staff / superAdmin / partner roles on an account. */
+exports.setStaffRoles = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.setStaffRoles(db, uid, request.data || {});
+});
+
 /** Public/auth: which destination ISO codes are live (defaults to GB). */
 exports.getLaunchedDestinations = onCall(async () => {
   return destinationLaunch.getLaunchedDestinations(db);

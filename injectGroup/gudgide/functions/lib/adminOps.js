@@ -325,6 +325,79 @@ async function setAdminPrivileges(db, actorUid, { userId, privileges }) {
   return { ok: true, userId: uid, privileges: next };
 }
 
+/**
+ * Super admin assigns account roles (staff / superAdmin). Promote carefully —
+ * another superAdmin cannot demote the last remaining owner without a transfer.
+ */
+async function setStaffRoles(db, actorUid, { userId, roles }) {
+  await requireSuperAdmin(db, actorUid);
+  const uid = String(userId || "").trim();
+  if (!uid) throw new HttpsError("invalid-argument", "userId required");
+  if (uid === actorUid) {
+    throw new HttpsError(
+      "failed-precondition",
+      "You cannot change your own roles from here"
+    );
+  }
+  const raw = Array.isArray(roles) ? roles : [];
+  const allowed = new Set(["staff", "superAdmin", "partner"]);
+  const next = [
+    ...new Set(
+      raw
+        .map((r) => String(r || "").trim())
+        .filter((r) => allowed.has(r))
+    ),
+  ];
+  if (!next.includes("staff") && !next.includes("superAdmin") && !next.includes("partner")) {
+    throw new HttpsError(
+      "invalid-argument",
+      "At least one of staff, superAdmin, or partner is required"
+    );
+  }
+  // Why: superAdmin implies staff clearance for console access.
+  if (next.includes("superAdmin") && !next.includes("staff")) {
+    next.push("staff");
+  }
+  next.sort();
+
+  const userRef = db.collection("users").doc(uid);
+  const snap = await userRef.get();
+  if (!snap.exists) throw new HttpsError("not-found", "User not found");
+
+  if (!next.includes("superAdmin")) {
+    const supers = await db
+      .collection("users")
+      .where("roles", "array-contains", "superAdmin")
+      .limit(5)
+      .get();
+    const otherSupers = supers.docs.filter((d) => d.id !== uid);
+    const targetWasSuper = (snap.data()?.roles || []).includes("superAdmin");
+    if (targetWasSuper && otherSupers.length === 0) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Cannot remove the last super admin"
+      );
+    }
+  }
+
+  await userRef.set(
+    {
+      roles: next,
+      rolesUpdatedAt: FieldValue.serverTimestamp(),
+      rolesUpdatedByUid: actorUid,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  if (next.includes("staff") || next.includes("superAdmin")) {
+    const priv = next.includes("superAdmin")
+      ? ASSIGNABLE_ADMIN_PRIVILEGES
+      : snap.data()?.adminPrivileges || [];
+    await ensureStaffTrainingSessions(db, uid, priv).catch(() => {});
+  }
+  return { ok: true, userId: uid, roles: next };
+}
+
 /** Privilege → training session ids (mirrors staff_training_catalog.dart). */
 const TRAINING_BY_PRIVILEGE = {
   dashboard: "session.dashboard",
@@ -376,6 +449,7 @@ module.exports = {
   setClusterStatus,
   revokeAdminInvite,
   setAdminPrivileges,
+  setStaffRoles,
   ASSIGNABLE_ADMIN_PRIVILEGES,
   normalizeEmail,
 };

@@ -129,4 +129,44 @@ void main() {
       );
     });
   });
+
+  group('tutorialReadLikelihood', () {
+    test('unknown when never opened', () {
+      expect(
+        tutorialReadLikelihood(
+          progress: const TutorialProgress(),
+          estimatedMinutes: 5,
+        ),
+        TutorialReadLikelihood.unknown,
+      );
+    });
+
+    test('unlikely when marked read with almost no dwell', () {
+      expect(
+        tutorialReadLikelihood(
+          progress: TutorialProgress(
+            openedAt: DateTime.utc(2026, 1, 1),
+            markedRead: true,
+            activeSeconds: 3,
+          ),
+          estimatedMinutes: 5,
+        ),
+        TutorialReadLikelihood.unlikely,
+      );
+    });
+
+    test('likely when dwell meets threshold and marked read', () {
+      expect(
+        tutorialReadLikelihood(
+          progress: TutorialProgress(
+            openedAt: DateTime.utc(2026, 1, 1),
+            markedRead: true,
+            activeSeconds: 150,
+          ),
+          estimatedMinutes: 5,
+        ),
+        TutorialReadLikelihood.likely,
+      );
+    });
+  });
 }

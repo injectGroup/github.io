@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/staff_knowledge_catalog.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
@@ -42,13 +44,19 @@ class _StaffTutorialSheet extends StatefulWidget {
   State<_StaffTutorialSheet> createState() => _StaffTutorialSheetState();
 }
 
-class _StaffTutorialSheetState extends State<_StaffTutorialSheet> {
+class _StaffTutorialSheetState extends State<_StaffTutorialSheet>
+    with WidgetsBindingObserver {
   bool _busy = false;
   bool _marked = false;
+  late DateTime _openedAt;
+  Timer? _tick;
+  int _activeSeconds = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _openedAt = DateTime.now();
     widget.service
         .markTutorialOpened(
           uid: widget.uid,
@@ -56,21 +64,65 @@ class _StaffTutorialSheetState extends State<_StaffTutorialSheet> {
           sessionId: widget.sessionId,
         )
         .catchError((_) {});
+    // Why: 5s ticks keep dwell honest without writing Firestore every second.
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      setState(() {
+        _activeSeconds = DateTime.now().difference(_openedAt).inSeconds;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    final seconds = DateTime.now().difference(_openedAt).inSeconds;
+    if (seconds > 0) {
+      unawaited(
+        widget.service.recordTutorialDwell(
+          uid: widget.uid,
+          tutorialId: widget.tutorial.id,
+          activeSeconds: seconds,
+          sessionId: widget.sessionId,
+        ),
+      );
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      final seconds = DateTime.now().difference(_openedAt).inSeconds;
+      unawaited(
+        widget.service.recordTutorialDwell(
+          uid: widget.uid,
+          tutorialId: widget.tutorial.id,
+          activeSeconds: seconds,
+          sessionId: widget.sessionId,
+        ),
+      );
+    }
   }
 
   Future<void> _complete() async {
     if (_busy) return;
     setState(() => _busy = true);
+    final seconds = DateTime.now().difference(_openedAt).inSeconds;
     try {
       await widget.service.markTutorialCompleted(
         uid: widget.uid,
         tutorialId: widget.tutorial.id,
         sessionId: widget.sessionId,
+        activeSeconds: seconds,
       );
       if (mounted) {
         setState(() {
           _marked = true;
           _busy = false;
+          _activeSeconds = seconds;
         });
       }
     } catch (e) {
@@ -95,6 +147,9 @@ class _StaffTutorialSheetState extends State<_StaffTutorialSheet> {
     final theme = Theme.of(context);
     final t = widget.tutorial;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final dwell = _activeSeconds > 0
+        ? _activeSeconds
+        : DateTime.now().difference(_openedAt).inSeconds;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottom),
@@ -105,7 +160,8 @@ class _StaffTutorialSheetState extends State<_StaffTutorialSheet> {
               Text(t.title, style: theme.textTheme.titleLarge),
               const SizedBox(height: 4),
               Text(
-                '${t.category.label} · ~${t.estimatedMinutes} min',
+                '${t.category.label} · ~${t.estimatedMinutes} min · '
+                '${dwell}s on this page',
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
