@@ -16,7 +16,7 @@ gudgide is a free community and AI guide for people moving between Nigeria and t
 ## The sign-up steps
 | Step | What it does |
 | --- | --- |
-| Location | Optional. Allow location once, or choose a country yourself. Any country is accepted. |
+| Location | Optional. Used while the app is open for sign-up corridor suggestion, Discover Near Me, and Address Finder Find me. You can decline and set country/address yourself. Any country is accepted. |
 | 18+ | Confirm you are 18 or older. |
 | VPN | A server check on the internet address. A device that shows a VPN, proxy or Tor signal may be stopped here. Turn it off and re-check. |
 

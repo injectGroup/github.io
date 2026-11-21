@@ -313,7 +313,7 @@ class LegalDocuments {
             'What you tell the guide: your onboarding conversation, questions in chat, Journey task answers, and files you attach;',
             'Your content: community chat messages and photos, reactions, Workspace calendar entries and notes, relocation vault documents, and feedback you send us;',
             'Payments: your plan, the product, amount, currency, date, and status of each payment. Payments are taken by payment providers. We keep a record of the payment, not your full card number;',
-            'Location at sign-up (optional): if you allow it, a one-time check of your device location to suggest which country guidance to show and to spot a VPN. You can decline and choose your country yourself; we do not track your location afterwards;',
+            'Location while you use the app (optional): if you allow it, we use your device location to suggest Nigeria or UK guidance at sign-up, to show Discover amenities near you, and to fill your address when you tap Find me. You can decline and set your country or address yourself. We do not track your location in the background;',
             'Safety and security signals: your IP address, a random identifier created for your installation of the app, device and browser type, sign-in times, and one-way coded versions of your email address, phone number, and identity number;',
             'Community activity: strikes, Community Trust Score, badges, and helpful reactions.',
           ],

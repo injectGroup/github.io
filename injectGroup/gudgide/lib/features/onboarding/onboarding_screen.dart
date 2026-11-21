@@ -257,7 +257,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _vpnCheckBusy = false;
 
   static const _accessGatePrompt =
-      'Quick check before we start. We’ll ask to use your location once, or you can choose your country yourself. Then a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live.';
+      'Quick check before we start. We’ll ask to use your location to suggest Nigeria or UK guidance (you can choose your country yourself). The same permission can later help Discover show amenities near you and fill your address with Find me. Then a yes that you’re 18+, and a yes that you’re not on a VPN. Then we’ll ask you to declare your passport nationality and where you live.';
 
   bool get _needsAccountComposer =>
       _gateStage == _AccessGateStage.firstName ||

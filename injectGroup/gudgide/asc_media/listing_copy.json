@@ -12,7 +12,7 @@
   "primaryCategory": "Lifestyle",
   "secondaryCategory": "Education",
   "whatsNew": "Welcome to gudgide 1.0 — AI companion, community chat, Journey milestones, Discover directory, and Workspace for your UK diaspora path.",
-  "reviewNotes": "No demo account is needed: create an account in the app with an email and the code we send. gudgide serves people in the UK and Nigeria. On sign-up it offers to use location to suggest a country (optional, you can choose a country instead) and checks for VPN, proxy or private relay use. If a VPN is detected, turn it off and re-check, or contact team@gudgide.com. Community chat has report and block tools (Community Rules, section 6). The AI guide asks the user for permission in chat before it replies.",
+  "reviewNotes": "No demo account is needed: create an account in the app with an email and the code we send. gudgide serves people in the UK and Nigeria. Location is optional and used while the app is open to suggest Nigeria or UK guidance at sign-up, to show Discover amenities near you, and to fill your address with Find me (you can decline and set country or address yourself). Sign-up also checks for VPN, proxy or private relay use. If a VPN is detected, turn it off and re-check, or contact team@gudgide.com. Community chat has report and block tools (Community Rules, section 6). The AI guide asks the user for permission in chat before it replies. On Discover, try Near Me radius/categories and Settlement Essentials (OISC / Journey CTAs).",
   "screenshotCaptions": [
     {
       "id": "01_hero",

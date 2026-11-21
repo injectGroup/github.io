@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Why: onboarding access gate requires a real device location for NG|UK routing. -->
+    <!-- Why: When-in-use location for onboarding corridor suggestion, Discover Near Me, and Address Finder Find me. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Why: profile + journey workspace image picks / captures (image_picker). -->

@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>gudgide uses your location once at sign-up to suggest whether to show Nigeria or UK guidance and to check that your device location matches your internet connection. You can decline and choose your country yourself.</string>
+	<string>gudgide uses your location while you use the app to suggest Nigeria or UK guidance at sign-up, to show Discover amenities near you, and to fill your address when you tap Find me. You can decline and set your country or address yourself.</string>
 	<!-- Why: geolocator links Always APIs Apple scans for; app only requests WhenInUse, but ITMS-90683 still requires this purpose string. -->
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>gudgide uses your location once during onboarding to suggest Nigeria or UK guidance. We only use location while you use the app. You can decline and choose your country yourself.</string>
+	<string>gudgide uses your location only while you use the app — for sign-up guidance, Discover near-me results, and Find me on the address form. We do not track you in the background. You can decline and set your country or address yourself.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>gudgide uses the camera so you can attach photos to your profile and journey workspace tasks.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
