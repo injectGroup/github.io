@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
+import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/features/admin/admin_dashboard_panel.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/admin_module_shell.dart';
 import 'package:gudgide/features/admin/admin_notifications_panel.dart';
+import 'package:gudgide/features/admin/customers_directory_panel.dart';
 import 'package:gudgide/features/admin/escalation_queue_panel.dart';
 import 'package:gudgide/features/admin/feedback_inbox_panel.dart';
 import 'package:gudgide/features/admin/journey_insights_panel.dart';
@@ -51,6 +53,7 @@ class _AdminScreenState extends State<AdminScreen> {
   List<AdminConsoleTab> _visible = const [];
   int _index = 0;
   String? _module;
+  String? _customerUid;
   VoidCallback? _focusListener;
 
   bool get _isSuper => widget.session.roles.contains('superAdmin');
@@ -58,6 +61,8 @@ class _AdminScreenState extends State<AdminScreen> {
       _isSuper || widget.session.roles.contains('staff');
   bool get _isPartnerOnly =>
       !_isStaff && widget.session.roles.contains('partner');
+  bool get _canViewCustomerPii =>
+      customerCanViewPersonalDetails(widget.session.roles);
 
   /// Human-readable role under the header photo (no legal name required).
   String get _roleLabel {
@@ -85,6 +90,7 @@ class _AdminScreenState extends State<AdminScreen> {
       setState(() {
         _index = i;
         _module = openInbox ? null : target.module;
+        _customerUid = openInbox ? null : target.customerUid;
       });
       AdminFocus.pending.value = null;
       // Why: deep link admin.notifications pushes Alerts like the Profile bell.
@@ -210,6 +216,7 @@ class _AdminScreenState extends State<AdminScreen> {
             setState(() {
               _index = i;
               _module = null;
+              _customerUid = null;
             });
           },
         ),
@@ -220,7 +227,8 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget _buildTab(AdminConsoleTab tab) {
     // Why: ValueKey forces a fresh module shell per section so Dashboard
     // selection state cannot leak into Safety and blank the body.
-    final key = ValueKey('admin-shell-${tab.name}');
+    // Include customer deep-link uid so CustomersPanel remounts when focus changes.
+    final key = ValueKey('admin-shell-${tab.name}-${_customerUid ?? ''}');
     return switch (tab) {
       AdminConsoleTab.dashboard => AdminModuleShell(
           key: key,
@@ -237,7 +245,18 @@ class _AdminScreenState extends State<AdminScreen> {
               subtitle: 'Ops snapshot',
               builder: (_) => AdminDashboardPanel(
                 isSuperAdmin: _isSuper,
+                canViewCustomerPii: _canViewCustomerPii,
                 onOpenNotifications: _openNotifications,
+              ),
+            ),
+            AdminModule(
+              id: 'customers',
+              label: 'Customers',
+              icon: GudgideIcons.groups,
+              subtitle: _canViewCustomerPii ? 'Full PII' : 'Ops-safe',
+              builder: (_) => CustomersDirectoryPanel(
+                canViewPersonalDetails: _canViewCustomerPii,
+                initialOpenUid: _customerUid,
               ),
             ),
             AdminModule(
@@ -297,8 +316,10 @@ class _AdminScreenState extends State<AdminScreen> {
               id: 'escalations',
               label: 'HITL',
               icon: GudgideIcons.supportAgent,
-              builder: (_) => const SingleChildScrollView(
-                child: EscalationQueuePanel(),
+              builder: (_) => SingleChildScrollView(
+                child: EscalationQueuePanel(
+                  canViewPersonalDetails: _canViewCustomerPii,
+                ),
               ),
             ),
             if (_isSuper)
@@ -391,8 +412,10 @@ class _AdminScreenState extends State<AdminScreen> {
               id: 'relocation',
               label: 'Relocation',
               icon: GudgideIcons.flightTakeoff,
-              builder: (_) => const SingleChildScrollView(
-                child: RelocationProfilesPanel(),
+              builder: (_) => SingleChildScrollView(
+                child: RelocationProfilesPanel(
+                  canViewPersonalDetails: _canViewCustomerPii,
+                ),
               ),
             ),
           ],

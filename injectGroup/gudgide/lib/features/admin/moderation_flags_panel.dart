@@ -92,7 +92,10 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AdminMemberLabel(userId: f.userId),
+                      AdminMemberLabel(
+                        userId: f.userId,
+                        canViewPersonalDetails: widget.isSuperAdmin,
+                      ),
                       if (f.roomId.isNotEmpty)
                         Text('Room ${f.roomId}'),
                       Text(f.text),

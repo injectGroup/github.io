@@ -39,7 +39,7 @@ Nested Discover listings may use a **lighter nested** fill (`surfaceContainerHig
 | Journey | Journey (+ pathway · corridor) | Overview (active stage · optional target); **Stages** title + full-bleed stage rows (exception) | Actions · Badges (when present) |
 | Discover | Discover title | About this directory | Listings · Meet & Greet · Categories |
 | Workspace | Calendar chrome on scaffold background (day/week/month) | — | Rescue (when falling behind); Notes live on pushed `WorkspaceNotesScreen` |
-| Admin | Sticky “Admin” + role badge + bottom `NavigationBar` + module chips | Per-tab intro (Dashboard / Safety / …) | Modular panels via `AdminModuleShell` + `AppSectionCard`; Dashboard KPIs; Alerts open as a pushed screen from the bell (Profile pattern); deletion stays priority `errorContainer` on Dashboard |
+| Admin | Sticky “Admin” + role badge + bottom `NavigationBar` + module chips | Per-tab intro (Dashboard / Safety / …) | Modular panels via `AdminModuleShell` + `AppSectionCard`; Dashboard KPIs + **Customers** module (role-scoped CRM); Alerts open as a pushed screen from the bell (Profile pattern); deletion stays priority `errorContainer` on Dashboard |
 
 ## Anti-regression (agents & humans)
 

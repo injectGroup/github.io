@@ -6,9 +6,14 @@ import 'package:gudgide/widgets/top_notice.dart';
 
 /// HITL / AI-reply / knowledge escalations (excluding member_report).
 class EscalationQueuePanel extends StatefulWidget {
-  const EscalationQueuePanel({super.key, this.service});
+  const EscalationQueuePanel({
+    super.key,
+    this.service,
+    this.canViewPersonalDetails = false,
+  });
 
   final EscalationQueueService? service;
+  final bool canViewPersonalDetails;
 
   @override
   State<EscalationQueuePanel> createState() => _EscalationQueuePanelState();
@@ -68,7 +73,11 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (c.userId.isNotEmpty)
-                        AdminMemberLabel(userId: c.userId),
+                        AdminMemberLabel(
+                          userId: c.userId,
+                          canViewPersonalDetails:
+                              widget.canViewPersonalDetails,
+                        ),
                       Text(c.snippet),
                       if (c.createdAt != null)
                         Text(c.createdAt!.toIso8601String()),

@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
+import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -18,12 +20,16 @@ class AdminDashboardPanel extends StatefulWidget {
   const AdminDashboardPanel({
     super.key,
     this.isSuperAdmin = false,
+    this.canViewCustomerPii = false,
     this.firestore,
     this.directory,
     this.onOpenNotifications,
   });
 
   final bool isSuperAdmin;
+
+  /// Super admin only — staff see ops-safe registration rows (App Store gate).
+  final bool canViewCustomerPii;
   final FirebaseFirestore? firestore;
   final AdminMemberDirectory? directory;
   final VoidCallback? onOpenNotifications;
@@ -170,7 +176,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                               detail:
                                   '${data.emailVerified} email verified',
                               accent: scheme.primary,
-                              onTap: () {},
+                              onTap: () => AdminFocus.requestCustomers(),
                             ),
                             _KpiCard(
                               width: tileW,
@@ -226,6 +232,14 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                       title: 'Across the console',
                       child: Column(
                         children: [
+                          _SectionSummaryTile(
+                            icon: GudgideIcons.groups,
+                            title: 'Customers',
+                            detail: widget.canViewCustomerPii
+                                ? '${data.registrations} members · full PII'
+                                : '${data.registrations} members · ops-safe',
+                            onTap: () => AdminFocus.requestCustomers(),
+                          ),
                           _SectionSummaryTile(
                             icon: GudgideIcons.document,
                             title: 'Knowledge',
@@ -324,26 +338,49 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                           if (rows.isEmpty) {
                             return const Text('No members yet');
                           }
+                          final canPii = widget.canViewCustomerPii;
                           return Column(
                             children: [
                               for (final m in rows)
                                 ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: ProfilePhotoAvatar(
-                                    photoUrl: m.profilePhotoUrl,
-                                    radius: 18,
+                                  leading: canPii
+                                      ? ProfilePhotoAvatar(
+                                          photoUrl: m.profilePhotoUrl,
+                                          radius: 18,
+                                        )
+                                      : CircleAvatar(
+                                          radius: 18,
+                                          child: Icon(
+                                            GudgideIcons.groups,
+                                            size: 18,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                  title: Text(
+                                    CustomerDisplay.title(
+                                      canViewPersonalDetails: canPii,
+                                      uid: m.uid,
+                                      fullLegalName: m.fullLegalName,
+                                      email: m.email,
+                                    ),
                                   ),
-                                  title: Text(m.displayName),
                                   subtitle: Text(
-                                    [
-                                      m.email.isEmpty
-                                          ? 'No email on file'
-                                          : m.email,
-                                      m.emailVerified
-                                          ? 'verified'
-                                          : 'unverified',
-                                      m.planTier == 'plus' ? 'Plus' : 'Free',
-                                    ].join(' · '),
+                                    CustomerDisplay.subtitle(
+                                      canViewPersonalDetails: canPii,
+                                      uid: m.uid,
+                                      email: m.email,
+                                      planTier: m.planTier,
+                                      emailVerified: m.emailVerified,
+                                    ),
+                                  ),
+                                  trailing: const Icon(
+                                    GudgideIcons.chevronRight,
+                                  ),
+                                  onTap: () => CustomerProfileScreen.open(
+                                    context,
+                                    uid: m.uid,
+                                    canViewPersonalDetails: canPii,
                                   ),
                                 ),
                             ],

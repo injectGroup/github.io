@@ -1,0 +1,109 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/customer_privacy.dart';
+import 'package:gudgide/features/admin/admin_console_tab.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
+
+void main() {
+  group('customerCanViewPersonalDetails', () {
+    test('superAdmin only', () {
+      expect(customerCanViewPersonalDetails(['superAdmin']), isTrue);
+      expect(customerCanViewPersonalDetails(['staff']), isFalse);
+      expect(customerCanViewPersonalDetails(['staff', 'partner']), isFalse);
+      expect(customerCanViewPersonalDetails([]), isFalse);
+    });
+  });
+
+  group('CustomerDisplay', () {
+    test('staff title uses opaque code without email or legal name', () {
+      final title = CustomerDisplay.title(
+        canViewPersonalDetails: false,
+        uid: 'abc123uid',
+        fullLegalName: 'Ada Lovelace',
+        email: 'ada@gudgide.com',
+      );
+      expect(title, startsWith('Customer M-'));
+      expect(title.contains('Ada'), isFalse);
+      expect(title.contains('@'), isFalse);
+    });
+
+    test('super admin title prefers legal name', () {
+      expect(
+        CustomerDisplay.title(
+          canViewPersonalDetails: true,
+          uid: 'abc123uid',
+          fullLegalName: 'Ada Lovelace',
+          email: 'ada@gudgide.com',
+        ),
+        'Ada Lovelace',
+      );
+    });
+
+    test('staff subtitle never includes email', () {
+      final sub = CustomerDisplay.subtitle(
+        canViewPersonalDetails: false,
+        uid: 'abc123uid',
+        email: 'ada@gudgide.com',
+        planTier: 'plus',
+        corridor: 'uk',
+        emailVerified: true,
+      );
+      expect(sub.contains('@'), isFalse);
+      expect(sub.contains('Plus'), isTrue);
+      expect(sub.contains('UK'), isTrue);
+      expect(sub.contains('email verified'), isTrue);
+    });
+
+    test('personal fields gated', () {
+      expect(
+        CustomerDisplay.mayShow(
+          CustomerPersonalField.email,
+          canViewPersonalDetails: false,
+        ),
+        isFalse,
+      );
+      expect(
+        CustomerDisplay.mayShow(
+          CustomerPersonalField.email,
+          canViewPersonalDetails: true,
+        ),
+        isTrue,
+      );
+      expect(
+        CustomerDisplay.mayShow(
+          CustomerOpsField.planTier,
+          canViewPersonalDetails: false,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('AdminFocus customers deep links', () {
+    test('parses customers module', () {
+      final t = AdminFocus.parseDeepLink('admin.dashboard.customers');
+      expect(t?.tab, AdminConsoleTab.dashboard);
+      expect(t?.module, 'customers');
+      expect(t?.customerUid, isNull);
+    });
+
+    test('parses customers + uid', () {
+      final t = AdminFocus.parseDeepLink('admin.dashboard.customers.uid42');
+      expect(t?.module, 'customers');
+      expect(t?.customerUid, 'uid42');
+    });
+
+    test('parses shorthand admin.customer.<uid>', () {
+      final t = AdminFocus.parseDeepLink('admin.customer.uid99');
+      expect(t?.tab, AdminConsoleTab.dashboard);
+      expect(t?.module, 'customers');
+      expect(t?.customerUid, 'uid99');
+    });
+  });
+
+  test('opaque code is stable and short', () {
+    final a = customerOpaqueCode('same-uid');
+    final b = customerOpaqueCode('same-uid');
+    expect(a, b);
+    expect(a, matches(RegExp(r'^M-[0-9A-Z]{4}$')));
+  });
+}

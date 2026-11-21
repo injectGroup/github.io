@@ -82,7 +82,9 @@ class StaffProfileScreen extends StatelessWidget {
             title: 'Employment identity',
             child: Text(
               'This is your company staff record for Admin. It is separate from '
-              'the member Profile tab used for relocation and account details.',
+              'the member Profile tab used for relocation and account details. '
+              'Customer personal registration fields are super-admin only; staff '
+              'see ops-safe customer stats for App Store privacy review.',
               style: GudGideChromeText.description(context),
             ),
           ),

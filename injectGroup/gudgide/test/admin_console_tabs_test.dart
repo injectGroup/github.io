@@ -44,6 +44,10 @@ void main() {
     expect(alerts?.tab, AdminConsoleTab.dashboard);
     expect(alerts?.module, isNull);
     expect(alerts?.openNotifications, isTrue);
+
+    final customers = AdminFocus.parseDeepLink('admin.dashboard.customers');
+    expect(customers?.module, 'customers');
+    expect(customers?.customerUid, isNull);
   });
 
   test('FakeAdminAccess revokeInvite removes email', () async {
