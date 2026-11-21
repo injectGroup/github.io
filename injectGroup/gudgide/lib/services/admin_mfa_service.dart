@@ -80,18 +80,59 @@ class AdminMfaService {
     String displayIssuer = 'gudgide',
   }) async {
     final user = _requireUser;
-    final session = await user.multiFactor.getSession();
-    final secret = await TotpMultiFactorGenerator.generateSecret(session);
-    final accountName = (user.email ?? user.uid).trim();
-    final qr = await secret.generateQrCodeUrl(
-      accountName: accountName,
-      issuer: displayIssuer,
-    );
-    return AdminTotpEnrollmentDraft(
-      secret: secret,
-      qrCodeUrl: qr,
-      accountName: accountName,
-    );
+    try {
+      final session = await user.multiFactor.getSession();
+      final secret = await TotpMultiFactorGenerator.generateSecret(session);
+      final accountName = (user.email ?? user.uid).trim();
+      final qr = await secret.generateQrCodeUrl(
+        accountName: accountName,
+        issuer: displayIssuer,
+      );
+      return AdminTotpEnrollmentDraft(
+        secret: secret,
+        qrCodeUrl: qr,
+        accountName: accountName,
+      );
+    } on FirebaseAuthException catch (e) {
+      throw FirebaseAuthException(
+        code: e.code,
+        message: describeEnrollmentFailure(e),
+      );
+    }
+  }
+
+  /// Human-readable enrollment failure (Identity Toolkit 400s are opaque).
+  static String describeEnrollmentFailure(Object error) {
+    if (error is FirebaseAuthException) {
+      final code = error.code.toLowerCase();
+      final msg = (error.message ?? '').toLowerCase();
+      if (code.contains('requires-recent-login') ||
+          msg.contains('recent') && msg.contains('login')) {
+        return 'Sign out and sign in again, then retry enrollment '
+            '(Auth needs a fresh session to add MFA).';
+      }
+      if (code.contains('unsupported') ||
+          msg.contains('mfa') && msg.contains('disabled') ||
+          msg.contains('second factor') && msg.contains('not enabled') ||
+          msg.contains('operation is not allowed')) {
+        return 'Authenticator MFA is not enabled on this Firebase project. '
+            'An operator must enable TOTP under Authentication → Multi-factor.';
+      }
+      if (code.contains('invalid-verification') ||
+          code.contains('invalid-code')) {
+        return 'That authenticator code was wrong or expired. Try a fresh code.';
+      }
+      if (error.message != null && error.message!.trim().isNotEmpty) {
+        return error.message!.trim();
+      }
+      return 'Could not start authenticator enrollment (${error.code}).';
+    }
+    final raw = '$error';
+    if (raw.contains('mfaEnrollment:start') || raw.contains('400')) {
+      return 'Could not start MFA enrollment. Confirm TOTP MFA is enabled '
+          'on Identity Platform, then sign in again and retry.';
+    }
+    return 'Enrollment failed: $error';
   }
 
   /// Opens the TOTP secret in the platform password manager (passkey-adjacent).

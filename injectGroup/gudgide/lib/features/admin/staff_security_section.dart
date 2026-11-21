@@ -80,7 +80,7 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
     } catch (e) {
       if (!mounted) return;
       TopNoticeMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Enrollment failed: $e')),
+        SnackBar(content: Text(AdminMfaService.describeEnrollmentFailure(e))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
