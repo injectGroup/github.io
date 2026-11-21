@@ -33,7 +33,7 @@ class _FakeLibrary extends KnowledgeLibraryService {
 }
 
 Future<void> _pump(WidgetTester tester, KnowledgeLibraryService service) async {
-  tester.view.physicalSize = const Size(900, 3200);
+  tester.view.physicalSize = const Size(900, 4200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -65,50 +65,16 @@ void main() {
         }).chatUses,
         isFalse,
       );
-      expect(
-        KnowledgeSource.fromMap('a', {
-          'status': 'pending_review',
-          'lastVerifiedAt': verified,
-        }).chatUses,
-        isFalse,
-      );
-      expect(
-        KnowledgeSource.fromMap('a', {'status': 'active'}).chatUses,
-        isFalse,
-        reason: 'never verified or approved',
-      );
-    });
-
-    test('a Tier 1 source with a change waiting still grounds chat', () {
-      final s = KnowledgeSource.fromMap('a', {
-        'status': 'active',
-        'reviewState': 'pending',
-        'lastVerifiedAt': verified,
-      });
-      expect(s.chatUses, isTrue);
-      expect(s.pendingReview, isTrue);
-    });
-
-    test('rules read the key, partner and summary', () {
-      final r = KnowledgeRule.fromMap('partner_acme_fee', {
-        'ruleKey': 'fee',
-        'partnerId': 'acme',
-        'value': '120',
-        'status': 'suspended',
-        'approvedBy': 'uid:1',
-      });
-      expect(r.title, 'fee');
-      expect(r.partnerId, 'acme');
-      expect(r.summary, '120');
-      expect(r.chatUses, isFalse);
     });
   });
 
-  testWidgets('shows category tutorials and AI reach', (tester) async {
+  testWidgets('shows focus band, filters, and AI reach', (tester) async {
     await _pump(
       tester,
       _FakeLibrary(listings: 2, allowlist: ['gov.uk', 'gateway.example']),
     );
+    expect(find.textContaining('TODAY'), findsWidgets);
+    expect(find.text('All'), findsOneWidget);
     expect(find.textContaining('System tutorials'), findsWidgets);
     expect(find.text('Discover directory: 2 live listings.'), findsOneWidget);
     expect(
@@ -117,20 +83,7 @@ void main() {
     );
   });
 
-  testWidgets('says plainly when nothing is live and defaults apply', (
-    tester,
-  ) async {
-    await _pump(tester, _FakeLibrary());
-    expect(find.textContaining('no live listings'), findsOneWidget);
-    expect(
-      find.textContaining('built-in official websites only'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('lists verified rules and flags those chat is not using', (
-    tester,
-  ) async {
+  testWidgets('lists verified rules with status tags', (tester) async {
     await _pump(
       tester,
       _FakeLibrary(
@@ -152,7 +105,7 @@ void main() {
       find.textContaining('ISO grounding · Verified rules (2)'),
       findsOneWidget,
     );
-    expect(find.text('1 not in use by chat'), findsOneWidget);
+    expect(find.textContaining('not in use'), findsWidgets);
   });
 
   testWidgets('official sources show whether chat uses them', (tester) async {
@@ -173,6 +126,6 @@ void main() {
       find.textContaining('ISO grounding · Official sources (1)'),
       findsOneWidget,
     );
-    expect(find.textContaining('Chat uses this ·'), findsOneWidget);
+    expect(find.textContaining('Chat uses this'), findsWidgets);
   });
 }

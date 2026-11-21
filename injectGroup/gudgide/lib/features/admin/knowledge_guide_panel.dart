@@ -141,12 +141,13 @@ class _KnowledgeGuidePanelState extends State<KnowledgeGuidePanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Padding(
-          padding: EdgeInsets.only(bottom: 8),
+          padding: EdgeInsets.only(bottom: 12),
           child: AppSectionIntro(
             title: 'Staff AI Guide',
             child: Text(
-              'Quick questions and directions across every Admin menu. '
-              'Member chat still cannot open Admin — this surface is staff-only.',
+              'Quick questions and directions across every Admin menu — same '
+              'chrome language as Dashboard and Training. Member chat still '
+              'cannot open Admin; this surface is staff-only.',
             ),
           ),
         ),

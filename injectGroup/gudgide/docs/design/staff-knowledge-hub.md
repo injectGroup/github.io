@@ -63,6 +63,8 @@ Rules: staff read/write own doc; super admin may read all. Functions also assign
 
 Use `AppSectionIntro` + `AppSectionCard` per `docs/design/shell-section-cards.md`.
 
+Layout language matches Admin Dashboard Home: `KnowledgeFocusCard` (Today’s Focus + progress), bento `KnowledgeKpiTile` wrap, status filter pills, summary count cards, and task-style `KnowledgeItemCard` rows — shared in `lib/features/admin/knowledge_hub_chrome.dart` (GudGide cream/gold, not a separate purple theme).
+
 ## Out of scope
 
 - Member Help / member `ragChat` Admin entries
