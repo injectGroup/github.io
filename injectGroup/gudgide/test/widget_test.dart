@@ -1080,13 +1080,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Discover (Nigeria)'), findsOneWidget);
-    expect(find.text('UK visa info hub'), findsOneWidget);
+    // Why: category submenu auto-picks the first category with rows (Services).
+    expect(find.text('Document prep centre'), findsOneWidget);
+    expect(find.text('Community church'), findsNothing);
 
     session.updateGuide(corridor: Corridor.uk);
     await tester.pumpAndSettle();
     expect(find.text('Discover near you (UK hubs)'), findsOneWidget);
+    // Why: UK Religious has rows; Support listing from Nigeria must not linger.
     expect(find.text('Community church'), findsOneWidget);
-    expect(find.text('UK visa info hub'), findsNothing);
+    expect(find.text('Document prep centre'), findsNothing);
   });
 
   testWidgets('launch screen has no skip-intro hint', (tester) async {
