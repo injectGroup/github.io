@@ -1170,6 +1170,20 @@ class _ChatScreenState extends State<ChatScreen> {
                           )
                         : const SizedBox.shrink(),
                   ),
+                  // Why: temporary Hosting parity mark — if web Chat lacks
+                  // "· 8", the browser is still on a frozen shell, not the
+                  // current tree. Remove once web/iPhone parity is confirmed.
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(
+                      '· 8',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                    ),
+                  ),
                   if (guideThinking)
                     Padding(
                       padding: const EdgeInsets.only(right: 4),
