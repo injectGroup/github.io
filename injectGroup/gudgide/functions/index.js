@@ -31,6 +31,10 @@ const {
 } = require("./lib/memberReviewDecisions");
 const { ADVISORS_ENABLED } = require("./lib/featureFlags");
 const {
+  PLUS_PRODUCT_ID,
+  verifyAppleReceipt,
+} = require("./lib/appleIap");
+const {
   consumeAiAllowance,
   consumeOnboardingTurn,
   consumeSetupTurn,
@@ -2661,6 +2665,91 @@ exports.submitFeedback = onCall(
       screenshotsSaved: screenshotUrls.length,
       opsReported,
       reportingEmail: REPORTING_EMAIL,
+    };
+  }
+);
+
+/**
+ * Confirm an App Store Plus purchase, verify the receipt, and grant planTier.
+ * Why: clients never write planTier — Functions own entitlement after IAP.
+ */
+exports.confirmApplePurchase = onCall(
+  { secrets: [mailPass], timeoutSeconds: 60 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const productId = String(request.data?.productId || "").trim();
+    const verificationData = String(
+      request.data?.verificationData || ""
+    ).trim();
+    if (productId && productId !== PLUS_PRODUCT_ID) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Unsupported product: ${productId}`
+      );
+    }
+    if (!verificationData) {
+      throw new HttpsError("invalid-argument", "verificationData required");
+    }
+
+    // Why: set via Cloud Console / Secret Manager env APPLE_IAP_SHARED_SECRET
+    // (App-Specific Shared Secret). Optional at deploy so Hosting/rules ship
+    // before ASC product setup; purchases fail closed until it is set.
+    const sharedSecret = String(
+      process.env.APPLE_IAP_SHARED_SECRET || ""
+    ).trim();
+    const verified = await verifyAppleReceipt({
+      receiptData: verificationData,
+      sharedSecret,
+    });
+    if (!verified.ok) {
+      console.warn("confirmApplePurchase_denied", {
+        uid,
+        reason: verified.reason,
+      });
+      throw new HttpsError(
+        "failed-precondition",
+        verified.reason === "missing_shared_secret"
+          ? "Apple IAP is not configured on the server yet."
+          : `Purchase could not be verified (${verified.reason || "unknown"}).`
+      );
+    }
+
+    const userRef = db.collection("users").doc(uid);
+    const patch = {
+      planTier: "plus",
+      planUpdatedAt: FieldValue.serverTimestamp(),
+      planSource: "apple_iap",
+      appleOriginalTransactionId: verified.originalTransactionId || null,
+    };
+    if (verified.expiresAtMs) {
+      patch.planExpiresAt = Timestamp.fromMillis(verified.expiresAtMs);
+    } else {
+      patch.planExpiresAt = FieldValue.delete();
+    }
+    await userRef.set(patch, { merge: true });
+
+    await db.collection("paymentEvents").add({
+      userId: uid,
+      product: PLUS_PRODUCT_ID,
+      status: "apple_iap_confirmed",
+      gateway: "apple",
+      currency: "",
+      amountMinor: 0,
+      email: String(request.auth.token.email || "").toLowerCase(),
+      originalTransactionId: verified.originalTransactionId || null,
+      expiresAtMs: verified.expiresAtMs || null,
+      environment: verified.environment || null,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return {
+      ok: true,
+      planTier: "plus",
+      expiresAtMs: verified.expiresAtMs || null,
+      message: "Plus is active on your account.",
     };
   }
 );

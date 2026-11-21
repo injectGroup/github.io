@@ -43,5 +43,5 @@ Paste from `listing_copy.json`:
 - UGC (guideline 1.2): identity 100% unlocks Lounge; reviewers may use any test ID number + any photo (no government DB check). Then Report / Block on messages; Community Rules section 6
 - AI consent (guideline 5.1.2(i)): the AI guide asks permission in chat before it sends messages to Google Vertex AI
 - Accuracy (2.3.1): listing must **not** promise in-app human adviser hand-off while `FeatureFlags.advisors` is false — point to OISC register instead
-- Plan / IAP: live checkout is a follow-up binary; keep ASC Notes aligned when that ships
+- Plan / IAP: create auto-renewable subscription `com.gudgide.gudgide.plus.monthly` in ASC; set Firebase secret `APPLE_IAP_SHARED_SECRET`; paste updated `reviewNotes` (Sandbox Plus path)
 - App Privacy labels: declare contact info, name, identifiers, precise location, photos or ID images, user content (chat and Workspace), and third-party AI processing (Google Vertex AI)

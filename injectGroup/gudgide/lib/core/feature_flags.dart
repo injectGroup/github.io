@@ -9,7 +9,9 @@ abstract final class FeatureFlags {
   /// Journey chat rooms and the Plus AI allowance). Mirrors
   /// `PLUS_FOR_ALL_UNTIL_PAYMENTS` in functions/lib/featureFlags.js and
   /// `isPlusMember()` in firestore.rules. Turn all three off together.
-  static const bool plusForAllUntilPayments = true;
+  /// Why false: App Store Plus IAP (`confirmApplePurchase`) is live — Free vs
+  /// Plus must match the store entitlement, not a temporary unlock.
+  static const bool plusForAllUntilPayments = false;
 
   /// Human advisors: paid sessions, Journey advisor checkpoints, human
   /// support requests, and paid 1:1 mentorship listings.

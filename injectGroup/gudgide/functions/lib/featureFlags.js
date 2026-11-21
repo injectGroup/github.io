@@ -12,7 +12,9 @@ const COMPANY_LISTINGS_ENABLED =
 // Why: until live checkout ships, every member is treated as Plus. A const (not
 // env) so the server and the app switch together in one reviewed change.
 // Mirrors plusForAllUntilPayments in lib/core/feature_flags.dart.
-const PLUS_FOR_ALL_UNTIL_PAYMENTS = true;
+// Why false: Apple IAP confirmApplePurchase grants planTier — keep in step
+// with FeatureFlags.plusForAllUntilPayments and firestore.rules.
+const PLUS_FOR_ALL_UNTIL_PAYMENTS = false;
 
 module.exports = {
   ADVISORS_ENABLED,

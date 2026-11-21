@@ -53,8 +53,9 @@ service cloud.firestore {
     // Why: until live checkout ships every member counts as Plus. Keep in step
     // with PLUS_FOR_ALL_UNTIL_PAYMENTS (functions/lib/featureFlags.js) and
     // FeatureFlags.plusForAllUntilPayments (lib/core/feature_flags.dart).
+    // Why false: Apple IAP owns Plus; keep in step with feature flags.
     function plusForAllUntilPayments() {
-      return true;
+      return false;
     }
 
     function isPlusMember() {

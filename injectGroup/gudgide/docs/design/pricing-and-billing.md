@@ -1,6 +1,6 @@
 # Pricing and billing — free tier, AI metering, Plus
 
-**Status:** v1 foundation shipped (metering, caps, server-owned plan tier). Live checkout is **not** built — see [Not in this pass](#not-in-this-pass).
+**Status:** v1 foundation shipped (metering, caps, server-owned plan tier). **iOS Plus IAP** is wired (`com.gudgide.gudgide.plus.monthly` + `confirmApplePurchase`). Web Paystack/Stripe and Play Billing remain follow-ups — see [Not in this pass](#not-in-this-pass). Setup: [`asc_media/IAP_SETUP.md`](../../asc_media/IAP_SETUP.md).
 **Stack:** Flutter + Cloud Firestore + Cloud Functions + Vertex Gemini
 **Related:** [legal-and-subscriptions.md](./legal-and-subscriptions.md) · [assisted-applications.md](./assisted-applications.md) · [architecture.md](../architecture.md) · [operations.md](../operations.md)
 
@@ -80,9 +80,9 @@ Refunds: web payments follow [legal-and-subscriptions.md](./legal-and-subscripti
 
 ## Not in this pass
 
-Tracked as Yuzu tasks: live checkout (Paystack, Stripe, Play Billing, iOS IAP), App Check, Apple review readiness.
+Tracked as Yuzu tasks: web Paystack/Stripe, Play Billing, App Check. iOS IAP client + receipt confirm are in tree; ASC product + `APPLE_IAP_SHARED_SECRET` must be live before Sandbox purchases succeed.
 
-When live billing ships, implement CCR 2013 Sch 2 pre-contract information, express immediate-performance + cooling-off acknowledgement, in-app cancel, and DMCCA 2024 renewal reminders ([legal-and-subscriptions.md](./legal-and-subscriptions.md) · [compliance-perimeter.md](./compliance-perimeter.md)). Do not claim IAP in App Store listing until then.
+Plan shows CCR-style start-now acknowledgement before Upgrade; Manage subscription opens Apple’s subscription page. DMCCA renewal reminders and web rails remain open.
 
 ## Hidden until the Apple gate is passed
 

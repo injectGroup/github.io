@@ -3,53 +3,40 @@
 Internal notes for the App Store Connect "Notes" field.
 
 ## What gudgide is
-gudgide is a free community and AI guide for people moving between Nigeria and the UK. It has community chat, a Journey of milestones, a Discover directory, and a Workspace for documents and tasks.
+gudgide is a community and AI guide for people moving between Nigeria and the UK. It has community chat, a Journey of milestones, a Discover directory, and a Workspace for documents and tasks.
 
-**Purchases:** Plan / Plus billing is shipping in a follow-up binary before public release. This review build may still show Plan pricing UI; treat purchases as not live until that binary. AI, Journey, Discover, and community features are usable without paying.
-
-Free members share a moderated **Community Lounge** (peer chat; AI guide only via `@gudgide` with starter credits). Journey stage rooms are Plus (unlocked for all members while billing is off).
+**Purchases:** gudgide Plus is an **auto-renewable App Store subscription** (`com.gudgide.gudgide.plus.monthly`). Free members keep Community Lounge peer chat, Journey Stage 1, Discover, and starter AI credits. Plus adds Journey Stages 2–7, Journey chat rooms, and the monthly AI allowance. Use a Sandbox Apple ID to buy Plus in review.
 
 ## How to review
 1. Open the app and create an account in the app (email, then the code we email you). No other sign-in is needed.
 2. **VPN / Private Relay:** If sign-up warns about a VPN or proxy (common on iCloud Private Relay), tap **Continue for App Store review**. Members are asked to turn VPN off; reviewers are not blocked.
-3. **Unlock Community Lounge (Guideline 1.2):** After account creation, open **Profile → UK details or NG details** (or Settings identity fields). Complete:
-   - Phone and address for your primary country (any valid-format test values)
-   - ID type + number (any test number, e.g. `ASC-REVIEW-0001`)
-   - ID photo (any photo from the library or camera — we do **not** check government databases)
-   When identity shows **100%**, open the **Chat** tab → Community Lounge.
-4. Community chat: on another member's message, tap **Report** (or press and hold the message). The sheet lists the reasons, lets you add a note, and has **Block this member**. AI replies have a **Report this reply** control. If the Lounge is empty, post a short test message first, then report from a second account or use AI reply report after asking the guide.
-5. AI guide: ask any question. Before the first answer, the guide asks for permission in the chat. Reply "I agree" to continue, or "I don't agree" and the guide stays silent.
-6. Settings → **AI guide** turns the AI on or off.
-7. Discover: open the Discover tab (after identity 100%). Add or change your address (or tap **Use GPS** / **Find me**). On **Near Me**, change the radius and category bar; open a listing for Call / Directions / Save / Report incorrect information. Switch to **Settlement Essentials** and open **Find an immigration adviser (OISC)** or the GP Journey CTA.
-8. Community Rules (section 6) describe reporting and blocking. Privacy Policy (section 4) describes the AI processor.
+3. **Unlock Community Lounge (Guideline 1.2):** After account creation, open **Profile → UK details or NG details**. Complete phone, address, any test ID number (e.g. `ASC-REVIEW-0001`), and any photo — we do **not** check government databases. When identity shows **100%**, open **Chat** → Community Lounge.
+4. Community chat: on another member's message, tap **Report** (or press and hold). The sheet has reasons, a note, and **Block this member**. AI replies have **Report this reply**.
+5. AI guide: ask any question. Before the first answer, reply **"I agree"** (or **"I don't agree"** to keep the guide silent). Settings → **AI guide** toggles this.
+6. **Plan / IAP:** Profile or nav → **Plan**. Free is default. Tick the cooling-off acknowledgement, then **Upgrade** for Plus (Sandbox). **Restore purchases** and **Manage subscription** are on the same screen.
+7. Discover (after identity 100%): Near Me radius/categories; Settlement Essentials → **Find an immigration adviser (OISC)**.
+8. Community Rules (section 6) cover reporting/blocking. Privacy Policy (section 4) covers the AI processor.
 
 ## The sign-up steps
 | Step | What it does |
 | --- | --- |
-| Location | Optional. Used while the app is open for sign-up corridor suggestion, Discover Near Me, and Address Finder Find me. You can decline and set country/address yourself. Any country is accepted. |
+| Location | Optional. Used while the app is open for corridor suggestion, Discover Near Me, and Find me. You can decline. |
 | 18+ | Confirm you are 18 or older. |
-| VPN | A server check on the internet address. If a VPN, proxy or Private Relay is flagged, turn it off and re-check, or tap **Continue for App Store review**. |
+| VPN | If flagged, turn it off and re-check, or tap **Continue for App Store review**. |
 
 ## Age
-The product is **18+**. Onboarding requires an explicit confirmation. There are no child features.
+The product is **18+**. No child features.
 
 ## Information, not immigration advice
-gudgide provides information about **published** immigration rules (with source and date). It does **not** provide personalised immigration advice. For advice about a specific case, use Discover → Find an immigration adviser (OISC/IAA register). AI answers carry that disclaimer. Human paid adviser sessions are **not** in this build.
+gudgide provides information about **published** immigration rules. It does **not** provide personalised immigration advice. Use Discover → OISC/IAA register for regulated advice. Human paid adviser sessions are **not** in this build.
 
 ## Account deletion
-Settings → Delete account. Soft-delete with a **30-day** cooling-off (login cancels). Staff can accelerate anonymization on request. Privacy Policy: https://gudgide.web.app/privacy
-
-## Staff / Admin (if reviewing)
-Staff tools are role-gated. Most staff see ops codes only — not full customer PII. Demo: create a normal member account; Admin appears only for accounts granted staff/superAdmin. Dual identity: staff are also members.
-
-## Data locations
-Processing uses Firebase/Google (UK/EU regions where configured) and Nigeria support via RECAPTURE LTD under contractual safeguards. Details in the Privacy Policy.
+Settings → Delete account (30-day cooling-off). Privacy: https://gudgide.web.app/privacy
 
 ## Known limits
-- Private Relay / VPN may trigger a warning; use **Continue for App Store review**.
-- AI replies are general information only and point to official sources.
-- Live App Store IAP checkout is not required for this review path; billing lands in the next binary.
-- Human adviser sessions and company booking listings are hidden in this build (`FeatureFlags.advisors` / `companyListings`).
+- Private Relay may trigger a VPN warning — use **Continue for App Store review**.
+- Plus requires a Sandbox purchase (or Restore) after Free starter credits / Stage 1.
+- Human adviser sessions and company booking listings are hidden (`FeatureFlags.advisors` / `companyListings`).
 
 ## Contact
 team@gudgide.com · Recapture Me Ltd (operator) · RECAPTURE LTD (Nigeria) supports Nigeria customers locally.
