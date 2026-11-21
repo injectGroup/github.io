@@ -129,6 +129,7 @@ const {
 } = require("./lib/brandedEmail");
 const destinationLaunch = require("./lib/destinationLaunch");
 const { parseDeletionSurvey } = require("./lib/deletionSurvey");
+const { parseFeedbackCategory } = require("./lib/feedbackCategory");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 const {
   isRecentLogin,
@@ -2500,7 +2501,22 @@ exports.submitFeedback = onCall(
       .trim()
       .toLowerCase();
     const kind =
-      kindRaw === "email_operators" ? "email_operators" : "feedback";
+      kindRaw === "email_operators"
+        ? "email_operators"
+        : kindRaw === "listing_report"
+          ? "listing_report"
+          : "feedback";
+    // Why: email_operators stays uncategorized; member feedback must pick a class.
+    let category = "general";
+    let categoryLabel = "General";
+    if (kind === "feedback") {
+      const parsedCategory = parseFeedbackCategory(request.data?.category);
+      if (parsedCategory.error) {
+        throw new HttpsError("invalid-argument", parsedCategory.error);
+      }
+      category = parsedCategory.category;
+      categoryLabel = parsedCategory.categoryLabel;
+    }
 
     const userSnap = await db.collection("users").doc(uid).get();
     const userDoc = userSnap.exists ? userSnap.data() || {} : {};
@@ -2553,6 +2569,8 @@ exports.submitFeedback = onCall(
       menu,
       note: note.slice(0, 4000),
       kind,
+      category,
+      categoryLabel,
       status: "open",
       user: userSnapshot,
       screenshots: screenshotUrls,
@@ -2560,10 +2578,16 @@ exports.submitFeedback = onCall(
     });
     await createAdminNotification(db, {
       type: "feedback",
-      title: kind === "email_operators" ? "Email operators" : "New feedback",
+      title:
+        kind === "email_operators"
+          ? "Email operators"
+          : category === "complaint"
+            ? "New feedback · Complaint"
+            : `New feedback · ${categoryLabel}`,
       body: `${menu} · ${note.slice(0, 140)}`,
       deepLink: "admin.dashboard.feedback",
       sourceId: `feedback_${ref.id}`,
+      priority: category === "complaint" ? "high" : "normal",
     }).catch((err) =>
       console.warn("admin_notif_feedback_failed", err?.message || String(err))
     );
@@ -2580,6 +2604,8 @@ exports.submitFeedback = onCall(
         kind,
         menu,
         note,
+        category,
+        categoryLabel,
         feedbackId: ref.id,
         screenshots: screenshotUrls,
         user: userSnapshot,
@@ -4515,6 +4541,7 @@ exports.requestAccountDeletion = onCall(
         reasonDetail: survey.reasonDetail,
         planTier: userData.planTier,
         dueLabel,
+        hasComplaint: survey.hasComplaint === true,
       });
       const sent = await safeSendMail(pass, {
         to: REPORTING_EMAIL,
@@ -4523,7 +4550,9 @@ exports.requestAccountDeletion = onCall(
         html: ops.html,
         attachments: ops.attachments,
         bccReporting: false,
-        priority: "high",
+        // Why: complaint deletions keep high mail priority; normal exits still
+        // notify ops but do not use emergency headers.
+        priority: survey.hasComplaint === true ? "high" : "normal",
       });
       if (!sent) {
         console.error(

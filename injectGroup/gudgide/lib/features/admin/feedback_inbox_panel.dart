@@ -89,7 +89,7 @@ class _FeedbackInboxPanelState extends State<FeedbackInboxPanel> {
                       .map(
                         (f) => ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text('${f.menu} · ${f.kind}'),
+                          title: Text('${f.menu} · ${f.category} · ${f.kind}'),
                           subtitle: Text(f.note),
                         ),
                       )
@@ -103,7 +103,8 @@ class _FeedbackInboxPanelState extends State<FeedbackInboxPanel> {
                       contentPadding: EdgeInsets.zero,
                       isThreeLine: true,
                       title: Text(
-                        '${f.menu} · ${f.kind.replaceAll('_', ' ')} · ${f.status}',
+                        '${f.menu} · ${f.categoryLabel} · '
+                        '${f.kind.replaceAll('_', ' ')} · ${f.status}',
                       ),
                       subtitle: Text(
                         [

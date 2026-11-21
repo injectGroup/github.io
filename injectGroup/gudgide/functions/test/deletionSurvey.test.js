@@ -47,19 +47,38 @@ test("email preference never needs, nor keeps, a phone number", () => {
   assert.equal(survey.phone, "");
 });
 
-test("a client that predates the survey is not blocked and gets email contact", () => {
-  const { survey } = parseDeletionSurvey({}, {});
-  assert.equal(survey.contactPreference, "email");
-  assert.equal(survey.reasonCode, "not_given");
-  assert.equal(survey.reasonLabel, "Not given");
+test("a client that skips the survey is refused", () => {
+  const result = parseDeletionSurvey({}, {});
+  assert.deepEqual(result, { error: "survey_required" });
 });
 
-test("an unknown reason code is recorded as not given, never trusted", () => {
-  const { survey } = parseDeletionSurvey(
+test("an unknown reason code is refused, never trusted", () => {
+  const result = parseDeletionSurvey(
     { reasonCode: "__proto__", contactPreference: "email" },
     {}
   );
-  assert.equal(survey.reasonCode, "not_given");
+  assert.deepEqual(result, { error: "survey_required" });
+});
+
+test("complaint flag is recorded for red priority deletions", () => {
+  const { survey } = parseDeletionSurvey(
+    {
+      reasonCode: "poor_support",
+      contactPreference: "email",
+      hasComplaint: true,
+    },
+    {}
+  );
+  assert.equal(survey.hasComplaint, true);
+  assert.equal(survey.reasonCode, "poor_support");
+});
+
+test("normal deletions default to no complaint", () => {
+  const { survey } = parseDeletionSurvey(
+    { reasonCode: "got_what_i_needed", contactPreference: "email" },
+    {}
+  );
+  assert.equal(survey.hasComplaint, false);
 });
 
 test("free-text detail is trimmed and capped", () => {

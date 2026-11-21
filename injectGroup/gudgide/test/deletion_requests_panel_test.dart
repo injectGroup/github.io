@@ -7,6 +7,7 @@ Map<String, dynamic> _row({
   String preference = 'phone',
   String phone = '+447700900123',
   DateTime? due,
+  bool hasComplaint = false,
 }) =>
     {
       'fullLegalName': 'Ada Lovelace',
@@ -15,6 +16,8 @@ Map<String, dynamic> _row({
       'contactPreference': preference,
       'reasonLabel': 'It costs too much',
       'reasonDetail': 'Out of budget',
+      'hasComplaint': hasComplaint,
+      'priority': hasComplaint ? 'high' : 'normal',
       'requestedAt': Timestamp.fromDate(DateTime.utc(2026, 11, 20)),
       'dueAt': Timestamp.fromDate(due ?? DateTime.utc(2026, 12, 20)),
     };
@@ -48,6 +51,22 @@ void main() {
     expect(sorted.map((e) => e.id), ['soon', 'late', 'none']);
   });
 
+  test('legacy high priority without complaint stays normal orange', () {
+    final entry = DeletionRequestEntry.fromMap('legacy', {
+      ..._row(),
+      'priority': 'high',
+      'hasComplaint': false,
+    });
+    expect(entry.isComplaintPriority, isFalse);
+    expect(entry.priority, 'normal');
+  });
+
+  test('complaint flag marks red priority', () {
+    final entry = DeletionRequestEntry.fromMap('c1', _row(hasComplaint: true));
+    expect(entry.isComplaintPriority, isTrue);
+    expect(entry.priority, 'high');
+  });
+
   testWidgets('panel lists open requests with action, reason and dates',
       (tester) async {
     await tester.pumpWidget(
@@ -65,6 +84,7 @@ void main() {
 
     expect(find.text('Priority · Account deletion requests (1)'),
         findsOneWidget);
+    expect(find.text('Normal deletion · priority'), findsOneWidget);
     expect(find.text('Ada Lovelace'), findsOneWidget);
     expect(find.text('Call +447700900123'), findsOneWidget);
     expect(find.text('Why: It costs too much'), findsOneWidget);

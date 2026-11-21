@@ -117,5 +117,25 @@ void main() {
 
     expect(auth.lastSurvey!.contactPreference, DeletionContactPreference.email);
     expect(auth.lastSurvey!.phone, isEmpty);
+    expect(auth.lastSurvey!.hasComplaint, isFalse);
+  });
+
+  testWidgets('complaint checkbox marks the deletion survey', (tester) async {
+    final auth = _FakeAuth();
+    await _pump(tester, _session(phoneUk: '+447700900123'), auth);
+
+    await tester.tap(find.text('I had a poor support experience'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('This includes a complaint'));
+    await tester.tap(find.text('This includes a complaint'));
+    await tester.enterText(find.byType(TextField).last, 'password123');
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('Delete my account'));
+    await tester.tap(find.text('Delete my account'));
+    await tester.pumpAndSettle();
+
+    expect(auth.lastSurvey!.hasComplaint, isTrue);
+    expect(auth.lastSurvey!.reason, DeletionReason.poorSupport);
   });
 }

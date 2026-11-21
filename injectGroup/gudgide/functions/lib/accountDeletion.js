@@ -172,6 +172,11 @@ async function scheduleAccountDeletion(
     { merge: true }
   );
 
+  // Why: complaint deletions stay red/high; normal exits are orange/normal but
+  // still create a priority Admin alert so the grace window is never missed.
+  const hasComplaint = survey?.hasComplaint === true;
+  const priority = hasComplaint ? "high" : "normal";
+
   await db.collection("accountDeletionRequests").doc(requestId).set({
     // Why: ops need uid while request is open; hard anonymization redacts this doc.
     uid,
@@ -179,7 +184,8 @@ async function scheduleAccountDeletion(
     status: "scheduled",
     // Why: the Admin dashboard lists open requests with the follow-up the member
     // asked for; name / phone / free text are redacted once the request closes.
-    priority: "high",
+    priority,
+    hasComplaint,
     fullLegalName: String(fullLegalName || "").trim() || null,
     reasonCode: survey?.reasonCode || "not_given",
     reasonLabel: survey?.reasonLabel || "Not given",
@@ -195,10 +201,13 @@ async function scheduleAccountDeletion(
     const { createAdminNotification } = require("./adminNotifications");
     await createAdminNotification(db, {
       type: "account_deletion",
-      title: "Account deletion scheduled",
+      title: hasComplaint
+        ? "Priority · Account deletion (complaint)"
+        : "Priority · Account deletion",
       body: `${String(fullLegalName || email || uid).slice(0, 80)} · due ${due.toISOString().slice(0, 10)}`,
       deepLink: "admin.dashboard.deletions",
       sourceId: `deletion_${requestId}`,
+      priority,
     });
   } catch (err) {
     console.warn("admin_notif_deletion_failed", err?.message || String(err));

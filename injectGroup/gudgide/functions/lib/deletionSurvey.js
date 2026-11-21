@@ -44,20 +44,23 @@ function phoneOnFile(userData) {
 /**
  * @param {object} data callable payload from the client
  * @param {object} userData `users/{uid}` document data
- * @returns {{ survey: object } | { error: "phone_required" }}
+ * @returns {{ survey: object } | { error: "phone_required" | "survey_required" }}
  */
 function parseDeletionSurvey(data, userData) {
   const payload = data && typeof data === "object" ? data : {};
-  const reasonCode = Object.hasOwn(DELETION_REASONS, payload.reasonCode)
-    ? payload.reasonCode
-    : "not_given";
+  // Why: Settings deletion must collect an exit survey. Rights → Erasure
+  // remains available for a formal GDPR request without this survey.
+  if (!Object.hasOwn(DELETION_REASONS, payload.reasonCode)) {
+    return { error: "survey_required" };
+  }
+  const reasonCode = payload.reasonCode;
   const reasonLabel = DELETION_REASONS[reasonCode] || NOT_GIVEN_LABEL;
   const reasonDetail = String(payload.reasonDetail || "")
     .trim()
     .slice(0, DETAIL_MAX_LENGTH);
+  const hasComplaint = payload.hasComplaint === true;
 
-  // Why: clients that predate the survey send no preference. Failing them
-  // would block a GDPR erasure request, so they fall back to email contact.
+  // Why: clients that omit contact preference still get email follow-up.
   const choseContact =
     payload.contactPreference === "phone" ||
     payload.contactPreference === "email";
@@ -65,14 +68,28 @@ function parseDeletionSurvey(data, userData) {
 
   if (contactPreference === "email") {
     return {
-      survey: { reasonCode, reasonLabel, reasonDetail, contactPreference, phone: "" },
+      survey: {
+        reasonCode,
+        reasonLabel,
+        reasonDetail,
+        contactPreference,
+        phone: "",
+        hasComplaint,
+      },
     };
   }
 
   const phone = normalizePhone(payload.phone) || phoneOnFile(userData);
   if (!phone) return { error: "phone_required" };
   return {
-    survey: { reasonCode, reasonLabel, reasonDetail, contactPreference, phone },
+    survey: {
+      reasonCode,
+      reasonLabel,
+      reasonDetail,
+      contactPreference,
+      phone,
+      hasComplaint,
+    },
   };
 }
 

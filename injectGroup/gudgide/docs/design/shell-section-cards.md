@@ -39,7 +39,7 @@ Primary tabs should read as **titled foreground cards for actionable sections on
 | Journey | Journey (+ pathway · corridor) | Overview (active stage · optional target); **Stages** title + full-bleed stage rows (exception) | Actions · Badges (when present) |
 | Discover | Discover title | About Near Me / Essentials; **Listings** or **Settlement Essentials** title + full-bleed rows; top Near Me \| Essentials segment; bottom category submenu (Near Me only) | Your location + radius; Meet & Greet (when company listings enabled) |
 | Workspace | Calendar chrome on scaffold background (day/week/month) | — | Rescue (when falling behind); Notes live on pushed `WorkspaceNotesScreen` |
-| Admin | Sticky “Admin” + role badge + bottom `NavigationBar` + module chips | Per-tab intro (Dashboard / Safety / …) | Modular panels via `AdminModuleShell` + `AppSectionCard`; Dashboard KPIs + **Customers** module (role-scoped CRM); Alerts open as a pushed screen from the bell (Profile pattern); deletion stays priority `errorContainer` on Dashboard; **Knowledge** modules Overview · Training · Guide · Reviews · Topics · Library (`docs/design/staff-knowledge-hub.md`) |
+| Admin | Sticky “Admin” + role badge + bottom `NavigationBar` + module chips | Per-tab intro (Dashboard / Safety / …) | Modular panels via `AdminModuleShell` + `AppSectionCard`; Dashboard KPIs + **Customers** module (role-scoped CRM); Alerts open as a pushed screen from the bell (Profile pattern); deletions live in the Deletions module (orange = normal priority, red = complaint); **Knowledge** modules Overview · Training · Guide · Reviews · Topics · Library (`docs/design/staff-knowledge-hub.md`) |
 
 ## Anti-regression (agents & humans)
 

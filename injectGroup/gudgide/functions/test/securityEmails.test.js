@@ -136,12 +136,31 @@ test("deletion ops report is a priority mail with reason, contact and request id
     reasonDetail: "Plus is out of my budget <b>now</b>",
     dueLabel: "on 20 December 2026 (UTC)",
   });
-  assert.match(mail.subject, /^\[PRIORITY\] Account deletion · ada@example\.com$/);
+  assert.match(
+    mail.subject,
+    /^\[PRIORITY · NORMAL\] Account deletion · ada@example\.com$/
+  );
   assert.match(mail.text, /CALL \+447700900123/);
   assert.match(mail.text, /request: ABC123/);
   assert.match(mail.text, /reason: It costs too much/);
+  assert.match(mail.text, /priority: normal \(orange\)/);
   assert.ok(mail.html.includes("Plus is out of my budget &lt;b&gt;now&lt;/b&gt;"));
   assert.match(mail.html, /Call this member/);
+});
+
+test("complaint deletion ops report uses the complaint priority tag", () => {
+  const mail = buildAccountDeletionOpsReportEmail({
+    requestId: "ABC123",
+    email: "ada@example.com",
+    contactPreference: "email",
+    reasonLabel: "I had a poor support experience",
+    hasComplaint: true,
+  });
+  assert.match(
+    mail.subject,
+    /^\[PRIORITY · COMPLAINT\] Account deletion · ada@example\.com$/
+  );
+  assert.match(mail.text, /priority: complaint \(red\)/);
 });
 
 test("deletion ops report tells the team to email when the member prefers email", () => {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -162,15 +163,30 @@ class _AdminAlertTile extends StatelessWidget {
     final timeLabel = when == null
         ? ''
         : MaterialLocalizations.of(context).formatShortDate(when.toLocal());
+    final isDeletion = item.type.contains('deletion');
+    final isComplaintPriority =
+        item.priority == 'high' || item.title.toLowerCase().contains('complaint');
+    // Why: normal deletions stay orange priority alerts; complaints stay red.
+    final avatarFill = isDeletion
+        ? (isComplaintPriority
+            ? scheme.errorContainer
+            : GudGideColors.warning.withValues(alpha: 0.55))
+        : scheme.primaryContainer;
+    final avatarOn = isDeletion
+        ? (isComplaintPriority ? scheme.onErrorContainer : scheme.onSurface)
+        : scheme.onPrimaryContainer;
+    final unreadDot = isDeletion && !isComplaintPriority
+        ? GudGideColors.warning
+        : scheme.error;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       leading: CircleAvatar(
-        backgroundColor: scheme.primaryContainer,
+        backgroundColor: avatarFill,
         child: AppIcon(
           _iconFor(item.type),
           size: 20,
-          color: scheme.onPrimaryContainer,
+          color: avatarOn,
           forceSvg: true,
         ),
       ),
@@ -197,7 +213,7 @@ class _AdminAlertTile extends StatelessWidget {
         ],
       ),
       trailing: item.isUnread
-          ? AppIcon(GudgideIcon.circle, size: 10, color: scheme.error)
+          ? AppIcon(GudgideIcon.circle, size: 10, color: unreadDot)
           : null,
       onTap: onTap,
     );

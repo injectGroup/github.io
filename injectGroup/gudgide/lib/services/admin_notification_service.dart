@@ -86,6 +86,7 @@ class AdminActivityNotice {
     required this.deepLink,
     this.createdAt,
     this.sourceId,
+    this.priority,
     this.isUnread = true,
   });
 
@@ -96,6 +97,9 @@ class AdminActivityNotice {
   final String deepLink;
   final DateTime? createdAt;
   final String? sourceId;
+
+  /// `high` / `normal` / `low` when the writer set severity (e.g. deletions).
+  final String? priority;
   final bool isUnread;
 
   factory AdminActivityNotice.fromDoc(
@@ -107,6 +111,12 @@ class AdminActivityNotice {
     final createdAt = created is Timestamp ? created.toDate() : null;
     final watermark = readAt ?? DateTime.fromMillisecondsSinceEpoch(0);
     final unread = createdAt == null || createdAt.isAfter(watermark);
+    final priorityRaw = '${data['priority'] ?? ''}'.trim().toLowerCase();
+    final priority = priorityRaw == 'high' ||
+            priorityRaw == 'normal' ||
+            priorityRaw == 'low'
+        ? priorityRaw
+        : null;
     return AdminActivityNotice(
       id: doc.id,
       type: '${data['type'] ?? 'admin'}',
@@ -115,6 +125,7 @@ class AdminActivityNotice {
       deepLink: '${data['deepLink'] ?? 'admin.dashboard'}',
       createdAt: createdAt,
       sourceId: data['sourceId']?.toString(),
+      priority: priority,
       isUnread: unread,
     );
   }

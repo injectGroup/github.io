@@ -28,6 +28,7 @@ class DeletionSurvey {
     required this.contactPreference,
     this.detail = '',
     this.phone = '',
+    this.hasComplaint = false,
   });
 
   final DeletionReason reason;
@@ -38,10 +39,14 @@ class DeletionSurvey {
   /// when the member chose email.
   final String phone;
 
+  /// When true, Admin treats this as a red priority complaint deletion.
+  final bool hasComplaint;
+
   Map<String, dynamic> toCallablePayload() => {
         'reasonCode': reason.code,
         if (detail.trim().isNotEmpty) 'reasonDetail': detail.trim(),
         'contactPreference': contactPreference.name,
+        'hasComplaint': hasComplaint,
         if (contactPreference == DeletionContactPreference.phone &&
             phone.isNotEmpty)
           'phone': phone,

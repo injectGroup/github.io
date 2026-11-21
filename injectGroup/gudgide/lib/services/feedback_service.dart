@@ -32,6 +32,7 @@ class FeedbackService {
     required String menu,
     required String note,
     String kind = 'feedback',
+    String category = 'general',
     List<Uint8List> screenshots = const [],
   }) async {
     final trimmed = note.trim();
@@ -39,7 +40,7 @@ class FeedbackService {
       return const FeedbackSubmitResult(ok: false, message: 'Message required');
     }
 
-    session.submitFeedback(menu, trimmed, kind: kind);
+    session.submitFeedback(menu, trimmed, kind: kind, category: category);
 
     try {
       final callable = _functions.httpsCallable('submitFeedback');
@@ -47,6 +48,7 @@ class FeedbackService {
         'menu': menu,
         'note': trimmed,
         'kind': kind,
+        'category': category,
         'corridor': session.corridor.name,
         'pathway': session.pathway?.name,
         'readinessStage': session.readinessStage,
@@ -159,6 +161,8 @@ class StaffFeedbackEntry {
     required this.userName,
     required this.userEmail,
     required this.createdAt,
+    this.category = 'general',
+    this.categoryLabel = 'General',
     this.userSummary = '',
     this.screenshotUrls = const [],
   });
@@ -168,6 +172,8 @@ class StaffFeedbackEntry {
   final String menu;
   final String note;
   final String kind;
+  final String category;
+  final String categoryLabel;
   final String status;
   final String userId;
   final String userName;
@@ -200,11 +206,20 @@ class StaffFeedbackEntry {
       if (identity != null) 'identity $identity%',
     ];
     final created = data['createdAt'];
+    final category = (data['category'] as String?)?.trim().isNotEmpty == true
+        ? (data['category'] as String).trim()
+        : 'general';
+    final categoryLabel =
+        (data['categoryLabel'] as String?)?.trim().isNotEmpty == true
+            ? (data['categoryLabel'] as String).trim()
+            : category;
     return StaffFeedbackEntry(
       id: doc.id,
       menu: (data['menu'] as String?) ?? 'App',
       note: (data['note'] as String?) ?? '',
       kind: (data['kind'] as String?) ?? 'feedback',
+      category: category,
+      categoryLabel: categoryLabel,
       status: (data['status'] as String?) ?? 'open',
       userId: (data['userId'] as String?) ?? (user['uid'] as String?) ?? '',
       userName: name,

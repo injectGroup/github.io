@@ -712,9 +712,11 @@ function buildFeedbackOpsReportEmail(opts) {
     .toLowerCase();
   const name = String(user.fullLegalName || opts.fullLegalName || "").trim();
   const uid = String(user.uid || opts.uid || "");
-  const subject = `[${kind}] ${menu} · ${email || name || uid || "user"}`;
+  const categoryLabel = String(opts.categoryLabel || opts.category || "General").trim();
+  const subject = `[${kind}] ${categoryLabel} · ${menu} · ${email || name || uid || "user"}`;
   const detail = opsDetailBlock([
     `event: ${kind}`,
+    `category: ${categoryLabel}`,
     `feedbackId: ${feedbackId || "—"}`,
     `menu: ${menu}`,
     `uid: ${uid || "—"}`,
@@ -854,12 +856,14 @@ function buildAccountDeletionOpsReportEmail(opts) {
   const reasonLabel = String(opts.reasonLabel || "Not given").trim();
   const reasonDetail = String(opts.reasonDetail || "").trim();
   const dueLabel = String(opts.dueLabel || "in 30 days").trim();
+  const hasComplaint = opts.hasComplaint === true;
   const who = email || name || uid || "member";
   const contactAction = prefersPhone
     ? `CALL ${phone}`
     : `EMAIL ${email || "(no email on file)"} — member prefers email`;
+  const priorityTag = hasComplaint ? "COMPLAINT" : "NORMAL";
 
-  const subject = `[PRIORITY] Account deletion · ${who}`;
+  const subject = `[PRIORITY · ${priorityTag}] Account deletion · ${who}`;
   const detail = opsDetailBlock([
     `request: ${requestId || "—"}`,
     `uid: ${uid || "—"}`,
@@ -868,23 +872,26 @@ function buildAccountDeletionOpsReportEmail(opts) {
     `phone: ${phone || "— (none given)"}`,
     `contact: ${contactAction}`,
     `plan: ${String(opts.planTier || "free")}`,
+    `priority: ${hasComplaint ? "complaint (red)" : "normal (orange)"}`,
     `deleted ${dueLabel}`,
     "",
     `reason: ${reasonLabel}`,
     reasonDetail ? `in their words: ${reasonDetail}` : null,
     `at: ${new Date().toISOString()}`,
   ]);
-  const text = `gudgide ops report — account deletion (PRIORITY)\n\n${detail}\n\nAlso at the top of the Admin dashboard.`;
+  const text = `gudgide ops report — account deletion (PRIORITY · ${priorityTag})\n\n${detail}\n\nOpen Admin → Dashboard → Deletions.`;
 
   return buildBrandedShell({
     subject,
-    preheader: `Priority: ${who} scheduled account deletion. ${contactAction}.`,
-    headline: "Deletion request",
-    lead: `A member scheduled account deletion. Reach out before it completes ${dueLabel}. Also at the top of the Admin dashboard.`,
+    preheader: `Priority (${priorityTag}): ${who} scheduled account deletion. ${contactAction}.`,
+    headline: hasComplaint ? "Complaint deletion" : "Deletion request",
+    lead: hasComplaint
+      ? `A member scheduled account deletion with a complaint. Reach out before it completes ${dueLabel}.`
+      : `A member scheduled a normal account deletion. Reach out before it completes ${dueLabel}.`,
     metaLine: "Priority ops report · team@gudgide.com",
     highlightTitle: prefersPhone ? "Call this member" : "Email this member",
     highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#ffffff;word-break:break-all;">${escapeHtml(prefersPhone ? phone : email || "No email on file")}</p>`,
-    highlightHint: `Reason: ${reasonLabel}`,
+    highlightHint: `Reason: ${reasonLabel}${hasComplaint ? " · Complaint" : ""}`,
     sectionsHtml: `<tr>
             <td style="padding:8px 28px 8px 28px;">
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:${GOLD.ink};text-align:left;white-space:pre-line;">${escapeHtml(detail)}</p>

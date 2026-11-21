@@ -1,3 +1,4 @@
+import 'package:gudgide/core/feedback_category.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -54,19 +55,23 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   late final FeedbackService _feedback =
       widget.feedbackService ?? FeedbackService();
   final _screenshots = <Uint8List>[];
+  FeedbackCategory? _category;
   bool _busy = false;
   String? _attachError;
 
   static const int _maxNoteLength = 2000;
 
+  bool get _isOperators => widget.kind == 'email_operators';
+
   bool get _canSubmit =>
-      !_busy && InputValidators.text(
+      !_busy &&
+      (_isOperators || _category != null) &&
+      InputValidators.text(
         _controller.text,
         label: 'Feedback',
         maxLength: _maxNoteLength,
       ).isOk;
 
-  bool get _isOperators => widget.kind == 'email_operators';
   bool get _canAttachMore =>
       _screenshots.length < FeedbackService.maxScreenshots;
 
@@ -115,6 +120,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       menu: widget.menu,
       note: note,
       kind: widget.kind,
+      category: _isOperators
+          ? FeedbackCategory.general.code
+          : (_category ?? FeedbackCategory.general).code,
       screenshots: List.of(_screenshots),
     );
     if (!mounted) return;
@@ -162,6 +170,28 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     : 'Tell us what works and what does not, and share your ideas with us.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
+              if (!_isOperators) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'What kind of feedback is this?',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final category in FeedbackCategory.values)
+                      FilterChip(
+                        label: Text(category.label),
+                        selected: _category == category,
+                        onSelected: _busy
+                            ? null
+                            : (_) => setState(() => _category = category),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               Expanded(
                 child: TextField(

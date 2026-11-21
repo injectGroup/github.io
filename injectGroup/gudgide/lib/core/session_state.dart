@@ -501,9 +501,20 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void submitFeedback(String menu, String note, {String kind = 'feedback'}) {
+  void submitFeedback(
+    String menu,
+    String note, {
+    String kind = 'feedback',
+    String category = 'general',
+  }) {
     feedback.add(
-      FeedbackItem(menu: menu, note: note, at: DateTime.now(), kind: kind),
+      FeedbackItem(
+        menu: menu,
+        note: note,
+        at: DateTime.now(),
+        kind: kind,
+        category: category,
+      ),
     );
     notifyListeners();
   }
@@ -612,13 +623,17 @@ class FeedbackItem {
     required this.note,
     required this.at,
     this.kind = 'feedback',
+    this.category = 'general',
   });
   final String menu;
   final String note;
   final DateTime at;
 
-  /// `feedback` or `email_operators`.
+  /// `feedback`, `email_operators`, or `listing_report`.
   final String kind;
+
+  /// Member-selected class: general / complaint / feature / bug / praise.
+  final String category;
 }
 
 class ModerationFlag {

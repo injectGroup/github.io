@@ -62,6 +62,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   );
   DeletionReason? _reason;
   DeletionContactPreference _contact = DeletionContactPreference.phone;
+  bool _hasComplaint = false;
   bool _submitting = false;
   bool _obscure = true;
   String? _error;
@@ -115,6 +116,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           reason: _reason!,
           detail: _detailController.text,
           contactPreference: _contact,
+          hasComplaint: _hasComplaint,
           phone: _needsPhone
               ? PhoneDialCode.compose(_dial, _phoneController.text)
               : '',
@@ -125,13 +127,16 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       final phoneRejected = e.message == 'phone_required';
+      final surveyRequired = e.message == 'survey_required';
       setState(() {
         _submitting = false;
         _profilePhoneRejected = phoneRejected;
         _error = phoneRejected
             ? 'We could not use the number on your profile. Add a number '
                 'below or choose email.'
-            : _friendlyError(e);
+            : surveyRequired
+                ? 'Please tell us why you are leaving before deleting.'
+                : _friendlyError(e);
       });
     } catch (e) {
       if (!mounted) return;
@@ -202,6 +207,24 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           labelText: 'Anything else you would like to tell us? (optional)',
           alignLabelWithHint: true,
         ),
+      ),
+      const SizedBox(height: 8),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _hasComplaint,
+        onChanged: _submitting
+            ? null
+            : (value) => setState(() => _hasComplaint = value == true),
+        title: const Text('This includes a complaint'),
+        subtitle: Text(
+          'Turn this on if you are leaving because of a problem you want '
+          'staff to treat as a complaint. Otherwise this is a normal '
+          'deletion request.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        controlAffinity: ListTileControlAffinity.leading,
       ),
       const SizedBox(height: 20),
       Text('How should we follow up?', style: theme.textTheme.titleMedium),

@@ -9,7 +9,6 @@ import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/admin_security_card.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
-import 'package:gudgide/features/admin/deletion_requests_panel.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -94,6 +93,21 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
           .collection('accountDeletionRequests')
           .where('status', isEqualTo: 'scheduled'),
     );
+    // Why: complaint deletions stay red; normal ones are orange priority. Count
+    // from the open queue so a missing composite index cannot blank the dash.
+    var complaintDeletions = 0;
+    try {
+      final deletionSnap = await _db
+          .collection('accountDeletionRequests')
+          .where('status', isEqualTo: 'scheduled')
+          .limit(50)
+          .get();
+      complaintDeletions = deletionSnap.docs
+          .where((d) => d.data()['hasComplaint'] == true)
+          .length;
+    } catch (_) {
+      complaintDeletions = 0;
+    }
     final knowledge = await count(
       _db
           .collection('ragCorpus')
@@ -126,6 +140,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
       openHitl: openHitl,
       openFeedback: openFeedback,
       deletionsDue: deletions,
+      complaintDeletionsDue: complaintDeletions,
       knowledgePending: knowledge,
       partners: partners,
       pendingInvites: pendingInvites,
@@ -458,7 +473,6 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                         ],
                       ),
                     ),
-                    const DeletionRequestsPanel(),
                   ],
               );
             },
@@ -481,6 +495,7 @@ class _CompanySnapshot {
     required this.openHitl,
     required this.openFeedback,
     required this.deletionsDue,
+    required this.complaintDeletionsDue,
     required this.knowledgePending,
     required this.partners,
     required this.pendingInvites,
@@ -496,6 +511,7 @@ class _CompanySnapshot {
   final int openHitl;
   final int openFeedback;
   final int deletionsDue;
+  final int complaintDeletionsDue;
   final int knowledgePending;
   final int partners;
   final int pendingInvites;
@@ -511,15 +527,30 @@ class _PriorityFocusCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hasDeletions = snapshot.deletionsDue > 0;
+    // Why: complaint deletions are red emergencies; normal deletions stay orange
+    // priority so staff still see them without mistaking every leave for a complaint.
+    final hasComplaintDeletions = snapshot.complaintDeletionsDue > 0;
+    final deletionAccent = hasComplaintDeletions
+        ? scheme.error
+        : GudGideColors.warning;
+    final deletionFill = hasComplaintDeletions
+        ? scheme.errorContainer.withValues(alpha: 0.55)
+        : GudGideColors.warning.withValues(alpha: 0.28);
     final title = hasDeletions
-        ? 'Priority: account deletions'
+        ? (hasComplaintDeletions
+            ? 'Priority: account deletions (complaint)'
+            : 'Priority: account deletions')
         : snapshot.openFlags > 0
             ? 'Priority: moderation flags'
             : snapshot.openFeedback > 0
                 ? 'Priority: member feedback'
                 : 'Ops board is clear';
     final detail = hasDeletions
-        ? '${snapshot.deletionsDue} member(s) in the 30-day grace window — contact before due.'
+        ? hasComplaintDeletions
+            ? '${snapshot.complaintDeletionsDue} complaint deletion(s) · '
+                '${snapshot.deletionsDue} total in the 30-day grace window.'
+            : '${snapshot.deletionsDue} member(s) in the 30-day grace window — '
+                'normal deletion, contact before due.'
         : snapshot.openFlags > 0
             ? '${snapshot.openFlags} open flag(s) need a staff decision.'
             : snapshot.openFeedback > 0
@@ -534,14 +565,12 @@ class _PriorityFocusCard extends StatelessWidget {
             .clamp(0.05, 1.0);
 
     return Material(
-      color: hasDeletions
-          ? scheme.errorContainer.withValues(alpha: 0.55)
-          : scheme.surfaceContainerLowest,
+      color: hasDeletions ? deletionFill : scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
           color: hasDeletions
-              ? scheme.error.withValues(alpha: 0.35)
+              ? deletionAccent.withValues(alpha: 0.45)
               : scheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
@@ -581,7 +610,7 @@ class _PriorityFocusCard extends StatelessWidget {
                   minHeight: 8,
                   backgroundColor:
                       scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-                  color: hasDeletions ? scheme.error : scheme.primary,
+                  color: hasDeletions ? deletionAccent : scheme.primary,
                 ),
               ),
               const SizedBox(height: 6),

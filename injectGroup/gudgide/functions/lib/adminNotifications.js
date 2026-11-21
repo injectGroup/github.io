@@ -16,7 +16,8 @@ function stableId(type, sourceId) {
 /**
  * @param {FirebaseFirestore.Firestore} db
  * @param {{ type: string, title: string, body: string, deepLink: string,
- *           sourceId?: string, audience?: string }} opts
+ *           sourceId?: string, audience?: string,
+ *           priority?: "high" | "normal" | "low" }} opts
  */
 async function createAdminNotification(db, opts) {
   const type = String(opts?.type || "").trim();
@@ -27,6 +28,11 @@ async function createAdminNotification(db, opts) {
     ? String(opts.sourceId).trim().slice(0, 160)
     : null;
   const audience = opts?.audience === "superAdmin" ? "superAdmin" : "staff";
+  const priorityRaw = String(opts?.priority || "").trim().toLowerCase();
+  const priority =
+    priorityRaw === "high" || priorityRaw === "normal" || priorityRaw === "low"
+      ? priorityRaw
+      : null;
 
   if (!type || !title) return { ok: false, skipped: "invalid_args" };
 
@@ -46,6 +52,7 @@ async function createAdminNotification(db, opts) {
     deepLink,
     sourceId,
     audience,
+    ...(priority ? { priority } : {}),
     createdAt: FieldValue.serverTimestamp(),
     schemaVersion: 1,
   });

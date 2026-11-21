@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/ops_admin_service.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
@@ -17,6 +18,8 @@ class DeletionRequestEntry {
     required this.requestedAt,
     required this.dueAt,
     this.staffContactedAt,
+    this.hasComplaint = false,
+    this.priority = 'normal',
   });
 
   final String id;
@@ -33,6 +36,14 @@ class DeletionRequestEntry {
   final DateTime? dueAt;
   final DateTime? staffContactedAt;
 
+  /// Member flagged this leave as a complaint (red priority).
+  final bool hasComplaint;
+
+  /// `high` for complaints, `normal` for standard exits.
+  final String priority;
+
+  bool get isComplaintPriority => hasComplaint;
+
   factory DeletionRequestEntry.fromMap(String id, Map<String, dynamic> data) {
     String text(String key) => '${data[key] ?? ''}'.trim();
     DateTime? time(String key) {
@@ -41,6 +52,10 @@ class DeletionRequestEntry {
     }
 
     final phone = text('phone');
+    // Why: legacy rows stored priority=high for every deletion; only the
+    // explicit complaint flag (and new high+hasComplaint writes) are red.
+    final hasComplaint = data['hasComplaint'] == true;
+    final priority = hasComplaint ? 'high' : 'normal';
     return DeletionRequestEntry(
       id: id,
       uid: text('uid'),
@@ -53,6 +68,8 @@ class DeletionRequestEntry {
       requestedAt: time('requestedAt'),
       dueAt: time('dueAt'),
       staffContactedAt: time('staffContactedAt'),
+      hasComplaint: hasComplaint,
+      priority: priority,
     );
   }
 
@@ -72,11 +89,11 @@ class DeletionRequestEntry {
   }
 }
 
-/// Priority list of members who scheduled account deletion, shown at the top
-/// of the Admin dashboard. The same request is also emailed to team@gudgide.com.
+/// Priority list of members who scheduled account deletion (Admin → Deletions).
+/// The same request is also emailed to team@gudgide.com.
 ///
-/// Why: a leaving member is only recoverable until the 30-day grace ends, so
-/// this must not sit below the routine inboxes.
+/// Why: a leaving member is only recoverable until the 30-day grace ends.
+/// Complaint deletions use red; normal deletions use orange — both stay priority.
 class DeletionRequestsPanel extends StatelessWidget {
   const DeletionRequestsPanel({super.key, this.firestore, this.requests});
 
@@ -113,39 +130,46 @@ class DeletionRequestsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Card(
-      color: scheme.errorContainer,
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: StreamBuilder<List<DeletionRequestEntry>>(
-          stream: requests ?? _watchOpen(),
-          builder: (context, snapshot) {
-            final items = snapshot.data ?? const <DeletionRequestEntry>[];
-            final onColor = scheme.onErrorContainer;
-            Widget body;
-            if (snapshot.hasError) {
-              body = Text(
-                'Could not load deletion requests: ${snapshot.error}',
-                style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
-              );
-            } else if (!snapshot.hasData) {
-              body = const Center(child: CircularProgressIndicator());
-            } else if (items.isEmpty) {
-              body = Text(
-                'No open deletion requests',
-                style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
-              );
-            } else {
-              body = Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final item in items)
-                    _RequestTile(item: item, onColor: onColor),
-                ],
-              );
-            }
-            return Column(
+    return StreamBuilder<List<DeletionRequestEntry>>(
+      stream: requests ?? _watchOpen(),
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const <DeletionRequestEntry>[];
+        final hasComplaint =
+            items.any((item) => item.isComplaintPriority);
+        final fill = hasComplaint
+            ? scheme.errorContainer
+            : GudGideColors.warning.withValues(alpha: 0.35);
+        final onColor = hasComplaint
+            ? scheme.onErrorContainer
+            : scheme.onSurface;
+        Widget body;
+        if (snapshot.hasError) {
+          body = Text(
+            'Could not load deletion requests: ${snapshot.error}',
+            style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+          );
+        } else if (!snapshot.hasData) {
+          body = const Center(child: CircularProgressIndicator());
+        } else if (items.isEmpty) {
+          body = Text(
+            'No open deletion requests',
+            style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
+          );
+        } else {
+          body = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final item in items)
+                _RequestTile(item: item, onColor: onColor),
+            ],
+          );
+        }
+        return Card(
+          color: fill,
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
@@ -159,17 +183,20 @@ class DeletionRequestsPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Reach out before the date shown. Also emailed to '
-                  'team@gudgide.com.',
+                  hasComplaint
+                      ? 'Red = complaint. Orange = normal deletion. Reach out '
+                          'before the date shown. Also emailed to team@gudgide.com.'
+                      : 'Orange = normal deletion (still priority). Reach out '
+                          'before the date shown. Also emailed to team@gudgide.com.',
                   style: theme.textTheme.bodySmall?.copyWith(color: onColor),
                 ),
                 const SizedBox(height: 12),
                 body,
               ],
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -183,191 +210,218 @@ class _RequestTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final who = item.name.isNotEmpty
         ? item.name
         : item.email.isNotEmpty
             ? item.email
             : item.id;
+    final tileFill = item.isComplaintPriority
+        ? scheme.errorContainer.withValues(alpha: 0.85)
+        : GudGideColors.warning.withValues(alpha: 0.45);
+    final tileOn = item.isComplaintPriority
+        ? scheme.onErrorContainer
+        : onColor;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            who,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: onColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          SelectableText(
-            item.contactAction,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: onColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Text(
-            'Why: ${item.reasonLabel}',
-            style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
-          ),
-          if (item.reasonDetail.isNotEmpty)
-            Text(
-              '“${item.reasonDetail}”',
-              style: theme.textTheme.bodyMedium?.copyWith(color: onColor),
-            ),
-          Text(
-            'Requested ${DeletionRequestsPanel._date(item.requestedAt)} · '
-            'deletes ${DeletionRequestsPanel._date(item.dueAt)} · '
-            'request ${item.id}'
-            '${item.staffContactedAt != null ? ' · contacted ${DeletionRequestsPanel._date(item.staffContactedAt)}' : ''}',
-            style: theme.textTheme.bodySmall?.copyWith(color: onColor),
-          ),
-          Wrap(
-            spacing: 8,
+      child: Material(
+        color: tileFill,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (item.staffContactedAt == null)
-                TextButton(
-                  onPressed: () async {
-                    final verified = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) {
-                        var checked = false;
-                        return StatefulBuilder(
-                          builder: (ctx, setLocal) {
-                            return AlertDialog(
-                              title: const Text('Verify identity'),
-                              content: CheckboxListTile(
-                                contentPadding: EdgeInsets.zero,
-                                value: checked,
-                                onChanged: (v) =>
-                                    setLocal(() => checked = v == true),
-                                title: const Text(
-                                  'I verified the requester against the '
-                                  'registered email or phone on file',
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, false),
-                                  child: const Text('Cancel'),
-                                ),
-                                FilledButton(
-                                  onPressed: checked
-                                      ? () => Navigator.pop(ctx, true)
-                                      : null,
-                                  child: const Text('Confirm contacted'),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                      },
-                    );
-                    if (verified != true || !context.mounted) return;
-                    final result = await OpsAdminService().markDeletionContacted(
-                      requestId: item.id,
-                      note: 'Contacted from Admin Overview',
-                      identityVerified: true,
-                    );
-                    if (!context.mounted) return;
-                    TopNoticeMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          result.ok
-                              ? 'Marked contacted'
-                              : (result.message ?? 'Could not update'),
-                        ),
-                      ),
-                    );
-                  },
-                  child: Text(
-                    'Mark contacted',
-                    style: TextStyle(color: onColor),
-                  ),
+              Text(
+                who,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: tileOn,
+                  fontWeight: FontWeight.w700,
                 ),
-              if (item.uid.isNotEmpty)
-                TextButton(
-                  onPressed: () async {
-                    final reasonController = TextEditingController();
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) {
-                        var checked = false;
-                        return StatefulBuilder(
-                          builder: (ctx, setLocal) {
-                            return AlertDialog(
-                              title: const Text('Erase now'),
-                              content: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    'Runs the same anonymization as the '
-                                    'scheduled job, without waiting 30 days. '
-                                    'Type reason, verify identity, then confirm.',
-                                  ),
-                                  TextField(
-                                    controller: reasonController,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Reason',
-                                    ),
-                                  ),
-                                  CheckboxListTile(
+              ),
+              Text(
+                item.isComplaintPriority
+                    ? 'Complaint deletion · priority'
+                    : 'Normal deletion · priority',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: tileOn,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SelectableText(
+                item.contactAction,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tileOn,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                'Why: ${item.reasonLabel}',
+                style: theme.textTheme.bodyMedium?.copyWith(color: tileOn),
+              ),
+              if (item.reasonDetail.isNotEmpty)
+                Text(
+                  '“${item.reasonDetail}”',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: tileOn),
+                ),
+              Text(
+                'Requested ${DeletionRequestsPanel._date(item.requestedAt)} · '
+                'deletes ${DeletionRequestsPanel._date(item.dueAt)} · '
+                'request ${item.id}'
+                '${item.staffContactedAt != null ? ' · contacted ${DeletionRequestsPanel._date(item.staffContactedAt)}' : ''}',
+                style: theme.textTheme.bodySmall?.copyWith(color: tileOn),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (item.staffContactedAt == null)
+                    TextButton(
+                      onPressed: () async {
+                        final verified = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) {
+                            var checked = false;
+                            return StatefulBuilder(
+                              builder: (ctx, setLocal) {
+                                return AlertDialog(
+                                  title: const Text('Verify identity'),
+                                  content: CheckboxListTile(
                                     contentPadding: EdgeInsets.zero,
                                     value: checked,
                                     onChanged: (v) =>
                                         setLocal(() => checked = v == true),
                                     title: const Text(
-                                      'Identity verified against registered '
-                                      'email or phone',
+                                      'I verified the requester against the '
+                                      'registered email or phone on file',
                                     ),
                                   ),
-                                ],
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, false),
-                                  child: const Text('Cancel'),
-                                ),
-                                FilledButton(
-                                  onPressed: checked
-                                      ? () => Navigator.pop(ctx, true)
-                                      : null,
-                                  child: const Text('ERASE NOW'),
-                                ),
-                              ],
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: checked
+                                          ? () => Navigator.pop(ctx, true)
+                                          : null,
+                                      child: const Text('Confirm contacted'),
+                                    ),
+                                  ],
+                                );
+                              },
                             );
                           },
                         );
+                        if (verified != true || !context.mounted) return;
+                        final result =
+                            await OpsAdminService().markDeletionContacted(
+                          requestId: item.id,
+                          note: 'Contacted from Admin Overview',
+                          identityVerified: true,
+                        );
+                        if (!context.mounted) return;
+                        TopNoticeMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              result.ok
+                                  ? 'Marked contacted'
+                                  : (result.message ?? 'Could not update'),
+                            ),
+                          ),
+                        );
                       },
-                    );
-                    final reason = reasonController.text.trim();
-                    reasonController.dispose();
-                    if (confirmed != true || !context.mounted) return;
-                    final result = await OpsAdminService().eraseAccountNow(
-                      uid: item.uid,
-                      reason: reason,
-                      identityVerified: true,
-                    );
-                    if (!context.mounted) return;
-                    TopNoticeMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          result.ok
-                              ? 'Erased (${result.message ?? item.id})'
-                              : (result.message ?? 'Erase failed'),
-                        ),
+                      child: Text(
+                        'Mark contacted',
+                        style: TextStyle(color: tileOn),
                       ),
-                    );
-                  },
-                  child: Text(
-                    'Erase now',
-                    style: TextStyle(color: onColor),
-                  ),
-                ),
+                    ),
+                  if (item.uid.isNotEmpty)
+                    TextButton(
+                      onPressed: () async {
+                        final reasonController = TextEditingController();
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) {
+                            var checked = false;
+                            return StatefulBuilder(
+                              builder: (ctx, setLocal) {
+                                return AlertDialog(
+                                  title: const Text('Erase now'),
+                                  content: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        'Runs the same anonymization as the '
+                                        'scheduled job, without waiting 30 days. '
+                                        'Type reason, verify identity, then confirm.',
+                                      ),
+                                      TextField(
+                                        controller: reasonController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Reason',
+                                        ),
+                                      ),
+                                      CheckboxListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        value: checked,
+                                        onChanged: (v) => setLocal(
+                                          () => checked = v == true,
+                                        ),
+                                        title: const Text(
+                                          'Identity verified against registered '
+                                          'email or phone',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: checked
+                                          ? () => Navigator.pop(ctx, true)
+                                          : null,
+                                      child: const Text('ERASE NOW'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                        );
+                        final reason = reasonController.text.trim();
+                        reasonController.dispose();
+                        if (confirmed != true || !context.mounted) return;
+                        final result = await OpsAdminService().eraseAccountNow(
+                          uid: item.uid,
+                          reason: reason,
+                          identityVerified: true,
+                        );
+                        if (!context.mounted) return;
+                        TopNoticeMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              result.ok
+                                  ? 'Erased (${result.message ?? item.id})'
+                                  : (result.message ?? 'Erase failed'),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        'Erase now',
+                        style: TextStyle(color: tileOn),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
