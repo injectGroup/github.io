@@ -11,6 +11,7 @@ import 'package:gudgide/core/auth_guidance.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/core/onboarding_actions.dart';
 import 'package:gudgide/core/onboarding_conflicts.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -54,6 +55,9 @@ enum _AccessGateStage {
   travelPassport,
   currentResidence,
   destinationConfirm,
+  /// Destination ISO not in launchedDestinations — keep account or email notify.
+  destinationSoftGate,
+  destinationNotifyEmail,
   corridor,
   /// Pause after a structured tap that conflicts with GPS / earlier answers.
   clarifyProfile,
@@ -206,6 +210,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _accountBusy = false;
   String _firstName = '';
   String _lastName = '';
+  final _destinationLaunch = DestinationLaunchService();
+  String? _pendingDestinationCode;
+  bool _destinationBusy = false;
 
   /// True once the user said "yes, that's right" to the name + email read-back.
   /// Any later edit resets it so the password is never set on unchecked details.
@@ -263,6 +270,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _gateStage == _AccessGateStage.firstName ||
       _gateStage == _AccessGateStage.lastName ||
       _gateStage == _AccessGateStage.email ||
+      _gateStage == _AccessGateStage.destinationNotifyEmail ||
       _gateStage == _AccessGateStage.confirmDetails ||
       _gateStage == _AccessGateStage.password ||
       _gateStage == _AccessGateStage.existingAccount ||
@@ -273,6 +281,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Stages whose input is an email or a secret: no autocorrect/suggestions.
   bool get _isCredentialStage =>
       _gateStage == _AccessGateStage.email ||
+      _gateStage == _AccessGateStage.destinationNotifyEmail ||
       _gateStage == _AccessGateStage.password ||
       _gateStage == _AccessGateStage.existingAccount ||
       _gateStage == _AccessGateStage.signIn ||
@@ -802,6 +811,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       // either reaches the guide or fails visibly with Retry.
       if (stage == _AccessGateStage.clarifyProfile) {
         await _onClarifyReply(text);
+      } else if (stage == _AccessGateStage.destinationNotifyEmail) {
+        await _submitDestinationNotifyEmail(text, alreadyBubbled: true);
       } else if (stage == _AccessGateStage.firstName ||
           stage == _AccessGateStage.lastName ||
           stage == _AccessGateStage.email ||
@@ -1067,8 +1078,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _gateStage = _AccessGateStage.destinationConfirm;
       });
       _pushAi(
-        'Thanks for clarifying. You’re building a UK relocation journey with '
-        'gudgide. Confirm your destination is the United Kingdom?',
+        'Thanks for clarifying. Which country are you relocating to? '
+        'United Kingdom is live today — pick another if you want to be notified when we launch there.',
       );
       return;
     }
@@ -2079,6 +2090,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _AccessGateStage.firstName => 'Type your first name…',
         _AccessGateStage.lastName => 'Type your last name…',
         _AccessGateStage.email => 'Type your email…',
+        _AccessGateStage.destinationNotifyEmail =>
+          'Type the email for launch notify…',
         _AccessGateStage.confirmDetails => 'Tell me what to change…',
         _AccessGateStage.password =>
           _chatMode ? 'Tell me what to change…' : 'Type your password…',
@@ -2330,28 +2343,145 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     widget.session.updateStructuredProfile(currentResidenceCountry: code);
     setState(() => _gateStage = _AccessGateStage.destinationConfirm);
+    _destinationLaunch.fetchLaunchedDestinations();
     _pushAi(
-      'You’re building a UK relocation journey with gudgide. Confirm your destination is the United Kingdom?',
+      'Which country are you relocating to? United Kingdom is live today — '
+      'pick another destination if you want us to notify you when we launch there.',
     );
+  }
+
+  Future<void> _applyDestination(String code) async {
+    if (_gateStage != _AccessGateStage.destinationConfirm &&
+        _gateStage != _AccessGateStage.destinationSoftGate) {
+      return;
+    }
+    final iso = code.trim().toUpperCase();
+    if (iso.length != 2) return;
+    await _destinationLaunch.fetchLaunchedDestinations();
+    final label = IsoCountries.labelFor(iso);
+    _pushUser(label);
+    widget.session.updateStructuredProfile(destinationCountry: iso);
+    if (_destinationLaunch.isLaunched(iso)) {
+      _continueAfterDestination(iso);
+      return;
+    }
+    setState(() {
+      _pendingDestinationCode = iso;
+      _gateStage = _AccessGateStage.destinationSoftGate;
+    });
+    _pushAi(DestinationLaunchCopy.softGateMessage);
   }
 
   void _confirmUkDestination() {
     if (_gateStage != _AccessGateStage.destinationConfirm) return;
-    _pushUser('United Kingdom');
-    widget.session.updateStructuredProfile(
-      destinationCountry: kUkDestinationCountryCode,
+    _applyDestination(kUkDestinationCountryCode);
+  }
+
+  Future<void> _pickDestinationCountry() async {
+    if (_gateStage != _AccessGateStage.destinationConfirm) return;
+    await _destinationLaunch.fetchLaunchedDestinations();
+    if (!mounted) return;
+    final code = await SearchableOptionPickerScreen.open<String>(
+      context,
+      title: 'Destination country',
+      searchHint: 'Search country or code…',
+      selected: widget.session.destinationCountry,
+      options: IsoCountries.all
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+      suggested: IsoCountries.suggested
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
     );
+    if (code == null || !mounted) return;
+    await _applyDestination(code);
+  }
+
+  void _continueAfterDestination(String iso) {
     final suggested = _locationFix?.inferredCorridor;
-    setState(() => _gateStage = _AccessGateStage.corridor);
+    setState(() {
+      _pendingDestinationCode = null;
+      _gateStage = _AccessGateStage.corridor;
+    });
+    final label = IsoCountries.labelFor(iso);
     if (suggested == null) {
       _pushAi(
-        'Confirmed. Which guide market should we use for content and payments — Nigeria or the United Kingdom? (This is not your nationality.)',
+        'Destination set to $label. Which guide market should we use for content '
+        'and payments — Nigeria or the United Kingdom? (This is not your nationality.)',
       );
     } else {
       _pushAi(
-        'Confirmed. Which guide market should we use (${suggested == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'} suggested from location)? This sets content and payments — not your nationality.',
+        'Destination set to $label. Which guide market should we use '
+        '(${suggested == Corridor.nigeria ? 'Nigeria' : 'United Kingdom'} suggested '
+        'from location)? This sets content and payments — not your nationality.',
       );
     }
+  }
+
+  void _keepAccountForUnlaunchedDestination() {
+    if (_gateStage != _AccessGateStage.destinationSoftGate &&
+        _gateStage != _AccessGateStage.destinationNotifyEmail) {
+      return;
+    }
+    final iso = _pendingDestinationCode ??
+        widget.session.destinationCountry ??
+        '';
+    if (iso.length != 2) return;
+    _pushUser('Keep my account');
+    widget.session.updateStructuredProfile(destinationCountry: iso);
+    _continueAfterDestination(iso);
+  }
+
+  void _beginDestinationNotifyEmail() {
+    if (_gateStage != _AccessGateStage.destinationSoftGate) return;
+    _pushUser('Notify me by email');
+    setState(() => _gateStage = _AccessGateStage.destinationNotifyEmail);
+    _pushAi(
+      'Share the email we should use for that launch notification '
+      '(you can still open an account afterward).',
+    );
+  }
+
+  Future<void> _submitDestinationNotifyEmail(
+    String raw, {
+    bool alreadyBubbled = false,
+  }) async {
+    if (_gateStage != _AccessGateStage.destinationNotifyEmail ||
+        _destinationBusy) {
+      return;
+    }
+    final email = raw.trim().toLowerCase();
+    if (!email.contains('@') || email.length < 5) {
+      _pushAi('That doesn’t look like an email yet — try again.');
+      return;
+    }
+    final iso = _pendingDestinationCode ??
+        widget.session.destinationCountry ??
+        '';
+    if (iso.length != 2) return;
+    setState(() => _destinationBusy = true);
+    if (!alreadyBubbled) _pushUser(email);
+    final ok = await _destinationLaunch.optIn(
+      email: email,
+      destinationCountry: iso,
+      source: 'onboarding',
+    );
+    if (!mounted) return;
+    setState(() => _destinationBusy = false);
+    if (!ok) {
+      _pushAi(
+        'We couldn’t save that email just now. You can keep your account and '
+        'we’ll still use your destination preference, or try again later.',
+      );
+      setState(() => _gateStage = _AccessGateStage.destinationSoftGate);
+      return;
+    }
+    widget.session.updateStructuredProfile(destinationCountry: iso);
+    _pushAi(
+      'Thanks — we’ll email $email when we launch for ${IsoCountries.labelFor(iso)}. '
+      'You can still open and keep your account now.',
+    );
+    _continueAfterDestination(iso);
   }
 
   Future<void> _chooseLocation(Corridor value, String label) async {
@@ -3244,7 +3374,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           return [
             FilledButton(
               onPressed: _confirmUkDestination,
-              child: const Text('United Kingdom'),
+              child: const Text('United Kingdom (live)'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _pickDestinationCountry,
+              child: const Text('Search all destinations'),
+            ),
+          ];
+        case _AccessGateStage.destinationSoftGate:
+          return [
+            FilledButton(
+              onPressed: _keepAccountForUnlaunchedDestination,
+              child: const Text('Keep my account'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _beginDestinationNotifyEmail,
+              child: const Text('Notify me by email'),
+            ),
+          ];
+        case _AccessGateStage.destinationNotifyEmail:
+          return [
+            FilledButton(
+              onPressed: _destinationBusy
+                  ? null
+                  : () => _submitDestinationNotifyEmail(_composer.text),
+              child: _destinationBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save email & continue'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _destinationBusy
+                  ? null
+                  : _keepAccountForUnlaunchedDestination,
+              child: const Text('Skip — keep my account'),
             ),
           ];
         case _AccessGateStage.clarifyProfile:

@@ -1007,6 +1007,71 @@ function buildEmailChangeEmail(opts) {
   });
 }
 
+/**
+ * Destination country launch notice (members + waitlist).
+ * Why: first marketing-style emitter — callers must honour emailNotificationsEnabled
+ * for members; waitlist opt-in is itself consent to this launch mail.
+ */
+function buildCountryLaunchEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const country = String(opts.destinationCountry || "")
+    .trim()
+    .toUpperCase();
+  const waitlist = Boolean(opts.waitlist);
+  const customTitle = String(opts.title || "").trim();
+  const customBody = String(opts.body || "").trim();
+  const headline =
+    customTitle ||
+    (country ? `gudgide is live for ${country}` : "A new destination is live");
+  const lead =
+    customBody ||
+    (country
+      ? `Good news — we have launched our services for destination ${country}. Open gudgide to continue.`
+      : "Good news — a destination you asked about is now live on gudgide.");
+  const subject = country
+    ? `gudgide has launched for ${country}`
+    : "gudgide has launched a new destination";
+  const text = [
+    headline,
+    "",
+    lead,
+    email ? `Account / notify email: ${email}` : "",
+    waitlist
+      ? "You asked us to email you when this destination launched. Create or open your account to continue."
+      : "Open the app to see your Journey and Discover for this destination.",
+    "",
+    `Open the app: ${APP_URL}`,
+    `Need help? ${SUPPORT_EMAIL}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return buildBrandedShell({
+    subject,
+    headline,
+    lead,
+    metaLine: email
+      ? `${email}${country ? ` · ${country}` : ""}`
+      : country || "Destination launch",
+    highlightTitle: "Destination launch",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:700;color:#ffffff;">${escapeHtml(country || "Live")}</p>`,
+    highlightHint: waitlist
+      ? "You opted in for this launch email."
+      : "Also available in your in-app notification inbox.",
+    sectionsHtml: `<tr>
+            <td style="padding:8px 28px 8px 28px;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">${escapeHtml(lead)}</p>
+            </td>
+          </tr>`,
+    ctaLabel: "Open gudgide",
+    ctaUrl: APP_URL,
+    ctaHint: waitlist
+      ? "Register or sign in to keep your account ready."
+      : "Open Settings → Guide if you want to review your destination.",
+    text,
+  });
+}
+
 /** Heads-up 3 days before a prepaid Plus pass ends (planExpiry sweep). */
 function buildPlanExpiryReminderEmail(opts) {
   const email = String(opts.email || "").trim().toLowerCase();
@@ -1121,6 +1186,7 @@ module.exports = {
   buildAccountDeletionCoolingOffEmail,
   buildAccountDeletionOpsReportEmail,
   buildPlanExpiryReminderEmail,
+  buildCountryLaunchEmail,
   buildPasswordResetEmail,
   buildEmailChangeEmail,
 };

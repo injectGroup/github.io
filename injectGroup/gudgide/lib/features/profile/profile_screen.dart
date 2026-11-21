@@ -22,7 +22,9 @@ import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/profile/profile_photo_editor.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/payments.dart';
@@ -131,6 +133,13 @@ class ProfileScreen extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: InlineNoticeHost(
                 slotId: ProfilePhotoEditor.noticeSlotId,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: _DestinationLaunchBanner(
+                session: session,
+                themeController: themeController,
               ),
             ),
             Padding(
@@ -1385,6 +1394,121 @@ class _UploadTile extends StatelessWidget {
               onPressed: onUpload,
               child: Text(uploaded ? 'Replace' : 'Upload'),
             ),
+    );
+  }
+}
+
+/// Soft reminder when the member's destination is not in launchedDestinations.
+class _DestinationLaunchBanner extends StatefulWidget {
+  const _DestinationLaunchBanner({
+    required this.session,
+    required this.themeController,
+  });
+
+  final SessionState session;
+  final ThemeController themeController;
+
+  @override
+  State<_DestinationLaunchBanner> createState() =>
+      _DestinationLaunchBannerState();
+}
+
+class _DestinationLaunchBannerState extends State<_DestinationLaunchBanner> {
+  final _service = DestinationLaunchService();
+  bool _ready = false;
+  bool _optingIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _service.fetchLaunchedDestinations().then((_) {
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  Future<void> _notify() async {
+    final code = widget.session.destinationCountry?.trim().toUpperCase();
+    final email = widget.session.profile.email.trim();
+    if (code == null || code.length != 2 || !email.contains('@')) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Add an email on your account to get launch notify.'),
+        ),
+      );
+      return;
+    }
+    setState(() => _optingIn = true);
+    final ok = await _service.optIn(
+      email: email,
+      destinationCountry: code,
+      source: 'home',
+    );
+    if (!mounted) return;
+    setState(() => _optingIn = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'We’ll email you when ${IsoCountries.labelFor(code)} launches.'
+              : 'Could not save notify preference. Try again later.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) return const SizedBox.shrink();
+    final code = widget.session.destinationCountry?.trim().toUpperCase();
+    if (code == null || code.length != 2 || _service.isLaunched(code)) {
+      return const SizedBox.shrink();
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final label = IsoCountries.labelFor(code);
+    return AppSectionCard(
+      title: 'Destination not live yet',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            DestinationLaunchCopy.softGateMessage,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your destination: $label. Keep your account open — we’ll notify you.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: _optingIn ? null : _notify,
+                child: _optingIn
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Notify me by email'),
+              ),
+              OutlinedButton(
+                onPressed: () => SettingsScreen.open(
+                  context,
+                  session: widget.session,
+                  themeController: widget.themeController,
+                ),
+                child: const Text('Change destination'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -122,6 +122,7 @@ const {
   buildAccountDeletionOpsReportEmail,
   buildPlanExpiryReminderEmail,
 } = require("./lib/brandedEmail");
+const destinationLaunch = require("./lib/destinationLaunch");
 const { parseDeletionSurvey } = require("./lib/deletionSurvey");
 const { resolvePathwayCopy } = require("./lib/registrationEmailHtml");
 const {
@@ -1871,7 +1872,42 @@ exports.markNotificationsRead = onCall(async (request) => {
   const ids = Array.isArray(request.data?.ids) ? request.data.ids : [];
   const all = Boolean(request.data?.all);
   try {
-    return await markNotificationsRead(db, request.auth.uid, { ids, all });
+    const result = await markNotificationsRead(db, request.auth.uid, {
+      ids,
+      all,
+    });
+    // Why: country_launch campaign stats need delivery.seenAt when the member
+    // opens the inbox item — mirror without blocking mark-read on failure.
+    try {
+      const col = db
+        .collection("users")
+        .doc(request.auth.uid)
+        .collection("notifications");
+      let docs = [];
+      if (all) {
+        const snap = await col
+          .where("type", "==", "country_launch")
+          .limit(40)
+          .get();
+        docs = snap.docs;
+      } else if (ids.length) {
+        const snaps = await Promise.all(
+          ids.map((id) => col.doc(String(id)).get())
+        );
+        docs = snaps.filter((s) => s.exists);
+      }
+      await destinationLaunch.mirrorCountryLaunchSeen(
+        db,
+        request.auth.uid,
+        docs
+      );
+    } catch (mirrorErr) {
+      console.warn(
+        "country_launch_seen_mirror_failed",
+        mirrorErr?.message || String(mirrorErr)
+      );
+    }
+    return result;
   } catch (err) {
     console.error("mark_notifications_read_failed", err?.message || String(err));
     throw new HttpsError("internal", err?.message || "mark_read_failed");
@@ -2165,6 +2201,18 @@ exports.verifyRegistrationOtp = onCall(
       });
     } else if (pass) {
       console.log("ops_email_skipped", JSON.stringify({ category: "signup" }));
+    }
+
+    // Why: waitlist emails that later register should show joinedAt on campaigns.
+    if (email) {
+      await destinationLaunch
+        .linkInterestOnJoin(db, { email, uid })
+        .catch((err) =>
+          console.warn(
+            "destination_interest_link_failed",
+            err?.message || String(err)
+          )
+        );
     }
 
     return { verified: true, reportingEmail: REPORTING_EMAIL };
@@ -4587,5 +4635,102 @@ exports.revokeAdminInvite = onCall(async (request) => {
 exports.setAdminPrivileges = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   return adminOps.setAdminPrivileges(db, uid, request.data || {});
+});
+
+/** Public/auth: which destination ISO codes are live (defaults to GB). */
+exports.getLaunchedDestinations = onCall(async () => {
+  return destinationLaunch.getLaunchedDestinations(db);
+});
+
+/** Opt in for email when a destination launches (pre-reg or signed-in). */
+exports.optInDestinationLaunch = onCall(async (request) => {
+  const email =
+    request.data?.email ||
+    request.auth?.token?.email ||
+    "";
+  try {
+    return await destinationLaunch.optInDestinationLaunch(db, {
+      email,
+      destinationCountry: request.data?.destinationCountry,
+      source: request.data?.source,
+      uid: request.auth?.uid || null,
+    });
+  } catch (err) {
+    if (err instanceof HttpsError) throw err;
+    console.error("opt_in_destination_failed", err?.message || String(err));
+    throw new HttpsError("internal", "opt_in_failed");
+  }
+});
+
+/**
+ * Admin Customers: mark destination launched + fan-out in-app + email.
+ */
+exports.adminLaunchDestination = onCall(
+  { secrets: [mailPass], timeoutSeconds: 300 },
+  async (request) => {
+    const uid = await requireStaffUid(request);
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    const sendMailFn = pass
+      ? async ({ to, mail }) => {
+          if (!to || !mail) return false;
+          const meta = await safeSendMail(pass, {
+            to,
+            subject: mail.subject,
+            text: mail.text,
+            html: mail.html,
+            attachments: mail.attachments,
+            bccReporting: false,
+          });
+          return Boolean(
+            meta && (meta.messageId || meta.accepted || meta.ok !== false)
+          );
+        }
+      : null;
+
+    try {
+      return await destinationLaunch.adminLaunchDestination(db, uid, {
+        destinationCountry: request.data?.destinationCountry,
+        title: request.data?.title,
+        body: request.data?.body,
+        sendMailFn,
+      });
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      console.error("admin_launch_destination_failed", err?.message || String(err));
+      throw new HttpsError("internal", "launch_failed");
+    }
+  }
+);
+
+exports.adminGetCountryLaunchStats = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  try {
+    return await destinationLaunch.adminGetCountryLaunchStats(db, uid, {
+      campaignId: request.data?.campaignId,
+      destinationCountry: request.data?.destinationCountry,
+    });
+  } catch (err) {
+    if (err instanceof HttpsError) throw err;
+    console.error("admin_country_launch_stats_failed", err?.message || String(err));
+    throw new HttpsError("internal", "stats_failed");
+  }
+});
+
+exports.listCountryLaunchCampaigns = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  try {
+    return await destinationLaunch.listCountryLaunchCampaigns(db, uid, {
+      limit: request.data?.limit,
+    });
+  } catch (err) {
+    if (err instanceof HttpsError) throw err;
+    console.error("list_country_launch_failed", err?.message || String(err));
+    throw new HttpsError("internal", "list_failed");
+  }
 });
 

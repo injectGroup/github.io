@@ -22,7 +22,7 @@ Give every signed-in member a durable **in-app inbox** of cross-feature events (
 - **Deep links:** `deepLink` field uses [`AppNavCatalog`](../../lib/core/app_nav_catalog.dart) ids (e.g. `workspace.rescue`, `journey.home`)  
 - **Settings:** two independent switches, both saved to `users/{uid}` on change (a failed save reverts the switch):
   - **In-app notifications** — `notificationsEnabled` gates **new** inbox writes (and Workspace local reminders)
-  - **Email notifications** — `emailNotificationsEnabled` (default on; missing field reads as on). Security mail (sign-in codes, password reset, email change) is transactional and ignores it. No Functions emitter sends notification email yet; any future one must check this field before sending
+  - **Email notifications** — `emailNotificationsEnabled` (default on; missing field reads as on). Security mail (sign-in codes, password reset, email change) is transactional and ignores it. Marketing-style emitters (today: destination country launch) must check this field before sending to members. Waitlist opt-in emails are consent for that launch notice.
 
 ## Firestore
 
@@ -35,7 +35,7 @@ Owner-scoped under `users/{uid}`:
 
 ### Notification types (v1)
 
-`journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation`
+`journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation` · `country_launch`
 
 ## Security
 

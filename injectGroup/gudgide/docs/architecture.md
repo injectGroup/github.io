@@ -74,6 +74,10 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `communityWisdom/{id}` | Tier 3 distilled advice (Firestore vector later); not raw chat history |
 | `knowledgeVersions/{id}` | immutable prior approved snapshots of corpus/rules (ISO audit ledger; streamed to BigQuery `gudgide_iso.knowledge_versions` + nightly GCS export) |
 | `config/aiAllowlist` | grounding/citation domain allowlist (`domains`) + `partnerDomains` per active partner; staff read, Functions-only write |
+| `config/launchedDestinations` | ISO destination codes that are live (`codes`, seed `GB`); public read, Functions-only write — soft-gate + Admin Customers launch |
+| `destinationLaunchInterest/{id}` | Email waitlist for unlaunched destinations (`email`, `destinationCountry`, `joinedAt`/`joinedUid`); Functions-only write |
+| `countryLaunchCampaigns/{id}` | Admin launch campaign (`destinationCountry`, title/body, summary); staff read |
+| `countryLaunchCampaigns/{id}/deliveries/{id}` | Per-recipient delivery (`kind` member\|waitlist, inApp/email status, `seenAt`, `joinedAt`) |
 | `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, targetArrivalAt, badges |
 | `journeys/{uid}/tasks/{taskId}` | stageId, pathwayScope, trackId, title, kind, status, submissionText, attachedFileUrl, aiAuditFeedback, completedAt |
 | `journeys/{uid}/dossierShares/{shareId}` | owner-managed invite rows (email, role, token, status) |

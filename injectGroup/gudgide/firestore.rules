@@ -440,6 +440,29 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Destination soft-gate — which ISO codes are live (Functions write / seed).
+    match /config/launchedDestinations {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Pre-reg / email waitlist for unlaunched destinations — Functions only.
+    match /destinationLaunchInterest/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    // Admin country-launch campaigns + per-recipient delivery stats.
+    match /countryLaunchCampaigns/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+
+      match /deliveries/{deliveryId} {
+        allow read: if isStaff();
+        allow write: if false;
+      }
+    }
+
     // Immutable audit ledger — staff may read; clients never write.
     match /knowledgeVersions/{id} {
       allow read: if isStaff();

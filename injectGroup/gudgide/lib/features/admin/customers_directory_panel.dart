@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/country_launch_panel.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
 import 'package:gudgide/services/customer_directory_service.dart';
@@ -223,6 +224,9 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                 ],
               );
             },
+          ),
+          CountryLaunchPanel(
+            canViewPersonalDetails: canPii,
           ),
           AppSectionCard(
             title: canPii ? 'Find by email' : 'Find (super-admin email only)',

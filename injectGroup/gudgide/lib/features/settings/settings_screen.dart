@@ -16,6 +16,7 @@ import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/features/settings/forget_device_dialog.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/strike_policy.dart';
@@ -65,6 +66,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _signingOut = false;
   bool _forgettingDevice = false;
   late final RagClient _guide = RagClient();
+  final _destinationLaunch = DestinationLaunchService();
 
   /// Null while the saved decision is still loading.
   bool? _aiGuideOn;
@@ -79,6 +81,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _adminAccess.refreshAccess(session);
     unawaited(_syncEmail());
     unawaited(_loadAiGuide());
+    unawaited(_destinationLaunch.fetchLaunchedDestinations());
+  }
+
+  String _destinationSubtitle(SessionState session) {
+    final code = session.destinationCountry ?? kUkDestinationCountryCode;
+    final label = IsoCountries.labelFor(code);
+    if (_destinationLaunch.isLaunched(code)) {
+      return '$label · live';
+    }
+    return '$label · not launched yet — we will notify you';
   }
 
   Future<void> _loadAiGuide() async {
@@ -252,12 +264,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 title: const Text('Destination'),
                 subtitle: Text(
-                  IsoCountries.labelFor(
-                    session.destinationCountry ?? kUkDestinationCountryCode,
-                  ),
+                  _destinationSubtitle(session),
                 ),
                 trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _confirmUkDestination(context),
+                onTap: () => _pickDestination(context),
               ),
               ListTile(
                 title: const Text('Household now'),
@@ -691,14 +701,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _persistGuide();
   }
 
-  Future<void> _confirmUkDestination(BuildContext context) async {
-    session.updateStructuredProfile(
-      destinationCountry: kUkDestinationCountryCode,
+  Future<void> _pickDestination(BuildContext context) async {
+    await _destinationLaunch.fetchLaunchedDestinations();
+    if (!context.mounted) return;
+    final chosen = await SearchableOptionPickerScreen.open<String>(
+      context,
+      title: 'Destination country',
+      searchHint: 'Search country or code…',
+      selected: session.destinationCountry ?? kUkDestinationCountryCode,
+      options: IsoCountries.all
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
+      suggested: IsoCountries.suggested
+          .map((c) => PickerOption(value: c.code, label: c.label))
+          .toList(growable: false),
     );
+    if (chosen == null) return;
+    final code = chosen.trim().toUpperCase();
+    session.updateStructuredProfile(destinationCountry: code);
     await _persistGuide();
     if (!context.mounted) return;
+    if (!_destinationLaunch.isLaunched(code)) {
+      final email = session.profile.email.trim();
+      if (email.contains('@')) {
+        await _destinationLaunch.optIn(
+          email: email,
+          destinationCountry: code,
+          source: 'settings',
+        );
+      }
+      if (!context.mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${IsoCountries.labelFor(code)} is not live yet. '
+            'We will notify you when it launches.',
+          ),
+        ),
+      );
+      return;
+    }
     TopNoticeMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Destination set to United Kingdom (GB)')),
+      SnackBar(
+        content: Text('Destination set to ${IsoCountries.labelFor(code)}'),
+      ),
     );
   }
 
