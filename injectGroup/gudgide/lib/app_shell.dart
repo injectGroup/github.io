@@ -63,6 +63,10 @@ class _AppShellState extends State<AppShell> {
   /// the email prompt instead of the sign-up steps.
   bool _logInFromLaunch = false;
 
+  /// Why: sign-out flips `onboardingComplete` off while `_aiLaunchSeen` stays
+  /// true; without this flag we would skip landing and drop into sign-in.
+  bool _hadCompletedOnboarding = false;
+
   /// False until Auth restore finishes (or is skipped when Firebase is offline).
   bool _authRestoreDone = false;
 
@@ -166,6 +170,17 @@ class _AppShellState extends State<AppShell> {
             onComplete: _onBrandSplashComplete,
           );
         }
+        if (session.onboardingComplete) {
+          _hadCompletedOnboarding = true;
+        } else if (_hadCompletedOnboarding) {
+          // Why: return to the branded landing after sign-out, not straight
+          // into OnboardingScreen (which auto-opens sign-in for remembered
+          // accounts). Explicit Log in on landing still sets `_logInFromLaunch`.
+          _aiLaunchSeen = false;
+          _logInFromLaunch = false;
+          _hadCompletedOnboarding = false;
+        }
+
         if (!session.onboardingComplete) {
           // Why: sign-out can leave tab index on Profile/Admin; tabs are hidden
           // now, so reset quietly for the next authenticated session.

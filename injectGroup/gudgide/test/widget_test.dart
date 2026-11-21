@@ -1110,6 +1110,37 @@ void main() {
     expect(find.text('Continue with AI guide'), findsOneWidget);
   });
 
+  testWidgets('sign-out returns to landing, not sign-in', (tester) async {
+    final session = SessionState()
+      ..restoreCompletedOnboarding(
+        corridor: Corridor.uk,
+        pathway: MigrationPathway.workers,
+        readinessStage: 'Ready to apply',
+      );
+
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        session: session,
+        locationGate: FakeLocationGate(),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    // Why: authenticated shell may throw without Firebase; we only need the
+    // first frame so `_hadCompletedOnboarding` sticks before sign-out.
+    await tester.pump();
+    tester.takeException();
+
+    session.resetForSignedOut();
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Continue with AI guide'), findsOneWidget);
+    expect(find.textContaining('Enter your password'), findsNothing);
+    expect(find.textContaining('What email do you sign in with?'), findsNothing);
+  });
+
   testWidgets('welcome Log in asks for the sign-in email, skipping sign-up',
       (tester) async {
     await tester.pumpWidget(
