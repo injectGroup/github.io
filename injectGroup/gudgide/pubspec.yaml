@@ -1,7 +1,7 @@
 name: gudgide
 description: gudgide Community — migration, settlement, and cultural integration for the African/Nigerian diaspora in the UK.
 publish_to: "none"
-version: 1.0.0+5
+version: 1.0.0+6
 
 environment:
   sdk: ^3.13.1
