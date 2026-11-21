@@ -32,8 +32,8 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>gudgide — AI companion</title>
-  <!-- Why: bump on ship so CDN/browsers do not keep a stale shell after Hosting deploys. -->
-  <meta name="gudgide-build" content="1.0.0+6">
+  <!-- Why: bump on every Hosting ship so reviewers can confirm the live shell. -->
+  <meta name="gudgide-build" content="1.0.0+7">
   <link rel="manifest" href="manifest.json">
   <!--
     Multi-family sans shell before Flutter paints.
@@ -66,13 +66,33 @@
 </head>
 <body>
   <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
+    Why: drop any leftover Flutter PWA worker + Cache Storage from older
+    Hosting releases before the bootstrap script runs. Without this, chat and
+    other tabs can keep painting a frozen shell while the phone (no SW) is current.
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function () {
+      try {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            regs.forEach(function (reg) { reg.unregister(); });
+          });
+        }
+      } catch (e) {}
+      try {
+        if (window.caches && caches.keys) {
+          caches.keys().then(function (keys) {
+            keys.forEach(function (key) { caches.delete(key); });
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <!--
+    Custom bootstrap lives in web/flutter_bootstrap.js (no serviceWorkerSettings).
+    Query param forces intermediaries to refetch the loader after each ship.
+  -->
+  <script src="flutter_bootstrap.js?v=1.0.0%2B7" async></script>
 </body>
 </html>
+
