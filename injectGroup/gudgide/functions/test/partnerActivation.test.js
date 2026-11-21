@@ -58,7 +58,8 @@ test("a partner that cites a default domain cannot remove the default", () => {
 test("the listing maps CRM fields to what Discover filters on", () => {
   const listing = buildListing("gateway", partner(), new Date("2026-11-20T00:00:00Z"));
   assert.equal(listing.name, "Gateway Immigration");
-  assert.equal(listing.category, "Support");
+  assert.equal(listing.category, "Legal");
+  assert.equal(listing.layer, "near_me");
   assert.equal(listing.corridor, "NG");
   assert.equal(listing.hub, "LOS");
   assert.equal(listing.area, "Lagos");

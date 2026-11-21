@@ -334,8 +334,10 @@ async function lookupDirectory(db, opts = {}) {
       category: r.category,
       area: r.area,
       hub: r.hub,
+      layer: r.layer || "near_me",
       blurb: r.blurb || r.description || "",
       verifiedAt: r.verifiedAt || null,
+      verificationStatus: r.verificationStatus || "verified",
     }));
   } catch (_) {
     return [];

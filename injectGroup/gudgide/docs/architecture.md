@@ -47,7 +47,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | --- | --- |
 | **Onboarding** | Free-text is a real Vertex Gemini conversation for account fields (first name, last name, email). Hard gates + structured profile (nationality/residence/destination/household) stay as UI buttons/searchable pickers. **LLM proposes, client validates and applies:** each call sends an `onboardingState` snapshot (stage, collected fields, allowed actions, reachable stages) and the model replies with `text` + typed `onboardingActions` (`set_field`, `clear_field`, `goto_stage`, `confirm_details`, `resend_otp`, `change_email`, `block` for under-18, `none`). `OnboardingPolicy` (`lib/core/onboarding_actions.dart`) accepts an action only if it is allowed at the stage, the value is valid and appears in the user's own message, and ≤4 actions per reply; one retry feeds rejection reasons back to the model. The next question is derived from missing fields, and names + email are read back before the password step. Password/OTP values are never sent to the model (password and code steps offer a chat switch instead). If the guide is unreachable the user sees an honest message and **Retry** — no canned persona replies; only templated Auth-outcome narration (signed in, code mismatch) is kept. |
 | **Community chat** | Signed-in `ragChat`; check-before-answer → corpus / verified rules / wisdom; tools: retrieve sources, directory lookup, create escalation, flag moderation; live grounding only when TTL expired or miss |
-| **Discover** | Reads `directoryListings` (seeded hubs); agent may `lookup_directory` in chat |
+| **Discover** | Two layers: Near Me (profile/GPS radius on curated geocoded listings) + Settlement Essentials (national actionable resources); agent may `lookup_directory` in chat |
 
 ## Firestore collections
 
@@ -61,7 +61,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `chatRooms/{roomId}` | sharded community rooms (`corridor`, `macroPhase` / `topic`, `stageMin`/`stageMax`, `memberPolicy`); live topology = 3 Journey macro-phases per corridor — [design/chat-macro-phases.md](./design/chat-macro-phases.md) |
 | `chatRooms/{roomId}/messages/{id}` | hot messages; soft-delete `status`; `expireAt` TTL (~30d); moderation meta |
 | `moderationFlags/{id}` | keyword/fraud flags for CS |
-| `directoryListings/{id}` | geo listings (hubs WC1/EC1, B1, M1, EH1, CF10 + NG); Functions-only writes — `partner_<id>` rows are published when a partner is activated |
+| `directoryListings/{id}` | curated geo listings (`layer` near_me \| essentials, lat/lng, verifiedAt); Functions-only writes — `partner_<id>` rows are published when a partner is activated; `watchDirectoryListings` re-checks allowlisted `sourceUrl`s daily |
 | `partners/{partnerId}` | private partner CRM record (pipeline `status`, contacts, links, agreement, compliance, integration, public profile, AI access, derived `activationChecklist`); staff read, Functions-only write — [design/partners.md](./design/partners.md) |
 | `partners/{partnerId}/activity/{id}` | append-only history (status moves, notes, outreach, API checks, invites); staff read, Functions-only write |
 | `ragCorpus/{id}` | GOV.UK/NHS/credit snippets + ISO control fields (`isoTier`, `documentId`, `versionNumber`, `ownerId`, `approvedBy`, `lastVerifiedAt`, `nextReviewDate`, `volatilityTtlDays`, `contentHash`, `status`; Tier 1 change awaiting review: `reviewState: "pending"` while `status` stays `active`) |

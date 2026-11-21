@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/directory_geo.dart';
+import 'package:gudgide/core/discover_taxonomy.dart';
 import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/discover/listing_detail_screen.dart';
+import 'package:gudgide/features/discover/oisc_search_sheet.dart';
 import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/widgets/address_finder_screen.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/top_notice.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+enum _DiscoverSegment { nearMe, essentials }
 
 /// Discover directory category destinations (bottom submenu).
 class _DiscoverCategory {
@@ -22,8 +31,6 @@ class _DiscoverCategory {
 
   final String id;
   final String label;
-
-  /// Why: submenus use tintable text icons; 3D clay is main menubar only.
   final GudgideIcon icon;
 }
 
@@ -32,6 +39,7 @@ class DiscoverScreen extends StatefulWidget {
     super.key,
     required this.session,
     this.loadListings,
+    this.locationGate,
   });
 
   final SessionState session;
@@ -39,6 +47,8 @@ class DiscoverScreen extends StatefulWidget {
   /// Why: widget tests inject seed fallbacks without initializing Firestore.
   final Future<List<DirectoryListing>> Function(Corridor corridor)?
       loadListings;
+
+  final LocationGateClient? locationGate;
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -50,31 +60,22 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   late Corridor _loadedCorridor;
   late String _selectedCategoryId;
   bool _userPickedCategory = false;
+  _DiscoverSegment _segment = _DiscoverSegment.nearMe;
+  DiscoverRadius _radius = DiscoverRadius.mi10;
+  double? _overrideLat;
+  double? _overrideLng;
+  String? _overrideLabel;
 
   SessionState get session => widget.session;
 
   List<_DiscoverCategory> get _categories {
-    final cats = <_DiscoverCategory>[
-      const _DiscoverCategory(
-        id: 'Religious',
-        label: 'Religious',
-        icon: GudgideIcon.groups,
-      ),
-      const _DiscoverCategory(
-        id: 'Shops',
-        label: 'Shops',
-        icon: GudgideIcon.tag,
-      ),
-      const _DiscoverCategory(
-        id: 'Services',
-        label: 'Services',
-        icon: GudgideIcon.handshake,
-      ),
-      const _DiscoverCategory(
-        id: 'Support',
-        label: 'Support',
-        icon: GudgideIcon.supportAgent,
-      ),
+    final cats = [
+      for (final id in DiscoverNearMeCategory.all)
+        _DiscoverCategory(
+          id: id,
+          label: DiscoverNearMeCategory.label(id),
+          icon: DiscoverNearMeCategory.icon(id),
+        ),
     ];
     if (FeatureFlags.companyListings) {
       cats.add(
@@ -88,6 +89,27 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     return cats;
   }
 
+  double? get _anchorLat =>
+      _overrideLat ?? session.profile.addressLat;
+  double? get _anchorLng =>
+      _overrideLng ?? session.profile.addressLng;
+
+  String get _locationLabel {
+    if (_overrideLabel != null && _overrideLabel!.isNotEmpty) {
+      return _overrideLabel!;
+    }
+    final p = session.profile;
+    final postal = p.addressPostalCode.trim();
+    final city = p.addressCity.trim();
+    if (postal.isNotEmpty && city.isNotEmpty) return '$city · $postal';
+    if (postal.isNotEmpty) return postal;
+    if (city.isNotEmpty) return city;
+    if (_anchorLat != null) return 'Current location';
+    return 'Set your address';
+  }
+
+  bool get _hasAnchor => _anchorLat != null && _anchorLng != null;
+
   Future<List<DirectoryListing>> _loadFor(Corridor corridor) {
     final inject = widget.loadListings;
     if (inject != null) return inject(corridor);
@@ -100,8 +122,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     _loadedCorridor = session.corridor;
     _listings = _loadFor(_loadedCorridor);
     _selectedCategoryId = _categories.first.id;
-    // Why: Settings mutates the same SessionState instance; didUpdateWidget
-    // cannot see corridor flips (old/new widget share one object). Listen.
     session.addListener(_onSession);
   }
 
@@ -113,7 +133,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       widget.session.addListener(_onSession);
       _reloadIfCorridorChanged();
     }
-    // Why: Travel may appear/disappear with FeatureFlags; keep selection valid.
     if (!_categories.any((c) => c.id == _selectedCategoryId)) {
       _selectedCategoryId = _categories.first.id;
     }
@@ -128,6 +147,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   void _onSession() {
     if (!mounted) return;
     _reloadIfCorridorChanged();
+    setState(() {});
   }
 
   void _reloadIfCorridorChanged() {
@@ -136,23 +156,97 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     setState(() {
       _loadedCorridor = next;
       _listings = _loadFor(next);
-      // Why: corridor flip changes which categories have rows; re-pick unless
-      // the member already chose a category this session.
       _userPickedCategory = false;
+      _overrideLat = null;
+      _overrideLng = null;
+      _overrideLabel = null;
     });
   }
 
-  /// Prefer a category that actually has rows so Nigeria/UK cold open is not empty.
-  String _resolveCategoryId(List<DirectoryListing> visible) {
+  String _resolveCategoryId(List<DirectoryListing> visibleNearMe) {
     final categories = _categories;
     if (_userPickedCategory &&
         categories.any((c) => c.id == _selectedCategoryId)) {
       return _selectedCategoryId;
     }
     for (final c in categories) {
-      if (visible.any((l) => l.category == c.id)) return c.id;
+      if (visibleNearMe.any(
+        (l) => l.categoryNormalized == DiscoverNearMeCategory.normalize(c.id),
+      )) {
+        return c.id;
+      }
     }
     return categories.first.id;
+  }
+
+  Future<void> _openAddressFinder() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AddressFinderScreen(session: session),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _overrideLat = null;
+      _overrideLng = null;
+      _overrideLabel = null;
+    });
+  }
+
+  Future<void> _useGps() async {
+    final gate = widget.locationGate ?? GeolocatorLocationGate();
+    final result = await gate.requestLocationDetailed();
+    final fix = result.fix;
+    if (fix == null) {
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not read your location — try again or set an address'),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _overrideLat = fix.latitude;
+      _overrideLng = fix.longitude;
+      _overrideLabel = 'Current location';
+    });
+  }
+
+  Future<void> _runListingAction(
+    BuildContext context,
+    DirectoryListing listing,
+  ) async {
+    final action = listing.action;
+    if (action == DiscoverListingAction.oiscSearch) {
+      await OiscSearchSheet.open(context, session: session);
+      return;
+    }
+    if (action == DiscoverListingAction.journey) {
+      final target = listing.journeyTarget ?? 'journey.stages';
+      await openAppNavTarget(context, target);
+      return;
+    }
+    if (action == DiscoverListingAction.tel && listing.phone.isNotEmpty) {
+      final uri = Uri(scheme: 'tel', path: listing.phone);
+      await launchUrl(uri);
+      return;
+    }
+    if ((action == DiscoverListingAction.url ||
+            action == DiscoverListingAction.maps) &&
+        listing.sourceUrl.isNotEmpty) {
+      final uri = Uri.tryParse(listing.sourceUrl);
+      if (uri != null) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+      return;
+    }
+    await ListingDetailScreen.open(
+      context,
+      listing: listing,
+      gated: session.identityLevel < 100,
+      session: session,
+    );
   }
 
   @override
@@ -165,7 +259,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     return FutureBuilder<List<DirectoryListing>>(
       future: _listings,
       builder: (context, snap) {
-        final visible = (snap.data ??
+        final all = (snap.data ??
                 (uk ? DirectoryService.ukFallback : DirectoryService.ngFallback))
             .where(
               (l) =>
@@ -173,24 +267,44 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   !DirectoryService.isPartnerListing(l),
             )
             .toList();
-        final selectedId = _resolveCategoryId(visible);
+
+        final essentials = DirectoryService.filterEssentials(all);
+        // Why: auto-pick needs every Near Me row (any category), not the current filter.
+        final allNearMe = all
+            .where((l) => l.isNearMe && !DirectoryService.isPartnerListing(l))
+            .toList();
+
+        // Prefer a category that has rows when auto-picking.
+        final selectedId = _resolveCategoryId(allNearMe);
         if (selectedId != _selectedCategoryId) {
-          // Why: schedule after build so FutureBuilder can paint once with the
-          // auto-picked category without setState during build.
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || _userPickedCategory) return;
             if (_selectedCategoryId == selectedId) return;
             setState(() => _selectedCategoryId = selectedId);
           });
         }
-        final items =
-            visible.where((l) => l.category == selectedId).toList();
+        // Why: without an anchor, radius filtering is meaningless — show UK-wide
+        // (or NG-wide) curated rows so reviewers never see an empty shell.
+        final effectiveRadius =
+            _hasAnchor ? _radius : DiscoverRadius.ukWide;
+        final nearItems = DirectoryService.filterNearMe(
+          all: all,
+          categoryId: selectedId,
+          anchorLat: _anchorLat,
+          anchorLng: _anchorLng,
+          radius: effectiveRadius,
+        );
+
+        final thinNearMe = _hasAnchor &&
+            nearItems.length < 2 &&
+            _segment == _DiscoverSegment.nearMe &&
+            _radius != DiscoverRadius.ukWide;
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: ListView(
-                // Why: listing rows are full-bleed; header/intro keep 16px inset.
                 padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
                 children: [
                   Padding(
@@ -199,9 +313,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            uk
-                                ? 'Discover near you (UK hubs)'
-                                : 'Discover (Nigeria)',
+                            uk ? 'Discover' : 'Discover (Nigeria)',
                             style: GudGideChromeText.pageTitle(context),
                           ),
                         ),
@@ -214,82 +326,57 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SegmentedButton<_DiscoverSegment>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _DiscoverSegment.nearMe,
+                          label: Text('Near Me'),
+                          icon: Icon(Icons.near_me_outlined, size: 18),
+                        ),
+                        ButtonSegment(
+                          value: _DiscoverSegment.essentials,
+                          label: Text('Essentials'),
+                          icon: Icon(Icons.shield_outlined, size: 18),
+                        ),
+                      ],
+                      selected: {_segment},
+                      onSelectionChanged: (next) {
+                        if (next.isEmpty) return;
+                        setState(() => _segment = next.first);
+                      },
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: AppSectionIntro(
-                      title: 'About this directory',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            uk
-                                ? 'Showing listings for hubs ${UkHubs.postcodes.join(', ')} filtered to your area.'
-                                : 'Nigeria-side directory for pre-departure services.',
-                          ),
-                          if (snap.connectionState == ConnectionState.waiting)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 12),
-                              child: LinearProgressIndicator(minHeight: 2),
-                            ),
-                          if (FeatureFlags.companyListings && gated) ...[
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Browse freely. Contact / booking actions unlock at 100% identity.',
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Why: Listings heading on scaffold; rows edge-to-edge (shell exception).
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(
-                      'Listings',
-                      style: GudGideChromeText.sectionTitle(context),
-                    ),
-                  ),
-                  if (items.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      title: _segment == _DiscoverSegment.nearMe
+                          ? 'About Near Me'
+                          : 'About Settlement Essentials',
                       child: Text(
-                        'No listings in this category yet.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
+                        _segment == _DiscoverSegment.nearMe
+                            ? (uk
+                                ? 'Diaspora amenities near your profile address (or GPS). Widen the radius if few results show.'
+                                : 'Pre-departure services near you in Nigeria.')
+                            : 'High-stakes national resources — immigration, NHS, safety, and consular — shown regardless of distance.',
                       ),
-                    )
-                  else
-                    for (final l in items)
-                      _ListingRow(
-                        listing: l,
-                        onTap: () =>
-                            _openListing(context, l, gated: gated),
-                      ),
-                  // Why: Meet & Greet venues are partner hospitality, hidden in v1.
-                  if (FeatureFlags.companyListings)
+                    ),
+                  ),
+                  if (_segment == _DiscoverSegment.nearMe) ...[
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: AppSectionCard(
-                        title: 'Meet & Greet',
-                        bottomPadding: 14,
+                        title: 'Your location',
+                        bottomPadding: 12,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Coming soon — gudgide hosted meet-ups for Nigerians in the UK.',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Join the interest waitlist. We will notify you when venues go live.',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                              'Showing results near $_locationLabel',
+                              style: Theme.of(context).textTheme.titleSmall,
                             ),
                             const SizedBox(height: 8),
                             Wrap(
@@ -297,83 +384,213 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               runSpacing: 8,
                               children: [
                                 FilledButton.tonal(
-                                  onPressed: () async {
-                                    await FeedbackService().submit(
-                                      session: session,
-                                      menu: 'Meet & Greet',
-                                      note:
-                                          'Waitlist interest from Discover',
-                                    );
-                                    if (!context.mounted) return;
-                                    TopNoticeMessenger.of(context)
-                                        .showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'You are on the Meet & Greet waitlist',
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  child: const Text('Join waitlist'),
+                                  onPressed: _openAddressFinder,
+                                  child: Text(
+                                    _hasAnchor ||
+                                            session.profile.addressPostalCode
+                                                .isNotEmpty
+                                        ? 'Change address'
+                                        : 'Add address',
+                                  ),
                                 ),
                                 OutlinedButton(
-                                  onPressed: () => showMenuFeedback(
-                                    context,
-                                    session,
-                                    'Meet & Greet',
-                                  ),
-                                  child: const Text('Interest feedback'),
+                                  onPressed: _useGps,
+                                  child: const Text('Use GPS'),
                                 ),
                               ],
                             ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Search radius',
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final r in DiscoverRadius.values)
+                                  ChoiceChip(
+                                    label: Text(r.label),
+                                    selected: _radius == r,
+                                    onSelected: (_) =>
+                                        setState(() => _radius = r),
+                                  ),
+                              ],
+                            ),
+                            if (thinNearMe) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                'Few listings in this radius. Widen the search or open Settlement Essentials.',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: scheme.onSurfaceVariant),
+                              ),
+                              const SizedBox(height: 8),
+                              FilledButton(
+                                onPressed: () => setState(() {
+                                  if (_radius == DiscoverRadius.ukWide) {
+                                    _segment = _DiscoverSegment.essentials;
+                                  } else {
+                                    _radius = _radius.nextWider;
+                                  }
+                                }),
+                                child: Text(
+                                  _radius == DiscoverRadius.ukWide
+                                      ? 'Open Essentials'
+                                      : 'Widen to ${_radius.nextWider.label}',
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Text(
+                        'Listings',
+                        style: GudGideChromeText.sectionTitle(context),
+                      ),
+                    ),
+                    if (snap.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: LinearProgressIndicator(minHeight: 2),
+                      ),
+                    if (nearItems.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Text(
+                          'No listings in this category yet for this radius.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                        ),
+                      )
+                    else
+                      for (final l in nearItems)
+                        _ListingRow(
+                          listing: l,
+                          distanceMiles: DirectoryService.distanceMiles(
+                            listing: l,
+                            anchorLat: _anchorLat,
+                            anchorLng: _anchorLng,
+                          ),
+                          onTap: () => ListingDetailScreen.open(
+                            context,
+                            listing: l,
+                            gated: gated,
+                            session: session,
+                          ),
+                        ),
+                    if (FeatureFlags.companyListings)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: AppSectionCard(
+                          title: 'Meet & Greet',
+                          bottomPadding: 14,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Coming soon — gudgide hosted meet-ups for Nigerians in the UK.',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              FilledButton.tonal(
+                                onPressed: () async {
+                                  await FeedbackService().submit(
+                                    session: session,
+                                    menu: 'Meet & Greet',
+                                    note: 'Waitlist interest from Discover',
+                                  );
+                                  if (!context.mounted) return;
+                                  TopNoticeMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'You are on the Meet & Greet waitlist',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: const Text('Join waitlist'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ] else ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Text(
+                        'Settlement Essentials',
+                        style: GudGideChromeText.sectionTitle(context),
+                      ),
+                    ),
+                    if (essentials.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Text(
+                          'Essentials will appear here after the directory seed is loaded.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                        ),
+                      )
+                    else
+                      for (final l in essentials)
+                        _ListingRow(
+                          listing: l,
+                          showEssentialsBadge: true,
+                          onTap: () => _runListingAction(context, l),
+                        ),
+                  ],
                 ],
               ),
             ),
-            _DiscoverCategoryBottomBar(
-              categories: categories,
-              selectedId: selectedId,
-              onSelect: (id) => setState(() {
-                _userPickedCategory = true;
-                _selectedCategoryId = id;
-              }),
-            ),
+            if (_segment == _DiscoverSegment.nearMe)
+              _DiscoverCategoryBottomBar(
+                categories: categories,
+                selectedId: selectedId,
+                onSelect: (id) => setState(() {
+                  _userPickedCategory = true;
+                  _selectedCategoryId = id;
+                }),
+              ),
           ],
         );
       },
     );
   }
-
-  void _openListing(
-    BuildContext context,
-    DirectoryListing listing, {
-    required bool gated,
-  }) {
-    ListingDetailScreen.open(
-      context,
-      listing: listing,
-      gated: gated,
-    );
-  }
 }
 
-/// Full-bleed listing row — same chrome language as Journey stage rows.
 class _ListingRow extends StatelessWidget {
   const _ListingRow({
     required this.listing,
     required this.onTap,
+    this.distanceMiles,
+    this.showEssentialsBadge = false,
   });
 
   final DirectoryListing listing;
   final VoidCallback onTap;
+  final double? distanceMiles;
+  final bool showEssentialsBadge;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final checked = listing.verifiedAt;
+    final pending = listing.isPendingReview;
+    final meta = <String>[
+      DiscoverNearMeCategory.label(listing.categoryNormalized),
+      if (listing.area.isNotEmpty) listing.area,
+      if (distanceMiles != null) formatMiles(distanceMiles!),
+    ].join(' · ');
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -392,20 +609,40 @@ class _ListingRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  listing.name,
-                  style: textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(listing.name, style: textTheme.titleMedium),
+                    ),
+                    if (showEssentialsBadge)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Icon(
+                          Icons.shield_outlined,
+                          size: 18,
+                          color: scheme.primary,
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${listing.category} · ${listing.area}',
-                  style: GudGideChromeText.description(context),
-                ),
+                Text(meta, style: GudGideChromeText.description(context)),
                 const SizedBox(height: 4),
-                Text(
-                  listing.blurb,
-                  style: textTheme.bodySmall,
-                ),
+                Text(listing.blurb, style: textTheme.bodySmall),
+                if (checked != null || pending) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    pending
+                        ? 'Recently updated — review pending'
+                        : 'Checked ${_formatChecked(checked!)}'
+                            '${listing.sourceLabel.isNotEmpty ? ' · ${listing.sourceLabel}' : ''}',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: pending
+                          ? scheme.tertiary
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -413,9 +650,14 @@ class _ListingRow extends StatelessWidget {
       ),
     );
   }
+
+  static String _formatChecked(DateTime at) {
+    final local = at.toLocal();
+    return '${local.day}/${local.month}/${local.year}';
+  }
 }
 
-/// Category submenu — Admin section bar language (icon + label, no outer card).
+/// Category submenu — Admin section bar language (horizontally scrollable).
 class _DiscoverCategoryBottomBar extends StatelessWidget {
   const _DiscoverCategoryBottomBar({
     required this.categories,
@@ -443,60 +685,63 @@ class _DiscoverCategoryBottomBar extends StatelessWidget {
         ),
         child: SizedBox(
           height: 64,
-          child: Row(
-            children: [
-              for (final cat in categories)
-                Expanded(
-                  child: InkWell(
-                    onTap: () => onSelect(cat.id),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: cat.id == selectedId
-                                  ? scheme.primary.withValues(alpha: 0.18)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: AppIcon(
-                              cat.icon,
-                              size: 22,
-                              color: cat.id == selectedId
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                              forceSvg: true,
-                              semanticLabel: cat.label,
-                            ),
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: categories.length,
+            itemBuilder: (context, index) {
+              final cat = categories[index];
+              final selected = cat.id == selectedId;
+              return InkWell(
+                onTap: () => onSelect(cat.id),
+                child: SizedBox(
+                  width: 76,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 2,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            cat.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: cat.id == selectedId
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                              fontWeight: cat.id == selectedId
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              fontSize: 10,
-                            ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? scheme.primary.withValues(alpha: 0.18)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        ],
-                      ),
+                          child: AppIcon(
+                            cat.icon,
+                            size: 22,
+                            color: selected
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                            forceSvg: true,
+                            semanticLabel: cat.label,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          cat.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: selected
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-            ],
+              );
+            },
           ),
         ),
       ),

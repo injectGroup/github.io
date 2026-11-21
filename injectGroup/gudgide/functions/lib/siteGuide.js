@@ -48,9 +48,9 @@ const SECTIONS = [
     menu: "Discover",
     title: "Discover directory",
     whyItExists:
-      "Discover helps you find churches, mosques, African grocers, and community groups near UK hubs (and Nigeria mirrors).",
+      "Discover has Near Me (amenities near your address) and Settlement Essentials (national immigration, NHS, safety, consular).",
     howToUse:
-      "Open Discover. Browse Listings. Contact unlocks at 100% identity on Profile.",
+      "Open Discover. Set your address, choose Near Me or Essentials, then browse listings.",
   },
   {
     id: "discover.listings",
@@ -78,7 +78,7 @@ const SECTIONS = [
     menu: "Discover",
     title: "Categories",
     whyItExists: "Categories help you scan the directory by type.",
-    howToUse: "Scroll to Discover → Categories and use the chips.",
+    howToUse: "On Discover → Near Me, use the bottom category bar to filter listings.",
   },
   {
     id: "journey.home",

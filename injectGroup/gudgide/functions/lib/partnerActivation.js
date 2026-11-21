@@ -15,16 +15,16 @@ const SUSPENDED_REASON = "partner_paused";
 
 // Discover filters on these display categories, not on CRM categories.
 const LISTING_CATEGORY = Object.freeze({
-  immigration_adviser: "Support",
-  legal: "Support",
-  migrant_support: "Support",
-  community_hub: "Support",
-  government: "Support",
-  education: "Services",
+  immigration_adviser: "Legal",
+  legal: "Legal",
+  migrant_support: "Community",
+  community_hub: "Community",
+  government: "Legal",
+  education: "Education",
   travel: "Travel",
-  banking: "Services",
-  tech: "Services",
-  other: "Services",
+  banking: "Money",
+  tech: "Money",
+  other: "Community",
 });
 
 function listingIdFor(partnerId) {
@@ -39,12 +39,14 @@ function buildListing(partnerId, partner, now = new Date()) {
   const profile = partner.publicProfile || {};
   return {
     name: partner.name,
-    category: LISTING_CATEGORY[partner.category] || "Services",
+    category: LISTING_CATEGORY[partner.category] || "Community",
     area: profile.area || "",
     hub: profile.hub || (partner.hubs || [])[0] || "",
     corridor: partner.corridor === "NG" ? "NG" : "UK",
+    layer: "near_me",
     blurb: profile.blurb || "",
     partnerId,
+    verificationStatus: "verified",
     verifiedAt: now,
     updatedAt: now,
   };

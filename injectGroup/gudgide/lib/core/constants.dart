@@ -90,6 +90,8 @@ class GudGideRegistryLink {
   final String url;
 }
 
+/// Legacy hub outcodes kept for docs/history only — Discover no longer filters by these.
+@Deprecated('Discover uses profile geolocation + Settlement Essentials; do not gate listings on hubs.')
 class UkHubs {
   static const postcodes = ['WC1', 'EC1', 'B1', 'M1', 'EH1', 'CF10'];
 }

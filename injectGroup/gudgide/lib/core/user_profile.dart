@@ -98,7 +98,10 @@ class UserProfile {
     this.addressCity = '',
     this.addressRegion = '',
     this.addressPostalCode = '',
+    this.addressLat,
+    this.addressLng,
     this.addressCountry,
+    List<String>? savedListingIds,
     this.emailVerified = false,
     this.ukIdType,
     this.ukIdNumber = '',
@@ -130,7 +133,8 @@ class UserProfile {
   }) : fieldMeta = fieldMeta ?? const {},
        reputation = reputation ?? const ReputationSnapshot(),
        pinnedBadgeIds = pinnedBadgeIds ?? [],
-       reputationBadgeIds = reputationBadgeIds ?? [];
+       reputationBadgeIds = reputationBadgeIds ?? [],
+       savedListingIds = savedListingIds ?? [];
 
   String? uid;
   String fullLegalName;
@@ -156,6 +160,13 @@ class UserProfile {
   String addressCity;
   String addressRegion;
   String addressPostalCode;
+
+  /// WGS84 from UK postcode geocode (Discover Near Me anchor).
+  double? addressLat;
+  double? addressLng;
+
+  /// Saved Discover listing ids (favorites).
+  List<String> savedListingIds;
 
   /// UK vs Nigeria for the address finder (may differ from migration corridor).
   AddressCountry? addressCountry;
@@ -428,6 +439,9 @@ class UserProfile {
     'addressCity': addressCity,
     'addressRegion': addressRegion,
     'addressPostalCode': addressPostalCode,
+    if (addressLat != null) 'addressLat': addressLat,
+    if (addressLng != null) 'addressLng': addressLng,
+    'savedListingIds': savedListingIds,
     'addressCountry': addressCountry?.name,
     'emailVerified': emailVerified,
     'ukIdType': ukIdType?.name,
@@ -499,6 +513,9 @@ class UserProfile {
       addressCity: (data['addressCity'] as String?) ?? '',
       addressRegion: (data['addressRegion'] as String?) ?? '',
       addressPostalCode: (data['addressPostalCode'] as String?) ?? '',
+      addressLat: (data['addressLat'] as num?)?.toDouble(),
+      addressLng: (data['addressLng'] as num?)?.toDouble(),
+      savedListingIds: _stringList(data['savedListingIds']),
       addressCountry: addressCountryName == 'nigeria'
           ? AddressCountry.nigeria
           : addressCountryName == 'uk'
@@ -579,7 +596,11 @@ class UserProfile {
     String? addressCity,
     String? addressRegion,
     String? addressPostalCode,
+    double? addressLat,
+    double? addressLng,
+    List<String>? savedListingIds,
     AddressCountry? addressCountry,
+    bool clearAddressCoords = false,
     bool? emailVerified,
     UkIdType? ukIdType,
     String? ukIdNumber,
@@ -621,6 +642,9 @@ class UserProfile {
       addressCity: addressCity ?? this.addressCity,
       addressRegion: addressRegion ?? this.addressRegion,
       addressPostalCode: addressPostalCode ?? this.addressPostalCode,
+      addressLat: clearAddressCoords ? null : (addressLat ?? this.addressLat),
+      addressLng: clearAddressCoords ? null : (addressLng ?? this.addressLng),
+      savedListingIds: savedListingIds ?? this.savedListingIds,
       addressCountry: addressCountry ?? this.addressCountry,
       emailVerified: emailVerified ?? this.emailVerified,
       ukIdType: ukIdType ?? this.ukIdType,

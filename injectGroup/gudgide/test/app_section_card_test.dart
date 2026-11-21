@@ -92,13 +92,16 @@ void main() {
 
     expect(discover.contains('AppSectionCard'), isTrue);
     expect(discover.contains('AppSectionIntro'), isTrue);
-    expect(discover.contains("title: 'About this directory'"), isTrue);
+    expect(discover.contains('About Near Me'), isTrue);
+    expect(discover.contains('About Settlement Essentials'), isTrue);
+    expect(discover.contains('SegmentedButton'), isTrue);
     // Listings is a full-bleed shell exception — title on background, not AppSectionCard.
     expect(discover.contains("'Listings'"), isTrue);
     expect(
       RegExp(r"AppSectionCard\(\s*title:\s*'Listings'").hasMatch(discover),
       isFalse,
     );
+    expect(discover.contains("title: 'Your location'"), isTrue);
     expect(discover.contains("title: 'Meet & Greet'"), isTrue);
     // Categories are a bottom icon submenu (Admin pattern), not a card.
     expect(
@@ -107,7 +110,7 @@ void main() {
     );
     expect(discover.contains('_DiscoverCategoryBottomBar'), isTrue);
     expect(
-      RegExp(r"AppSectionCard\(\s*title:\s*'About this directory'")
+      RegExp(r"AppSectionCard\(\s*title:\s*'About Near Me'")
           .hasMatch(discover),
       isFalse,
     );

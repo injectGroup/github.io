@@ -125,7 +125,8 @@ flutter run -d <UDID>
 ```bash
 cd functions
 npm run seed:corpus      # ragCorpus GOV.UK / NHS / credit
-npm run seed:directory   # directoryListings for WC1/EC1/B1/M1/EH1/CF10 + NG
+npm run seed:directory   # directoryListings Near Me (UK-wide curated + NG) + Settlement Essentials
+# Daily: watchDirectoryListings (06:30 UTC) re-checks allowlisted sourceUrl hashes
 npm run seed:partners    # researched ecosystem orgs as unverified partner prospects (dry run; add -- --apply to write)
 ```
 

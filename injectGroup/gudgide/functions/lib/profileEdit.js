@@ -492,6 +492,19 @@ async function applyProfileEdit(db, uid, args, { now = new Date() } = {}) {
   if (!plan.ok || plan.noChange) return plan;
 
   const write = { ...plan.set, updatedAt: FieldValue.serverTimestamp() };
+  // Why: Discover Near Me anchors on profile coordinates from the UK postcode.
+  if (plan.field === "addressUk" && write.addressPostalCode) {
+    try {
+      const { geocodeUkPostcode } = require("./places");
+      const geo = await geocodeUkPostcode(write.addressPostalCode);
+      if (geo.ok) {
+        write.addressLat = geo.lat;
+        write.addressLng = geo.lng;
+      }
+    } catch (err) {
+      console.warn("profile_address_geocode_failed", err?.message || String(err));
+    }
+  }
   if (plan.stampKey) {
     write.fieldMeta = {
       [plan.stampKey]: {

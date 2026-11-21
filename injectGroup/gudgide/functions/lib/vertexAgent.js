@@ -103,7 +103,7 @@ const toolDeclarations = [
   {
     name: "lookup_directory",
     description:
-      "Look up geo directory listings for UK hubs (WC1, EC1, B1, M1, EH1, CF10) or Nigeria.",
+      "Look up Discover directory listings (Near Me amenities and Settlement Essentials) for the UK or Nigeria corridor.",
     parameters: {
       type: Type.OBJECT,
       properties: {

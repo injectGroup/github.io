@@ -27,7 +27,7 @@ Primary tabs should read as **titled foreground cards for actionable sections on
 | Outer gap | 16px below each card |
 | ListTile ink | Use `Material` (not `DecoratedBox` over ListTiles) |
 
-**Discover Listings exception:** the Listings section title sits on the scaffold background. Each listing row is **full-bleed** (edge-to-edge, zero corner radius, same light fill as Journey stage rows — no outer `AppSectionCard`). Categories are a **bottom icon+label submenu** matching Admin’s section bar — no Categories card, no section title, no Chip wrap. Meet & Greet stays in `AppSectionCard` when enabled.
+**Discover Listings exception:** the Listings / Settlement Essentials section title sits on the scaffold background. Each listing row is **full-bleed** (edge-to-edge, zero corner radius, same light fill as Journey stage rows — no outer `AppSectionCard`). Near Me vs Essentials uses a top `SegmentedButton` (not chips). Near Me categories are a **bottom icon+label submenu** (horizontally scrollable) matching Admin’s section bar — no Categories card, no section title, no Chip wrap for categories. Location + radius live in `AppSectionCard`. Meet & Greet stays in `AppSectionCard` when enabled.
 
 **Journey Stages exception:** the Stages section title sits on the scaffold background (same title style as card headers). Each stage row is **full-bleed** (edge-to-edge, no outer `AppSectionCard`) with a stacked expand header (Expand/Collapse top-left, stage title below) so narrow widths do not squeeze the title. Actions and Badges stay in `AppSectionCard`.
 
@@ -37,7 +37,7 @@ Primary tabs should read as **titled foreground cards for actionable sections on
 | --- | --- | --- | --- |
 | Profile | Profile hero (curved header · avatar · stats · journey carousel · shortcuts on scaffold) | — | Progress · country details · App |
 | Journey | Journey (+ pathway · corridor) | Overview (active stage · optional target); **Stages** title + full-bleed stage rows (exception) | Actions · Badges (when present) |
-| Discover | Discover title | About this directory; **Listings** title + full-bleed rows; bottom category submenu (icon + label) | Meet & Greet (when company listings enabled) |
+| Discover | Discover title | About Near Me / Essentials; **Listings** or **Settlement Essentials** title + full-bleed rows; top Near Me \| Essentials segment; bottom category submenu (Near Me only) | Your location + radius; Meet & Greet (when company listings enabled) |
 | Workspace | Calendar chrome on scaffold background (day/week/month) | — | Rescue (when falling behind); Notes live on pushed `WorkspaceNotesScreen` |
 | Admin | Sticky “Admin” + role badge + bottom `NavigationBar` + module chips | Per-tab intro (Dashboard / Safety / …) | Modular panels via `AdminModuleShell` + `AppSectionCard`; Dashboard KPIs + **Customers** module (role-scoped CRM); Alerts open as a pushed screen from the bell (Profile pattern); deletion stays priority `errorContainer` on Dashboard |
 

@@ -9,11 +9,11 @@ alwaysApply: false
 When editing Profile, Journey, Discover, Workspace, or Admin tab bodies:
 
 1. Put **actionable** titled blocks in `AppSectionCard` from `lib/widgets/app_section_card.dart`.
-2. Put **non-actionable** overview/about copy in `AppSectionIntro` (page background — no card chrome). Examples: Journey Overview, Discover About this directory.
+2. Put **non-actionable** overview/about copy in `AppSectionIntro` (page background — no card chrome). Examples: Journey Overview, Discover About Near Me / Essentials.
 3. Do **not** wrap explanatory intro copy in `AppSectionCard`.
 4. Do **not** revert actionable Journey or Discover sections to a flat unsectioned stream (bare texts, wraps, one-off panels without the shared card).
 5. Do **not** invent a second section chrome (different radius/fill/border) for these tabs — change `AppSectionCard` if card chrome must evolve.
-6. **Discover Listings exception:** Listings section title on scaffold background; listing rows full-bleed (no outer `AppSectionCard`). Categories are a bottom icon+label submenu (Admin section-bar language) — **not** an `AppSectionCard` or Chip wrap. Meet & Greet stays a card when enabled.
+6. **Discover Listings exception:** Listings / Essentials titles on scaffold background; listing rows full-bleed (no outer `AppSectionCard`). Top `SegmentedButton` for Near Me | Essentials. Near Me categories are a bottom icon+label submenu (Admin section-bar language; may scroll horizontally) — **not** an `AppSectionCard` or Chip wrap for categories. Location + radius use `AppSectionCard`. Meet & Greet stays a card when enabled.
 7. **Journey Stages exception:** Stages section title on scaffold background; stage rows full-bleed (no outer `AppSectionCard`) with expand control stacked above the stage title. Actions / Badges stay cards.
 8. **Workspace exception:** calendar day/week/month chrome (`WorkspaceCalendarChrome`) and the flat agenda (`WorkspaceCalendarSection`) sit on the scaffold background — do **not** wrap them in `AppSectionCard`. Rescue stays a card; Notes use a pushed screen with `AppSectionCard`.
 9. **Admin:** bottom section bar for Dashboard · Safety · Knowledge · Partners · Insights · Team; each tab uses `AdminModuleShell` module chips (not endless stacked panels). Dashboard has KPIs; Alerts open as a pushed screen from the bell (same pattern as Profile notifications — not a Dashboard module chip). Keep deletion as the priority `errorContainer` band. Partner-only roles see Partners only.

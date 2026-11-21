@@ -144,10 +144,10 @@ abstract final class AppNavCatalog {
       menu: 'Discover',
       title: 'Discover directory',
       whyItExists:
-          'Discover helps you find churches, mosques, African grocers, and community '
-          'groups near UK hubs (and Nigeria mirrors) so you are not starting from zero.',
+          'Discover has two layers: Near Me (amenities near your address) and '
+          'Settlement Essentials (national immigration, NHS, safety, and consular resources).',
       howToUse:
-          'Open the Discover tab. Read “About this directory”, then browse Listings.',
+          'Open Discover. Set your address if needed, choose Near Me or Essentials, then browse listings.',
       tabIndex: 1,
     ),
     AppNavEntry(
@@ -180,10 +180,9 @@ abstract final class AppNavCatalog {
       menu: 'Discover',
       title: 'Categories',
       whyItExists:
-          'Categories help you scan the directory by type (faith, food, community, and more).',
+          'Categories help you scan Near Me by type (faith, food, care, legal, health, and more).',
       howToUse:
-          'Scroll to Discover → Categories and use the chips to understand how listings '
-          'are grouped.',
+          'On Discover → Near Me, use the bottom category bar to filter listings.',
       tabIndex: 1,
     ),
 
