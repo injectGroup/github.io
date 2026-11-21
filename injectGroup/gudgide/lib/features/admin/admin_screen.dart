@@ -44,7 +44,6 @@ import 'package:gudgide/features/admin/rights_requests_panel.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:gudgide/widgets/top_notice.dart';
-import 'package:gudgide/widgets/top_notice.dart';
 
 export 'package:gudgide/features/admin/admin_console_tab.dart';
 
