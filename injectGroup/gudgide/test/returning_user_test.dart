@@ -238,6 +238,10 @@ void main() {
         tester.widget<ChatSendButton>(find.byType(ChatSendButton)).busy,
         isFalse,
       );
+      // Remounted composer must accept a new password without reload.
+      await tester.enterText(find.byType(TextField), 'Another-try-99');
+      await tester.pump();
+      expect(find.text('Another-try-99'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 7));
 

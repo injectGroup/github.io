@@ -213,6 +213,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Bumped on each composer submit and on early unlock after Auth failure so
   /// a stale `finally` cannot clear busy for a newer in-flight attempt.
   int _composerSubmitGen = 0;
+  /// Remounts the account TextField (Flutter web can keep a blinking caret on
+  /// an input that no longer accepts keystrokes after obscure clear/submit).
+  int _composerFieldEpoch = 0;
   String _firstName = '';
   String _lastName = '';
   final _destinationLaunch = DestinationLaunchService();
@@ -258,6 +261,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final Set<String> _selectedNationalities = {};
   final Set<String> _selectedTravelPassports = {};
   final _composer = TextEditingController();
+  final _composerFocus = FocusNode(debugLabel: 'onboardingComposer');
   LocationFix? _locationFix;
   late final LocationGateClient _locationGate =
       widget.locationGate ?? GeolocatorLocationGate();
@@ -466,6 +470,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _welcomeTimer?.cancel();
+    _composerFocus.dispose();
     _composer.dispose();
     scrollController.dispose();
     super.dispose();
@@ -805,6 +810,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final display = isSecretInput ? '••••••••' : text;
     final submitGen = ++_composerSubmitGen;
     _composer.clear();
+    // Why: clearing an obscure web input in place can leave a focused caret
+    // that ignores keys; remount the field for the empty retry box.
+    if (isSecretInput) _composerFieldEpoch++;
     setState(() {
       messages.add(_ChatTurn(fromAi: false, text: display));
       _accountBusy = true;
@@ -1745,13 +1753,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   /// Why: Auth already failed (or was refused locally). Unlock before any guide
   /// call so a stalled / slow narrate cannot leave the password box dead —
-  /// especially on Flutter web, where `enabled: false` → true on a TextField
-  /// can strand the underlying input. Bumps [_composerSubmitGen] so the
-  /// submit's stale `finally` cannot clear a later attempt's busy flag.
+  /// especially on Flutter web, where a cleared obscure TextField can keep a
+  /// blinking caret that ignores keys. Remounts the field and restores focus.
+  /// Bumps [_composerSubmitGen] so the submit's stale `finally` cannot clear a
+  /// later attempt's busy flag.
   void _unlockAccountComposer() {
     if (!mounted || !_accountBusy) return;
     _composerSubmitGen++;
+    _composerFieldEpoch++;
     setState(() => _accountBusy = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _composerFocus.requestFocus();
+    });
   }
 
   Future<void> _pushSignInFailure(
@@ -2989,7 +3003,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         children: [
                           Expanded(
                             child: TextField(
+                              key: ValueKey('clarify-composer-$_composerFieldEpoch'),
                               controller: _composer,
+                              focusNode: _composerFocus,
                               // Why: keep the input enabled while busy — Flutter
                               // web can leave a disabled→re-enabled TextField
                               // non-interactive. Submit still early-returns.
@@ -3014,9 +3030,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         children: [
                           Expanded(
                             child: TextField(
+                              key: ValueKey('account-composer-$_composerFieldEpoch'),
                               controller: _composer,
-                              // Why: same as clarify composer — never disable the
-                              // password box for busy; web re-enable can stick.
+                              focusNode: _composerFocus,
+                              // Why: never disable for busy — web re-enable can
+                              // stick. Epoch Key remounts after obscure clear.
                               // Why: password steps are a secure (obscured) box.
                               // Their keyboard is plain text, not visiblePassword
                               // and not the email keyboard, so @ and other symbols
