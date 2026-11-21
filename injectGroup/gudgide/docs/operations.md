@@ -14,7 +14,7 @@
 
 ## Staff / super admin MFA + break-glass
 - Identity Platform MFA for project `gudgide`: **TOTP enabled** (`mfa.state=ENABLED`, `totpProviderConfig.adjacentIntervals=5`). Re-check in Console → Authentication → Settings → Multi-factor, or Admin API `projects/gudgide/config` → `mfa`.
-- `mfaEnrollment:start` **400** usually means MFA was disabled or the session is stale — enable TOTP as above, then sign out/in and retry Staff settings → Security.
+- `mfaEnrollment:start` **400** with MFA already enabled almost always means a **stale Auth session** (`CREDENTIAL_TOO_OLD_LOGIN_AGAIN`) or Auth `emailVerified=false`. Staff Settings → Security asks for the **current password** before generating the TOTP QR (Firebase requires recent reauth). Also ensure Auth email is verified (registration OTP now stamps Auth + Firestore).
 - Staff and super admins enroll from **Staff settings → Security** (passkey preferred UX; TOTP is the Auth second factor). Soft `Confirm MFA session` / `mfaSessionOkUntil` is retired.
 - **Device policy:** super admin = **1** concurrent Admin device (new device replaces the old). Staff = **up to 2**; a third/new device needs **approval from a trusted device** (`approveAdminSession`). Nicknames required for factors and first-time devices. Callables: `getAdminSecurityState`, `touchAdminSession`, `renameAdminFactor` / `renameAdminDevice`, `revokeAdminDevice`.
 - Privilege / reinstate / plan-grant callables and CRM PII paths require a real ID-token second factor (`firebase.sign_in_second_factor`). Client sync helper: callable `syncStaffMfaEnrollment` (stamps `mfaEnrolledAt` after Auth factors exist).

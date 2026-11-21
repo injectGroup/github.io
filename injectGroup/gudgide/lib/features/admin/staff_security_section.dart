@@ -102,16 +102,55 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
     return result.trim();
   }
 
-  Future<void> _enrollTotp() async {
-    if (_busy) return;
+  Future<String?> _askPassword() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm password'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          autofillHints: const [AutofillHints.password],
+          decoration: const InputDecoration(
+            labelText: 'Current password',
+            border: OutlineInputBorder(),
+            helperText: 'Required to start authenticator enrollment.',
+          ),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == null || result.isEmpty) return null;
+    return result;
+  }
+
+  Future<void> _enrollTotp({bool nested = false}) async {
+    if (_busy && !nested) return;
     final nickname = await _askNickname(
       title: 'Name this authenticator',
       hint: 'e.g. iPhone Authenticator',
     );
     if (nickname == null) return;
-    setState(() => _busy = true);
+    final password = await _askPassword();
+    if (password == null) return;
+    if (!nested) setState(() => _busy = true);
     try {
-      final draft = await _mfa.beginTotpEnrollment();
+      final draft = await _mfa.beginTotpEnrollment(password: password);
       if (!mounted) return;
       final code = await showDialog<String>(
         context: context,
@@ -122,7 +161,7 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
         ),
       );
       if (code == null || code.isEmpty) {
-        setState(() => _busy = false);
+        if (!nested && mounted) setState(() => _busy = false);
         return;
       }
       await _mfa.confirmTotpEnrollment(
@@ -149,12 +188,15 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
       );
       await _reload();
     } catch (e) {
-      if (!mounted) return;
-      TopNoticeMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AdminMfaService.describeEnrollmentFailure(e))),
-      );
+      if (mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AdminMfaService.describeEnrollmentFailure(e))),
+        );
+      }
+      // Why: passkey flow must stop if TOTP enrollment failed.
+      if (nested) rethrow;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!nested && mounted) setState(() => _busy = false);
     }
   }
 
@@ -168,7 +210,9 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
     setState(() => _busy = true);
     try {
       if ((_state?.mfaFactorCount ?? 0) == 0) {
-        await _enrollTotp();
+        // Why: passkey preference still needs Auth TOTP first; nested skips the
+        // outer busy guard so enrollment is not a no-op.
+        await _enrollTotp(nested: true);
       }
       final user = FirebaseAuth.instance.currentUser;
       final display = user?.displayName?.trim().isNotEmpty == true

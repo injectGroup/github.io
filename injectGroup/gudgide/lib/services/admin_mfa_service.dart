@@ -76,11 +76,40 @@ class AdminMfaService {
 
   /// Starts TOTP enrollment — show [AdminTotpEnrollmentDraft.qrCodeUrl] then
   /// call [confirmTotpEnrollment] with a 6-digit code.
+  ///
+  /// Why: Identity Toolkit rejects `mfaEnrollment:start` with HTTP 400 when the
+  /// ID token is stale (`CREDENTIAL_TOO_OLD_LOGIN_AGAIN`) or Auth email is
+  /// unverified. Firebase docs require password reauth before enrollment.
   Future<AdminTotpEnrollmentDraft> beginTotpEnrollment({
     String displayIssuer = 'gudgide',
+    String? password,
   }) async {
-    final user = _requireUser;
+    var user = _requireUser;
     try {
+      await user.reload();
+      user = _requireUser;
+      if (!user.emailVerified) {
+        throw FirebaseAuthException(
+          code: 'unverified-email',
+          message: describeEnrollmentFailure(
+            FirebaseAuthException(code: 'unverified-email'),
+          ),
+        );
+      }
+      final email = (user.email ?? '').trim();
+      final pass = password?.trim() ?? '';
+      if (email.isEmpty || pass.isEmpty) {
+        throw FirebaseAuthException(
+          code: 'requires-recent-login',
+          message: describeEnrollmentFailure(
+            FirebaseAuthException(code: 'requires-recent-login'),
+          ),
+        );
+      }
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: pass),
+      );
+      user = _requireUser;
       final session = await user.multiFactor.getSession();
       final secret = await TotpMultiFactorGenerator.generateSecret(session);
       final accountName = (user.email ?? user.uid).trim();
@@ -93,6 +122,10 @@ class AdminMfaService {
         qrCodeUrl: qr,
         accountName: accountName,
       );
+    } on FirebaseAuthMultiFactorException {
+      // Why: reauth after MFA is already enrolled needs the TOTP challenge —
+      // enrollment UI should not appear in that state.
+      rethrow;
     } on FirebaseAuthException catch (e) {
       throw FirebaseAuthException(
         code: e.code,
@@ -106,10 +139,22 @@ class AdminMfaService {
     if (error is FirebaseAuthException) {
       final code = error.code.toLowerCase();
       final msg = (error.message ?? '').toLowerCase();
+      if (code.contains('wrong-password') ||
+          code.contains('invalid-credential') ||
+          code.contains('invalid-login-credentials')) {
+        return 'That password was incorrect. Try again.';
+      }
+      if (code.contains('unverified-email') ||
+          msg.contains('unverified') && msg.contains('email')) {
+        return 'Verify your email in Auth before adding an authenticator '
+            '(Firebase MFA requires a verified email address).';
+      }
       if (code.contains('requires-recent-login') ||
+          code.contains('credential-too-old') ||
+          msg.contains('credential_too_old') ||
           msg.contains('recent') && msg.contains('login')) {
-        return 'Sign out and sign in again, then retry enrollment '
-            '(Auth needs a fresh session to add MFA).';
+        return 'Confirm your password again, then retry enrollment '
+            '(Auth needs a fresh sign-in to add MFA).';
       }
       if (code.contains('unsupported') ||
           msg.contains('mfa') && msg.contains('disabled') ||
@@ -127,10 +172,12 @@ class AdminMfaService {
       }
       return 'Could not start authenticator enrollment (${error.code}).';
     }
-    final raw = '$error';
-    if (raw.contains('mfaEnrollment:start') || raw.contains('400')) {
-      return 'Could not start MFA enrollment. Confirm TOTP MFA is enabled '
-          'on Identity Platform, then sign in again and retry.';
+    final raw = '$error'.toLowerCase();
+    if (raw.contains('mfaenrollment:start') ||
+        raw.contains('credential_too_old') ||
+        raw.contains('400')) {
+      return 'Could not start MFA enrollment. Confirm your password '
+          '(fresh reauth), then retry Add authenticator.';
     }
     return 'Enrollment failed: $error';
   }

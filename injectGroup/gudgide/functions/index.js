@@ -2198,6 +2198,16 @@ exports.verifyRegistrationOtp = onCall(
       },
       { merge: true }
     );
+    // Why: Identity Platform MFA enrollment checks Auth emailVerified, not
+    // Firestore — stamp both so Staff Security TOTP enroll is not blocked.
+    try {
+      await getAuth().updateUser(uid, { emailVerified: true });
+    } catch (e) {
+      console.warn("verify_registration_otp_auth_email_flag_failed", {
+        uid,
+        message: e?.message || String(e),
+      });
+    }
 
     // Branded signup welcome + ops report to team@gudgide.com.
     const email = String(
