@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
+import 'package:gudgide/features/profile/profile_photo_editor.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
 /// Staff / super-admin employment profile — separate from the member Profile tab.
 ///
 /// Why: Admin identity is company employment context (role, employer, access,
 /// ops focus). App Store review and day-to-day ops must not confuse it with the
-/// member relocation profile. Keep this read-mostly and simple for store gating.
+/// member relocation profile. The profile photo is shared with personal Profile
+/// so the account has one face everywhere.
 class StaffProfileScreen extends StatelessWidget {
   const StaffProfileScreen({
     super.key,
@@ -70,174 +75,215 @@ class StaffProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Staff profile')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        children: [
-          AppSectionIntro(
-            title: 'Employment identity',
-            child: Text(
-              'This is your company staff record for Admin. It is separate from '
-              'the member Profile tab used for relocation and account details. '
-              'Customer personal registration fields are super-admin only; staff '
-              'see ops-safe customer stats for App Store privacy review.',
-              style: GudGideChromeText.description(context),
-            ),
-          ),
-          Material(
-            color: scheme.surfaceContainerLowest,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.5),
+        return Scaffold(
+          appBar: AppBar(title: const Text('Staff profile')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            children: [
+              AppSectionIntro(
+                title: 'Employment identity',
+                child: Text(
+                  'This is your company staff record for Admin. Employment '
+                  'details stay separate from the member Profile tab. Your '
+                  'profile photo is shared with personal Profile — change it '
+                  'here or there and both update.',
+                  style: GudGideChromeText.description(context),
+                ),
               ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: Row(
-                children: [
-                  ProfilePhotoAvatar(
-                    photoUrl: session.profile.profilePhotoUrl,
-                    photoBytes: session.profilePhotoBytes,
-                    radius: 36,
+              Material(
+                color: scheme.surfaceContainerLowest,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _displayName,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _jobTitle,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _roleTitle,
-                          style: GudGideChromeText.description(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          AppSectionCard(
-            title: 'Staff details',
-            child: Column(
-              children: [
-                _InfoTile(label: 'Full name', value: _displayName),
-                _InfoTile(label: 'Work email', value: _workEmail),
-                _InfoTile(label: 'Job title', value: _jobTitle),
-                _InfoTile(label: 'Department', value: _department),
-                _InfoTile(label: 'Employment status', value: 'Active'),
-                _InfoTile(
-                  label: 'Roles on account',
-                  value: session.roles.isEmpty
-                      ? 'None'
-                      : session.roles.join(', '),
                 ),
-              ],
-            ),
-          ),
-          AppSectionCard(
-            title: 'Company',
-            child: Column(
-              children: [
-                _InfoTile(
-                  label: 'Employer',
-                  value: GudGideLegal.ukCompanyName,
-                ),
-                _InfoTile(
-                  label: 'Trading as',
-                  value: GudGideLegal.tradingName,
-                ),
-                _InfoTile(
-                  label: 'Company number',
-                  value: GudGideLegal.ukCompanyNumber,
-                ),
-                _InfoTile(
-                  label: 'Jurisdiction',
-                  value: GudGideLegal.ukJurisdiction,
-                ),
-                _InfoTile(
-                  label: 'Team contact',
-                  value: GudGideLegal.contactEmail,
-                ),
-              ],
-            ),
-          ),
-          AppSectionCard(
-            title: 'Console access',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_accessLabels.isEmpty)
-                  Text(
-                    'No Admin sections for this role.',
-                    style: theme.textTheme.bodyMedium,
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  child: Row(
                     children: [
-                      for (final label in _accessLabels)
-                        Chip(
-                          label: Text(label),
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
+                      Stack(
+                        children: [
+                          InkWell(
+                            onTap: () =>
+                                ProfilePhotoEditor.openCurrent(context, session),
+                            borderRadius: BorderRadius.circular(36),
+                            child: ProfilePhotoAvatar(
+                              photoUrl: session.profile.profilePhotoUrl,
+                              photoBytes: session.profilePhotoBytes,
+                              radius: 36,
+                            ),
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Material(
+                              color: scheme.primary,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => ProfilePhotoEditor.pickAndUpload(
+                                  context,
+                                  session,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6),
+                                  child: AppIcon(
+                                    GudgideIcon.camera,
+                                    size: 14,
+                                    color: scheme.onPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _displayName,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _jobTitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _roleTitle,
+                              style: GudGideChromeText.description(context),
+                            ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
-              ],
-            ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: InlineNoticeHost(slotId: ProfilePhotoEditor.noticeSlotId),
+              ),
+              const SizedBox(height: 8),
+              AppSectionCard(
+                title: 'Staff details',
+                child: Column(
+                  children: [
+                    _InfoTile(label: 'Full name', value: _displayName),
+                    _InfoTile(label: 'Work email', value: _workEmail),
+                    _InfoTile(label: 'Job title', value: _jobTitle),
+                    _InfoTile(label: 'Department', value: _department),
+                    _InfoTile(label: 'Employment status', value: 'Active'),
+                    _InfoTile(
+                      label: 'Roles on account',
+                      value: session.roles.isEmpty
+                          ? 'None'
+                          : session.roles.join(', '),
+                    ),
+                  ],
+                ),
+              ),
+              AppSectionCard(
+                title: 'Company',
+                child: Column(
+                  children: [
+                    _InfoTile(
+                      label: 'Employer',
+                      value: GudGideLegal.ukCompanyName,
+                    ),
+                    _InfoTile(
+                      label: 'Trading as',
+                      value: GudGideLegal.tradingName,
+                    ),
+                    _InfoTile(
+                      label: 'Company number',
+                      value: GudGideLegal.ukCompanyNumber,
+                    ),
+                    _InfoTile(
+                      label: 'Jurisdiction',
+                      value: GudGideLegal.ukJurisdiction,
+                    ),
+                    _InfoTile(
+                      label: 'Team contact',
+                      value: GudGideLegal.contactEmail,
+                    ),
+                  ],
+                ),
+              ),
+              AppSectionCard(
+                title: 'Console access',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_accessLabels.isEmpty)
+                      Text(
+                        'No Admin sections for this role.',
+                        style: theme.textTheme.bodyMedium,
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final label in _accessLabels)
+                            Chip(
+                              label: Text(label),
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              AppSectionCard(
+                title: 'Targets & focus',
+                child: Column(
+                  children: [
+                    _InfoTile(
+                      label: 'Primary focus',
+                      value: _isPartnerOnly
+                          ? 'Partner CRM accuracy and listing readiness'
+                          : 'Keep Safety, deletions, and knowledge queues clear',
+                    ),
+                    _InfoTile(
+                      label: 'Ops targets',
+                      value: _isPartnerOnly
+                          ? 'Update partner notes · confirm compliance dates'
+                          : 'Close open flags · review knowledge · contact deletion requests',
+                    ),
+                    _InfoTile(
+                      label: 'Accountability',
+                      value: _isSuper
+                          ? 'Owner of invites, reinstate, and ops tools'
+                          : _isStaff
+                              ? 'Staff decisions on queues assigned in Admin'
+                              : 'Partner pipeline hygiene',
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          AppSectionCard(
-            title: 'Targets & focus',
-            child: Column(
-              children: [
-                _InfoTile(
-                  label: 'Primary focus',
-                  value: _isPartnerOnly
-                      ? 'Partner CRM accuracy and listing readiness'
-                      : 'Keep Safety, deletions, and knowledge queues clear',
-                ),
-                _InfoTile(
-                  label: 'Ops targets',
-                  value: _isPartnerOnly
-                      ? 'Update partner notes · confirm compliance dates'
-                      : 'Close open flags · review knowledge · contact deletion requests',
-                ),
-                _InfoTile(
-                  label: 'Accountability',
-                  value: _isSuper
-                      ? 'Owner of invites, reinstate, and ops tools'
-                      : _isStaff
-                          ? 'Staff decisions on queues assigned in Admin'
-                          : 'Partner pipeline hygiene',
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

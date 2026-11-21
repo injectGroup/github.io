@@ -19,6 +19,7 @@ import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
+import 'package:gudgide/features/profile/profile_photo_editor.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/services/auth_service.dart';
@@ -36,7 +37,6 @@ import 'package:gudgide/widgets/phone_edit_screen.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/change_locked_sheet.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
-import 'package:gudgide/widgets/profile_photo_cropper_screen.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -109,8 +109,10 @@ class ProfileScreen extends StatelessWidget {
                 title: 'Full legal name',
                 open: () => _editName(context),
               ),
-              onOpenPhoto: () => _openPhotoEditor(context),
-              onChangePhoto: () => _pickAndCropProfilePhoto(context),
+              onOpenPhoto: () =>
+                  ProfilePhotoEditor.openCurrent(context, session),
+              onChangePhoto: () =>
+                  ProfilePhotoEditor.pickAndUpload(context, session),
               onShareDossier: () {
                 final progress = session.journey ??
                     JourneyProgress(
@@ -127,7 +129,9 @@ class ProfileScreen extends StatelessWidget {
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: InlineNoticeHost(slotId: 'upload-profile_photo'),
+              child: InlineNoticeHost(
+                slotId: ProfilePhotoEditor.noticeSlotId,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -729,87 +733,26 @@ class ProfileScreen extends StatelessWidget {
     await AuthService().persistProfile(session);
   }
 
-  /// Photo tap: open the current photo (or an empty state) in the crop editor.
-  Future<void> _openPhotoEditor(BuildContext context) async {
-    final bytes = session.profilePhotoBytes;
-    final network = ProfilePhotoAvatar.httpUrl(session.profile.profilePhotoUrl);
-    final ImageProvider? current = (bytes != null && bytes.isNotEmpty)
-        ? MemoryImage(bytes)
-        : network == null
-            ? null
-            : NetworkImage(network);
-    await _cropAndUploadProfilePhoto(context, image: current);
-  }
-
-  /// Camera badge: pick from the gallery first, then crop.
-  Future<void> _pickAndCropProfilePhoto(BuildContext context) async {
-    final InlineNoticeManager notices = InlineNoticeManager.instance;
-    try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 2400,
-      );
-      if (picked == null || !context.mounted) return;
-      final bytes = await picked.readAsBytes();
-      if (!context.mounted) return;
-      await _cropAndUploadProfilePhoto(context, image: MemoryImage(bytes));
-    } catch (e) {
-      notices.error('upload-profile_photo', 'Photo could not be opened — try again');
-      debugPrint('profile_photo_pick_failed error=$e');
-    }
-  }
-
-  Future<void> _cropAndUploadProfilePhoto(
-    BuildContext context, {
-    required ImageProvider? image,
-  }) async {
-    final cropped = await ProfilePhotoCropperScreen.open(context, image: image);
-    if (cropped == null || !context.mounted) return;
-    await _uploadImage(
-      context,
-      label: 'profile_photo',
-      noun: 'Photo',
-      preparedBytes: cropped,
-      apply: (url) => session.patchProfile(
-        (cur) => cur.copyWith(profilePhotoUrl: url),
-      ),
-    );
-  }
-
   Future<void> _uploadImage(
     BuildContext context, {
     required String label,
     required String noun,
     required void Function(String url) apply,
     String? stampField,
-    Uint8List? preparedBytes,
   }) async {
     final slotId = 'upload-$label';
     final notices = InlineNoticeManager.instance;
     try {
-      final Uint8List bytes;
-      final String contentType;
-      if (preparedBytes != null) {
-        // Why: the profile photo editor already cropped and encoded to PNG.
-        bytes = preparedBytes;
-        contentType = 'image/png';
-        notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
-      } else {
-        final picked = await ImagePicker().pickImage(
-          source: ImageSource.gallery,
-          imageQuality: 75,
-          maxWidth: 1600,
-        );
-        if (picked == null) return;
-        notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
-        bytes = await picked.readAsBytes();
-        final mime = (picked.mimeType ?? '').trim().toLowerCase();
-        contentType = mime.startsWith('image/') ? mime : 'image/jpeg';
-      }
-      // Why: show the photo immediately — NetworkImage can fail on web CORS.
-      if (label == 'profile_photo') {
-        session.setProfilePhotoBytes(bytes);
-      }
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 75,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+      notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
+      final bytes = await picked.readAsBytes();
+      final mime = (picked.mimeType ?? '').trim().toLowerCase();
+      final contentType = mime.startsWith('image/') ? mime : 'image/jpeg';
       final url = await IdentityUploadService().uploadIdentityImage(
         bytes: bytes,
         label: label,
@@ -826,10 +769,6 @@ class ProfileScreen extends StatelessWidget {
       );
       notices.success(slotId, '$noun uploaded and saved');
     } catch (e) {
-      if (label == 'profile_photo') {
-        // Why: drop the optimistic preview so a failed upload does not look saved.
-        session.setProfilePhotoBytes(null);
-      }
       final message = e.toString().contains('image_too_large')
           ? '$noun is too large — try a smaller photo'
           : e.toString().contains('not_signed_in')

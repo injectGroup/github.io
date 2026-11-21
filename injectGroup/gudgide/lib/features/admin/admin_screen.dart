@@ -147,7 +147,7 @@ class _AdminScreenState extends State<AdminScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Why: staff employment profile — separate from member Profile.
+              // Why: staff employment profile — photo shared with member Profile.
               Tooltip(
                 message: 'Open staff profile',
                 child: Material(
@@ -163,22 +163,28 @@ class _AdminScreenState extends State<AdminScreen> {
                     onTap: _openStaffProfile,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ProfilePhotoAvatar(
-                            photoUrl: widget.session.profile.profilePhotoUrl,
-                            photoBytes: widget.session.profilePhotoBytes,
-                            radius: 36,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _roleLabel,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                      child: ListenableBuilder(
+                        listenable: widget.session,
+                        builder: (context, _) {
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ProfilePhotoAvatar(
+                                photoUrl:
+                                    widget.session.profile.profilePhotoUrl,
+                                photoBytes: widget.session.profilePhotoBytes,
+                                radius: 36,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _roleLabel,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
