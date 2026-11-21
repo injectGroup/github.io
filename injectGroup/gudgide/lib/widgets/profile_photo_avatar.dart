@@ -42,7 +42,7 @@ class ProfilePhotoAvatar extends StatelessWidget {
 
   Widget _defaultUserIcon(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Why: 3D clay is menubar-only; empty photos use the tintable font/SVG user glyph.
+    // Why: clay 3D is menubar + chat send only; empty photos use tintable user glyph.
     return SizedBox(
       width: _size,
       height: _size,

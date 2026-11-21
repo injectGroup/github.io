@@ -5,8 +5,9 @@ import '../core/icons/gudgide_icons.dart';
 
 /// Gudgide UI icon.
 ///
-/// 3D clay PNGs (`assets/icons/ui3d/`) are menubar-only. Everywhere else uses
-/// the tintable monochrome pack (SVG / GudgideIcons font artwork).
+/// 3D clay PNGs (`assets/icons/ui3d/`) are for the liquid bottom menubar, plus
+/// the chat send control ([GudgideIcon.send]). Everywhere else uses the
+/// tintable monochrome pack (SVG / GudgideIcons font artwork).
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
@@ -27,7 +28,7 @@ class AppIcon extends StatelessWidget {
   /// Force monochrome SVG (e.g. when a parent must tint).
   final bool forceSvg;
 
-  /// Why: clay 3D assets are exclusive to the liquid bottom menubar destinations.
+  /// Why: clay 3D is menubar destinations + chat send (liquid-glass composer).
   static const Set<GudgideIcon> _clayPng = {
     GudgideIcon.navChat,
     GudgideIcon.navDiscover,
@@ -35,6 +36,7 @@ class AppIcon extends StatelessWidget {
     GudgideIcon.navWorkspace,
     GudgideIcon.navProfile,
     GudgideIcon.navAdmin,
+    GudgideIcon.send,
   };
 
   String? _clayFileName() {
@@ -44,8 +46,11 @@ class AppIcon extends StatelessWidget {
       GudgideIcon.navDiscover => 'gg_nav_discover',
       GudgideIcon.navJourney => 'gg_nav_journey',
       GudgideIcon.navWorkspace => 'gg_nav_workspace',
-      GudgideIcon.navProfile => 'gg_nav_profile',
+      // Why: v2 busts Image.asset cache and uses a bright-edge cutout with no
+      // baked drop-shadow plate (prior African clay still shadowed on device).
+      GudgideIcon.navProfile => 'gg_nav_profile_v2',
       GudgideIcon.navAdmin => 'gg_nav_admin',
+      GudgideIcon.send => 'gg_send',
       _ => null,
     };
   }

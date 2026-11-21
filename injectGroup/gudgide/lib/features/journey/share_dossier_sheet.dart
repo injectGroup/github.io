@@ -204,7 +204,11 @@ class _ShareDossierSheetState extends State<ShareDossierSheet> {
                     suffixIcon: IconButton(
                       tooltip: 'Send invite',
                       onPressed: _inviting || !_emailValid ? null : _invite,
-                      icon: const AppIcon(GudgideIcon.send, filled: true),
+                      icon: const AppIcon(
+                        GudgideIcon.send,
+                        filled: true,
+                        forceSvg: true,
+                      ),
                     ),
                     onChanged: (_) => setState(() => _error = null),
                     onSubmitted: (_) => _invite(),

@@ -419,7 +419,7 @@ class _PartnerDetailSheetState extends State<PartnerDetailSheet> {
             suffixIcon: IconButton(
               tooltip: 'Save note',
               onPressed: _busy ? null : () => _addNote(p),
-              icon: const AppIcon(GudgideIcon.send),
+              icon: const AppIcon(GudgideIcon.send, forceSvg: true),
             ),
           ),
         ),

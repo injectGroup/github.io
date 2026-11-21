@@ -27,6 +27,7 @@ import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/brand_mark.dart';
+import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
@@ -2879,26 +2880,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          IconButton.filled(
-                            tooltip: 'Send',
-                            style: IconButton.styleFrom(
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.onPrimary,
-                            ),
+                          ChatSendButton(
+                            busy: _accountBusy,
                             onPressed:
                                 _accountBusy ? null : _submitAccountComposer,
-                            icon: _accountBusy
-                                ? SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimary,
-                                    ),
-                                  )
-                                : const AppIcon(GudgideIcon.send),
                           ),
                         ],
                       ),
@@ -2955,28 +2940,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          IconButton.filled(
-                            tooltip: 'Send',
-                            // Why: filled uses primary gold — onPrimary (cream/
-                            // white) keeps the send glyph readable in light mode.
-                            style: IconButton.styleFrom(
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.onPrimary,
-                            ),
+                          ChatSendButton(
+                            busy: _accountBusy,
                             onPressed:
                                 _accountBusy ? null : _submitAccountComposer,
-                            icon: _accountBusy
-                                ? SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimary,
-                                    ),
-                                  )
-                                : const AppIcon(GudgideIcon.send),
                           ),
                         ],
                       ),

@@ -23,6 +23,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
+import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -557,10 +558,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         const SizedBox(width: 8),
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: IconButton.filled(
-            onPressed: canSend ? _sendCompanionMessage : null,
-            icon: const AppIcon(GudgideIcon.send, filled: true),
+          child: ChatSendButton(
+            busy: _companionBusy,
             tooltip: _companionBusy ? 'Thinking…' : 'Send',
+            onPressed: canSend ? _sendCompanionMessage : null,
           ),
         ),
       ],

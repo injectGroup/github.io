@@ -11,6 +11,7 @@ import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
+import 'package:gudgide/widgets/chat_send_button.dart';
 
 class _DayChatLine {
   const _DayChatLine({
@@ -357,10 +358,9 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton.filled(
+                ChatSendButton(
+                  busy: _busy,
                   onPressed: _busy ? null : _send,
-                  icon: const AppIcon(GudgideIcon.send, filled: true),
-                  tooltip: 'Send',
                 ),
               ],
             ),

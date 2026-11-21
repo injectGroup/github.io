@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | **Icon font** | Admin chips/tabs and other `IconData` slots (Material replacements) | `assets/fonts/GudgideIcons.ttf` → [`GudgideIcons`](../../lib/core/icons/gudgide_icon_data.dart) | Yes — `Icon(…, color:)` / `IconTheme` |
 | **Brand** | Journey phases, Discover orbs/categories, AI, badge, streak, marketing | PNG (`png/1x\|2x\|3x\|master`) + flat SVG helpers in `brand/svg/` | Do not tint (pre-colored 3D clay) |
-| **UI 3D** | Main shell bottom menubar + key chrome (send/search/settings) | PNG `ui3d/png/` matching brand clay style | Do not tint |
+| **UI 3D** | Main shell bottom menubar + chat send (`gg_send` on liquid glass) | PNG `ui3d/png/` matching brand clay style | Do not tint |
 | **UI SVG** | Remaining chrome via `AppIcon` fallback | SVG `ui/outline/` + `ui/filled/`; PNG exports `ui/png/{24,48,72}` | Tint via `ColorFilter` / `AppIcon.color` |
 
 Style source of truth for brand/nav: 3D matte clay (suitcase / plane / house / star) and Discover colored orbs. Chrome `IconData` glyphs match the outline SVG grid (Material-like strokes).
@@ -58,6 +58,7 @@ AppBrandIcon(GudgideBrandIcon.phasePrepare, size: 48);
 ```
 
 **Do not** replace the main shell menubar clay `AppIcon`s with the icon font.
+Chat composers use [`ChatSendButton`](../../lib/widgets/chat_send_button.dart) (liquid glass + clay `gg_send`) — the only non-menubar clay chrome exception. Other send actions (partner request, dossier invite) stay tintable SVG/`forceSvg`.
 
 ## Graphic design
 
