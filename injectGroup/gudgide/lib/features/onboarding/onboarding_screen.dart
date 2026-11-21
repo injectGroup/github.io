@@ -1606,8 +1606,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         password: password,
         fullLegalName: widget.session.profile.fullLegalName,
       );
-      if (!mounted) return;
-      await _afterRegisteredAccount();
     } on FirebaseAuthException catch (e) {
       if (e.code == 'email-already-in-use') {
         await _trySignInOrRecover(email: email, password: password);
@@ -1615,6 +1613,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
       // Why: unlock before guide narrate — a stalled callable must not lock
       // the create-password box (parity with _pushSignInFailure).
+      // Auth create failed → nothing in Firebase for this email.
       _unlockAccountComposer();
       final fallback = switch (e.code) {
         'invalid-email' =>
@@ -1623,15 +1622,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Please choose a stronger password (at least 8 characters).',
         'operation-not-allowed' || 'configuration-not-found' =>
           'Email sign-up is not available right now. Please try again shortly.',
-        _ =>
-          'I could not create the account yet (${e.code}). Please try again.',
+        _ => AuthGuidance.registerNothingSaved.message,
       };
       final text = await _narrateAuth(
         stage: 'password',
-        guidanceMessage:
-            'Account creation failed with Auth code ${e.code}. Explain the error and the next step. Never ask them to send you a password.',
+        guidanceMessage: AuthGuidance.registerNothingSaved.instruction,
         authEvent: {
-          'outcome': 'register_failed',
+          'outcome': AuthGuidance.registerNothingSaved.outcome,
           'code': e.code,
           'email': email,
         },
@@ -1642,10 +1639,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         setState(() => _gateStage = _AccessGateStage.email);
       }
       _pushAi(text);
+      return;
     } catch (e) {
       _unlockAccountComposer();
+      _pushAi(AuthGuidance.registerNothingSaved.message);
+      return;
+    }
+    if (!mounted) return;
+    // Why: Auth already holds email+password. OTP/mail hiccups must not look
+    // like “signup failed / nothing saved” — recovery and resend still work.
+    try {
+      await _afterRegisteredAccount();
+    } catch (e, st) {
+      debugPrint('after_register_otp_failed: $e\n$st');
+      if (!mounted) return;
+      setState(() {
+        _accountCreated = true;
+        _chatMode = false;
+        _gateStage = _AccessGateStage.awaitOtp;
+      });
+      _unlockAccountComposer();
       _pushAi(
-        'I could not create the account yet: $e. Please try again.',
+        'Your account was saved. We could not email the confirmation code yet — '
+        'ask me to resend it, or tap “Forgot password?” if you need a new password.',
       );
     }
   }
@@ -1951,8 +1967,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  /// Emails a reset link to the address on screen. The success reply is fixed
-  /// and identical for every address so it cannot reveal whether one exists.
+  /// Emails a reset link to the address on screen.
+  ///
+  /// On returning-user sign-in the success reply stays identical for every
+  /// address (enumeration-safe). On mid create-password, if Auth has no user
+  /// yet we tell the truth: nothing was saved — finish signup instead of
+  /// pretending a recovery email went out (hello.haldu@gmail.com case).
   Future<void> _requestPasswordReset() async {
     // Why: prefer the onboarding address; fall back to the signed-in Auth
     // email when a partial signup left Auth holding the account but the
@@ -1978,6 +1998,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (widget.session.profile.email.trim().isEmpty) {
       widget.session.patchProfile((p) => p.copyWith(email: email));
     }
+
+    final midCreatePassword = !_accountCreated &&
+        _gateStage == _AccessGateStage.password;
+    if (midCreatePassword) {
+      final exists = await _auth.emailHasAccount(email);
+      if (!mounted) return;
+      if (exists == false) {
+        final text = await _narrateGuidance(
+          AuthGuidance.signupNothingSaved,
+          email: email,
+        );
+        if (!mounted) return;
+        _pushAi(text);
+        return;
+      }
+    }
+
     String? failureCode;
     try {
       await _auth.sendPasswordResetEmail(email);

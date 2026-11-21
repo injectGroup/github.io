@@ -96,6 +96,33 @@ class AuthGuidance {
         'to check inbox and spam, then return here and sign in with the new password. $_neverRevealAccount',
   );
 
+  /// Mid create-password: Auth never received the email, so a reset cannot
+  /// arrive. Honest here is safe — we are not on the public sign-in path.
+  static const signupNothingSaved = AuthGuidance(
+    outcome: 'signup_nothing_saved',
+    message:
+        'No gudgide account was created for that email yet — nothing was saved. '
+        'Type a password below to create the account. Password recovery only '
+        'works after signup succeeds.',
+    instruction:
+        'Signup never created a Firebase Auth user for this email. Tell them '
+        'nothing was saved and to type a password to finish creating the '
+        'account. Do not say a reset email was sent. Never ask for the password '
+        'in chat.',
+  );
+
+  /// Auth create failed before any Firebase write stuck.
+  static const registerNothingSaved = AuthGuidance(
+    outcome: 'register_nothing_saved',
+    message:
+        'I could not create the account — nothing was saved in Firebase. '
+        'Type a password again to try creating it.',
+    instruction:
+        'Account creation failed before Auth saved the user. Say nothing was '
+        'saved and ask them to type a password again. Never ask them to send '
+        'you a password. Do not offer a reset link as if the account exists.',
+  );
+
   static const mfaRequired = AuthGuidance(
     outcome: 'mfa_required',
     message:

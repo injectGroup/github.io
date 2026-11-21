@@ -100,6 +100,22 @@ void main() {
       expect(text, isNot(contains('no account')));
     });
 
+    test('mid-signup nothing-saved copy is honest and blocks fake reset claims',
+        () {
+      expect(
+        AuthGuidance.signupNothingSaved.message.toLowerCase(),
+        contains('nothing was saved'),
+      );
+      expect(
+        AuthGuidance.signupNothingSaved.instruction.toLowerCase(),
+        contains('do not say a reset email was sent'),
+      );
+      expect(
+        AuthGuidance.registerNothingSaved.message.toLowerCase(),
+        contains('nothing was saved'),
+      );
+    });
+
     test('tells the guide not to reveal account existence', () {
       expect(
         AuthGuidance.passwordResetRequested.instruction,

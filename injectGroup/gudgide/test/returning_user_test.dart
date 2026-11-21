@@ -470,6 +470,26 @@ void main() {
       );
     });
 
+    testWidgets(
+        'create-password reset tells the truth when Auth never saved the email',
+        (tester) async {
+      final auth = FakeAccountAuth();
+      await _reachCreatePassword(tester, auth: auth);
+
+      expect(find.text('Forgot password?'), findsOneWidget);
+      await _tap(tester, 'Forgot password?');
+
+      expect(auth.passwordResetsSentTo, isEmpty);
+      expect(
+        find.text(AuthGuidance.signupNothingSaved.message),
+        findsOneWidget,
+      );
+      expect(
+        find.text(AuthGuidance.passwordResetRequested.message),
+        findsNothing,
+      );
+    });
+
     testWidgets('the reply is identical when no account exists', (tester) async {
       final auth = FakeAccountAuth();
       await _openSignIn(tester, auth: auth);
