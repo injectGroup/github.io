@@ -8,6 +8,10 @@
 
 Staff can browse customers and open per-member service stats from Dashboard registrations and safety queues. **Super admin** sees full personal registration detail. **Staff** see ops-safe fields only so App Store review and privacy expectations hold.
 
+## Visual layout
+
+Company stats and the pushed customer profile use a **bento KPI grid** (large numbers, soft icon badges, identity progress bar/ring) aligned with Admin Dashboard KPI chrome — not flat key-value chips. Personal registration remains a gated `AppSectionCard`.
+
 ## Role matrix
 
 | Surface | Super admin | Staff |

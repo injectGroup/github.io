@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
 import 'package:gudgide/services/customer_directory_service.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
@@ -115,6 +115,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
   Widget build(BuildContext context) {
     final canPii = widget.canViewPersonalDetails;
     final query = _search.text.trim().toLowerCase();
+    final scheme = Theme.of(context).colorScheme;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -143,30 +144,83 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
-              return AppSectionCard(
-                title: 'Company customer stats',
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    _StatChip(
-                      label: 'Registrations',
-                      value: '${s.registrations}',
-                    ),
-                    _StatChip(
-                      label: 'Plus',
-                      value: '${s.plus}',
-                    ),
-                    _StatChip(
-                      label: 'Free',
-                      value: '${s.free}',
-                    ),
-                    _StatChip(
-                      label: 'Email verified',
-                      value: '${s.emailVerified}',
-                    ),
-                  ],
-                ),
+              final verifiedFrac = s.registrations == 0
+                  ? 0.0
+                  : s.emailVerified / s.registrations;
+              final plusFrac =
+                  s.registrations == 0 ? 0.0 : s.plus / s.registrations;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Company customer stats',
+                    style: GudGideChromeText.sectionTitle(context),
+                  ),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final gap = 12.0;
+                      final half = (constraints.maxWidth - gap) / 2;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          SizedBox(
+                            width: half,
+                            child: _CompanyKpiTile(
+                              icon: GudgideIcon.personAdd,
+                              accent: scheme.primary,
+                              label: 'Registrations',
+                              value: '${s.registrations}',
+                              detail: 'All members',
+                            ),
+                          ),
+                          SizedBox(
+                            width: half,
+                            child: _CompanyKpiTile(
+                              icon: GudgideIcon.premium,
+                              accent: GudGideColors.goldBright,
+                              label: 'Plus',
+                              value: '${s.plus}',
+                              detail:
+                                  '${(plusFrac * 100).round()}% of base',
+                              trailing: _MiniRing(
+                                value: plusFrac,
+                                color: GudGideColors.goldBright,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: half,
+                            child: _CompanyKpiTile(
+                              icon: GudgideIcon.groups,
+                              accent: GudGideColors.tertiary,
+                              label: 'Free',
+                              value: '${s.free}',
+                              detail: 'Plan tier free',
+                            ),
+                          ),
+                          SizedBox(
+                            width: half,
+                            child: _CompanyKpiTile(
+                              icon: GudgideIcon.verified,
+                              accent: GudGideColors.success,
+                              label: 'Email verified',
+                              value: '${s.emailVerified}',
+                              detail:
+                                  '${(verifiedFrac * 100).round()}% verified',
+                              trailing: _MiniRing(
+                                value: verifiedFrac,
+                                color: GudGideColors.success,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
               );
             },
           ),
@@ -198,6 +252,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
           ),
           AppSectionCard(
             title: 'Customer list',
+            bottomPadding: 10,
             child: StreamBuilder<List<CustomerDirectoryRow>>(
               stream: _service.watchDirectory(limit: 50),
               builder: (context, snap) {
@@ -228,44 +283,14 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                 }
                 return Column(
                   children: [
-                    for (final m in rows)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: canPii
-                            ? ProfilePhotoAvatar(
-                                photoUrl: m.profilePhotoUrl,
-                                radius: 18,
-                              )
-                            : CircleAvatar(
-                                radius: 18,
-                                child: AppIcon(GudgideIcon.groups,
-                                  size: 18,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                        title: Text(
-                          CustomerDisplay.title(
-                            canViewPersonalDetails: canPii,
-                            uid: m.uid,
-                            fullLegalName: m.fullLegalName,
-                            email: m.email,
-                          ),
-                        ),
-                        subtitle: Text(
-                          CustomerDisplay.subtitle(
-                            canViewPersonalDetails: canPii,
-                            uid: m.uid,
-                            email: m.email,
-                            planTier: m.planTier,
-                            corridor: m.corridor,
-                            emailVerified: m.emailVerified,
-                          ),
-                        ),
-                        trailing: const AppIcon(GudgideIcon.chevronRight),
-                        onTap: () => _openProfile(m.uid),
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _CustomerListRow(
+                        row: rows[i],
+                        canViewPersonalDetails: canPii,
+                        onTap: () => _openProfile(rows[i].uid),
                       ),
+                    ],
                   ],
                 );
               },
@@ -291,32 +316,254 @@ class _CustomerCompanyStats {
   final int emailVerified;
 }
 
-class _StatChip extends StatelessWidget {
-  const _StatChip({required this.label, required this.value});
+class _CompanyKpiTile extends StatelessWidget {
+  const _CompanyKpiTile({
+    required this.icon,
+    required this.accent,
+    required this.label,
+    required this.value,
+    required this.detail,
+    this.trailing,
+  });
 
+  final GudgideIcon icon;
+  final Color accent;
   final String label;
   final String value;
+  final String detail;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
+    final textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: AppIcon(icon, size: 18, color: accent, forceSvg: true),
                 ),
+                const Spacer(),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              value,
+              style: textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              detail,
+              style: GudGideChromeText.description(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniRing extends StatelessWidget {
+  const _MiniRing({required this.value, required this.color});
+
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final clamped = value.clamp(0.0, 1.0);
+    return Semantics(
+      label: 'Share of registrations',
+      value: '${(clamped * 100).round()} percent',
+      child: SizedBox(
+        width: 36,
+        height: 36,
+        child: CircularProgressIndicator(
+          value: clamped <= 0 ? 0.02 : clamped,
+          strokeWidth: 4,
+          strokeCap: StrokeCap.round,
+          backgroundColor: scheme.surfaceContainerHighest,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _CustomerListRow extends StatelessWidget {
+  const _CustomerListRow({
+    required this.row,
+    required this.canViewPersonalDetails,
+    required this.onTap,
+  });
+
+  final CustomerDirectoryRow row;
+  final bool canViewPersonalDetails;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final title = CustomerDisplay.title(
+      canViewPersonalDetails: canViewPersonalDetails,
+      uid: row.uid,
+      fullLegalName: row.fullLegalName,
+      email: row.email,
+    );
+    final subtitle = CustomerDisplay.subtitle(
+      canViewPersonalDetails: canViewPersonalDetails,
+      uid: row.uid,
+      email: row.email,
+      planTier: row.planTier,
+      corridor: row.corridor,
+      emailVerified: row.emailVerified,
+    );
+    final planLabel = row.planTier == 'plus' ? 'Plus' : 'Free';
+    final identity = row.identityLevel.clamp(0, 100);
+
+    return Material(
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              canViewPersonalDetails
+                  ? ProfilePhotoAvatar(
+                      photoUrl: row.profilePhotoUrl,
+                      radius: 22,
+                    )
+                  : CircleAvatar(
+                      radius: 22,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      child: AppIcon(
+                        GudgideIcon.groups,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _ListTag(
+                          label: planLabel,
+                          emphasize: planLabel == 'Plus',
+                        ),
+                        _ListTag(label: '$identity% ID'),
+                        if (row.banned)
+                          _ListTag(
+                            label: 'Banned',
+                            color: scheme.error,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              AppIcon(
+                GudgideIcon.chevronRight,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ListTag extends StatelessWidget {
+  const _ListTag({
+    required this.label,
+    this.emphasize = false,
+    this.color,
+  });
+
+  final String label;
+  final bool emphasize;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final accent = color ??
+        (emphasize ? GudGideColors.goldBright : scheme.onSurfaceVariant);
+    final bg = color != null
+        ? color!.withValues(alpha: 0.12)
+        : emphasize
+            ? GudGideColors.goldBright.withValues(alpha: 0.14)
+            : scheme.surface.withValues(alpha: 0.7);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: accent.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: accent,
+              fontWeight: FontWeight.w600,
+            ),
       ),
     );
   }
