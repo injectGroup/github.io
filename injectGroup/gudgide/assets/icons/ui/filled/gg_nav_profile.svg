@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
-  <!-- Gudgide UI icon: 24×24 grid, 2px padding, ~2px stroke, #000 for tinting -->
-<circle fill="#000000" cx="12" cy="9" r="4"/><path fill="#000000" d="M4.8 20.2c1.8-3.4 4.2-5 7.2-5s5.4 1.6 7.2 5H4.8z"/>
+  <!-- Gudgide UI icon: African clay silhouette — coily afro crown + bust -->
+  <path fill="#000000" d="M7.2 8.6c-.55-2.55 1.55-5.1 4.8-5.1s5.35 2.55 4.8 5.1c.95.35 1.7 1.15 2.05 2.15-.55-.2-1.15-.3-1.75-.3-1.05 0-2 .35-2.75.95-.7-.55-1.55-.9-2.5-.9s-1.8.35-2.5.9c-.75-.6-1.7-.95-2.75-.95-.6 0-1.2.1-1.75.3.35-1 1.1-1.8 2.05-2.15z"/>
+  <circle fill="#000000" cx="12" cy="10.2" r="3.6"/>
+  <path fill="#000000" d="M4.8 20.2c1.8-3.4 4.2-5 7.2-5s5.4 1.6 7.2 5H4.8z"/>
 </svg>

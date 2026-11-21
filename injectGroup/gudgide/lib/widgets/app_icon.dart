@@ -34,6 +34,7 @@ class AppIcon extends StatelessWidget {
     GudgideIcon.navWorkspace,
     GudgideIcon.navProfile,
     GudgideIcon.navAdmin,
+    GudgideIcon.user,
     GudgideIcon.send,
     GudgideIcon.search,
     GudgideIcon.settings,
@@ -49,6 +50,8 @@ class AppIcon extends StatelessWidget {
       GudgideIcon.navWorkspace => 'gg_nav_workspace',
       GudgideIcon.navProfile => 'gg_nav_profile',
       GudgideIcon.navAdmin => 'gg_nav_admin',
+      // Why: empty-photo / person slots use the African clay bust, not flat silhouette.
+      GudgideIcon.user => 'gg_default_profile',
       GudgideIcon.send => 'gg_send',
       GudgideIcon.search => 'gg_search',
       GudgideIcon.settings => 'gg_settings',
