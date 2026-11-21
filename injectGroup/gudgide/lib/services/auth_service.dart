@@ -315,6 +315,7 @@ class AuthService implements AccountAuthClient {
       throw AdminMfaChallengeException(
         resolver: e.resolver,
         email: email.trim().toLowerCase(),
+        password: password,
       );
     }
     final user = credential.user;
@@ -647,6 +648,7 @@ class AuthService implements AccountAuthClient {
       throw AdminMfaChallengeException(
         resolver: e.resolver,
         email: email.toLowerCase(),
+        password: password,
       );
     }
     return user;
@@ -664,13 +666,49 @@ class AuthService implements AccountAuthClient {
       resolver: challenge.resolver,
       oneTimePassword: oneTimePassword,
     );
-    final user = credential.user;
+    await _finishMfaSession(
+      session: session,
+      user: credential.user,
+      emailFallback: challenge.email,
+    );
+  }
+
+  /// Finishes MFA challenge using a one-time backup recovery code.
+  Future<void> completeMfaWithBackupCode({
+    required SessionState session,
+    required AdminMfaChallengeException challenge,
+    required String backupCode,
+    String? password,
+    AdminMfaService? mfa,
+  }) async {
+    final pass = (password ?? challenge.password ?? '').trim();
+    if (pass.isEmpty) {
+      throw FirebaseAuthException(code: 'requires-recent-login');
+    }
+    final service = mfa ?? AdminMfaService();
+    final credential = await service.resolveBackupCodeSignIn(
+      email: challenge.email,
+      password: pass,
+      backupCode: backupCode,
+    );
+    await _finishMfaSession(
+      session: session,
+      user: credential.user,
+      emailFallback: challenge.email,
+    );
+  }
+
+  Future<void> _finishMfaSession({
+    required SessionState session,
+    required User? user,
+    required String emailFallback,
+  }) async {
     if (user == null) throw StateError('auth_mfa_sign_in_failed');
     await loadProfileInto(session);
     session.applyProfile(
       session.profile.copyWith(
         uid: user.uid,
-        email: (user.email ?? challenge.email).trim().toLowerCase(),
+        email: (user.email ?? emailFallback).trim().toLowerCase(),
         emailVerified: user.emailVerified || session.profile.emailVerified,
       ),
     );

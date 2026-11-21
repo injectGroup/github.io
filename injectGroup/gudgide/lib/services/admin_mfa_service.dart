@@ -12,10 +12,15 @@ class AdminMfaChallengeException implements Exception {
   AdminMfaChallengeException({
     required this.resolver,
     required this.email,
+    this.password,
   });
 
   final MultiFactorResolver resolver;
   final String email;
+
+  /// Password from the failed first-factor attempt — used only for backup-code
+  /// redeem (Identity Toolkit must re-check password server-side).
+  final String? password;
 
   bool get hasTotpHint =>
       resolver.hints.any((h) => h is TotpMultiFactorInfo);
@@ -32,6 +37,21 @@ class AdminTotpEnrollmentDraft {
   final TotpSecret secret;
   final String qrCodeUrl;
   final String accountName;
+}
+
+/// One-time backup codes returned once from [AdminMfaService.issueBackupCodes].
+class AdminMfaBackupCodesIssue {
+  const AdminMfaBackupCodesIssue({
+    required this.codes,
+    required this.emailed,
+    required this.remaining,
+  });
+
+  final List<String> codes;
+  final bool emailed;
+  final int remaining;
+
+  String get copyBlock => codes.join('\n');
 }
 
 /// Sign-in 2FA + enrollment helpers for staff / superAdmin.
@@ -276,6 +296,47 @@ class AdminMfaService {
     } on FirebaseFunctionsException catch (e) {
       debugPrint('sync_staff_mfa_failed: ${e.code} ${e.message}');
     }
+  }
+
+  /// Issues a fresh set of one-time backup codes (hashes only server-side).
+  ///
+  /// Why: Firebase TOTP has no built-in recovery codes; staff need an in-app
+  /// escape hatch when the authenticator is lost.
+  Future<AdminMfaBackupCodesIssue> issueBackupCodes() async {
+    final result =
+        await _functions.httpsCallable('issueStaffMfaBackupCodes').call();
+    final data = Map<String, dynamic>.from(result.data as Map);
+    final raw = data['codes'];
+    final codes = <String>[
+      if (raw is List)
+        for (final c in raw)
+          if (c != null && '$c'.trim().isNotEmpty) '$c'.trim(),
+    ];
+    return AdminMfaBackupCodesIssue(
+      codes: codes,
+      emailed: data['emailed'] == true,
+      remaining: (data['remaining'] as num?)?.toInt() ?? codes.length,
+    );
+  }
+
+  /// Completes MFA challenge with a one-time backup code (custom token sign-in).
+  Future<UserCredential> resolveBackupCodeSignIn({
+    required String email,
+    required String password,
+    required String backupCode,
+  }) async {
+    final result =
+        await _functions.httpsCallable('redeemStaffMfaBackupCode').call({
+      'email': email.trim().toLowerCase(),
+      'password': password,
+      'code': backupCode,
+    });
+    final data = Map<String, dynamic>.from(result.data as Map);
+    final token = '${data['customToken'] ?? ''}'.trim();
+    if (token.isEmpty) {
+      throw FirebaseAuthException(code: 'invalid-verification-code');
+    }
+    return _auth.signInWithCustomToken(token);
   }
 
   static String? _normalizeOtp(String raw) {

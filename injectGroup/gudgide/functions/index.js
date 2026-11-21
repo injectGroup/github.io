@@ -125,6 +125,7 @@ const {
   buildAccountDeletionCoolingOffEmail,
   buildAccountDeletionOpsReportEmail,
   buildPlanExpiryReminderEmail,
+  buildMfaBackupCodesEmail,
 } = require("./lib/brandedEmail");
 const destinationLaunch = require("./lib/destinationLaunch");
 const { parseDeletionSurvey } = require("./lib/deletionSurvey");
@@ -4831,6 +4832,59 @@ exports.syncStaffMfaEnrollment = onCall(async (request) => {
 exports.markSuperAdminMfaEnrolled = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   return syncStaffMfaEnrollmentImpl(uid);
+});
+
+/**
+ * Issue one-time MFA backup codes after TOTP enrollment (hashes only in Firestore).
+ * Emails plaintext codes with the security branded template when SMTP is available.
+ */
+exports.issueStaffMfaBackupCodes = onCall(
+  { secrets: [mailPass] },
+  async (request) => {
+    const uid = await requireStaffUid(request);
+    const mfaBackupCodes = require("./lib/mfaBackupCodes");
+    let pass = null;
+    try {
+      pass = mailPass.value();
+    } catch (_) {
+      pass = null;
+    }
+    return mfaBackupCodes.issueBackupCodes(db, uid, {
+      sendMailFn: async ({ email, codes }) => {
+        if (!pass) return false;
+        const mail = buildMfaBackupCodesEmail({ email, codes });
+        const sent = await safeSendMail(pass, {
+          to: email,
+          subject: mail.subject,
+          text: mail.text,
+          html: mail.html,
+          attachments: mail.attachments,
+          bccReporting: false,
+        });
+        return Boolean(sent);
+      },
+    });
+  }
+);
+
+/**
+ * Public-ish recovery: password + unused backup code → custom token (skips MFA UI).
+ * Rate-limited; staff/superAdmin accounts only.
+ */
+exports.redeemStaffMfaBackupCode = onCall(async (request) => {
+  const mfaBackupCodes = require("./lib/mfaBackupCodes");
+  const apiKey =
+    process.env.GCLOUD_PROJECT === "gudgide" || process.env.GCP_PROJECT === "gudgide"
+      ? "AIzaSyDUvFsyHJOE04lOfD37oEI7Onrw6NoyfeI"
+      : String(process.env.FIREBASE_WEB_API_KEY || "").trim();
+  const ip = clientIpFromRequest(request) || "";
+  return mfaBackupCodes.redeemBackupCode(db, {
+    email: request.data?.email,
+    password: request.data?.password,
+    code: request.data?.code,
+    apiKey,
+    clientKey: ip || null,
+  });
 });
 
 /** Record optional WebAuthn credential id preference (not Auth MFA itself). */

@@ -8,6 +8,7 @@ import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/admin_passkey_web.dart';
 import 'package:gudgide/services/admin_security_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/mfa_backup_codes_dialog.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -186,6 +187,7 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text('“$nickname” enrolled.')),
       );
+      await _issueAndShowBackupCodes();
       await _reload();
     } catch (e) {
       if (mounted) {
@@ -197,6 +199,63 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
       if (nested) rethrow;
     } finally {
       if (!nested && mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _issueAndShowBackupCodes() async {
+    try {
+      final issue = await _mfa.issueBackupCodes();
+      if (!mounted || issue.codes.isEmpty) return;
+      await showMfaBackupCodesDialog(context: context, issue: issue);
+    } catch (e) {
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Authenticator enrolled, but backup codes failed: $e. '
+            'Use Generate backup codes below.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _generateBackupCodes() async {
+    if (_busy) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          (_state?.hasBackupCodes ?? false)
+              ? 'Regenerate backup codes?'
+              : 'Generate backup codes?',
+        ),
+        content: Text(
+          (_state?.hasBackupCodes ?? false)
+              ? 'Unused old codes will stop working. We’ll show new codes once '
+                  'and email them when mail is available.'
+              : 'We’ll create one-time codes you can use if you lose your '
+                  'authenticator, show them once, and email a copy when possible.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    setState(() => _busy = true);
+    try {
+      await _issueAndShowBackupCodes();
+      await _reload();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -334,8 +393,30 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
                     icon: const Icon(Icons.devices_outlined, size: 18),
                     label: const Text('Trust this device'),
                   ),
+                  if ((state?.mfaFactorCount ?? 0) > 0)
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _generateBackupCodes,
+                      icon: const Icon(Icons.vpn_key_outlined, size: 18),
+                      label: Text(
+                        (state?.hasBackupCodes ?? false)
+                            ? 'Regenerate backup codes'
+                            : 'Generate backup codes',
+                      ),
+                    ),
                 ],
               ),
+              if (state != null && state.mfaFactorCount > 0) ...[
+                const SizedBox(height: 12),
+                Text(
+                  state.hasBackupCodes
+                      ? 'Backup codes remaining: ${state.backupCodesRemaining} '
+                          'of ${state.backupCodesTotal}. Use one on Verify it’s '
+                          'you if you lose your authenticator.'
+                      : 'No backup codes yet — generate them so you are not '
+                          'locked out without your authenticator.',
+                  style: GudGideChromeText.description(context),
+                ),
+              ],
             ],
           ),
         ),

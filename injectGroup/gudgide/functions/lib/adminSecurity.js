@@ -7,6 +7,7 @@ const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { HttpsError } = require("firebase-functions/v2/https");
 const { getAuth } = require("firebase-admin/auth");
 const crypto = require("crypto");
+const { backupSummary } = require("./mfaBackupCodes");
 
 const SUPER_ADMIN_MAX = 1;
 const STAFF_MAX = 2;
@@ -151,6 +152,8 @@ async function getAdminSecurityState(db, uid) {
     .get()
     .catch(() => ({ docs: [] }));
 
+  const backup = backupSummary(user.mfaBackupCodes || {});
+
   return {
     ok: true,
     policy: {
@@ -161,6 +164,9 @@ async function getAdminSecurityState(db, uid) {
         : "Staff: up to 2 Admin devices",
     },
     mfaFactorCount: enrolled.length,
+    backupCodesRemaining: backup.remaining,
+    backupCodesTotal: backup.total,
+    backupCodesIssuedAt: backup.issuedAt || null,
     factors,
     passkeys,
     devices: devices.map(serializeDevice),

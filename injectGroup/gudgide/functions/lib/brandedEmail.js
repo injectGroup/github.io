@@ -1163,6 +1163,63 @@ function buildPartnershipRequestEmail(opts) {
   });
 }
 
+/**
+ * One-time staff MFA backup codes (security hero). Never BCC — codes are credentials.
+ * @param {{ email?: string, codes: string[] }} opts
+ */
+function buildMfaBackupCodesEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const codes = Array.isArray(opts.codes)
+    ? opts.codes.map((c) => String(c || "").trim()).filter(Boolean)
+    : [];
+  const listText = codes.map((c) => `  ${c}`).join("\n");
+  const listHtml = codes
+    .map(
+      (c) =>
+        `<li style="margin:0 0 8px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;letter-spacing:0.04em;color:${GOLD.ink};"><strong>${escapeHtml(c)}</strong></li>`
+    )
+    .join("");
+  const subject = "Your gudgide Admin backup codes";
+  const text = [
+    "Admin MFA backup codes",
+    "",
+    "Save these one-time codes somewhere safe. Each code signs you in once if you lose your authenticator app.",
+    email ? `Account: ${email}` : "",
+    "",
+    listText,
+    "",
+    "Anyone with a code can finish sign-in for this staff account — do not forward this email.",
+    `Open Security settings: ${APP_URL}`,
+    `Need help? ${SUPPORT_EMAIL}`,
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  return buildBrandedShell({
+    subject,
+    preheader: "Save your one-time Admin MFA backup codes.",
+    headline: "Backup codes",
+    lead: "Use one of these codes on the Verify it’s you screen if you cannot open your authenticator. Each code works once.",
+    metaLine: email ? `Account ${email}` : "Admin MFA",
+    highlightTitle: "Codes issued",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:700;color:#ffffff;">${codes.length}</p>`,
+    highlightHint: "Store them offline — regenerating invalidates unused codes.",
+    sectionsHtml: `<tr>
+            <td style="padding:8px 28px 8px 28px;">
+              <ul style="margin:0;padding-left:22px;">${listHtml}</ul>
+              <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:${GOLD.ink};">
+                Treat these like a password. gudgide never asks you to paste them into chat.
+              </p>
+            </td>
+          </tr>`,
+    ctaLabel: "Open Staff Security",
+    ctaUrl: APP_URL,
+    footerNote: SECURITY_FOOTER_NOTE,
+    heroVariant: "security",
+    text,
+  });
+}
+
 module.exports = {
   buildPartnershipRequestEmail,
   GOLD,
@@ -1189,4 +1246,5 @@ module.exports = {
   buildCountryLaunchEmail,
   buildPasswordResetEmail,
   buildEmailChangeEmail,
+  buildMfaBackupCodesEmail,
 };

@@ -187,13 +187,17 @@ abstract final class StaffKnowledgeCatalog {
       id: 'sys.mfa.recovery',
       category: StaffKnowledgeCategory.systemTutorials,
       title: 'MFA recovery / break-glass',
-      summary: 'Lost authenticator? Use Firebase Console with an owner account.',
+      summary:
+          'Use backup codes first; Console break-glass only if codes are gone.',
       body:
-          'There is no in-app MFA bypass. If the sole super admin loses factors, '
-          'recover via Firebase Console (project gudgide) with a GCP owner: reset '
-          'Auth MFA factors or promote a verified recovery operator, then document '
-          'the change in the ops log. Prefer two enrolled super admins before '
-          'production scale. See docs/operations.md.',
+          'After Add authenticator, save the Copy backup codes (also emailed when '
+          'mail works). On Verify it’s you, choose Use a backup code instead — each '
+          'code works once. Regenerate anytime under Staff settings → Security '
+          '(old unused codes die). If codes and authenticator are both lost, recover '
+          'via Firebase Console (project gudgide) with a GCP owner: reset Auth MFA '
+          'factors or promote a verified recovery operator, then document the ops '
+          'log. Prefer two enrolled super admins. See docs/operations.md.',
+      adminDeepLink: 'admin.team.security',
       estimatedMinutes: 3,
     ),
 

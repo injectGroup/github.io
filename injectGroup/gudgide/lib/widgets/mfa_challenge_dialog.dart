@@ -40,12 +40,15 @@ class _MfaChallengeDialog extends StatefulWidget {
 
 class _MfaChallengeDialogState extends State<_MfaChallengeDialog> {
   final _controller = TextEditingController();
+  final _passwordController = TextEditingController();
   String? _error;
   bool _busy = false;
+  bool _useBackup = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -62,52 +65,110 @@ class _MfaChallengeDialogState extends State<_MfaChallengeDialog> {
         if (mounted) Navigator.of(context).pop(true);
         return;
       }
-      await real.completeMfaSignIn(
-        session: widget.session,
-        challenge: widget.challenge,
-        oneTimePassword: _controller.text,
-      );
+      if (_useBackup) {
+        await real.completeMfaWithBackupCode(
+          session: widget.session,
+          challenge: widget.challenge,
+          backupCode: _controller.text,
+          password: _passwordController.text.isNotEmpty
+              ? _passwordController.text
+              : widget.challenge.password,
+        );
+      } else {
+        await real.completeMfaSignIn(
+          session: widget.session,
+          challenge: widget.challenge,
+          oneTimePassword: _controller.text,
+        );
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'That code didn’t work. Try the latest 6-digit code.';
+        _error = _useBackup
+            ? 'That backup code didn’t work (or was already used).'
+            : 'That code didn’t work. Try the latest 6-digit code.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final needPasswordAgain =
+        _useBackup && (widget.challenge.password ?? '').isEmpty;
     return AlertDialog(
-      title: const Text('Verify it’s you'),
+      title: Text(_useBackup ? 'Use a backup code' : 'Verify it’s you'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            widget.challenge.hasTotpHint
-                ? 'Enter the 6-digit code from your authenticator or password '
-                    'manager (passkey-style unlock).'
-                : 'Enter your second-factor code to finish signing in.',
+            _useBackup
+                ? 'Enter one unused backup code from when you set up 2FA '
+                    '(format AB12-CD34).'
+                : widget.challenge.hasTotpHint
+                    ? 'Enter the 6-digit code from your authenticator or password '
+                        'manager (passkey-style unlock).'
+                    : 'Enter your second-factor code to finish signing in.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
+          if (needPasswordAgain) ...[
+            TextField(
+              controller: _passwordController,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              autofillHints: const [AutofillHints.password],
+              decoration: const InputDecoration(
+                labelText: 'Password',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           TextField(
             controller: _controller,
             autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(8),
-            ],
+            keyboardType:
+                _useBackup ? TextInputType.text : TextInputType.number,
+            textCapitalization: _useBackup
+                ? TextCapitalization.characters
+                : TextCapitalization.none,
+            inputFormatters: _useBackup
+                ? [
+                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\-]')),
+                    LengthLimitingTextInputFormatter(9),
+                  ]
+                : [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(8),
+                  ],
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
-              labelText: 'Authenticator code',
+              labelText: _useBackup ? 'Backup code' : 'Authenticator code',
               errorText: _error,
               border: const OutlineInputBorder(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                        _useBackup = !_useBackup;
+                        _error = null;
+                        _controller.clear();
+                      }),
+              child: Text(
+                _useBackup
+                    ? 'Use authenticator code instead'
+                    : 'Use a backup code instead',
+              ),
             ),
           ),
         ],

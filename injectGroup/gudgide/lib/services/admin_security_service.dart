@@ -125,6 +125,8 @@ class AdminSecurityState {
     required this.maxDevices,
     required this.policyLabel,
     required this.mfaFactorCount,
+    required this.backupCodesRemaining,
+    required this.backupCodesTotal,
     required this.factors,
     required this.passkeys,
     required this.devices,
@@ -136,6 +138,8 @@ class AdminSecurityState {
   final int maxDevices;
   final String policyLabel;
   final int mfaFactorCount;
+  final int backupCodesRemaining;
+  final int backupCodesTotal;
   final List<AdminFactorRow> factors;
   final List<AdminPasskeyRow> passkeys;
   final List<AdminDeviceRow> devices;
@@ -143,6 +147,7 @@ class AdminSecurityState {
   final List<AdminApprovalRow> pendingApprovals;
 
   bool get isProtected => mfaFactorCount > 0 || passkeys.isNotEmpty;
+  bool get hasBackupCodes => backupCodesTotal > 0;
 
   factory AdminSecurityState.fromMap(Map<String, dynamic> raw) {
     final policy = Map<String, dynamic>.from(raw['policy'] as Map? ?? {});
@@ -151,6 +156,9 @@ class AdminSecurityState {
       maxDevices: (policy['maxDevices'] as num?)?.toInt() ?? 2,
       policyLabel: '${policy['label'] ?? ''}',
       mfaFactorCount: (raw['mfaFactorCount'] as num?)?.toInt() ?? 0,
+      backupCodesRemaining:
+          (raw['backupCodesRemaining'] as num?)?.toInt() ?? 0,
+      backupCodesTotal: (raw['backupCodesTotal'] as num?)?.toInt() ?? 0,
       factors: _list(raw['factors'], AdminFactorRow.fromMap),
       passkeys: _list(raw['passkeys'], AdminPasskeyRow.fromMap),
       devices: _list(raw['devices'], AdminDeviceRow.fromMap),
