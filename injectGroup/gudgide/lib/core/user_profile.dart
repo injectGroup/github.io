@@ -114,6 +114,8 @@ class UserProfile {
     this.planTier = PlanTier.free,
     this.notificationsEnabled = true,
     this.emailNotificationsEnabled = true,
+    this.staffJobTitle = '',
+    this.staffDepartment = '',
 
     /// When true, the post-onboarding shell spotlight tour was finished or skipped.
     this.shellTourComplete = false,
@@ -193,6 +195,12 @@ class UserProfile {
   /// Notification email only. Security mail (sign-in codes, password reset,
   /// email change) is transactional and ignores this switch.
   bool emailNotificationsEnabled;
+
+  /// Employment title shown on the Staff ID card (Admin profile).
+  String staffJobTitle;
+
+  /// Employment department on the Staff ID card (Admin profile).
+  String staffDepartment;
 
   /// Spotlight coach tour finished or skipped (persisted).
   bool shellTourComplete;
@@ -454,6 +462,8 @@ class UserProfile {
     'preferredCompanion': preferredCompanion.name,
     'notificationsEnabled': notificationsEnabled,
     'emailNotificationsEnabled': emailNotificationsEnabled,
+    'staffJobTitle': staffJobTitle,
+    'staffDepartment': staffDepartment,
     'shellTourComplete': shellTourComplete,
     'secondaryResidenceRequired': secondaryResidenceRequired,
     // Why: clients persist pins; reputation.points must stay Functions-owned
@@ -546,6 +556,8 @@ class UserProfile {
       notificationsEnabled: data['notificationsEnabled'] != false,
       // Why: profiles saved before this field existed keep getting email.
       emailNotificationsEnabled: data['emailNotificationsEnabled'] != false,
+      staffJobTitle: (data['staffJobTitle'] as String?) ?? '',
+      staffDepartment: (data['staffDepartment'] as String?) ?? '',
       shellTourComplete: data['shellTourComplete'] == true,
       secondaryResidenceRequired: data['secondaryResidenceRequired'] == true,
       reputation: ReputationSnapshot.fromFirestore(
@@ -613,6 +625,8 @@ class UserProfile {
     PlanTier? planTier,
     bool? notificationsEnabled,
     bool? emailNotificationsEnabled,
+    String? staffJobTitle,
+    String? staffDepartment,
     bool? shellTourComplete,
     bool? secondaryResidenceRequired,
     ReputationSnapshot? reputation,
@@ -659,6 +673,8 @@ class UserProfile {
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       emailNotificationsEnabled:
           emailNotificationsEnabled ?? this.emailNotificationsEnabled,
+      staffJobTitle: staffJobTitle ?? this.staffJobTitle,
+      staffDepartment: staffDepartment ?? this.staffDepartment,
       shellTourComplete: shellTourComplete ?? this.shellTourComplete,
       secondaryResidenceRequired:
           secondaryResidenceRequired ?? this.secondaryResidenceRequired,
