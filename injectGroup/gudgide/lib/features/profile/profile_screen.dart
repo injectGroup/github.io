@@ -404,7 +404,13 @@ class ProfileScreen extends StatelessWidget {
         ? ' Details for $otherCountry are saved but only count once you '
             'switch your primary country (Edit corridor / guide).'
         : '';
-    return 'Identity ${session.identityLevel}%. ${gap ?? ''}$otherHint';
+    final reviewHint = session.identityLevel < 100
+        ? ' Community Lounge (report and block) unlocks at 100%. '
+            'App Store reviewers: open UK/NG details, add any test phone and '
+            'address, then any ID type/number plus any photo — we do not check '
+            'government databases in this build.'
+        : '';
+    return 'Identity ${session.identityLevel}%. ${gap ?? ''}$otherHint$reviewHint';
   }
 
   Widget _ukDetails(BuildContext context) {

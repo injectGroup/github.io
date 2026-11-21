@@ -898,6 +898,7 @@ void main() {
   });
 
   testWidgets('VPN risk detection locks the access gate', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,
@@ -924,7 +925,43 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.textContaining('detected a VPN or proxy'), findsOneWidget);
     expect(find.text('I turned off my VPN'), findsOneWidget);
+    expect(find.text('Continue for App Store review'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Nigeria (NG)'), findsNothing);
+  });
+
+  testWidgets('App Store review VPN continue unlocks the access gate', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      GudGideApp(
+        firebaseReady: false,
+        locationGate: FakeLocationGate(),
+        vpnRiskClient: FakeVpnRiskClient(
+          result: const VpnRiskResult(
+            vpnSuspected: true,
+            reasons: ['vpn_flag'],
+          ),
+        ),
+        accountAuth: FakeAccountAuth(),
+      ),
+    );
+    await _passColdStart(tester);
+    await _passAiLaunch(tester);
+    await _passWelcomeIntro(tester);
+    await tester.tap(find.text('Share my location'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Yes — I’m 18 or older'));
+    await tester.pump();
+    await tester.tap(find.text('Yes — I’m not using a VPN'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Continue for App Store review'), findsOneWidget);
+    await tester.tap(find.text('Continue for App Store review'));
+    await tester.pump();
+    expect(find.textContaining('nationalities'), findsWidgets);
+    expect(find.text('I turned off my VPN'), findsNothing);
   });
 
   testWidgets('denying location keeps the user on the access gate', (tester) async {

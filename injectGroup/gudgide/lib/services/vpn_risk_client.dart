@@ -53,17 +53,18 @@ class CallableVpnRiskClient implements VpnRiskClient {
       return VpnRiskResult.fromMap(data);
     } on FirebaseFunctionsException catch (e) {
       debugPrint('assessVpnRisk_failed: ${e.code} ${e.message}');
-      // Why: fail closed on callable errors during onboarding — do not let a
-      // broken check silently pass as "clear".
+      // Why: fail open when the callable is down — App Review / Private Relay
+      // networks often cannot complete IP intel; locking would block Guideline
+      // 2.1. Real VPN hits still lock when lookup succeeds (vpnSuspected true).
       return const VpnRiskResult(
-        vpnSuspected: true,
+        vpnSuspected: false,
         reasons: ['callable_error'],
         lookupOk: false,
       );
     } catch (e) {
       debugPrint('assessVpnRisk_failed: $e');
       return const VpnRiskResult(
-        vpnSuspected: true,
+        vpnSuspected: false,
         reasons: ['callable_error'],
         lookupOk: false,
       );

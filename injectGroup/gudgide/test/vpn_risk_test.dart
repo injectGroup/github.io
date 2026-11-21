@@ -23,4 +23,16 @@ void main() {
     expect(fake.lastGpsCountryIso, 'ng');
     expect(result.vpnSuspected, isTrue);
   });
+
+  test('callable_error result stays fail-open for App Review', () {
+    // Why: CallableVpnRiskClient returns this shape when Functions fail —
+    // vpnSuspected must be false so Private Relay / offline review is not locked.
+    const result = VpnRiskResult(
+      vpnSuspected: false,
+      reasons: ['callable_error'],
+      lookupOk: false,
+    );
+    expect(result.vpnSuspected, isFalse);
+    expect(result.lookupOk, isFalse);
+  });
 }

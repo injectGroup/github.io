@@ -2,8 +2,8 @@
   "locale": "en-US",
   "name": "gudgide",
   "subtitle": "UK diaspora AI companion",
-  "promotionalText": "From first visa step to your first UK home — clear guidance, a real community, and a team you can reach.",
-  "description": "gudgide is your AI companion for the Nigerian and African diaspora journey to the UK — from first application to settling and thriving.\n\nStop guessing. Get clear next steps grounded in community wisdom and official guidance.\n\nWHAT YOU GET\n• AI guidance for every stage — prepare, travel, settle, thrive\n• Community chat with identity-aware safety, moderation, and report and block tools\n• Journey milestones, badges, and progress you can feel\n• Discover trusted services, stores, faith, travel, and support near you\n• Workspace for documents, tasks, and shared dossiers\n• Hand-off to our team when a question needs a person\n\nBUILT FOR THE CORRIDOR\nWhether you are a student, worker, family member, visitor, or British citizen relocating, gudgide meets you where you are — in Nigeria or the UK — with the right pathway and readiness checks.\n\nTRUST & CARE\nYour community stays with you. The AI guide asks your permission before it replies, and it sends your messages to its AI provider only after you agree. You can turn it off in Settings. Location-aware guidance keeps advice relevant.\n\nRecapture Me Ltd (UK) operates gudgide. RECAPTURE LTD (Nigeria), a separate company, supports Nigeria customers locally.\n\nDownload gudgide and take the next clear step today.",
+  "promotionalText": "From first visa step to your first UK home — clear guidance, a real community, and tools that stay with you.",
+  "description": "gudgide is your AI companion for the Nigerian and African diaspora journey to the UK — from first application to settling and thriving.\n\nStop guessing. Get clear next steps grounded in community wisdom and official guidance.\n\nWHAT YOU GET\n• AI guidance for every stage — prepare, travel, settle, thrive\n• Community chat with identity-aware safety, moderation, and report and block tools\n• Journey milestones, badges, and progress you can feel\n• Discover trusted services, stores, faith, travel, and support near you\n• Workspace for documents, tasks, and shared dossiers\n• Links to the official OISC / Immigration Advice Authority register when you need a regulated adviser\n\nBUILT FOR THE CORRIDOR\nWhether you are a student, worker, family member, visitor, or British citizen relocating, gudgide meets you where you are — in Nigeria or the UK — with the right pathway and readiness checks.\n\nTRUST & CARE\nYour community stays with you. The AI guide asks your permission before it replies, and it sends your messages to its AI provider only after you agree. You can turn it off in Settings. Location-aware guidance keeps advice relevant. gudgide shares general information about published rules — it does not give personalised immigration advice.\n\nRecapture Me Ltd (UK) operates gudgide. RECAPTURE LTD (Nigeria), a separate company, supports Nigeria customers locally.\n\nDownload gudgide and take the next clear step today.",
   "keywords": "diaspora,UK visa,Nigeria,migration,settlement,immigration,AI guide,community,student visa,UK settle,African,journey",
   "supportUrl": "https://gudgide.web.app",
   "marketingUrl": "https://gudgide.web.app",
@@ -12,7 +12,7 @@
   "primaryCategory": "Lifestyle",
   "secondaryCategory": "Education",
   "whatsNew": "Welcome to gudgide 1.0 — AI companion, community chat, Journey milestones, Discover directory, and Workspace for your UK diaspora path.",
-  "reviewNotes": "No demo account is needed: create an account in the app with an email and the code we send. gudgide serves people in the UK and Nigeria. Location is optional and used while the app is open to suggest Nigeria or UK guidance at sign-up, to show Discover amenities near you, and to fill your address with Find me (you can decline and set country or address yourself). Sign-up also checks for VPN, proxy or private relay use. If a VPN is detected, turn it off and re-check, or contact team@gudgide.com. Community chat has report and block tools (Community Rules, section 6). The AI guide asks the user for permission in chat before it replies. On Discover, try Near Me radius/categories and Settlement Essentials (OISC / Journey CTAs).",
+  "reviewNotes": "No demo account is needed: create an account with email and the code we send. If VPN/Private Relay is flagged at sign-up, tap Continue for App Store review. To unlock Community Lounge (report/block): Profile → UK or NG details → test phone, address, any ID number (e.g. ASC-REVIEW-0001) and any photo — we do not check government databases. Then Chat → Report / Block on a message; AI replies have Report this reply. AI guide asks permission before replies. Discover Near Me and Settlement Essentials (OISC) work after identity 100%. Human paid advisers are not in this build. Plan/Plus live checkout ships in a follow-up binary before public release.",
   "screenshotCaptions": [
     {
       "id": "01_hero",
@@ -22,7 +22,7 @@
     {
       "id": "02_chat",
       "headline": "Community + AI\nthat stays with you",
-      "sub": "Ask anything. Escalate to humans when it matters"
+      "sub": "Ask the guide. Report and block keep the room safe"
     },
     {
       "id": "03_journey",

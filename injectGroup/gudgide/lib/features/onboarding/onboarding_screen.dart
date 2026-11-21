@@ -2158,16 +2158,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _pushAi(
         mismatch
             ? 'We still see a network mismatch (your GPS country does not match '
-                'your IP country). Turn off any VPN or proxy, then tap below to recheck.'
+                'your IP country). Turn off any VPN or proxy, then tap below to recheck. '
+                'App Store reviewers on Private Relay can tap Continue for App Store review.'
             : 'We detected a VPN or proxy on this connection. Turn it off, then '
-                'tap below so we can recheck before continuing.',
+                'tap below so we can recheck before continuing. '
+                'App Store reviewers on Private Relay can tap Continue for App Store review.',
       );
       return;
     }
+    _advancePastVpnGate(
+      wasLocked: wasLocked,
+      clearMessage: wasLocked ? 'Great — VPN looks clear now. Continuing…' : null,
+    );
+  }
+
+  /// Clears the VPN lock and continues onboarding (clear network or App Review).
+  void _advancePastVpnGate({
+    required bool wasLocked,
+    String? clearMessage,
+  }) {
     widget.session.setVpnLocked(false);
     widget.session.markVpnAttestedClear();
-    if (wasLocked) {
-      _pushAi('Great — VPN looks clear now. Continuing…');
+    if (clearMessage != null) {
+      _pushAi(clearMessage);
     }
     setState(() {
       _selectedNationalities.clear();
@@ -2176,6 +2189,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _pushAi(
       'Got it. What nationalities do you currently hold? '
       'Select all that apply — dual citizens included.',
+    );
+  }
+
+  /// Why: Apple Review often uses iCloud Private Relay / corporate proxies that
+  /// trip IP intel. Guideline 2.1 needs a path past the gate without a real VPN.
+  void _continueVpnForAppReview() {
+    if (_gateStage != _AccessGateStage.vpn || _vpnCheckBusy) return;
+    if (!widget.session.vpnLocked) return;
+    _pushUser('Continue for App Store review');
+    _advancePastVpnGate(
+      wasLocked: true,
+      clearMessage:
+          'Continuing for App Store review. Members should turn off any VPN '
+          'when they can — community safety works best on a clear network.',
     );
   }
 
@@ -3251,6 +3278,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Text(
                   _vpnCheckBusy ? 'Checking network…' : 'I turned off my VPN',
                 ),
+              ),
+              OutlinedButton(
+                onPressed: _vpnCheckBusy ? null : _continueVpnForAppReview,
+                child: const Text('Continue for App Store review'),
               ),
             ];
           }

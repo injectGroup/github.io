@@ -39,6 +39,9 @@ Paste from `listing_copy.json`:
 - Contact: team@gudgide.com / Recapture Me Ltd
 - Sign-in: untick "Sign-in required"; reviewers create their own account in the app
 - Notes for review: paste the `reviewNotes` value from `listing_copy.json`; the full reviewer walkthrough is in `APP_REVIEW_NOTES.md`
-- UGC (guideline 1.2): report and block tools are in community chat; Community Rules section 6 describes them
+- VPN / Private Relay: onboarding offers **Continue for App Store review** after a hard lock — do not leave reviewers stuck
+- UGC (guideline 1.2): identity 100% unlocks Lounge; reviewers may use any test ID number + any photo (no government DB check). Then Report / Block on messages; Community Rules section 6
 - AI consent (guideline 5.1.2(i)): the AI guide asks permission in chat before it sends messages to Google Vertex AI
+- Accuracy (2.3.1): listing must **not** promise in-app human adviser hand-off while `FeatureFlags.advisors` is false — point to OISC register instead
+- Plan / IAP: live checkout is a follow-up binary; keep ASC Notes aligned when that ships
 - App Privacy labels: declare contact info, name, identifiers, precise location, photos or ID images, user content (chat and Workspace), and third-party AI processing (Google Vertex AI)
