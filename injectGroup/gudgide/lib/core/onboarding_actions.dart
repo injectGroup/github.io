@@ -320,7 +320,10 @@ abstract final class OnboardingPolicy {
       OnboardingActionType.none,
       if (s.stage == OnboardingStageIds.confirmDetails)
         OnboardingActionType.confirmDetails,
-      if (s.stage == OnboardingStageIds.existingAccount)
+      // Why: create-password may follow a prior Auth create that the UI
+      // treated as failed — guide can still trigger the same reset path.
+      if (s.stage == OnboardingStageIds.existingAccount ||
+          (s.stage == OnboardingStageIds.password && s.email.trim().isNotEmpty))
         OnboardingActionType.requestReset,
     };
   }

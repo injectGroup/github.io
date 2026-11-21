@@ -464,6 +464,15 @@ void main() {
       expect(review.accepted, hasLength(1));
     });
 
+    test('request_reset is allowed on create-password when an email is known', () {
+      final review = OnboardingPolicy.review(
+        [reset],
+        _at('password', email: 'ada@example.com'),
+        userMessage: 'send me a reset link',
+      );
+      expect(review.accepted, hasLength(1));
+    });
+
     test('request_reset is refused on an unrelated stage', () {
       final review = OnboardingPolicy.review(
         [reset],

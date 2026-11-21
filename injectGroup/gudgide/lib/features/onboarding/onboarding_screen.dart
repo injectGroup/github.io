@@ -1937,7 +1937,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Emails a reset link to the address on screen. The success reply is fixed
   /// and identical for every address so it cannot reveal whether one exists.
   Future<void> _requestPasswordReset() async {
-    final email = widget.session.profile.email.trim().toLowerCase();
+    // Why: prefer the onboarding address; fall back to the signed-in Auth
+    // email when a partial signup left Auth holding the account but the
+    // session profile email was cleared or never re-applied.
+    var email = InputValidators.normalizeEmail(widget.session.profile.email);
+    if (email.isEmpty) {
+      final authClient = _auth;
+      final signedIn =
+          authClient is AuthService ? authClient.currentUser?.email : null;
+      email = InputValidators.normalizeEmail(signedIn ?? '');
+    }
+    if (!InputValidators.looksLikeEmail(email)) {
+      if (!mounted) return;
+      final text = await _narrateGuidance(
+        AuthGuidance.forPasswordResetError('invalid-email'),
+        email: email,
+        code: 'invalid-email',
+      );
+      if (!mounted) return;
+      _pushAi(text);
+      return;
+    }
+    if (widget.session.profile.email.trim().isEmpty) {
+      widget.session.patchProfile((p) => p.copyWith(email: email));
+    }
     String? failureCode;
     try {
       await _auth.sendPasswordResetEmail(email);
@@ -2811,8 +2834,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final onSecretStage = _gateStage == _AccessGateStage.password ||
         _gateStage == _AccessGateStage.existingAccount ||
         _gateStage == _AccessGateStage.signIn;
+    // Why: after a failed create-password attempt Auth may already hold the
+    // email + password — offer reset here so recovery does not depend on
+    // hitting email-already-in-use first.
     final canResetPassword = _gateStage == _AccessGateStage.signIn ||
-        _gateStage == _AccessGateStage.existingAccount;
+        _gateStage == _AccessGateStage.existingAccount ||
+        (_gateStage == _AccessGateStage.password &&
+            widget.session.profile.email.trim().isNotEmpty);
     final canStartFresh = _returning != null &&
         (_gateStage == _AccessGateStage.signIn ||
             _gateStage == _AccessGateStage.signInEmail ||

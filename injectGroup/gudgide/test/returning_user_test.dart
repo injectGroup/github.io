@@ -439,6 +439,30 @@ void main() {
       expect(find.text('Send the reset link again'), findsOneWidget);
     });
 
+    testWidgets(
+        'create-password offers reset when Auth already holds that email',
+        (tester) async {
+      const email = 'new.member@example.com';
+      final auth = FakeAccountAuth();
+      await _reachCreatePassword(tester, auth: auth);
+      // Why: seed after the email step — pre-seeding would route to login
+      // via emailHasAccount before create-password is shown.
+      auth.seedAccount(
+        email: email,
+        password: 'Prior-Pass-99',
+        emailVerified: false,
+      );
+
+      expect(find.text('Forgot password?'), findsOneWidget);
+      await _tap(tester, 'Forgot password?');
+
+      expect(auth.passwordResetsSentTo, [email]);
+      expect(
+        find.text(AuthGuidance.passwordResetRequested.message),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the reply is identical when no account exists', (tester) async {
       final auth = FakeAccountAuth();
       await _openSignIn(tester, auth: auth);

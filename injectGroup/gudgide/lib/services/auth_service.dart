@@ -265,6 +265,12 @@ class AuthService implements AccountAuthClient {
   User? get currentUser => _auth.currentUser;
 
   /// Creates the Firebase Auth account and seeds `users/{uid}`.
+  ///
+  /// Why: once Auth holds the email + password, registration has effectively
+  /// succeeded — display name, device hint, and Firestore seed are best-effort.
+  /// Hard-failing those left an orphan Auth account the UI called a “failed
+  /// signup”, and password recovery looked broken even though the account
+  /// existed.
   @override
   Future<void> registerWithEmailPassword({
     required SessionState session,
@@ -280,7 +286,6 @@ class AuthService implements AccountAuthClient {
     if (user == null) {
       throw StateError('auth_create_failed');
     }
-    await user.updateDisplayName(fullLegalName.trim());
 
     final profile = session.profile.copyWith(
       uid: user.uid,
@@ -289,20 +294,33 @@ class AuthService implements AccountAuthClient {
       emailVerified: false,
     );
     session.applyProfile(profile);
-    await _remembered.remember(
-      email: profile.email,
-      firstName: RememberedAccountStore.firstNameOf(profile.fullLegalName),
-    );
 
-    await _db.collection('users').doc(user.uid).set({
-      ...profile.toFirestore(),
-      'email': profile.email,
-      ..._guideFields(session),
-      'identityLevel': session.identityLevel,
-      'roles': <String>[],
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    try {
+      await user.updateDisplayName(fullLegalName.trim());
+    } catch (e, st) {
+      debugPrint('register_display_name_failed: $e\n$st');
+    }
+    try {
+      await _remembered.remember(
+        email: profile.email,
+        firstName: RememberedAccountStore.firstNameOf(profile.fullLegalName),
+      );
+    } catch (e, st) {
+      debugPrint('register_remember_failed: $e\n$st');
+    }
+    try {
+      await _db.collection('users').doc(user.uid).set({
+        ...profile.toFirestore(),
+        'email': profile.email,
+        ..._guideFields(session),
+        'identityLevel': session.identityLevel,
+        'roles': <String>[],
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e, st) {
+      debugPrint('register_profile_seed_failed: $e\n$st');
+    }
   }
 
   @override
