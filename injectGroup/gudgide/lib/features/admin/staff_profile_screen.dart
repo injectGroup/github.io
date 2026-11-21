@@ -70,8 +70,10 @@ class StaffProfileScreen extends StatelessWidget {
     return email.isEmpty ? 'Not on file' : email;
   }
 
-  List<String> get _accessLabels =>
-      adminTabsForRoles(session.roles).map(adminTabLabel).toList();
+  List<String> get _accessLabels => adminTabsForRoles(
+        session.roles,
+        privileges: session.adminPrivileges,
+      ).map(adminTabLabel).toList();
 
   @override
   Widget build(BuildContext context) {

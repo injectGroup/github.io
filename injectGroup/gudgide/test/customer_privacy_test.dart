@@ -5,11 +5,18 @@ import 'package:gudgide/features/admin/admin_focus.dart';
 
 void main() {
   group('customerCanViewPersonalDetails', () {
-    test('superAdmin only', () {
+    test('superAdmin always; staff needs customerPii privilege', () {
       expect(customerCanViewPersonalDetails(['superAdmin']), isTrue);
       expect(customerCanViewPersonalDetails(['staff']), isFalse);
       expect(customerCanViewPersonalDetails(['staff', 'partner']), isFalse);
       expect(customerCanViewPersonalDetails([]), isFalse);
+      expect(
+        customerCanViewPersonalDetails(
+          ['staff'],
+          privileges: const ['customerPii'],
+        ),
+        isTrue,
+      );
     });
   });
 

@@ -1,3 +1,4 @@
+import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 
 /// Admin console sections (bottom nav destinations).
@@ -10,21 +11,50 @@ enum AdminConsoleTab {
   team,
 }
 
-/// Role → visible Admin console tabs (partner sees Partners only).
-List<AdminConsoleTab> adminTabsForRoles(Iterable<String> roles) {
+/// Role + privilege → visible Admin console tabs.
+///
+/// Partner-only sees Partners. Super admin sees all. Staff tabs follow
+/// [adminPrivileges] (defaults when unset — see [effectiveAdminPrivileges]).
+List<AdminConsoleTab> adminTabsForRoles(
+  Iterable<String> roles, {
+  List<String>? privileges,
+}) {
   final set = roles.toSet();
   final isSuper = set.contains('superAdmin');
   final isStaff = isSuper || set.contains('staff');
   final isPartnerOnly = !isStaff && set.contains('partner');
   if (isPartnerOnly) return const [AdminConsoleTab.partners];
-  return [
-    AdminConsoleTab.dashboard,
-    AdminConsoleTab.safety,
-    AdminConsoleTab.knowledge,
-    AdminConsoleTab.partners,
-    AdminConsoleTab.insights,
-    if (isSuper || isStaff) AdminConsoleTab.team,
-  ];
+
+  final priv = effectiveAdminPrivileges(
+    roles: roles,
+    storedPrivileges: privileges,
+  );
+  bool p(String id) => hasAdminPrivilege(priv, id);
+
+  final tabs = <AdminConsoleTab>[];
+  if (isSuper ||
+      p(AdminPrivilege.dashboard) ||
+      p(AdminPrivilege.customers) ||
+      p(AdminPrivilege.deletions) ||
+      p(AdminPrivilege.feedback)) {
+    tabs.add(AdminConsoleTab.dashboard);
+  }
+  if (isSuper || p(AdminPrivilege.safety)) {
+    tabs.add(AdminConsoleTab.safety);
+  }
+  if (isSuper || p(AdminPrivilege.knowledge)) {
+    tabs.add(AdminConsoleTab.knowledge);
+  }
+  if (isSuper || p(AdminPrivilege.partners)) {
+    tabs.add(AdminConsoleTab.partners);
+  }
+  if (isSuper || p(AdminPrivilege.insights)) {
+    tabs.add(AdminConsoleTab.insights);
+  }
+  if (isSuper || p(AdminPrivilege.team)) {
+    tabs.add(AdminConsoleTab.team);
+  }
+  return tabs;
 }
 
 String adminTabLabel(AdminConsoleTab tab) => switch (tab) {

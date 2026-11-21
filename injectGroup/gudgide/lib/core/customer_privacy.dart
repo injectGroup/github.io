@@ -6,9 +6,19 @@
 /// day-to-day CS do not expose member PII in the staff console.
 library;
 
-/// Whether the signed-in Admin role may view personal registration fields.
-bool customerCanViewPersonalDetails(Iterable<String> roles) =>
-    roles.map((r) => r.trim()).contains('superAdmin');
+import 'package:gudgide/core/admin_privileges.dart';
+
+/// Whether the signed-in Admin may view personal registration fields.
+///
+/// Super admin always can. Staff need the [AdminPrivilege.customerPii] grant.
+bool customerCanViewPersonalDetails(
+  Iterable<String> roles, {
+  Iterable<String> privileges = const [],
+}) {
+  final roleSet = roles.map((r) => r.trim()).toSet();
+  if (roleSet.contains('superAdmin')) return true;
+  return hasAdminPrivilege(privileges, AdminPrivilege.customerPii);
+}
 
 /// Stable opaque staff-facing member code (never the raw Firebase uid).
 String customerOpaqueCode(String uid) {

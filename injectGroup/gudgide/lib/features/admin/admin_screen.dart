@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -23,6 +24,7 @@ import 'package:gudgide/features/admin/reinstate_member_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
 import 'package:gudgide/features/admin/staff_profile_screen.dart';
 import 'package:gudgide/features/admin/team_invites_panel.dart';
+import 'package:gudgide/features/admin/team_privileges_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -61,8 +63,13 @@ class _AdminScreenState extends State<AdminScreen> {
       _isSuper || widget.session.roles.contains('staff');
   bool get _isPartnerOnly =>
       !_isStaff && widget.session.roles.contains('partner');
-  bool get _canViewCustomerPii =>
-      customerCanViewPersonalDetails(widget.session.roles);
+  bool get _canViewCustomerPii => customerCanViewPersonalDetails(
+        widget.session.roles,
+        privileges: widget.session.adminPrivileges,
+      );
+
+  bool _hasPriv(String id) =>
+      _isSuper || hasAdminPrivilege(widget.session.adminPrivileges, id);
 
   /// Human-readable role under the header photo (no legal name required).
   String get _roleLabel {
@@ -80,7 +87,10 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   void initState() {
     super.initState();
-    _visible = adminTabsForRoles(widget.session.roles);
+    _visible = adminTabsForRoles(
+      widget.session.roles,
+      privileges: widget.session.adminPrivileges,
+    );
     _focusListener = () {
       final target = AdminFocus.pending.value;
       if (target == null || !mounted) return;
@@ -108,8 +118,13 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   void didUpdateWidget(covariant AdminScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.session.roles.join() != widget.session.roles.join()) {
-      final next = adminTabsForRoles(widget.session.roles);
+    if (oldWidget.session.roles.join() != widget.session.roles.join() ||
+        oldWidget.session.adminPrivileges.join() !=
+            widget.session.adminPrivileges.join()) {
+      final next = adminTabsForRoles(
+        widget.session.roles,
+        privileges: widget.session.adminPrivileges,
+      );
       setState(() {
         _visible = next;
         _index = _index.clamp(0, next.isEmpty ? 0 : next.length - 1);
@@ -242,48 +257,58 @@ class _AdminScreenState extends State<AdminScreen> {
           title: '',
           blurb: '',
           externalModuleId: _module,
-          initialModuleId: 'home',
+          initialModuleId: _hasPriv(AdminPrivilege.dashboard)
+              ? 'home'
+              : (_hasPriv(AdminPrivilege.customers)
+                  ? 'customers'
+                  : (_hasPriv(AdminPrivilege.deletions)
+                      ? 'deletions'
+                      : 'feedback')),
           modules: [
-            AdminModule(
-              id: 'home',
-              label: 'Home',
-              icon: GudgideIcon.home,
-              subtitle: 'Ops snapshot',
-              builder: (_) => AdminDashboardPanel(
-                isSuperAdmin: _isSuper,
-                canViewCustomerPii: _canViewCustomerPii,
-                onOpenNotifications: _openNotifications,
-              ),
-            ),
-            AdminModule(
-              id: 'customers',
-              label: 'Customers',
-              icon: GudgideIcon.groups,
-              subtitle: _canViewCustomerPii ? 'Full PII' : 'Ops-safe',
-              builder: (_) => CustomersDirectoryPanel(
-                canViewPersonalDetails: _canViewCustomerPii,
-                initialOpenUid: _customerUid,
-              ),
-            ),
-            AdminModule(
-              id: 'deletions',
-              label: 'Deletions',
-              icon: GudgideIcon.personOff,
-              builder: (_) => const SingleChildScrollView(
-                child: DeletionRequestsPanel(),
-              ),
-            ),
-            AdminModule(
-              id: 'feedback',
-              label: 'Feedback',
-              icon: GudgideIcon.feedback,
-              builder: (_) => SingleChildScrollView(
-                child: FeedbackInboxPanel(
-                  session: widget.session,
-                  feedbackService: widget.feedbackService,
+            if (_hasPriv(AdminPrivilege.dashboard))
+              AdminModule(
+                id: 'home',
+                label: 'Home',
+                icon: GudgideIcon.home,
+                subtitle: 'Ops snapshot',
+                builder: (_) => AdminDashboardPanel(
+                  isSuperAdmin: _isSuper,
+                  canViewCustomerPii: _canViewCustomerPii,
+                  onOpenNotifications: _openNotifications,
                 ),
               ),
-            ),
+            if (_hasPriv(AdminPrivilege.customers))
+              AdminModule(
+                id: 'customers',
+                label: 'Customers',
+                icon: GudgideIcon.groups,
+                subtitle: _canViewCustomerPii ? 'Full PII' : 'Ops-safe',
+                builder: (_) => CustomersDirectoryPanel(
+                  canViewPersonalDetails: _canViewCustomerPii,
+                  initialOpenUid: _customerUid,
+                ),
+              ),
+            if (_hasPriv(AdminPrivilege.deletions))
+              AdminModule(
+                id: 'deletions',
+                label: 'Deletions',
+                icon: GudgideIcon.personOff,
+                builder: (_) => const SingleChildScrollView(
+                  child: DeletionRequestsPanel(),
+                ),
+              ),
+            if (_hasPriv(AdminPrivilege.feedback))
+              AdminModule(
+                id: 'feedback',
+                label: 'Feedback',
+                icon: GudgideIcon.feedback,
+                builder: (_) => SingleChildScrollView(
+                  child: FeedbackInboxPanel(
+                    session: widget.session,
+                    feedbackService: widget.feedbackService,
+                  ),
+                ),
+              ),
             if (_isSuper)
               AdminModule(
                 id: 'ops',
@@ -429,7 +454,7 @@ class _AdminScreenState extends State<AdminScreen> {
       AdminConsoleTab.team => AdminModuleShell(
           key: key,
           title: 'Team',
-          blurb: 'Staff invites, acceptance state, and revoke.',
+          blurb: 'Invites and staff privilege assignment.',
           externalModuleId: _module,
           initialModuleId: 'invites',
           modules: [
@@ -444,6 +469,19 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
               ),
             ),
+            if (_isSuper)
+              AdminModule(
+                id: 'privileges',
+                label: 'Privileges',
+                icon: GudgideIcon.lock,
+                subtitle: 'Assign Admin access',
+                builder: (_) => SingleChildScrollView(
+                  child: TeamPrivilegesPanel(
+                    session: widget.session,
+                    adminAccess: widget.adminAccess,
+                  ),
+                ),
+              ),
           ],
         ),
     };

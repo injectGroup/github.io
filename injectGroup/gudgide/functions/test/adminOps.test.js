@@ -21,3 +21,12 @@ test("planStrike still increments toward ban", () => {
   assert.equal(plan.strikeCount, 3);
   assert.equal(plan.banned, true);
 });
+
+const { ASSIGNABLE_ADMIN_PRIVILEGES } = require("../lib/adminOps");
+
+test("assignable admin privileges include customers and customerPii", () => {
+  assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("customers"));
+  assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("customerPii"));
+  assert.ok(ASSIGNABLE_ADMIN_PRIVILEGES.includes("safety"));
+  assert.equal(ASSIGNABLE_ADMIN_PRIVILEGES.includes("ops"), false);
+});

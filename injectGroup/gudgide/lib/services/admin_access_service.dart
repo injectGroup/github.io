@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/session_state.dart';
 
 /// Result of enabling / disabling the Admin dashboard switch.
@@ -70,6 +71,33 @@ abstract class AdminAccessClient {
     SessionState session, {
     required String email,
   });
+
+  /// Super admin: replace assignable Admin privileges for a staff uid.
+  Future<AdminSwitchResult> setStaffPrivileges(
+    SessionState session, {
+    required String userId,
+    required List<String> privileges,
+  });
+
+  /// Staff users eligible for privilege editing (uid → email / name).
+  Stream<List<StaffPrivilegeRow>> watchStaffMembers({int limit = 40});
+}
+
+/// One staff row for the Team privileges editor.
+class StaffPrivilegeRow {
+  const StaffPrivilegeRow({
+    required this.uid,
+    required this.email,
+    required this.displayName,
+    required this.privileges,
+    required this.roles,
+  });
+
+  final String uid;
+  final String email;
+  final String displayName;
+  final List<String> privileges;
+  final List<String> roles;
 }
 
 /// Process-wide store so Fake clients share claim/invite state in tests.
@@ -81,13 +109,17 @@ class InMemoryAdminStore {
   String? superAdminUid;
   String? superAdminEmail;
   final Map<String, List<String>> rolesByUid = {};
+  final Map<String, List<String>?> privilegesByUid = {};
   final Map<String, String> invitesByEmail = {};
+  final Map<String, String> emailsByUid = {};
 
   void reset() {
     superAdminUid = null;
     superAdminEmail = null;
     rolesByUid.clear();
+    privilegesByUid.clear();
     invitesByEmail.clear();
+    emailsByUid.clear();
   }
 }
 
@@ -115,6 +147,11 @@ class FakeAdminAccess implements AdminAccessClient {
     final canSee = email.isEmpty
         ? false
         : !claimed || isSuper || isStaffRole || invited;
+    final stored = uid == null ? null : _store.privilegesByUid[uid];
+    final privileges = effectiveAdminPrivileges(
+      roles: roles,
+      storedPrivileges: stored,
+    );
 
     session.applyAdminAccess(
       roles: roles,
@@ -122,6 +159,7 @@ class FakeAdminAccess implements AdminAccessClient {
       canSeeAdminSwitch: canSee,
       // Why: keep Admin tab on when role already granted; invitees stay off until switch.
       isAdmin: isStaffRole,
+      adminPrivileges: privileges,
     );
   }
 
@@ -147,6 +185,10 @@ class FakeAdminAccess implements AdminAccessClient {
           bootstrapClaimed: true,
           canSeeAdminSwitch: true,
           isAdmin: false,
+          adminPrivileges: effectiveAdminPrivileges(
+            roles: _store.rolesByUid[uid] ?? const ['superAdmin'],
+            storedPrivileges: _store.privilegesByUid[uid],
+          ),
         );
         return const AdminSwitchResult(ok: true);
       }
@@ -268,6 +310,71 @@ class FakeAdminAccess implements AdminAccessClient {
     );
     return const AdminSwitchResult(ok: true);
   }
+
+  @override
+  Future<AdminSwitchResult> setStaffPrivileges(
+    SessionState session, {
+    required String userId,
+    required List<String> privileges,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can change privileges.',
+      );
+    }
+    final uid = userId.trim();
+    if (uid.isEmpty) {
+      return const AdminSwitchResult(ok: false, message: 'User required');
+    }
+    final roles = _store.rolesByUid[uid] ?? const <String>[];
+    if (roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Super admin always has full privileges.',
+      );
+    }
+    if (!roles.contains('staff')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Privileges apply to staff accounts only.',
+      );
+    }
+    final allowed = AdminPrivilege.assignable.toSet();
+    final next = privileges
+        .map((e) => e.trim())
+        .where((e) => allowed.contains(e))
+        .toSet()
+        .toList()
+      ..sort();
+    _store.privilegesByUid[uid] = next;
+    return const AdminSwitchResult(ok: true);
+  }
+
+  @override
+  Stream<List<StaffPrivilegeRow>> watchStaffMembers({int limit = 40}) async* {
+    final rows = <StaffPrivilegeRow>[];
+    for (final e in _store.rolesByUid.entries) {
+      final roles = e.value;
+      if (!roles.contains('staff') || roles.contains('superAdmin')) continue;
+      final email = _store.emailsByUid[e.key] ?? '';
+      final stored = _store.privilegesByUid[e.key];
+      rows.add(
+        StaffPrivilegeRow(
+          uid: e.key,
+          email: email,
+          displayName: email.isNotEmpty ? email.split('@').first : e.key,
+          privileges: effectiveAdminPrivileges(
+            roles: roles,
+            storedPrivileges: stored,
+          ),
+          roles: roles,
+        ),
+      );
+    }
+    rows.sort((a, b) => a.email.compareTo(b.email));
+    yield rows.take(limit).toList();
+  }
 }
 
 /// Firestore-backed first-claimer + invite gate.
@@ -307,6 +414,7 @@ class AdminAccessService implements AdminAccessClient {
     }
 
     var roles = List<String>.from(session.roles);
+    List<String>? storedPrivileges;
     if (uid != null) {
       try {
         final snap = await _db.collection('users').doc(uid).get();
@@ -314,6 +422,7 @@ class AdminAccessService implements AdminAccessClient {
         if (data != null && data['roles'] is List) {
           roles = (data['roles'] as List).map((e) => '$e').toList();
         }
+        storedPrivileges = parseStoredAdminPrivileges(data?['adminPrivileges']);
       } catch (e, st) {
         debugPrint('admin roles read failed: $e\n$st');
       }
@@ -337,12 +446,17 @@ class AdminAccessService implements AdminAccessClient {
         : !claimed || isSuper || roles.contains('staff') ||
             roles.contains('partner') ||
             invited;
+    final privileges = effectiveAdminPrivileges(
+      roles: roles,
+      storedPrivileges: storedPrivileges,
+    );
 
     session.applyAdminAccess(
       roles: roles,
       bootstrapClaimed: claimed,
       canSeeAdminSwitch: canSee,
       isAdmin: isStaff,
+      adminPrivileges: privileges,
     );
 
     try {
@@ -577,6 +691,82 @@ class AdminAccessService implements AdminAccessClient {
         );
       }
     }
+  }
+
+  @override
+  Future<AdminSwitchResult> setStaffPrivileges(
+    SessionState session, {
+    required String userId,
+    required List<String> privileges,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can change privileges.',
+      );
+    }
+    final uid = userId.trim();
+    if (uid.isEmpty) {
+      return const AdminSwitchResult(ok: false, message: 'User required');
+    }
+    try {
+      final response =
+          await _functions.httpsCallable('setAdminPrivileges').call({
+        'userId': uid,
+        'privileges': privileges,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      if (data['ok'] == true) {
+        return const AdminSwitchResult(ok: true);
+      }
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Could not update privileges.',
+      );
+    } on FirebaseFunctionsException catch (e) {
+      return AdminSwitchResult(ok: false, message: e.message ?? e.code);
+    } catch (e) {
+      return AdminSwitchResult(ok: false, message: '$e');
+    }
+  }
+
+  @override
+  Stream<List<StaffPrivilegeRow>> watchStaffMembers({int limit = 40}) {
+    return _db
+        .collection('users')
+        .where('roles', arrayContains: 'staff')
+        .limit(limit)
+        .snapshots()
+        .map((snap) {
+      final rows = <StaffPrivilegeRow>[];
+      for (final doc in snap.docs) {
+        final data = doc.data();
+        final roles = (data['roles'] is List)
+            ? (data['roles'] as List).map((e) => '$e').toList()
+            : const <String>[];
+        if (roles.contains('superAdmin')) continue;
+        if (!roles.contains('staff')) continue;
+        final email = _normalizeEmail('${data['email'] ?? ''}');
+        final name = '${data['fullLegalName'] ?? ''}'.trim();
+        final stored = parseStoredAdminPrivileges(data['adminPrivileges']);
+        rows.add(
+          StaffPrivilegeRow(
+            uid: doc.id,
+            email: email,
+            displayName: name.isNotEmpty
+                ? name
+                : (email.isNotEmpty ? email.split('@').first : doc.id),
+            privileges: effectiveAdminPrivileges(
+              roles: roles,
+              storedPrivileges: stored,
+            ),
+            roles: roles,
+          ),
+        );
+      }
+      rows.sort((a, b) => a.email.compareTo(b.email));
+      return rows;
+    });
   }
 }
 

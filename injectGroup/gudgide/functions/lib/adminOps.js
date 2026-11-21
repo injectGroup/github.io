@@ -254,6 +254,70 @@ async function revokeAdminInvite(db, actorUid, { email }) {
   return { ok: true, email: normalized };
 }
 
+/** Assignable Admin privilege ids (keep in sync with lib/core/admin_privileges.dart). */
+const ASSIGNABLE_ADMIN_PRIVILEGES = [
+  "dashboard",
+  "customers",
+  "customerPii",
+  "deletions",
+  "feedback",
+  "safety",
+  "knowledge",
+  "partners",
+  "insights",
+  "team",
+];
+
+/**
+ * Super admin replaces staff adminPrivileges[] (least-privilege Admin modules).
+ */
+async function setAdminPrivileges(db, actorUid, { userId, privileges }) {
+  await requireSuperAdmin(db, actorUid);
+  const uid = String(userId || "").trim();
+  if (!uid) throw new HttpsError("invalid-argument", "userId required");
+  if (uid === actorUid) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Super admin always has full privileges"
+    );
+  }
+  const allowed = new Set(ASSIGNABLE_ADMIN_PRIVILEGES);
+  const raw = Array.isArray(privileges) ? privileges : [];
+  const next = [
+    ...new Set(
+      raw
+        .map((p) => String(p || "").trim())
+        .filter((p) => allowed.has(p))
+    ),
+  ].sort();
+  const userRef = db.collection("users").doc(uid);
+  const snap = await userRef.get();
+  if (!snap.exists) throw new HttpsError("not-found", "User not found");
+  const roles = snap.data()?.roles || [];
+  if (roles.includes("superAdmin")) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Cannot change privileges on a super admin account"
+    );
+  }
+  if (!roles.includes("staff")) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Privileges apply to staff accounts only"
+    );
+  }
+  await userRef.set(
+    {
+      adminPrivileges: next,
+      adminPrivilegesUpdatedAt: FieldValue.serverTimestamp(),
+      adminPrivilegesUpdatedByUid: actorUid,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return { ok: true, userId: uid, privileges: next };
+}
+
 module.exports = {
   updateModerationFlag,
   reinstateMember,
@@ -263,5 +327,7 @@ module.exports = {
   grantMemberPlan,
   setClusterStatus,
   revokeAdminInvite,
+  setAdminPrivileges,
+  ASSIGNABLE_ADMIN_PRIVILEGES,
   normalizeEmail,
 };

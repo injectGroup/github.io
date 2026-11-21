@@ -92,6 +92,10 @@ class SessionState extends ChangeNotifier {
   /// RBAC roles from `users/{uid}.roles` (e.g. superAdmin, staff, partner).
   List<String> roles = [];
 
+  /// Effective Admin module privileges (see [AdminPrivilege]).
+  /// Super admin always has the full assignable set; staff use stored or defaults.
+  List<String> adminPrivileges = [];
+
   /// True after `config/adminBootstrap` exists (first claimer locked).
   bool adminBootstrapClaimed = false;
 
@@ -524,8 +528,12 @@ class SessionState extends ChangeNotifier {
     required bool bootstrapClaimed,
     required bool canSeeAdminSwitch,
     required bool isAdmin,
+    List<String>? adminPrivileges,
   }) {
     this.roles = List<String>.from(roles);
+    if (adminPrivileges != null) {
+      this.adminPrivileges = List<String>.from(adminPrivileges);
+    }
     adminBootstrapClaimed = bootstrapClaimed;
     this.canSeeAdminSwitch = canSeeAdminSwitch;
     this.isAdmin = isAdmin;
@@ -534,6 +542,7 @@ class SessionState extends ChangeNotifier {
 
   void clearAdminAccess() {
     roles = [];
+    adminPrivileges = [];
     adminBootstrapClaimed = false;
     canSeeAdminSwitch = true;
     isAdmin = false;

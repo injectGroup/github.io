@@ -1829,6 +1829,15 @@ exports.reportAiReply = onCall({ secrets: [mailPass] }, async (request) => {
     snippet: parsed.value.replyText,
     escalationId: caseDoc.caseId,
   });
+  await createAdminNotification(db, {
+    type: "ai_reply_report",
+    title: "AI reply reported",
+    body: `${parsed.value.reason} · ${String(parsed.value.replyText || "").slice(0, 120)}`,
+    deepLink: "admin.safety.reports",
+    sourceId: `report_${caseDoc.caseId}`,
+  }).catch((err) =>
+    console.warn("admin_notif_ai_reply_failed", err?.message || String(err))
+  );
 
   return { reportId: caseDoc.caseId, duplicate: false };
 });
@@ -2665,6 +2674,16 @@ exports.placesAutocomplete = onCall(
         input,
         regionCode,
         mapsApiKey: key || undefined,
+      });
+      // Why: empty results with no thrown error look like a silent client bug —
+      // log source + count so ops can see Nominatim/Photon/postcodes paths.
+      console.info("places_autocomplete_ok", {
+        regionCode,
+        source: result.source,
+        count: Array.isArray(result.predictions)
+          ? result.predictions.length
+          : 0,
+        qLen: input.length,
       });
       return {
         ok: true,
@@ -4436,5 +4455,10 @@ exports.setClusterStatus = onCall(async (request) => {
 exports.revokeAdminInvite = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   return adminOps.revokeAdminInvite(db, uid, request.data || {});
+});
+
+exports.setAdminPrivileges = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.setAdminPrivileges(db, uid, request.data || {});
 });
 
