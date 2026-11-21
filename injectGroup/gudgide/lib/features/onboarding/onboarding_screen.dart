@@ -210,6 +210,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Why location last failed — drives “Open location settings” + copy.
   LocationAccessBlock? _locationBlock;
   bool _accountBusy = false;
+  /// Bumped on each composer submit and on early unlock after Auth failure so
+  /// a stale `finally` cannot clear busy for a newer in-flight attempt.
+  int _composerSubmitGen = 0;
   String _firstName = '';
   String _lastName = '';
   final _destinationLaunch = DestinationLaunchService();
@@ -800,6 +803,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             (stage == _AccessGateStage.existingAccount &&
                 !_looksLikeEmail(text)));
     final display = isSecretInput ? '••••••••' : text;
+    final submitGen = ++_composerSubmitGen;
     _composer.clear();
     setState(() {
       messages.add(_ChatTurn(fromAi: false, text: display));
@@ -856,7 +860,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _accountBusy = false);
+      if (mounted && submitGen == _composerSubmitGen) {
+        setState(() => _accountBusy = false);
+      }
     }
   }
 
@@ -1643,37 +1649,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (!mounted) return;
       await _afterSignedInExistingAccount();
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _gateStage = _AccessGateStage.existingAccount);
       if (_isWrongPasswordCode(e.code)) {
-        if (!mounted) return;
-        setState(() => _gateStage = _AccessGateStage.existingAccount);
-        final text = await _narrateAuth(
-          stage: 'existingAccount',
-          guidanceMessage:
-              'This email is already registered but the password did not match. '
-              'Ask them to enter the correct password for this account, or type a '
-              'different email to create a new account.',
-          authEvent: {
-            'outcome': 'wrong_password',
-            'email': email,
-          },
-          fallback:
-              'That email is already registered, but this password didn’t match. '
-              'Enter the correct password, or type a different email to sign up.',
+        await _pushSignInFailure(
+          AuthGuidance.credentialsRejected,
+          email,
+          code: e.code,
         );
-        if (!mounted) return;
-        _pushAi(text);
         return;
       }
-      setState(() => _gateStage = _AccessGateStage.existingAccount);
-      final text = await _narrateGuidance(
+      await _pushSignInFailure(
         AuthGuidance.forSignInError(e.code),
-        email: email,
+        email,
         code: e.code,
       );
-      if (!mounted) return;
-      _pushAi(text);
     } catch (e) {
       if (!mounted) return;
+      _unlockAccountComposer();
       setState(() => _gateStage = _AccessGateStage.existingAccount);
       _pushAi(
         'I couldn’t sign you in: $e. Try the correct password, or use a '
@@ -1710,22 +1703,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
 
     // Password retry — never send the secret to the LLM. Too-short input is
-    // described by a fixed event instead of echoing what the user typed.
+    // refused locally (same path as returning-user sign-in) so a stalled guide
+    // cannot lock the box.
     if (text.length < 8) {
-      final reply = await _askOnboarding(
-        'User entered a password shorter than 8 characters for an existing account. Ask them to re-enter the password.',
-        'existingAccount',
-        authEvent: {
-          'outcome': 'wrong_password',
-          'email': email,
-        },
-      );
-      _pushAi(
-        reply.text.trim().isNotEmpty
-            ? reply.text.trim()
-            : 'Enter the correct password for $email (at least 8 characters), '
-                'or type a different email to create a new account.',
-      );
+      await _pushSignInFailure(AuthGuidance.passwordTooShort, email);
       return;
     }
 
@@ -1735,32 +1716,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       await _afterSignedInExistingAccount();
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      if (!_isWrongPasswordCode(e.code)) {
-        final text = await _narrateGuidance(
-          AuthGuidance.forSignInError(e.code),
-          email: email,
-          code: e.code,
-        );
-        if (!mounted) return;
-        _pushAi(text);
-        return;
-      }
-      final textOut = await _narrateAuth(
-        stage: 'existingAccount',
-        guidanceMessage:
-            'Password retry failed. Ask again for the correct password or a different email.',
-        authEvent: {
-          'outcome': 'wrong_password',
-          'code': e.code,
-          'email': email,
-        },
-        fallback:
-            'That password still didn’t work for $email. Try again, or type a '
-            'different email to sign up.',
+      await _pushSignInFailure(
+        AuthGuidance.forSignInError(e.code),
+        email,
+        code: e.code,
       );
-      if (!mounted) return;
-      _pushAi(textOut);
     } catch (e) {
+      _unlockAccountComposer();
       _pushAi(
         'I couldn’t sign you in: $e. Try the correct password, or a different email.',
       );
@@ -1781,11 +1743,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  /// Why: Auth already failed (or was refused locally). Unlock before any guide
+  /// call so a stalled / slow narrate cannot leave the password box dead —
+  /// especially on Flutter web, where `enabled: false` → true on a TextField
+  /// can strand the underlying input. Bumps [_composerSubmitGen] so the
+  /// submit's stale `finally` cannot clear a later attempt's busy flag.
+  void _unlockAccountComposer() {
+    if (!mounted || !_accountBusy) return;
+    _composerSubmitGen++;
+    setState(() => _accountBusy = false);
+  }
+
   Future<void> _pushSignInFailure(
     AuthGuidance guidance,
     String email, {
     String? code,
   }) async {
+    _unlockAccountComposer();
     final text = await _narrateGuidance(guidance, email: email, code: code);
     if (!mounted) return;
     _pushAi(text);
@@ -3016,7 +2990,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           Expanded(
                             child: TextField(
                               controller: _composer,
-                              enabled: !_accountBusy,
+                              // Why: keep the input enabled while busy — Flutter
+                              // web can leave a disabled→re-enabled TextField
+                              // non-interactive. Submit still early-returns.
                               textInputAction: TextInputAction.send,
                               decoration: InputDecoration(
                                 hintText: _composerHint,
@@ -3039,7 +3015,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           Expanded(
                             child: TextField(
                               controller: _composer,
-                              enabled: !_accountBusy,
+                              // Why: same as clarify composer — never disable the
+                              // password box for busy; web re-enable can stick.
                               // Why: password steps are a secure (obscured) box.
                               // Their keyboard is plain text, not visiblePassword
                               // and not the email keyboard, so @ and other symbols

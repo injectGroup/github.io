@@ -17,6 +17,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart' show FakeLocationGate;
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/remembered_account_store.dart';
+import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/scripted_rag_client.dart';
@@ -226,12 +227,25 @@ void main() {
       await _openSignIn(tester, auth: _authWithAda(), guide: _HangingRag());
 
       await _send(tester, 'Sup3r-secret-pw');
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      // Why: Auth failed already — the field stays enabled (web-safe) and busy
+      // clears before the hanging guide narrate, so retry is not blocked.
+      // TextField.enabled == null means enabled (Flutter default).
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).enabled,
+        isNot(false),
+      );
+      expect(
+        tester.widget<ChatSendButton>(find.byType(ChatSendButton)).busy,
+        isFalse,
+      );
 
       await tester.pump(const Duration(seconds: 7));
 
       expect(find.text(AuthGuidance.credentialsRejected.message), findsOneWidget);
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).enabled,
+        isNot(false),
+      );
     });
 
     testWidgets('an unknown email gets exactly the same answer as a wrong password',
