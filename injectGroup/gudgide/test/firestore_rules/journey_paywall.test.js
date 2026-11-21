@@ -65,6 +65,13 @@ const ROOM = {
   "chatRooms/uk_launchpad": { active: true, stageMin: 1, stageMax: 3 },
 };
 
+const LOUNGE = {
+  "chatRooms/uk_general": { active: true, stageMin: 1, stageMax: 7, kind: "lounge" },
+};
+
+const loungeMessage = () =>
+  doc(owner().firestore(), "chatRooms/uk_general/messages/m1");
+
 test("Free member can work Stage 1 tasks", async () => {
   await seed({ "users/u1": verifiedUser({ planTier: "free" }) });
   await assertSucceeds(
@@ -132,6 +139,30 @@ paywallTest("Free member cannot post in a Journey chat room", async () => {
     setDoc(roomMessage(), {
       authorId: "u1",
       text: "Hello room",
+      clientId: "c1",
+      status: "active",
+    }),
+  );
+});
+
+paywallTest("Free member can post in Community Lounge", async () => {
+  await seed({ ...LOUNGE, "users/u1": verifiedUser({ planTier: "free" }) });
+  await assertSucceeds(
+    setDoc(loungeMessage(), {
+      authorId: "u1",
+      text: "Hello lounge",
+      clientId: "c1",
+      status: "active",
+    }),
+  );
+});
+
+test("Plus member can post in Community Lounge", async () => {
+  await seed({ ...LOUNGE, "users/u1": verifiedUser({ planTier: "plus" }) });
+  await assertSucceeds(
+    setDoc(loungeMessage(), {
+      authorId: "u1",
+      text: "Hello lounge",
       clientId: "c1",
       status: "active",
     }),

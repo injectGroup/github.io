@@ -298,6 +298,14 @@ class RagClient {
     return _questionLike.hasMatch(text);
   }
 
+  /// Why: Free Community Lounge spends starter credits only on explicit
+  /// @gudgide / @ai / @guide — not on every question-shaped peer post.
+  static bool wantsLoungeGuideReply(String message) {
+    final text = message.trim();
+    if (text.isEmpty) return false;
+    return _guideMention.hasMatch(text);
+  }
+
   /// Every AI turn goes through here. The member must agree to AI processing
   /// first; until then the guide sends only fixed copy and no model call.
   ///

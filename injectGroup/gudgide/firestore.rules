@@ -67,24 +67,27 @@ service cloud.firestore {
       return taskId.matches('^s1-.*');
     }
 
-    // Write if active room, Plus member, and member stage ≥ stageMin (home + mentor).
-    // Why: every Journey macro room is Plus-only for Free members.
-    function canWriteChatRoom(roomId) {
-      return exists(/databases/$(database)/documents/chatRooms/$(roomId))
-        && chatRoomDoc(roomId).get('active', false) == true
-        && isPlusMember()
-        && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1);
+    // Why: Community Lounge is Free peer chat; Journey rooms stay Plus-only.
+    // Keep in step with kDefaultChatRooms (lib/services/community_chat_service.dart).
+    function isLoungeChatRoom(roomId) {
+      return roomId in ['uk_general', 'ng_general'];
     }
-
-    // Why: Journey macro rooms are Plus to read as well as to post in, so Free
-    // members cannot see the Journey conversation. Keep in step with
-    // kDefaultChatRooms (lib/services/community_chat_service.dart).
     function isJourneyChatRoom(roomId) {
       return roomId in [
         'uk_launchpad', 'uk_arrival', 'uk_wealth',
         'ng_launchpad', 'ng_arrival', 'ng_wealth',
       ];
     }
+
+    // Write if active room, stage ≥ stageMin, and (Lounge or Plus Journey).
+    function canWriteChatRoom(roomId) {
+      return exists(/databases/$(database)/documents/chatRooms/$(roomId))
+        && chatRoomDoc(roomId).get('active', false) == true
+        && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)
+        && (isLoungeChatRoom(roomId) || isPlusMember());
+    }
+
+    // Why: Journey rooms are Plus to read as well as to post; Lounge is Free.
     function canReadChatRoom(roomId) {
       return !isJourneyChatRoom(roomId) || isPlusMember();
     }

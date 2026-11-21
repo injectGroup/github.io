@@ -478,31 +478,40 @@ async function writeModerationFlag(uid, reason, text) {
   return ref.id;
 }
 
-/** Live macro-phase rooms — keep in sync with Flutter `kDefaultChatRooms`. */
+/** Live rooms — keep in sync with Flutter `kDefaultChatRooms`. */
 const ALLOWED_CHAT_ROOMS = new Set([
+  "uk_general",
   "uk_launchpad",
   "uk_arrival",
   "uk_wealth",
+  "ng_general",
   "ng_launchpad",
   "ng_arrival",
   "ng_wealth",
 ]);
 
-const LEGACY_CHAT_ROOMS = [
-  "uk_general",
-  "uk_visas",
-  "uk_housing",
-  "uk_healthcare",
-  "ng_general",
-];
+/** Free Community Lounge — Plus not required to write. */
+const LOUNGE_CHAT_ROOMS = new Set(["uk_general", "ng_general"]);
+
+/** Soft-disabled legacy topic rooms (Lounge ids are live again). */
+const LEGACY_CHAT_ROOMS = ["uk_visas", "uk_housing", "uk_healthcare"];
 
 const ROOM_META = {
+  uk_general: {
+    corridor: "UK",
+    topic: "general",
+    macroPhase: "general",
+    stageMin: 1,
+    stageMax: 7,
+    kind: "lounge",
+  },
   uk_launchpad: {
     corridor: "UK",
     topic: "launchpad",
     macroPhase: "launchpad",
     stageMin: 1,
     stageMax: 3,
+    kind: "journey",
   },
   uk_arrival: {
     corridor: "UK",
@@ -510,6 +519,7 @@ const ROOM_META = {
     macroPhase: "arrival",
     stageMin: 4,
     stageMax: 5,
+    kind: "journey",
   },
   uk_wealth: {
     corridor: "UK",
@@ -518,6 +528,15 @@ const ROOM_META = {
     stageMin: 6,
     stageMax: 7,
     educationOnly: true,
+    kind: "journey",
+  },
+  ng_general: {
+    corridor: "NG",
+    topic: "general",
+    macroPhase: "general",
+    stageMin: 1,
+    stageMax: 7,
+    kind: "lounge",
   },
   ng_launchpad: {
     corridor: "NG",
@@ -525,6 +544,7 @@ const ROOM_META = {
     macroPhase: "launchpad",
     stageMin: 1,
     stageMax: 3,
+    kind: "journey",
   },
   ng_arrival: {
     corridor: "NG",
@@ -532,6 +552,7 @@ const ROOM_META = {
     macroPhase: "arrival",
     stageMin: 4,
     stageMax: 5,
+    kind: "journey",
   },
   ng_wealth: {
     corridor: "NG",
@@ -540,6 +561,7 @@ const ROOM_META = {
     stageMin: 6,
     stageMax: 7,
     educationOnly: true,
+    kind: "journey",
   },
 };
 
@@ -558,13 +580,17 @@ async function assertCanWriteChatRoom(uid, roomId) {
   if (!ALLOWED_CHAT_ROOMS.has(roomId)) {
     throw new HttpsError("failed-precondition", "Chat room unavailable");
   }
-  // Why: every Journey macro room is Plus-only (firestore.rules mirrors this).
-  const planUserSnap = await db.collection("users").doc(uid).get();
-  if (planAccessTier(planUserSnap.data() || {}, new Date()) !== "plus") {
-    throw new HttpsError(
-      "permission-denied",
-      "Journey chat rooms are for gudgide Plus members"
-    );
+  const isLounge = LOUNGE_CHAT_ROOMS.has(roomId);
+  // Why: Journey rooms are Plus-only; Community Lounge is Free peer chat
+  // (firestore.rules mirrors this). AI still burns starter/monthly credits.
+  if (!isLounge) {
+    const planUserSnap = await db.collection("users").doc(uid).get();
+    if (planAccessTier(planUserSnap.data() || {}, new Date()) !== "plus") {
+      throw new HttpsError(
+        "permission-denied",
+        "Journey chat rooms are for gudgide Plus members"
+      );
+    }
   }
   const meta = ROOM_META[roomId] || {};
   const stageMin = Number(meta.stageMin || 1);
@@ -3392,6 +3418,16 @@ exports.extractJourneyInsight = onCall(
 
 const SEED_ROOMS = [
   {
+    id: "uk_general",
+    corridor: "UK",
+    topic: "general",
+    macroPhase: "general",
+    stageMin: 1,
+    stageMax: 7,
+    title: "UK · Community Lounge",
+    kind: "lounge",
+  },
+  {
     id: "uk_launchpad",
     corridor: "UK",
     topic: "launchpad",
@@ -3399,6 +3435,7 @@ const SEED_ROOMS = [
     stageMin: 1,
     stageMax: 3,
     title: "UK · The Launchpad",
+    kind: "journey",
   },
   {
     id: "uk_arrival",
@@ -3408,6 +3445,7 @@ const SEED_ROOMS = [
     stageMin: 4,
     stageMax: 5,
     title: "UK · Arrival & Settlement",
+    kind: "journey",
   },
   {
     id: "uk_wealth",
@@ -3418,6 +3456,17 @@ const SEED_ROOMS = [
     stageMax: 7,
     title: "UK · Diaspora Wealth",
     educationOnly: true,
+    kind: "journey",
+  },
+  {
+    id: "ng_general",
+    corridor: "NG",
+    topic: "general",
+    macroPhase: "general",
+    stageMin: 1,
+    stageMax: 7,
+    title: "Nigeria · Community Lounge",
+    kind: "lounge",
   },
   {
     id: "ng_launchpad",
@@ -3427,6 +3476,7 @@ const SEED_ROOMS = [
     stageMin: 1,
     stageMax: 3,
     title: "Nigeria · The Launchpad",
+    kind: "journey",
   },
   {
     id: "ng_arrival",
@@ -3436,6 +3486,7 @@ const SEED_ROOMS = [
     stageMin: 4,
     stageMax: 5,
     title: "Nigeria · Arrival & Settlement",
+    kind: "journey",
   },
   {
     id: "ng_wealth",
@@ -3446,10 +3497,11 @@ const SEED_ROOMS = [
     stageMax: 7,
     title: "Nigeria · Diaspora Wealth",
     educationOnly: true,
+    kind: "journey",
   },
 ];
 
-/** Seed corridor/macro-phase chat rooms; soft-disable legacy topic rooms. */
+/** Seed lounge + Journey rooms; soft-disable legacy topic rooms. */
 exports.ensureChatRooms = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in required");
@@ -3466,9 +3518,12 @@ exports.ensureChatRooms = onCall(async (request) => {
         stageMin: room.stageMin,
         stageMax: room.stageMax,
         title: room.title,
+        kind: room.kind || "journey",
         memberPolicy: "identity100",
         educationOnly: Boolean(room.educationOnly),
         active: true,
+        // Why: clear superseded soft-disable when Lounge is reactivated.
+        supersededBy: FieldValue.delete(),
         createdAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
@@ -4707,6 +4762,18 @@ exports.markFeedbackStatus = onCall(async (request) => {
 exports.markDeletionContacted = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   return adminOps.markDeletionContacted(db, uid, request.data || {});
+});
+
+/** Staff: drop from Admin queue; auto timeline still erases when due. */
+exports.dismissDeletionRequest = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.dismissDeletionRequest(db, uid, request.data || {});
+});
+
+/** Staff: cancel soft-delete after convincing the member to stay. */
+exports.cancelDeletionConvincedToStay = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return adminOps.cancelDeletionConvincedToStay(db, uid, request.data || {});
 });
 
 /** Staff: immediate hard anonymization (skip 30-day grace). */

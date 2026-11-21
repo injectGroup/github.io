@@ -5,6 +5,8 @@ Internal notes for the App Store Connect "Notes" field.
 ## What gudgide is
 gudgide is a free community and AI guide for people moving between Nigeria and the UK. It has community chat, a Journey of milestones, a Discover directory, and a Workspace for documents and tasks. There are no purchases in this release.
 
+Free members share a moderated **Community Lounge** (peer chat; AI guide only via `@gudgide` with starter credits). Journey stage rooms are Plus.
+
 ## How to review
 1. Open the app and create an account in the app (email, then the code we email you). No other sign-in is needed.
 2. Community chat: on another member's message, tap **Report** (or press and hold the message). The sheet lists the reasons, lets you add a note, and has **Block this member**. AI replies have a **Report this reply** control.

@@ -20,7 +20,7 @@ Users in busy rooms read the **last few weeks** or **search / ask AI**. Lifetime
 | GCS retention-locked (WORM) archive | **Adopt; Bucket Lock after DPIA** |
 | AlloyDB vector DB | **Reject for now** — Firestore vector fields |
 | Drift / Isar local SQLite | **Defer** — Firestore offline persistence first |
-| Corridor + topic room sharding | **Adopt** — superseded live UX: [chat-macro-phases.md](./chat-macro-phases.md) (3 Journey phases per corridor; topic seeds soft-disabled) |
+| Corridor + topic room sharding | **Adopt** — live UX: [chat-macro-phases.md](./chat-macro-phases.md) (Community Lounge Free + 3 Journey phases per corridor; visas/housing/healthcare soft-disabled) |
 | Soft-delete only | **Adopt** |
 | On-device media compress + EXIF strip | **Adopt** — Flutter SDK / official `image_picker` only (no third-party compress packages) |
 
@@ -56,16 +56,17 @@ Collection: `chatRooms/{roomId}`
 | Field | Type | Notes |
 | --- | --- | --- |
 | `corridor` | `NG` \| `UK` | Never one global mega-room |
-| `topic` | string | Equals `macroPhase` for live rooms (`launchpad` \| `arrival` \| `wealth`); legacy topic seeds soft-disabled |
-| `macroPhase` | string | Journey cluster: `launchpad` (1–3) \| `arrival` (4–5) \| `wealth` (6–7) |
+| `topic` | string | Lounge: `general`; Journey: equals `macroPhase` (`launchpad` \| `arrival` \| `wealth`) |
+| `macroPhase` | string | `general` \| `launchpad` \| `arrival` \| `wealth` |
+| `kind` | string | `lounge` \| `journey` |
 | `stageMin` / `stageMax` | int | Inclusive stage bounds for access + routing |
 | `title` | string | Display name |
 | `memberPolicy` | string | `identity100` (MVP) |
 | `educationOnly` | bool | `true` on wealth rooms (Stages 6–7 compliance) |
 | `createdAt` | timestamp | |
-| `active` | bool | Soft-disable room without deleting history |
+| `active` | bool | Soft-disable room without deleting history (Lounge kill switch) |
 
-**Seed rooms (live):** `uk_launchpad`, `uk_arrival`, `uk_wealth`, `ng_launchpad`, `ng_arrival`, `ng_wealth`. See [chat-macro-phases.md](./chat-macro-phases.md). Legacy topic ids (`uk_general`, `uk_visas`, `uk_housing`, `uk_healthcare`, `ng_general`) remain in Firestore with `active: false` — no message migration.
+**Seed rooms (live):** `uk_general`, `ng_general` (Community Lounge, Free+Plus), plus `uk_launchpad`, `uk_arrival`, `uk_wealth`, `ng_launchpad`, `ng_arrival`, `ng_wealth` (Plus). See [chat-macro-phases.md](./chat-macro-phases.md). Legacy topic ids (`uk_visas`, `uk_housing`, `uk_healthcare`) remain `active: false`.
 
 ### Messages
 
@@ -103,7 +104,7 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 
 ### As-built
 
-Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 users (macro-phase room picker + live tail + page cache). Default room follows Journey `activeStageId` (1–3 Launchpad, 4–5 Arrival, 6–7 Wealth). Earlier phases stay writable (mentorship); later phases are read-only (aspiration) — enforced in rules + `ragChat` publish. **AI-first community:** one shared room timeline — no Ask AI / Community toggle. Questions and `@gudgide` prompts call `ragChat` with `roomId` so the guide reply is published into the same room (Admin SDK). Async AI audit still corrects peer advice in-thread. Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d). BigQuery/GCS archive still a separate board slice.
+Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 users (Lounge + Journey room picker + live tail + page cache). Free soft-defaults to Community Lounge; Plus soft-defaults to Journey home from `activeStageId`. Journey earlier phases stay writable (mentorship); later phases are read-only (aspiration) — enforced in rules + `ragChat` publish. Lounge: peer write for Free+Plus; AI only on explicit `@gudgide` (starter/monthly credits); exhausted Free stays peer-only. **AI-first Journey rooms:** questions and `@gudgide` call `ragChat` with `roomId`. Async AI audit still corrects peer advice in-thread (keyword-gated). Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d).
 
 ---
 

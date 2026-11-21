@@ -13,7 +13,7 @@
 
 - `#` is **suggestion only**: nothing parses, stores or indexes it yet. The server still finds topics from message text (keyword analytics).
 - Symbols only count at the start of a word, so `a@b.com` never opens suggestions and the contact-exfil check (`\w+@\w+\.\w+`) is unaffected. Tags are lowercase and hyphenated, with no spaces, dots or `@`.
-- Rooms are the three macro-phase rooms per corridor, not topic rooms. Stages: launchpad 1–3, arrival 4–5, wealth 6–7.
+- Rooms are Community Lounge plus the three Journey macro-phase rooms per corridor, not Visas/Housing topic rooms. Stages: launchpad 1–3, arrival 4–5, wealth 6–7.
 
 ## Taxonomy
 

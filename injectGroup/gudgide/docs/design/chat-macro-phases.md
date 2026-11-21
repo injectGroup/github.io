@@ -1,52 +1,60 @@
-# Community chat — macro-phase rooms
+# Community chat — Lounge + macro-phase rooms
 
 **Product:** gudgide Community  
 **Status:** Adopted (team decision)  
 **HLD parent:** [../architecture.md](../architecture.md)  
-**Companions:** [chat-data-tiers.md](./chat-data-tiers.md) · [community-trust-gamification.md](./community-trust-gamification.md) · [journey-curriculum.md](./journey-curriculum.md)
+**Companions:** [chat-data-tiers.md](./chat-data-tiers.md) · [community-trust-gamification.md](./community-trust-gamification.md) · [journey-curriculum.md](./journey-curriculum.md) · [pricing-and-billing.md](./pricing-and-billing.md)
 
 ## Decision
 
-**Adopt three Journey-aligned macro-phase rooms per corridor** as the only live community topology. Topic rooms (`uk_general`, `uk_visas`, `uk_housing`, `uk_healthcare`, `ng_general`) are superseded and soft-disabled (`active: false`). Corridor sharding (UK vs NG) remains.
+**Live topology per corridor:** one Free **Community Lounge** plus three Journey-aligned macro-phase rooms (Plus). Topic rooms (`uk_visas`, `uk_housing`, `uk_healthcare`) stay soft-disabled. Corridor sharding (UK vs NG) remains.
 
 ### Why
 
 - Topic rooms fragment the same stage-shaped questions across Visas / Housing / Healthcare.
 - One room per Journey stage is too quiet early and forces constant hopping.
-- Three phases match Journey clusters and anxiety → logistics → wealth dynamics.
-- Stages 6–7 are `educationOnly` in the Journey catalog — the wealth room stays education / compliance-framed (no remittance marketplace product).
+- Three Journey phases match anxiety → logistics → wealth dynamics.
+- Community Lounge is a Free peer triage lobby (not unlimited AI, not topic-room revival). Tags stay suggestion-only inside Lounge.
+- Stages 6–7 are `educationOnly` — the wealth room stays education / compliance-framed.
 
 ## Canonical rooms
 
-| Room id | Title | Stages | `macroPhase` |
-| --- | --- | --- | --- |
-| `uk_launchpad` / `ng_launchpad` | UK/Nigeria · The Launchpad | 1–3 | `launchpad` |
-| `uk_arrival` / `ng_arrival` | UK/Nigeria · Arrival & Settlement | 4–5 | `arrival` |
-| `uk_wealth` / `ng_wealth` | UK/Nigeria · Diaspora Wealth | 6–7 | `wealth` |
+| Room id | Title | Kind | Stages | Entitlement |
+| --- | --- | --- | --- | --- |
+| `uk_general` / `ng_general` | UK/Nigeria · Community Lounge | lounge | 1–7 | Free + Plus write |
+| `uk_launchpad` / `ng_launchpad` | UK/Nigeria · The Launchpad | journey | 1–3 | Plus |
+| `uk_arrival` / `ng_arrival` | UK/Nigeria · Arrival & Settlement | journey | 4–5 | Plus |
+| `uk_wealth` / `ng_wealth` | UK/Nigeria · Diaspora Wealth | journey | 6–7 | Plus (`educationOnly`) |
 
 Room document fields (in addition to Tier 1):
 
 | Field | Notes |
 | --- | --- |
 | `corridor` | `UK` \| `NG` |
-| `topic` | Same as `macroPhase` (analytics continuity) |
-| `macroPhase` | `launchpad` \| `arrival` \| `wealth` |
-| `stageMin` / `stageMax` | Inclusive Journey stage numbers |
+| `topic` / `macroPhase` | Lounge: `general`; Journey: `launchpad` \| `arrival` \| `wealth` |
+| `kind` | `lounge` \| `journey` |
+| `stageMin` / `stageMax` | Inclusive |
 | `memberPolicy` | `identity100` |
-| `active` | Soft-disable without deleting history |
+| `active` | Soft-disable without deleting history (Lounge kill switch) |
 | `educationOnly` | `true` on wealth rooms |
 
 ## Access matrix
 
-Derive from Journey `activeStageId` (fallback: onboarding pin / `stage-1`).
+### Community Lounge
+
+Identity-100 Free and Plus members may read and write. Soft-default Chat open for Free. AI only via explicit `@gudgide` (starter / monthly credits). After Free starter credits exhaust: peer-only until Plus.
+
+### Journey rooms
+
+Derive from Journey `activeStageId` (fallback: onboarding pin / `stage-1`). Plus required to read and write.
 
 | Relation to user’s home phase | Access | Rule of thumb |
 | --- | --- | --- |
-| Home phase | **Write** (default open room) | User’s stage ∈ `[stageMin, stageMax]` |
+| Home phase | **Write** (default open room for Plus) | User’s stage ∈ `[stageMin, stageMax]` |
 | Earlier phase | **Write** (mentorship) | User’s stage **>** room `stageMax` |
 | Later phase | **Read-only** (aspiration) | User’s stage **<** room `stageMin` |
 
-Equivalent write gate: **user stage number ≥ room `stageMin`**.
+Equivalent Journey write gate: **Plus** and **user stage number ≥ room `stageMin`**.
 
 ```mermaid
 flowchart LR
@@ -56,10 +64,13 @@ flowchart LR
     S6to7[Stages_6_7]
   end
   subgraph rooms [Corridor_rooms]
+    Lounge[Community_Lounge]
     Launch[Launchpad]
     Arrival[Arrival]
     Wealth[Wealth]
   end
+  Free[Free_identity100] -->|write| Lounge
+  Plus[Plus] -->|write| Lounge
   S1to3 -->|home_write| Launch
   S4to5 -->|home_write| Arrival
   S6to7 -->|home_write| Wealth
@@ -73,24 +84,24 @@ flowchart LR
 
 ### UX rules
 
-- Soft-default on Chat open: home macro room **unless** the user already picked another readable room this session.
+- Soft-default: Free → Lounge; Plus → Journey home **unless** the user already picked another readable room this session.
 - Do not yank mid-conversation when stage advances; next Chat entry defaults to the new home.
-- Room picker lists all three corridor rooms with Home / Mentor / Read-only badges.
-- Read-only: timeline visible; composer disabled with a short reason.
+- Room picker: Community Lounge section, then Journey rooms (Plus badge when locked).
 - Identity-100 gate unchanged.
-- Server enforces write policy (Firestore rules + `ragChat` room publish), not UI alone.
-- Wealth: AI/room context reiterates education-only; no productized remittance/marketplace claims.
+- Server enforces write policy (Firestore rules + `assertCanWriteChatRoom` / `ragChat`), not UI alone.
+- Wealth: AI/room context reiterates education-only.
 
 ## Migration
 
-- **No message migration** from legacy topic rooms.
-- `ensureChatRooms` seeds the six macro rooms and sets legacy topic rooms to `active: false`.
-- Client `roomsFor` returns only active macro rooms for the user’s corridor.
-- Cached legacy `roomId` redirects to the user’s home macro room.
+- Lounge reactivates `uk_general` / `ng_general` (`active: true`, title Community Lounge). No message migration required.
+- `ensureChatRooms` seeds Lounge + six Journey rooms; keeps visas/housing/healthcare `active: false`.
+- Client `roomsFor`: Free → Lounge; Plus → Lounge + Journey.
+- Cached legacy topic ids redirect to soft-default home.
 
 ## Explicit non-goals
 
-- Per-stage rooms or keeping topic rooms alongside macro rooms
+- Re-enabling visas/housing/healthcare topic rooms
+- Unlimited Free AI in Lounge
 - Hard-deleting legacy Firestore message history
-- Paid mentorship / monetization hooks in the Wealth room
+- Paid mentorship / monetization hooks in Wealth or Lounge
 - Cross-corridor room visibility

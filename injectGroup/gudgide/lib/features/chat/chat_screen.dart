@@ -196,6 +196,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final home = chat.defaultRoomIdFor(
       widget.session.corridor,
       stageNumber: _userStageNumber,
+      isPlus: _isPlus,
     );
     if (roomId != null && roomId == home) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -397,12 +398,14 @@ class _ChatScreenState extends State<ChatScreen> {
       final home = chat.defaultRoomIdFor(
         widget.session.corridor,
         stageNumber: _userStageNumber,
+        isPlus: _isPlus,
       );
       final id = _userPickedRoom
           ? chat.resolveRoomId(
               roomId,
               corridor: widget.session.corridor,
               stageNumber: _userStageNumber,
+              isPlus: _isPlus,
             )
           : home;
       await _switchRoom(id, userInitiated: false);
@@ -530,6 +533,7 @@ class _ChatScreenState extends State<ChatScreen> {
       id,
       corridor: widget.session.corridor,
       stageNumber: _userStageNumber,
+      isPlus: _isPlus,
     );
     await _liveSub?.cancel();
     // Why: remember where they stopped in the room being left before it is
@@ -547,9 +551,10 @@ class _ChatScreenState extends State<ChatScreen> {
       roomMessages = chat.cachedPage(resolved) ?? [];
       loadingRoom = true;
     });
-    // Why: Journey rooms are Plus to read (firestore.rules). A Free member gets
-    // the Plus notice instead of a read the rules would refuse.
-    if (!_isPlus) {
+    // Why: Journey rooms are Plus to read (firestore.rules). Free Lounge loads;
+    // a Free member who somehow targets a Journey room sees the Plus notice.
+    final resolvedRoom = chatRoomById(resolved);
+    if (!_isPlus && (resolvedRoom == null || resolvedRoom.isJourney)) {
       setState(() {
         roomMessages = [];
         loadingRoom = false;
@@ -868,7 +873,12 @@ class _ChatScreenState extends State<ChatScreen> {
         });
         _scrollToBottom();
 
-        if (RagClient.wantsCommunityGuideReply(text)) {
+        // Why: Lounge AI is explicit @gudgide only (starter credits); Journey
+        // rooms keep AI-first question replies. Exhausted Free stays peer-only.
+        final wantsGuide = room != null && room.isLounge
+            ? RagClient.wantsLoungeGuideReply(text)
+            : RagClient.wantsCommunityGuideReply(text);
+        if (wantsGuide) {
           await _askGuideInRoom(text);
         }
       } catch (e) {
@@ -949,6 +959,26 @@ class _ChatScreenState extends State<ChatScreen> {
           _workspaceActions = reply.workspaceActions;
         }
       });
+      // Why: Free Lounge stays human↔human after starter credits; show Plus CTA
+      // without pretending the guide answered from Vertex.
+      if (reply.mode == 'quota') {
+        BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              reply.text.trim().isNotEmpty
+                  ? reply.text
+                  : 'Starter AI credits used. Keep chatting with the community, '
+                        'or see Plus for more guide messages.',
+            ),
+            action: SnackBarAction(
+              label: 'See Plus',
+              onPressed: () => PlanScreen.open(context, session),
+            ),
+          ),
+        );
+        return;
+      }
       BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
 
       final body = reply.hitl && reply.escalationId != null
@@ -1209,6 +1239,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             homeRoomId: chat.defaultRoomIdFor(
                               session.corridor,
                               stageNumber: _userStageNumber,
+                              isPlus: _isPlus,
                             ),
                             onSelect: (id) => _switchRoom(id),
                           )
@@ -1442,13 +1473,15 @@ class _ChatScreenState extends State<ChatScreen> {
     if (loadingRoom && roomMessages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    // Why: a Free member's empty Journey room is locked, not "No messages yet".
-    if (_useRooms && !_isPlus) {
+    // Why: Free may use Community Lounge; Journey rooms stay Plus-only.
+    final current = _currentRoom;
+    if (_useRooms && !_isPlus && (current == null || current.isJourney)) {
       return _PlusRoomNotice(
         onUpgrade: () => PlanScreen.open(context, widget.session),
       );
     }
     if (roomMessages.isEmpty) {
+      final loungeEmpty = current?.isLounge == true;
       return ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
@@ -1456,7 +1489,12 @@ class _ChatScreenState extends State<ChatScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             child: Text(
-              'No messages yet — ask @gudgide a question or share something helpful. The AI guide stays active in this room.',
+              loungeEmpty
+                  ? 'No messages yet — share with the community, or ask '
+                        '@gudgide (uses your starter AI credits). For stage-by-stage '
+                        'help, continue in a Journey room with Plus.'
+                  : 'No messages yet — ask @gudgide a question or share something '
+                        'helpful. The AI guide stays active in this room.',
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
@@ -2322,10 +2360,42 @@ class _RoomPickerBar extends StatelessWidget {
   }
 
   Future<void> _openPicker(BuildContext context) async {
+    final loungeRooms = rooms.where((r) => r.isLounge).toList();
+    final journeyRooms = rooms.where((r) => r.isJourney).toList();
     final chosen = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) {
+        Widget sectionHeader(String title) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(title, style: Theme.of(ctx).textTheme.titleSmall),
+        );
+
+        Widget roomTile(ChatRoomInfo r) {
+          final subtitle = r.isLounge
+              ? 'Peer community · Free'
+              : r.educationOnly
+              ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
+              : 'Stages ${r.stageMin}–${r.stageMax}';
+          return ListTile(
+            title: Text(r.title),
+            subtitle: Text(subtitle),
+            trailing: Text(
+              roomAccessBadge(
+                roomAccessForStage(
+                  userStage: userStage,
+                  room: r,
+                  isPlus: isPlus,
+                ),
+              ),
+              style: Theme.of(ctx).textTheme.labelLarge
+                  ?.copyWith(color: Theme.of(ctx).colorScheme.primary),
+            ),
+            selected: r.id == (selectedId ?? homeRoomId),
+            onTap: () => Navigator.pop(ctx, r.id),
+          );
+        }
+
         return SafeArea(
           child: ListView(
             shrinkWrap: true,
@@ -2341,35 +2411,23 @@ class _RoomPickerBar extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'Journey chat rooms',
+                        'Chat rooms',
                         style: Theme.of(ctx).textTheme.titleMedium,
                       ),
                     ),
                   ],
                 ),
               ),
-              for (final r in rooms)
-                ListTile(
-                  title: Text(r.title),
-                  subtitle: Text(
-                    r.educationOnly
-                        ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
-                        : 'Stages ${r.stageMin}–${r.stageMax}',
-                  ),
-                  trailing: Text(
-                    roomAccessBadge(
-                      roomAccessForStage(
-                        userStage: userStage,
-                        room: r,
-                        isPlus: isPlus,
-                      ),
-                    ),
-                    style: Theme.of(ctx).textTheme.labelLarge
-                        ?.copyWith(color: Theme.of(ctx).colorScheme.primary),
-                  ),
-                  selected: r.id == (selectedId ?? homeRoomId),
-                  onTap: () => Navigator.pop(ctx, r.id),
+              if (loungeRooms.isNotEmpty) ...[
+                sectionHeader('Community Lounge'),
+                for (final r in loungeRooms) roomTile(r),
+              ],
+              if (journeyRooms.isNotEmpty) ...[
+                sectionHeader(
+                  isPlus ? 'Journey chat rooms' : 'Journey chat rooms (Plus)',
                 ),
+                for (final r in journeyRooms) roomTile(r),
+              ],
             ],
           ),
         );

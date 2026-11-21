@@ -70,9 +70,10 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: ListTile(
                   title: const Text('Free'),
                   subtitle: Text(
-                    'Onboarding, Journey Stage 1, Discover directory, general '
-                    'AI facts, and ${AiAllowance.starterCredits} one-time starter '
-                    'AI credits.',
+                    'Onboarding, Journey Stage 1, Discover directory, Community '
+                    'Lounge peer chat, general AI facts, and '
+                    '${AiAllowance.starterCredits} one-time starter AI credits '
+                    '(then human-only Lounge until Plus).',
                   ),
                   isThreeLine: true,
                   // Why: gold Filled style marks the active tier — Free when current,
@@ -92,7 +93,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: ListTile(
                   title: const Text('gudgide Plus'),
                   subtitle: Text(
-                    'Journey Stages 2–7 and Journey chat rooms, '
+                    'Journey Stages 2–7, Journey chat rooms, Community Lounge, '
                     '${AiAllowance.plusMonthlyMessages} AI guide messages a '
                     'month, document checks, Smart Notes and reminders · '
                     '${session.paymentRegion == 'UK' ? '£7.99/mo' : '₦5,000/mo'}',

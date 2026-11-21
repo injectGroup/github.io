@@ -194,8 +194,9 @@ function quotaMessage(reason) {
       );
     case QUOTA_REASON.starterExhausted:
       return (
-        "You have used your starter AI credits. gudgide Plus gives you a monthly " +
-        "allowance of guide messages. Official GOV.UK sources are still linked below."
+        "You have used your starter AI credits. You can keep chatting with the " +
+        "community. gudgide Plus unlocks Journey chat rooms and a monthly guide " +
+        "allowance. Official GOV.UK sources are still linked below."
       );
     case QUOTA_REASON.monthlyExhausted:
       return (

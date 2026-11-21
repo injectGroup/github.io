@@ -107,7 +107,7 @@ test("every member rule has a plain-English label for the staff email", () => {
 test("room ids read as room names for staff", () => {
   assert.equal(memberReportRoomLabel("uk_launchpad"), "UK · Launchpad");
   assert.equal(memberReportRoomLabel("ng_arrival"), "NG · Arrival");
-  assert.equal(memberReportRoomLabel("uk_general"), "UK · General");
+  assert.equal(memberReportRoomLabel("uk_general"), "UK · Community Lounge");
   assert.equal(memberReportRoomLabel(""), "Unknown room");
 });
 

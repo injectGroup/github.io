@@ -10,8 +10,11 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:uuid/uuid.dart';
 
-/// Journey-aligned macro-phase for community rooms.
+/// Journey-aligned macro-phase for community rooms (null for Lounge).
 enum MacroPhase { launchpad, arrival, wealth }
+
+/// Live room product kind — Lounge is Free peer triage; Journey is Plus.
+enum ChatRoomKind { lounge, journey }
 
 /// Access relative to the member's Journey stage.
 enum RoomAccess {
@@ -26,21 +29,30 @@ enum RoomAccess {
 }
 
 /// Soft-disabled legacy topic rooms (no message migration).
+/// Lounge ids `uk_general` / `ng_general` are live again — not listed here.
 const kLegacyChatRoomIds = <String>{
-  'uk_general',
   'uk_visas',
   'uk_housing',
   'uk_healthcare',
-  'ng_general',
 };
 
-/// Seeded corridor/macro-phase rooms (docs/design/chat-macro-phases.md).
+/// Seeded lounge + Journey macro rooms (docs/design/chat-macro-phases.md).
 const kDefaultChatRooms = <ChatRoomInfo>[
+  ChatRoomInfo(
+    id: 'uk_general',
+    corridor: 'UK',
+    topic: 'general',
+    title: 'UK · Community Lounge',
+    kind: ChatRoomKind.lounge,
+    stageMin: 1,
+    stageMax: 7,
+  ),
   ChatRoomInfo(
     id: 'uk_launchpad',
     corridor: 'UK',
     topic: 'launchpad',
     title: 'UK · The Launchpad',
+    kind: ChatRoomKind.journey,
     macroPhase: MacroPhase.launchpad,
     stageMin: 1,
     stageMax: 3,
@@ -50,6 +62,7 @@ const kDefaultChatRooms = <ChatRoomInfo>[
     corridor: 'UK',
     topic: 'arrival',
     title: 'UK · Arrival & Settlement',
+    kind: ChatRoomKind.journey,
     macroPhase: MacroPhase.arrival,
     stageMin: 4,
     stageMax: 5,
@@ -59,16 +72,27 @@ const kDefaultChatRooms = <ChatRoomInfo>[
     corridor: 'UK',
     topic: 'wealth',
     title: 'UK · Diaspora Wealth',
+    kind: ChatRoomKind.journey,
     macroPhase: MacroPhase.wealth,
     stageMin: 6,
     stageMax: 7,
     educationOnly: true,
   ),
   ChatRoomInfo(
+    id: 'ng_general',
+    corridor: 'NG',
+    topic: 'general',
+    title: 'Nigeria · Community Lounge',
+    kind: ChatRoomKind.lounge,
+    stageMin: 1,
+    stageMax: 7,
+  ),
+  ChatRoomInfo(
     id: 'ng_launchpad',
     corridor: 'NG',
     topic: 'launchpad',
     title: 'Nigeria · The Launchpad',
+    kind: ChatRoomKind.journey,
     macroPhase: MacroPhase.launchpad,
     stageMin: 1,
     stageMax: 3,
@@ -78,6 +102,7 @@ const kDefaultChatRooms = <ChatRoomInfo>[
     corridor: 'NG',
     topic: 'arrival',
     title: 'Nigeria · Arrival & Settlement',
+    kind: ChatRoomKind.journey,
     macroPhase: MacroPhase.arrival,
     stageMin: 4,
     stageMax: 5,
@@ -87,6 +112,7 @@ const kDefaultChatRooms = <ChatRoomInfo>[
     corridor: 'NG',
     topic: 'wealth',
     title: 'Nigeria · Diaspora Wealth',
+    kind: ChatRoomKind.journey,
     macroPhase: MacroPhase.wealth,
     stageMin: 6,
     stageMax: 7,
@@ -100,9 +126,10 @@ class ChatRoomInfo {
     required this.corridor,
     required this.topic,
     required this.title,
-    required this.macroPhase,
+    required this.kind,
     required this.stageMin,
     required this.stageMax,
+    this.macroPhase,
     this.educationOnly = false,
     this.active = true,
   });
@@ -111,11 +138,15 @@ class ChatRoomInfo {
   final String corridor;
   final String topic;
   final String title;
-  final MacroPhase macroPhase;
+  final ChatRoomKind kind;
+  final MacroPhase? macroPhase;
   final int stageMin;
   final int stageMax;
   final bool educationOnly;
   final bool active;
+
+  bool get isLounge => kind == ChatRoomKind.lounge;
+  bool get isJourney => kind == ChatRoomKind.journey;
 }
 
 /// Parse `stage-N` (or bare digit) → 1..7; unknown → 1.
@@ -153,6 +184,9 @@ String roomIdForCorridorPhase(Corridor corridor, MacroPhase phase) {
   return '${prefix}_${phase.name}';
 }
 
+String loungeRoomIdFor(Corridor corridor) =>
+    corridor == Corridor.nigeria ? 'ng_general' : 'uk_general';
+
 ChatRoomInfo? chatRoomById(String roomId) {
   for (final r in kDefaultChatRooms) {
     if (r.id == roomId) return r;
@@ -160,15 +194,16 @@ ChatRoomInfo? chatRoomById(String roomId) {
   return null;
 }
 
-/// Write if the member has reached at least [ChatRoomInfo.stageMin].
+/// Write policy for Lounge vs Journey rooms.
 ///
-/// Why [isPlus]: every Journey macro room is Plus-only, so Free members are
-/// read-only everywhere here (firestore.rules mirrors this in canWriteChatRoom).
+/// Lounge: identity-100 Free and Plus can always write (no stage matrix).
+/// Journey: Plus-only; stage ≥ stageMin for home/mentor write.
 RoomAccess roomAccessForStage({
   required int userStage,
   required ChatRoomInfo room,
   required bool isPlus,
 }) {
+  if (room.isLounge) return RoomAccess.home;
   if (!isPlus) return RoomAccess.readOnly;
   final stage = userStage.clamp(1, 7);
   if (stage < room.stageMin) return RoomAccess.readOnly;
@@ -195,9 +230,12 @@ String roomAccessBadge(RoomAccess access) {
   }
 }
 
-String readOnlyReason(ChatRoomInfo room, {required bool isPlus}) => isPlus
-    ? 'Available when you reach Stage ${room.stageMin}'
-    : 'Journey chat rooms are part of gudgide Plus';
+String readOnlyReason(ChatRoomInfo room, {required bool isPlus}) {
+  if (room.isLounge) return 'Community Lounge is temporarily unavailable';
+  return isPlus
+      ? 'Available when you reach Stage ${room.stageMin}'
+      : 'Journey chat rooms are part of gudgide Plus';
+}
 
 /// Author nametag denormalised onto each message for cheap chat reads.
 class AuthorNametag {
@@ -494,34 +532,48 @@ class CommunityChatService {
     putCache(roomId, mergeMessagesById(_pageCache[roomId] ?? [], message));
   }
 
-  /// Home macro room for [corridor] + Journey stage (1–7).
-  String defaultRoomIdFor(Corridor corridor, {int stageNumber = 1}) {
+  /// Soft-default room: Free → Community Lounge; Plus → Journey home phase.
+  String defaultRoomIdFor(
+    Corridor corridor, {
+    int stageNumber = 1,
+    bool isPlus = true,
+  }) {
+    if (!isPlus) return loungeRoomIdFor(corridor);
     final phase = macroPhaseForStage(stageNumber);
     return roomIdForCorridorPhase(corridor, phase);
   }
 
-  /// Active macro rooms for the corridor (legacy topic rooms excluded).
-  /// Free members get none: the Journey rooms are part of Plus.
+  /// Active rooms for the corridor. Free: Lounge only. Plus: Lounge + Journey.
   List<ChatRoomInfo> roomsFor(Corridor corridor, {required bool isPlus}) {
-    if (!isPlus) return const [];
     final code = corridorCode(corridor);
-    return kDefaultChatRooms
+    final active = kDefaultChatRooms
         .where((r) => r.corridor == code && r.active)
         .toList();
+    if (!isPlus) {
+      return active.where((r) => r.isLounge).toList();
+    }
+    return active;
   }
 
-  /// Redirect soft-disabled / unknown ids to the user's home room.
+  /// Redirect soft-disabled / unknown / Plus-gated ids to the soft-default home.
   String resolveRoomId(
     String? roomId, {
     required Corridor corridor,
     int stageNumber = 1,
+    bool isPlus = true,
   }) {
-    final home = defaultRoomIdFor(corridor, stageNumber: stageNumber);
+    final home = defaultRoomIdFor(
+      corridor,
+      stageNumber: stageNumber,
+      isPlus: isPlus,
+    );
     if (roomId == null || roomId.isEmpty) return home;
     if (kLegacyChatRoomIds.contains(roomId)) return home;
     final info = chatRoomById(roomId);
     if (info == null || !info.active) return home;
     if (info.corridor != corridorCode(corridor)) return home;
+    // Why: Free members must not land in a Journey room they cannot read/write.
+    if (!isPlus && info.isJourney) return home;
     return info.id;
   }
 

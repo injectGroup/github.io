@@ -3,10 +3,13 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 
 void main() {
-  test('default rooms cover UK and NG macro phases', () {
+  test('default rooms cover Lounge + UK/NG Journey macro phases', () {
+    expect(kDefaultChatRooms.any((r) => r.id == 'uk_general'), isTrue);
+    expect(kDefaultChatRooms.any((r) => r.id == 'ng_general'), isTrue);
     expect(kDefaultChatRooms.any((r) => r.id == 'uk_launchpad'), isTrue);
     expect(kDefaultChatRooms.any((r) => r.id == 'uk_arrival'), isTrue);
     expect(kDefaultChatRooms.any((r) => r.id == 'uk_wealth'), isTrue);
@@ -14,21 +17,37 @@ void main() {
     expect(kDefaultChatRooms.any((r) => r.id == 'ng_arrival'), isTrue);
     expect(kDefaultChatRooms.any((r) => r.id == 'ng_wealth'), isTrue);
     expect(kDefaultChatRooms.any((r) => r.id == 'uk_visas'), isFalse);
-    expect(kDefaultChatRooms.any((r) => r.id == 'ng_general'), isFalse);
+    expect(chatRoomById('uk_general')!.isLounge, isTrue);
     expect(kDefaultChatRooms.where((r) => r.educationOnly).length, 2);
   });
 
-  test('roomsFor returns only active corridor macro rooms', () {
-    final uk = kDefaultChatRooms
-        .where((r) => r.corridor == corridorCode(Corridor.uk) && r.active)
-        .map((r) => r.id)
-        .toList();
-    expect(uk, ['uk_launchpad', 'uk_arrival', 'uk_wealth']);
-    final ng = kDefaultChatRooms
-        .where((r) => r.corridor == corridorCode(Corridor.nigeria) && r.active)
-        .map((r) => r.id)
-        .toList();
-    expect(ng, ['ng_launchpad', 'ng_arrival', 'ng_wealth']);
+  test('roomsFor: Free gets Lounge only; Plus gets Lounge + Journey', () {
+    // Mirror CommunityChatService.roomsFor without Firebase init.
+    List<String> roomsFor(Corridor corridor, {required bool isPlus}) {
+      final code = corridorCode(corridor);
+      final active = kDefaultChatRooms
+          .where((r) => r.corridor == code && r.active)
+          .toList();
+      if (!isPlus) {
+        return active.where((r) => r.isLounge).map((r) => r.id).toList();
+      }
+      return active.map((r) => r.id).toList();
+    }
+
+    expect(roomsFor(Corridor.uk, isPlus: false), ['uk_general']);
+    expect(roomsFor(Corridor.uk, isPlus: true), [
+      'uk_general',
+      'uk_launchpad',
+      'uk_arrival',
+      'uk_wealth',
+    ]);
+    expect(roomsFor(Corridor.nigeria, isPlus: false), ['ng_general']);
+  });
+
+  test('Lounge guide replies need an explicit @gudgide mention', () {
+    expect(RagClient.wantsLoungeGuideReply('How do I get a visa?'), isFalse);
+    expect(RagClient.wantsLoungeGuideReply('@gudgide how do I get a visa?'), isTrue);
+    expect(RagClient.wantsCommunityGuideReply('How do I get a visa?'), isTrue);
   });
 
   test('defaultRoomIdFor maps Journey stages to macro rooms', () {
@@ -119,8 +138,15 @@ void main() {
     expect(canWriteToRoom(userStage: 7, room: wealth, isPlus: true), isTrue);
   });
 
-  test('Free members are read-only in every Journey room', () {
-    for (final room in kDefaultChatRooms) {
+  test('Free members write Lounge and are read-only in Journey rooms', () {
+    final lounge = chatRoomById('uk_general')!;
+    expect(
+      roomAccessForStage(userStage: 1, room: lounge, isPlus: false),
+      RoomAccess.home,
+    );
+    expect(canWriteToRoom(userStage: 1, room: lounge, isPlus: false), isTrue);
+
+    for (final room in kDefaultChatRooms.where((r) => r.isJourney)) {
       for (final stage in [1, 4, 7]) {
         expect(
           roomAccessForStage(userStage: stage, room: room, isPlus: false),
@@ -149,22 +175,26 @@ void main() {
     expect(macroPhaseForStage(6), MacroPhase.wealth);
   });
 
-  test('resolveRoomId redirects legacy topic rooms to home', () {
+  test('resolveRoomId redirects legacy topics; keeps Lounge; Free avoids Journey', () {
     // Mirror CommunityChatService.resolveRoomId without Firebase init.
     String resolve(
       String? roomId, {
       required Corridor corridor,
       int stageNumber = 1,
+      bool isPlus = true,
     }) {
-      final home = roomIdForCorridorPhase(
-        corridor,
-        macroPhaseForStage(stageNumber),
-      );
+      final home = !isPlus
+          ? loungeRoomIdFor(corridor)
+          : roomIdForCorridorPhase(
+              corridor,
+              macroPhaseForStage(stageNumber),
+            );
       if (roomId == null || roomId.isEmpty) return home;
       if (kLegacyChatRoomIds.contains(roomId)) return home;
       final info = chatRoomById(roomId);
       if (info == null || !info.active) return home;
       if (info.corridor != corridorCode(corridor)) return home;
+      if (!isPlus && info.isJourney) return home;
       return info.id;
     }
 
@@ -174,11 +204,19 @@ void main() {
     );
     expect(
       resolve('ng_general', corridor: Corridor.nigeria, stageNumber: 5),
-      'ng_arrival',
+      'ng_general',
     );
     expect(
       resolve('uk_wealth', corridor: Corridor.uk, stageNumber: 1),
       'uk_wealth',
+    );
+    expect(
+      resolve('uk_launchpad', corridor: Corridor.uk, stageNumber: 2, isPlus: false),
+      'uk_general',
+    );
+    expect(
+      resolve(null, corridor: Corridor.uk, stageNumber: 2, isPlus: false),
+      'uk_general',
     );
   });
 

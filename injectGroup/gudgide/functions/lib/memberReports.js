@@ -44,7 +44,10 @@ const MEMBER_REPORT_RULES = Object.freeze({
  * @returns {string}
  */
 function memberReportRoomLabel(roomId) {
-  const [corridor = "", ...topicParts] = String(roomId || "").split("_");
+  const id = String(roomId || "");
+  if (id === "uk_general") return "UK · Community Lounge";
+  if (id === "ng_general") return "NG · Community Lounge";
+  const [corridor = "", ...topicParts] = id.split("_");
   if (!corridor) return "Unknown room";
   const topic = topicParts
     .filter(Boolean)

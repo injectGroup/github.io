@@ -116,7 +116,7 @@ class LegalDocuments {
         LegalSection(
           heading: '5. Subscriptions, fees and payments',
           paragraphs: [
-            'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, a small number of one-time starter AI credits, Journey Stage 1, Discover listings, and general AI facts. $name Plus is a paid plan that adds Journey Stages 2 to 7, the Journey chat rooms, a monthly allowance of AI guide messages, document checks, notes and reminders. A prepaid Plus pass ends on its expiry date; after that date your account moves to the Free plan and your data stays in place. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
+            'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, a small number of one-time starter AI credits, Journey Stage 1, Discover listings, general AI facts, and peer chat in the Community Lounge. When your starter AI credits run out, you can keep chatting with other members in the Lounge; the AI guide stays quiet until you move to Plus. $name Plus is a paid plan that adds Journey Stages 2 to 7, the Journey chat rooms, a monthly allowance of AI guide messages, document checks, notes and reminders. A prepaid Plus pass ends on its expiry date; after that date your account moves to the Free plan and your data stays in place. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
             'Before you subscribe, we show the price, the billing period, and how often it renews. United Kingdom corridor charges are in GBP. Nigeria corridor charges are in NGN.',
             'A paid subscription renews every month until you cancel it. You can cancel at any time from the Plan screen or through in-app support. After you cancel, you keep the paid features until the end of the period you have already paid for, and we do not charge you again.',
             'Purchases through the Apple App Store are refunded under Apple\'s own policy, and we cannot issue those refunds ourselves. Nothing in this section limits your statutory rights, including any right to cancel that applies where you live. In every case, if you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full, and if a service does not work as described, we will put it right or refund you.',
@@ -434,7 +434,7 @@ class LegalDocuments {
             'R1 · Keep conversations on $name. Do not share phone numbers or email addresses, or ask people to move to another app.',
             'R2 · No scams or requests for money upfront, including rental, job, and transfer offers.',
             'R3 · No fake documents, and no selling or buying visas, letters, or papers.',
-            'R4 · No spam or unauthorised promotion.',
+            'R4 · No spam or unauthorised promotion. Do not solicit adviser, company, or partner services in the Community Lounge.',
             'R5 · Be respectful. No harassment, abuse, or discrimination.',
             'R6 · Do not share another person’s personal data.',
             'R7 · No threats, harm to children, sexual exploitation, or publishing someone’s private details.',
