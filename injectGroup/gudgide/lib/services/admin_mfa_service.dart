@@ -169,6 +169,8 @@ class AdminMfaService {
   /// device credential id for UX preference and future Identity Platform wiring.
   Future<bool> enrollPlatformPasskeyPreference({
     required String userDisplayName,
+    required String nickname,
+    String? deviceLabel,
   }) async {
     final user = _requireUser;
     final ok = await _passkeys.register(
@@ -176,10 +178,12 @@ class AdminMfaService {
       userName: user.email ?? user.uid,
       displayName: userDisplayName,
     );
-    if (ok) {
+    if (ok && _passkeys.lastCredentialId != null) {
       await _functions.httpsCallable('recordStaffPasskeyPreference').call({
         'credentialId': _passkeys.lastCredentialId,
+        'nickname': nickname,
         'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+        if (deviceLabel != null) 'deviceLabel': deviceLabel,
       });
     }
     return ok;

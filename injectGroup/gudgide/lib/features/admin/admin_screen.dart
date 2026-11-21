@@ -10,6 +10,7 @@ import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/admin_guide_floater.dart';
 import 'package:gudgide/features/admin/admin_module_shell.dart';
 import 'package:gudgide/features/admin/admin_notifications_panel.dart';
+import 'package:gudgide/features/admin/admin_security_card.dart';
 import 'package:gudgide/features/admin/customers_directory_panel.dart';
 import 'package:gudgide/features/admin/escalation_queue_panel.dart';
 import 'package:gudgide/features/admin/feedback_inbox_panel.dart';
@@ -35,12 +36,15 @@ import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
+import 'package:gudgide/services/admin_security_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/services/staff_training_service.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
 import 'package:gudgide/features/admin/rights_requests_panel.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
+import 'package:gudgide/widgets/top_notice.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 export 'package:gudgide/features/admin/admin_console_tab.dart';
 
@@ -70,8 +74,10 @@ class _AdminScreenState extends State<AdminScreen> {
   final _guide = AdminGuideFloaterController();
   final _mfa = AdminMfaService();
   final _training = StaffTrainingService();
+  final _security = AdminSecurityService();
   bool? _mfaEnrolled;
   bool? _systemTrainingDone;
+  bool _sessionTouched = false;
 
   bool get _isSuper => widget.session.roles.contains('superAdmin');
   bool get _isStaff =>
@@ -144,6 +150,7 @@ class _AdminScreenState extends State<AdminScreen> {
     );
     _guide.load();
     _refreshAccessGates();
+    _touchAdminDeviceSession();
     _focusListener = () {
       final target = AdminFocus.pending.value;
       if (target == null || !mounted) return;
@@ -208,63 +215,118 @@ class _AdminScreenState extends State<AdminScreen> {
     AdminNotificationsScreen.open(context);
   }
 
+  Future<void> _touchAdminDeviceSession() async {
+    if (!_isStaff || _sessionTouched) return;
+    _sessionTouched = true;
+    try {
+      final result = await _security.touchSession(nickname: null);
+      if (!mounted) return;
+      if (result.needsNickname) {
+        final controller = TextEditingController();
+        final nickname = await showDialog<String>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Name this device'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'e.g. Office MacBook',
+                border: OutlineInputBorder(),
+                helperText: 'Required the first time Admin runs here.',
+              ),
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(ctx, controller.text.trim()),
+                child: const Text('Trust device'),
+              ),
+            ],
+          ),
+        );
+        controller.dispose();
+        if (nickname != null && nickname.length >= 2) {
+          final again = await _security.touchSession(nickname: nickname);
+          if (!mounted) return;
+          if (again.needsApproval) {
+            TopNoticeMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  again.message ??
+                      'Approve this device from another trusted Admin device.',
+                ),
+              ),
+            );
+          } else if (again.replacedOthers) {
+            TopNoticeMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Super admin: this is now your only active Admin device.',
+                ),
+              ),
+            );
+          }
+        }
+      } else if (result.needsApproval) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.message ??
+                  'Approve this device from another trusted Admin device.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('admin_session_touch_failed: $e');
+    }
+  }
+
   Widget _accessGateCard() {
     final needsMfa = _mfaEnrolled == false;
     final needsTraining = _systemTrainingDone == false;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
-        AppSectionCard(
-          title: needsMfa ? 'Enroll sign-in 2FA' : 'Finish system training',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                needsMfa
-                    ? 'Staff and super admins must enroll a passkey or '
-                        'authenticator before using Admin queues. Open Staff '
-                        'settings → Security.'
-                    : 'Complete Knowledge → Training → System onboarding before '
-                        'working live queues.',
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (needsMfa)
-                    FilledButton(
-                      onPressed: () async {
-                        await StaffSettingsScreen.open(
-                          context,
-                          session: widget.session,
-                        );
-                        await _refreshAccessGates();
-                      },
-                      child: const Text('Open Security settings'),
-                    ),
-                  if (needsTraining)
-                    FilledButton.tonal(
-                      onPressed: () {
-                        setState(() {
-                          final i = _visible.indexOf(AdminConsoleTab.knowledge);
-                          if (i >= 0) {
-                            _index = i;
-                            _module = 'training';
-                          }
-                        });
-                      },
-                      child: const Text('Open Training'),
-                    ),
-                  TextButton(
-                    onPressed: _refreshAccessGates,
-                    child: const Text('Refresh'),
+        AdminSecurityDashboardCard(session: widget.session),
+        if (needsTraining) ...[
+          const SizedBox(height: 8),
+          AppSectionCard(
+            title: 'Finish system training',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Complete Knowledge → Training → System onboarding before '
+                  'working live queues.',
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.tonal(
+                    onPressed: () {
+                      setState(() {
+                        final i = _visible.indexOf(AdminConsoleTab.knowledge);
+                        if (i >= 0) {
+                          _index = i;
+                          _module = 'training';
+                        }
+                      });
+                    },
+                    child: const Text('Open Training'),
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
+        if (!needsMfa && !needsTraining)
+          TextButton(
+            onPressed: _refreshAccessGates,
+            child: const Text('Refresh access'),
+          ),
       ],
     );
   }
@@ -426,6 +488,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 icon: GudgideIcon.home,
                 subtitle: 'Ops snapshot',
                 builder: (_) => AdminDashboardPanel(
+                  session: widget.session,
                   isSuperAdmin: _isSuper,
                   canViewCustomerPii: _canViewCustomerPii,
                   onOpenNotifications: _openNotifications,

@@ -4826,26 +4826,46 @@ exports.markSuperAdminMfaEnrolled = onCall(async (request) => {
 /** Record optional WebAuthn credential id preference (not Auth MFA itself). */
 exports.recordStaffPasskeyPreference = onCall(async (request) => {
   const uid = await requireStaffUid(request);
-  const credentialId = String(request.data?.credentialId || "").trim();
-  if (!credentialId || credentialId.length > 512) {
-    throw new HttpsError("invalid-argument", "credentialId required");
-  }
-  const platform = String(request.data?.platform || "web").slice(0, 32);
-  await db
-    .collection("users")
-    .doc(uid)
-    .set(
-      {
-        adminPasskeyPreference: {
-          credentialId,
-          platform,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
-  return { ok: true };
+  const adminSecurity = require("./lib/adminSecurity");
+  return adminSecurity.recordPasskeyPreference(db, uid, request.data || {});
+});
+
+/** Staff security hub: factors, passkeys, devices, sessions, policy. */
+exports.getAdminSecurityState = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const adminSecurity = require("./lib/adminSecurity");
+  return adminSecurity.getAdminSecurityState(db, uid);
+});
+
+/** Register / refresh this Admin device session (enforces device caps). */
+exports.touchAdminSession = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const adminSecurity = require("./lib/adminSecurity");
+  return adminSecurity.touchAdminSession(db, uid, request.data || {});
+});
+
+exports.renameAdminFactor = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const adminSecurity = require("./lib/adminSecurity");
+  return adminSecurity.renameAdminFactor(db, uid, request.data || {});
+});
+
+exports.renameAdminDevice = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const adminSecurity = require("./lib/adminSecurity");
+  return adminSecurity.renameAdminDevice(db, uid, request.data || {});
+});
+
+exports.revokeAdminDevice = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const adminSecurity = require("./lib/adminSecurity");
+  return adminSecurity.revokeAdminDevice(db, uid, request.data || {});
+});
+
+exports.approveAdminSession = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const adminSecurity = require("./lib/adminSecurity");
+  return adminSecurity.approveAdminSession(db, uid, request.data || {});
 });
 
 /** Hourly: strip expired temporary privilege grants. */

@@ -106,7 +106,7 @@ class StaffSettingsScreen extends StatelessWidget {
                   style: GudGideChromeText.description(context),
                 ),
               ),
-              const StaffSecuritySection(),
+              StaffSecuritySection(session: session),
               AppSectionCard(
                 title: 'Employment',
                 child: Column(

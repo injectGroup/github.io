@@ -243,6 +243,24 @@ service cloud.firestore {
       );
       allow delete: if hasRole('superAdmin');
 
+      // Admin security devices / sessions / factor nicknames — Functions-owned.
+      match /adminDevices/{deviceId} {
+        allow read: if signedIn() && uid() == userId;
+        allow write: if false;
+      }
+      match /adminSessions/{sessionId} {
+        allow read: if signedIn() && uid() == userId;
+        allow write: if false;
+      }
+      match /adminFactorMeta/{factorId} {
+        allow read: if signedIn() && uid() == userId;
+        allow write: if false;
+      }
+      match /adminSessionApprovals/{approvalId} {
+        allow read: if signedIn() && uid() == userId;
+        allow write: if false;
+      }
+
       // AI allowance counters — Functions-owned (lib/aiQuota.js); members may only
       // read their own balance so the Plan screen can show credits left.
       match /usage/{usageDoc} {

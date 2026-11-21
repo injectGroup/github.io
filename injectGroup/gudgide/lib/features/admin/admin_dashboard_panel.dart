@@ -4,8 +4,10 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/customer_privacy.dart';
+import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
+import 'package:gudgide/features/admin/admin_security_card.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
@@ -20,12 +22,16 @@ import 'package:gudgide/widgets/profile_photo_avatar.dart';
 class AdminDashboardPanel extends StatefulWidget {
   const AdminDashboardPanel({
     super.key,
+    this.session,
     this.isSuperAdmin = false,
     this.canViewCustomerPii = false,
     this.firestore,
     this.directory,
     this.onOpenNotifications,
   });
+
+  /// When set, shows the polished Sign-in security card.
+  final SessionState? session;
 
   final bool isSuperAdmin;
 
@@ -157,6 +163,10 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (widget.session != null) ...[
+                      AdminSecurityDashboardCard(session: widget.session!),
+                      const SizedBox(height: 12),
+                    ],
                     _PriorityFocusCard(snapshot: data),
                     const SizedBox(height: 12),
                     LayoutBuilder(
