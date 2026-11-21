@@ -1,6 +1,7 @@
 import 'package:gudgide/core/input_validators.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
@@ -255,7 +256,7 @@ class _ScreenshotStrip extends StatelessWidget {
                       iconSize: 16,
                       tooltip: 'Remove screenshot ${i + 1}',
                       onPressed: enabled ? () => onRemove(i) : null,
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(GudgideIcons.close),
                     ),
                   ),
                 ],
@@ -263,7 +264,7 @@ class _ScreenshotStrip extends StatelessWidget {
             if (canAddMore)
               OutlinedButton.icon(
                 onPressed: enabled ? onAdd : null,
-                icon: const Icon(Icons.add_photo_alternate_outlined),
+                icon: const Icon(GudgideIcons.image),
                 label: Text(
                   screenshots.isEmpty ? 'Add screenshot' : 'Add another',
                 ),

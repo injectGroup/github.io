@@ -1,14 +1,15 @@
-# Gudgide icon system (dual pack)
+# Gudgide icon system (dual pack + icon font)
 
 ## Packs
 
 | Pack | Use | Format | Tint |
 | --- | --- | --- | --- |
-| **Brand** | Journey phases, Discover orbs/categories, AI, badge, streak, marketing | PNG (`png/1x|2x|3x|master`) + flat SVG helpers in `brand/svg/` | Do not tint (pre-colored 3D clay) |
-| **UI 3D** | Bottom nav + key chrome (send/search/settings) | PNG `ui3d/png/` matching brand clay style | Do not tint |
-| **UI SVG** | Remaining chrome fallback | SVG `ui/outline/` + `ui/filled/`; PNG exports `ui/png/{24,48,72}` | Tint via `ColorFilter` / `AppIcon.color` |
+| **Icon font** | Admin chips/tabs and other `IconData` slots (Material replacements) | `assets/fonts/GudgideIcons.ttf` → [`GudgideIcons`](../../lib/core/icons/gudgide_icon_data.dart) | Yes — `Icon(…, color:)` / `IconTheme` |
+| **Brand** | Journey phases, Discover orbs/categories, AI, badge, streak, marketing | PNG (`png/1x\|2x\|3x\|master`) + flat SVG helpers in `brand/svg/` | Do not tint (pre-colored 3D clay) |
+| **UI 3D** | Main shell bottom menubar + key chrome (send/search/settings) | PNG `ui3d/png/` matching brand clay style | Do not tint |
+| **UI SVG** | Remaining chrome via `AppIcon` fallback | SVG `ui/outline/` + `ui/filled/`; PNG exports `ui/png/{24,48,72}` | Tint via `ColorFilter` / `AppIcon.color` |
 
-Style source of truth: 3D matte clay (suitcase / plane / house / star) and Discover colored orbs — not flat stroke glyphs.
+Style source of truth for brand/nav: 3D matte clay (suitcase / plane / house / star) and Discover colored orbs. Chrome `IconData` glyphs match the outline SVG grid (Material-like strokes).
 
 ## Grid (UI)
 
@@ -21,15 +22,35 @@ Style source of truth: 3D matte clay (suitcase / plane / house / star) and Disco
 
 - UI: `gg_<name>.svg` in `outline/` or `filled/`
 - Brand: `gg_<domain>_<name>.png` / `.svg`
+- Font: `gg_search.svg` → `GudgideIcons.search`
 
 ## Flutter
+
+### Icon font (tintable like Material)
+
+```dart
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+
+Icon(GudgideIcons.search, color: scheme.primary);
+Icon(GudgideIcons.flag, size: 16); // IconTheme color when omitted
+```
+
+Regenerate after adding/editing outline SVGs:
+
+```bash
+cd scripts/icon-font && npm install && npm run generate
+```
+
+### Asset widgets (clay / brand)
 
 Use `AppIcon(GudgideIcon.xxx)` from `lib/widgets/app_icon.dart`.
 
 ```dart
 AppIcon(GudgideIcon.navChat, filled: selected, color: scheme.onSurface);
-AppIcon.brand(GudgideBrandIcon.phasePrepare, size: 48);
+AppBrandIcon(GudgideBrandIcon.phasePrepare, size: 48);
 ```
+
+**Do not** replace the main shell menubar clay `AppIcon`s with the icon font.
 
 ## Graphic design
 

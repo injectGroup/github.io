@@ -233,7 +233,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'home',
               label: 'Home',
-              icon: Icons.dashboard_outlined,
+              icon: GudgideIcons.home,
               subtitle: 'Ops snapshot',
               builder: (_) => AdminDashboardPanel(
                 isSuperAdmin: _isSuper,
@@ -243,7 +243,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'deletions',
               label: 'Deletions',
-              icon: Icons.person_off_outlined,
+              icon: GudgideIcons.personOff,
               builder: (_) => const SingleChildScrollView(
                 child: DeletionRequestsPanel(),
               ),
@@ -251,7 +251,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'feedback',
               label: 'Feedback',
-              icon: Icons.feedback_outlined,
+              icon: GudgideIcons.feedback,
               builder: (_) => SingleChildScrollView(
                 child: FeedbackInboxPanel(
                   session: widget.session,
@@ -263,7 +263,7 @@ class _AdminScreenState extends State<AdminScreen> {
               AdminModule(
                 id: 'ops',
                 label: 'Ops',
-                icon: Icons.build_outlined,
+                icon: GudgideIcons.settings,
                 builder: (_) => const SingleChildScrollView(
                   child: OpsToolsPanel(),
                 ),
@@ -280,7 +280,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'flags',
               label: 'Flags',
-              icon: Icons.flag_outlined,
+              icon: GudgideIcons.flag,
               builder: (_) => SingleChildScrollView(
                 child: ModerationFlagsPanel(isSuperAdmin: _isSuper),
               ),
@@ -288,7 +288,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'reports',
               label: 'Reports',
-              icon: Icons.report_outlined,
+              icon: GudgideIcons.warning,
               builder: (_) => const SingleChildScrollView(
                 child: MemberReportsPanel(),
               ),
@@ -296,7 +296,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'escalations',
               label: 'HITL',
-              icon: Icons.support_agent_outlined,
+              icon: GudgideIcons.supportAgent,
               builder: (_) => const SingleChildScrollView(
                 child: EscalationQueuePanel(),
               ),
@@ -305,7 +305,7 @@ class _AdminScreenState extends State<AdminScreen> {
               AdminModule(
                 id: 'reinstate',
                 label: 'Reinstate',
-                icon: Icons.lock_open_outlined,
+                icon: GudgideIcons.lockOpen,
                 builder: (_) => const SingleChildScrollView(
                   child: ReinstateMemberPanel(),
                 ),
@@ -322,7 +322,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'reviews',
               label: 'Reviews',
-              icon: Icons.rate_review_outlined,
+              icon: GudgideIcons.feedback,
               builder: (_) => const SingleChildScrollView(
                 child: KnowledgeReviewPanel(),
               ),
@@ -330,7 +330,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'topics',
               label: 'Topics',
-              icon: Icons.tag_outlined,
+              icon: GudgideIcons.tag,
               builder: (_) => const SingleChildScrollView(
                 child: TopicResearchPanel(),
               ),
@@ -338,7 +338,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'library',
               label: 'Library',
-              icon: Icons.local_library_outlined,
+              icon: GudgideIcons.document,
               builder: (_) => const SingleChildScrollView(
                 child: KnowledgeLibraryPanel(),
               ),
@@ -357,7 +357,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'crm',
               label: 'CRM',
-              icon: Icons.handshake_outlined,
+              icon: GudgideIcons.handshake,
               builder: (_) => SingleChildScrollView(
                 child: PartnersPanel(isSuperAdmin: _isSuper),
               ),
@@ -374,7 +374,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'keywords',
               label: 'Keywords',
-              icon: Icons.insights_outlined,
+              icon: GudgideIcons.insights,
               builder: (_) => const SingleChildScrollView(
                 child: KeywordAnalyticsPanel(),
               ),
@@ -382,7 +382,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'journey',
               label: 'Journey',
-              icon: Icons.route_outlined,
+              icon: GudgideIcons.route,
               builder: (_) => const SingleChildScrollView(
                 child: JourneyInsightsPanel(),
               ),
@@ -390,7 +390,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'relocation',
               label: 'Relocation',
-              icon: Icons.flight_takeoff_outlined,
+              icon: GudgideIcons.flightTakeoff,
               builder: (_) => const SingleChildScrollView(
                 child: RelocationProfilesPanel(),
               ),
@@ -407,7 +407,7 @@ class _AdminScreenState extends State<AdminScreen> {
             AdminModule(
               id: 'invites',
               label: 'Invites',
-              icon: Icons.groups_outlined,
+              icon: GudgideIcons.groups,
               builder: (_) => SingleChildScrollView(
                 child: TeamInvitesPanel(
                   session: widget.session,

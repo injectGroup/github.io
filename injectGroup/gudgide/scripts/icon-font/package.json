@@ -1,0 +1,14 @@
+{
+  "name": "gudgide-icon-font",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generate GudgideIcons.ttf from outline SVGs",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "fantasticon": "3.0.0",
+    "oslllo-svg-fixer": "5.0.0"
+  }
+}

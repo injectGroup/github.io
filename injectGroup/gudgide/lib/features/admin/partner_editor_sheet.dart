@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/partner_pipeline.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/services/partner_service.dart';
@@ -288,7 +289,7 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
               final picked = await _pickDate(value);
               if (picked != null) setState(() => onChanged(picked));
             },
-            icon: const Icon(Icons.event),
+            icon: const Icon(GudgideIcons.event),
             label: Text(
               '$label: ${value == null ? 'not set' : ProfileChangePolicy.formatDate(value)}',
             ),
@@ -298,7 +299,7 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
           IconButton(
             tooltip: 'Clear $label',
             onPressed: () => setState(() => onChanged(null)),
-            icon: const Icon(Icons.clear),
+            icon: const Icon(GudgideIcons.close),
           ),
       ],
     );
@@ -389,7 +390,7 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => setState(() => _contacts.add(_ContactRow())),
-                icon: const Icon(Icons.person_add_alt),
+                icon: const Icon(GudgideIcons.personAdd),
                 label: const Text('Add contact'),
               ),
             ),
@@ -400,7 +401,7 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => setState(() => _links.add(_LinkRow())),
-                icon: const Icon(Icons.add_link),
+                icon: const Icon(GudgideIcons.link),
                 label: const Text('Add link'),
               ),
             ),
@@ -527,7 +528,7 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
             IconButton(
               tooltip: 'Remove contact',
               onPressed: () => setState(() => _contacts.removeAt(i).dispose()),
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(GudgideIcons.delete),
             ),
           ],
         ),
@@ -549,7 +550,7 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
             IconButton(
               tooltip: 'Remove link',
               onPressed: () => setState(() => _links.removeAt(i).dispose()),
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(GudgideIcons.delete),
             ),
           ],
         ),

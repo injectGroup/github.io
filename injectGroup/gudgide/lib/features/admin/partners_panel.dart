@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/partner_pipeline.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/features/admin/partner_detail_sheet.dart';
@@ -60,7 +61,7 @@ class _PartnersPanelState extends State<PartnersPanel> {
             alignment: Alignment.centerLeft,
             child: FilledButton.tonalIcon(
               onPressed: _add,
-              icon: const Icon(Icons.add),
+              icon: const Icon(GudgideIcons.add),
               label: const Text('Add partner'),
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
@@ -163,7 +164,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                           children: [
                             _KpiCard(
                               width: tileW,
-                              icon: Icons.person_add_alt_1_outlined,
+                              icon: GudgideIcons.personAdd,
                               label: 'Registrations',
                               value: '${data.registrations}',
                               detail:
@@ -173,7 +174,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                             _KpiCard(
                               width: tileW,
-                              icon: Icons.workspace_premium_outlined,
+                              icon: GudgideIcons.premium,
                               label: 'Subscriptions',
                               value: '${data.plusSubscriptions}',
                               detail:
@@ -188,7 +189,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                             _KpiCard(
                               width: tileW,
-                              icon: Icons.flag_circle_outlined,
+                              icon: GudgideIcons.flag,
                               label: 'Open targets',
                               value: '${data.openTargets}',
                               detail: 'Flags, reports, reviews, deletions',
@@ -202,7 +203,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                             _KpiCard(
                               width: tileW,
-                              icon: Icons.shield_outlined,
+                              icon: GudgideIcons.shield,
                               label: 'Safety queue',
                               value:
                                   '${data.openFlags + data.openReports}',
@@ -226,7 +227,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                       child: Column(
                         children: [
                           _SectionSummaryTile(
-                            icon: Icons.menu_book_outlined,
+                            icon: GudgideIcons.document,
                             title: 'Knowledge',
                             detail: data.knowledgePending == 0
                                 ? 'No reviews waiting'
@@ -239,7 +240,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                           ),
                           _SectionSummaryTile(
-                            icon: Icons.handshake_outlined,
+                            icon: GudgideIcons.handshake,
                             title: 'Partners',
                             detail: '${data.partners} in CRM',
                             onTap: () => AdminFocus.request(
@@ -250,7 +251,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                           ),
                           _SectionSummaryTile(
-                            icon: Icons.insights_outlined,
+                            icon: GudgideIcons.insights,
                             title: 'Insights',
                             detail: 'Keywords · journey · relocation',
                             onTap: () => AdminFocus.request(
@@ -262,7 +263,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                           ),
                           if (widget.isSuperAdmin)
                             _SectionSummaryTile(
-                              icon: Icons.groups_outlined,
+                              icon: GudgideIcons.groups,
                               title: 'Team',
                               detail: data.pendingInvites == 0
                                   ? 'No pending invites'
@@ -275,7 +276,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                               ),
                             ),
                           _SectionSummaryTile(
-                            icon: Icons.feedback_outlined,
+                            icon: GudgideIcons.feedback,
                             title: 'Feedback',
                             detail: data.openFeedback == 0
                                 ? 'Inbox clear'
@@ -288,7 +289,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                             ),
                           ),
                           _SectionSummaryTile(
-                            icon: Icons.support_agent_outlined,
+                            icon: GudgideIcons.supportAgent,
                             title: 'HITL escalations',
                             detail: data.openHitl == 0
                                 ? 'No open cases'
@@ -392,7 +393,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       trailing:
-                                          const Icon(Icons.chevron_right),
+                                          const Icon(GudgideIcons.chevronRight),
                                       onTap: () => AdminFocus.requestDeepLink(
                                         n.deepLink,
                                       ),
@@ -641,7 +642,7 @@ class _SectionSummaryTile extends StatelessWidget {
       ),
       title: Text(title),
       subtitle: Text(detail),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(GudgideIcons.chevronRight),
       onTap: onTap,
     );
   }

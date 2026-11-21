@@ -76,3 +76,8 @@ flutter:
     - assets/icons/ui3d/png/2x/
     - assets/icons/ui3d/png/3x/
     - assets/icons/ui3d/png/master/
+  fonts:
+    - family: GudgideIcons
+      fonts:
+        - asset: assets/fonts/GudgideIcons.ttf
+

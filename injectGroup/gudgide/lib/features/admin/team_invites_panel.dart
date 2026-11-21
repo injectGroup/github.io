@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/admin_access_service.dart';
@@ -165,7 +166,7 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
                           ? IconButton(
                               tooltip: 'Revoke',
                               onPressed: () => _revoke(row),
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const Icon(GudgideIcons.delete),
                             )
                           : null,
                     ),

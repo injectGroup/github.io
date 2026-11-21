@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/partner_pipeline.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/features/admin/partner_editor_sheet.dart';
@@ -247,14 +248,14 @@ class _PartnerDetailSheetState extends State<PartnerDetailSheet> {
                       isSuperAdmin: widget.isSuperAdmin,
                       partner: p,
                     ),
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(GudgideIcons.edit),
               label: const Text('Edit details'),
             ),
             if (PartnerPipeline.canSendRequest(p.status, p.relationship) &&
                 p.contacts.any((c) => c.email.isNotEmpty))
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _sendRequest(p),
-                icon: const Icon(Icons.mail_outline),
+                icon: const Icon(GudgideIcons.mail),
                 label: const Text('Send partnership request'),
               ),
           ],
@@ -301,7 +302,7 @@ class _PartnerDetailSheetState extends State<PartnerDetailSheet> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: Icon(
-                item.ok ? Icons.check_circle : Icons.radio_button_unchecked,
+                item.ok ? GudgideIcons.checkCircle : GudgideIcons.radioOff,
                 color: item.ok ? theme.colorScheme.primary : null,
               ),
               title: Text(item.label),
@@ -380,7 +381,7 @@ class _PartnerDetailSheetState extends State<PartnerDetailSheet> {
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               onPressed: _busy ? null : () => _testConnection(p),
-              icon: const Icon(Icons.network_check),
+              icon: const Icon(GudgideIcons.networkCheck),
               label: const Text('Test connection'),
             ),
           ),
@@ -403,7 +404,7 @@ class _PartnerDetailSheetState extends State<PartnerDetailSheet> {
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               onPressed: _busy ? null : () => _invite(p),
-              icon: const Icon(Icons.person_add_alt),
+              icon: const Icon(GudgideIcons.personAdd),
               label: const Text('Invite partner user'),
             ),
           ),
@@ -416,7 +417,7 @@ class _PartnerDetailSheetState extends State<PartnerDetailSheet> {
             suffixIcon: IconButton(
               tooltip: 'Save note',
               onPressed: _busy ? null : () => _addNote(p),
-              icon: const Icon(Icons.send),
+              icon: const Icon(GudgideIcons.send),
             ),
           ),
         ),
@@ -461,13 +462,13 @@ class _PartnerDetailSheetState extends State<PartnerDetailSheet> {
   }
 
   static IconData _activityIcon(String type) => switch (type) {
-    'note' => Icons.sticky_note_2_outlined,
-    'status_change' => Icons.swap_horiz,
-    'outreach' => Icons.mail_outline,
-    'api_check' => Icons.network_check,
-    'invited' => Icons.person_add_alt,
-    'created' => Icons.add_circle_outline,
-    _ => Icons.edit_outlined,
+    'note' => GudgideIcons.note,
+    'status_change' => GudgideIcons.swap,
+    'outreach' => GudgideIcons.mail,
+    'api_check' => GudgideIcons.networkCheck,
+    'invited' => GudgideIcons.personAdd,
+    'created' => GudgideIcons.add,
+    _ => GudgideIcons.edit,
   };
 
   static String _activityTitle(PartnerActivity a) => switch (a.type) {

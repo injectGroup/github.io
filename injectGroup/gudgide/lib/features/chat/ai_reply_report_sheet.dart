@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 
@@ -116,8 +117,8 @@ class _AiReplyReportSheetState extends State<AiReplyReportSheet> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(reason.label),
                   trailing: _selected == reason
-                      ? const Icon(Icons.check_circle)
-                      : const Icon(Icons.radio_button_unchecked),
+                      ? const Icon(GudgideIcons.checkCircle)
+                      : const Icon(GudgideIcons.radioOff),
                   onTap: _busy ? null : () => setState(() => _selected = reason),
                 ),
               TextField(

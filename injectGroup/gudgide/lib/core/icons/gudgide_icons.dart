@@ -2,7 +2,11 @@
 ///
 /// UI icons are monochrome SVGs under `assets/icons/ui/{outline|filled}/`.
 /// Brand icons are pre-colored PNGs under `assets/icons/brand/png/`.
+/// Tintable [IconData] glyphs live in [GudgideIcons] (icon font).
 library;
+
+export 'gudgide_icon_data.dart';
+
 
 /// Tintable UI chrome icons (outline + optional filled).
 enum GudgideIcon {
@@ -109,6 +113,15 @@ enum GudgideIcon {
   flag,
   forum,
   explore,
+  // Material migration gaps (outline SVG + icon font)
+  groups,
+  insights,
+  flightTakeoff,
+  networkCheck,
+  personOff,
+  reply,
+  tag,
+  circle,
 }
 
 extension GudgideIconAsset on GudgideIcon {
@@ -213,6 +226,14 @@ extension GudgideIconAsset on GudgideIcon {
         GudgideIcon.flag => 'gg_flag',
         GudgideIcon.forum => 'gg_forum',
         GudgideIcon.explore => 'gg_explore',
+        GudgideIcon.groups => 'gg_groups',
+        GudgideIcon.insights => 'gg_insights',
+        GudgideIcon.flightTakeoff => 'gg_flight_takeoff',
+        GudgideIcon.networkCheck => 'gg_network_check',
+        GudgideIcon.personOff => 'gg_person_off',
+        GudgideIcon.reply => 'gg_reply',
+        GudgideIcon.tag => 'gg_tag',
+        GudgideIcon.circle => 'gg_circle',
       };
 
   /// Whether a filled SVG exists for this glyph.

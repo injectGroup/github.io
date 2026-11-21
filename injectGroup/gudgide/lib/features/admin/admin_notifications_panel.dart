@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -186,26 +187,26 @@ class _AdminAlertTile extends StatelessWidget {
           ],
         ],
       ),
-      trailing: Icon(Icons.circle, size: 10, color: scheme.error),
+      trailing: Icon(GudgideIcons.circle, size: 10, color: scheme.error),
       onTap: onTap,
     );
   }
 
   IconData _iconFor(String type) {
     if (type.contains('flag') || type.contains('moderation')) {
-      return Icons.flag_outlined;
+      return GudgideIcons.flag;
     }
-    if (type.contains('feedback')) return Icons.feedback_outlined;
-    if (type.contains('deletion')) return Icons.person_off_outlined;
-    if (type.contains('report')) return Icons.report_outlined;
-    if (type.contains('knowledge')) return Icons.menu_book_outlined;
-    if (type.contains('partner')) return Icons.handshake_outlined;
+    if (type.contains('feedback')) return GudgideIcons.feedback;
+    if (type.contains('deletion')) return GudgideIcons.personOff;
+    if (type.contains('report')) return GudgideIcons.warning;
+    if (type.contains('knowledge')) return GudgideIcons.document;
+    if (type.contains('partner')) return GudgideIcons.handshake;
     if (type.contains('keyword') || type.contains('cluster')) {
-      return Icons.insights_outlined;
+      return GudgideIcons.insights;
     }
     if (type.contains('invite') || type.contains('team')) {
-      return Icons.groups_outlined;
+      return GudgideIcons.groups;
     }
-    return Icons.notifications_outlined;
+    return GudgideIcons.notifications;
   }
 }
