@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:gudgide/services/admin_mfa_service.dart';
+import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/core/session_state.dart';
+
+/// Compact TOTP / authenticator prompt after password when Auth requires MFA.
+Future<bool> showMfaChallengeDialog({
+  required BuildContext context,
+  required SessionState session,
+  required AdminMfaChallengeException challenge,
+  AccountAuthClient? auth,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => _MfaChallengeDialog(
+      session: session,
+      challenge: challenge,
+      auth: auth ?? AuthService(),
+    ),
+  );
+  return result == true;
+}
+
+class _MfaChallengeDialog extends StatefulWidget {
+  const _MfaChallengeDialog({
+    required this.session,
+    required this.challenge,
+    required this.auth,
+  });
+
+  final SessionState session;
+  final AdminMfaChallengeException challenge;
+  final AccountAuthClient auth;
+
+  @override
+  State<_MfaChallengeDialog> createState() => _MfaChallengeDialogState();
+}
+
+class _MfaChallengeDialogState extends State<_MfaChallengeDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final real = widget.auth;
+      if (real is! AuthService) {
+        // Why: FakeAccountAuth never throws MFA — tests skip this dialog.
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
+      await real.completeMfaSignIn(
+        session: widget.session,
+        challenge: widget.challenge,
+        oneTimePassword: _controller.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'That code didn’t work. Try the latest 6-digit code.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Verify it’s you'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.challenge.hasTotpHint
+                ? 'Enter the 6-digit code from your authenticator or password '
+                    'manager (passkey-style unlock).'
+                : 'Enter your second-factor code to finish signing in.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(8),
+            ],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: 'Authenticator code',
+              errorText: _error,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'Checking…' : 'Continue'),
+        ),
+      ],
+    );
+  }
+}

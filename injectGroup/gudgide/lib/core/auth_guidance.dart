@@ -92,9 +92,38 @@ class AuthGuidance {
         'to check inbox and spam, then return here and sign in with the new password. $_neverRevealAccount',
   );
 
+  static const mfaRequired = AuthGuidance(
+    outcome: 'mfa_required',
+    message:
+        'Enter the 6-digit code from your authenticator or password manager to finish signing in.',
+    instruction:
+        'Sign-in needs a second factor. Ask them for the authenticator / passkey code. '
+        'Never ask them to paste the code into chat — the app has a dedicated field.',
+  );
+
+  static const mfaCancelled = AuthGuidance(
+    outcome: 'mfa_cancelled',
+    message: 'Sign-in was cancelled before the second factor. Try again when ready.',
+    instruction:
+        'They cancelled the MFA step. Offer to retry sign-in. Never ask for the code in chat.',
+  );
+
   static AuthGuidance forSignInError(String code) {
     if (credentialMismatchCodes.contains(code)) return credentialsRejected;
     switch (code) {
+      case 'second-factor-required':
+      case 'mfa-required':
+        return mfaRequired;
+      case 'mfa-cancelled':
+        return mfaCancelled;
+      case 'invalid-verification-code':
+        return const AuthGuidance(
+          outcome: 'mfa_invalid_code',
+          message:
+              'That authenticator code didn’t work. Wait for a fresh 6-digit code and try again.',
+          instruction:
+              'The MFA code was wrong or expired. Ask them to try the latest code in the app field — never in chat.',
+        );
       case 'too-many-requests':
         return const AuthGuidance(
           outcome: 'too_many_requests',

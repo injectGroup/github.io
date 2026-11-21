@@ -204,6 +204,15 @@ const SECTIONS = [
     why: "Grant or revoke module privileges.",
     how: "Team → Privileges (super admin only).",
   },
+  {
+    id: "admin.team.security",
+    tab: "team",
+    module: "security",
+    title: "Staff Security settings",
+    privilege: null,
+    why: "Enroll passkey preference and TOTP for Admin sign-in 2FA.",
+    how: "Staff profile → Settings → Security. Prefer passkey; TOTP required.",
+  },
 ];
 
 function listAdminActionIds() {

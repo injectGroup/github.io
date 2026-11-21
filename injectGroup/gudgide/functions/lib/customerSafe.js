@@ -436,25 +436,49 @@ async function stripExpiredPrivileges(db) {
 }
 
 /**
- * Super-admin MFA: require second factor on the ID token when available.
- * Falls back to users/{uid}.mfaEnrolledAt for platforms that enroll offline.
+ * Require a real Auth second factor on the ID token (TOTP / MFA).
+ * Soft mfaSessionOkUntil is no longer accepted.
  */
-async function requireSuperAdminMfa(db, request, actorUid) {
-  const roles = await loadRoles(db, actorUid);
-  if (!roles.includes("superAdmin")) return;
+function requireAuthSecondFactor(request, message) {
   const token = request.auth?.token || {};
   const firebaseClaim = token.firebase || {};
   const secondFactor = firebaseClaim.sign_in_second_factor;
   if (secondFactor) return;
-  const snap = await db.collection("users").doc(actorUid).get();
-  if (snap.data()?.mfaEnrolledAt) {
-    // Why: enrolled but this session may not have refreshed the second factor —
-    // still require a recent MFA challenge marker set by the client after verify.
-    if (snap.data()?.mfaSessionOkUntil?.toMillis?.() > Date.now()) return;
-  }
   throw new HttpsError(
     "failed-precondition",
+    message ||
+      "Sign in with a second factor (authenticator / passkey) before this action"
+  );
+}
+
+/**
+ * Super-admin privileged ops: require second factor on the ID token.
+ */
+async function requireSuperAdminMfa(db, request, actorUid) {
+  const roles = await loadRoles(db, actorUid);
+  if (!roles.includes("superAdmin")) return;
+  requireAuthSecondFactor(
+    request,
     "Super admin must enroll and use MFA before this action"
+  );
+}
+
+/**
+ * CRM PII: staff/superAdmin with contact or identity grants need MFA.
+ */
+async function requireStaffPiiMfa(db, request, actorUid) {
+  const roles = await loadRoles(db, actorUid);
+  if (!roles.includes("superAdmin") && !roles.includes("staff")) return;
+  const snap = await db.collection("users").doc(actorUid).get();
+  const privileges = effectivePrivileges(roles, snap.data() || {});
+  const needs =
+    roles.includes("superAdmin") ||
+    hasPriv(privileges, "customerContactPii") ||
+    hasPriv(privileges, "customerIdentityPii");
+  if (!needs) return;
+  requireAuthSecondFactor(
+    request,
+    "Staff must use MFA before viewing customer contact or identity details"
   );
 }
 
@@ -463,6 +487,8 @@ module.exports = {
   getCustomerSafe,
   stripExpiredPrivileges,
   requireSuperAdminMfa,
+  requireStaffPiiMfa,
+  requireAuthSecondFactor,
   effectivePrivileges,
   assertNotSelfOrColleague,
   assertTrainingComplete,

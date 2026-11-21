@@ -36,9 +36,18 @@ abstract final class StaffTrainingCatalog {
       id: 'session.system',
       title: 'System onboarding',
       summary:
-          'Console layout, privileges, privacy gate, and dual-hat conduct.',
+          'Console layout, privileges, 2FA/passkeys, Guide, and dual-hat conduct.',
       allStaff: true,
-      tutorialIds: ['sys.console', 'sys.privileges', 'sys.guide'],
+      tutorialIds: [
+        'sys.console',
+        'sys.privileges',
+        'sys.guide',
+        'sys.mfa.why',
+        'sys.mfa.passkey',
+        'sys.mfa.totp',
+        'sys.mfa.signin',
+        'sys.mfa.recovery',
+      ],
     ),
     StaffTrainingSessionDef(
       id: 'session.dashboard',

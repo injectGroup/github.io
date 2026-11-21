@@ -1,0 +1,195 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:gudgide/services/admin_passkey_web.dart';
+
+/// Thrown when email/password sign-in needs a second factor.
+///
+/// Why: Firebase surfaces MFA as [FirebaseAuthMultiFactorException]; wrapping
+/// keeps onboarding / AuthService callers free of platform MFA types until they
+/// call [AdminMfaService.resolveTotpSignIn].
+class AdminMfaChallengeException implements Exception {
+  AdminMfaChallengeException({
+    required this.resolver,
+    required this.email,
+  });
+
+  final MultiFactorResolver resolver;
+  final String email;
+
+  bool get hasTotpHint =>
+      resolver.hints.any((h) => h is TotpMultiFactorInfo);
+}
+
+/// Pending TOTP enrollment (QR + secret) before the user confirms a code.
+class AdminTotpEnrollmentDraft {
+  const AdminTotpEnrollmentDraft({
+    required this.secret,
+    required this.qrCodeUrl,
+    required this.accountName,
+  });
+
+  final TotpSecret secret;
+  final String qrCodeUrl;
+  final String accountName;
+}
+
+/// Sign-in 2FA + enrollment helpers for staff / superAdmin.
+///
+/// Firebase Auth MFA on Flutter exposes TOTP today. Passkeys are preferred in
+/// UX via [openInOtpApp] (platform password manager) and optional WebAuthn
+/// registration on web ([AdminPasskeyWeb]) stored as a preference — the Auth
+/// second factor remains TOTP until Identity Platform passkey MFA lands in the
+/// Flutter SDK.
+class AdminMfaService {
+  AdminMfaService({
+    FirebaseAuth? auth,
+    FirebaseFunctions? functions,
+    AdminPasskeyWeb? passkeys,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _functions = functions ?? FirebaseFunctions.instance,
+        _passkeys = passkeys ?? AdminPasskeyWeb.instance;
+
+  final FirebaseAuth _auth;
+  final FirebaseFunctions _functions;
+  final AdminPasskeyWeb _passkeys;
+
+  User get _requireUser {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('not_signed_in');
+    return user;
+  }
+
+  /// True when the signed-in Auth user has at least one MFA factor enrolled.
+  Future<bool> hasEnrolledFactors() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    final factors = await user.multiFactor.getEnrolledFactors();
+    return factors.isNotEmpty;
+  }
+
+  Future<List<MultiFactorInfo>> enrolledFactors() async {
+    final user = _auth.currentUser;
+    if (user == null) return const [];
+    return user.multiFactor.getEnrolledFactors();
+  }
+
+  /// Starts TOTP enrollment — show [AdminTotpEnrollmentDraft.qrCodeUrl] then
+  /// call [confirmTotpEnrollment] with a 6-digit code.
+  Future<AdminTotpEnrollmentDraft> beginTotpEnrollment({
+    String displayIssuer = 'gudgide',
+  }) async {
+    final user = _requireUser;
+    final session = await user.multiFactor.getSession();
+    final secret = await TotpMultiFactorGenerator.generateSecret(session);
+    final accountName = (user.email ?? user.uid).trim();
+    final qr = await secret.generateQrCodeUrl(
+      accountName: accountName,
+      issuer: displayIssuer,
+    );
+    return AdminTotpEnrollmentDraft(
+      secret: secret,
+      qrCodeUrl: qr,
+      accountName: accountName,
+    );
+  }
+
+  /// Opens the TOTP secret in the platform password manager (passkey-adjacent).
+  Future<void> preferPasskeyManager(AdminTotpEnrollmentDraft draft) async {
+    try {
+      await draft.secret.openInOtpApp(draft.qrCodeUrl);
+    } catch (e) {
+      debugPrint('admin_mfa_open_otp_app_failed: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> confirmTotpEnrollment({
+    required AdminTotpEnrollmentDraft draft,
+    required String oneTimePassword,
+    String displayName = 'Authenticator',
+  }) async {
+    final user = _requireUser;
+    final code = _normalizeOtp(oneTimePassword);
+    if (code == null) {
+      throw FirebaseAuthException(code: 'invalid-verification-code');
+    }
+    final assertion = await TotpMultiFactorGenerator.getAssertionForEnrollment(
+      draft.secret,
+      code,
+    );
+    await user.multiFactor.enroll(assertion, displayName: displayName);
+    await syncEnrollmentMarker();
+  }
+
+  /// Registers a platform WebAuthn credential when available (web).
+  ///
+  /// Why: Flutter Firebase Auth has no passkey MFA API yet; we still collect a
+  /// device credential id for UX preference and future Identity Platform wiring.
+  Future<bool> enrollPlatformPasskeyPreference({
+    required String userDisplayName,
+  }) async {
+    final user = _requireUser;
+    final ok = await _passkeys.register(
+      userId: user.uid,
+      userName: user.email ?? user.uid,
+      displayName: userDisplayName,
+    );
+    if (ok) {
+      await _functions.httpsCallable('recordStaffPasskeyPreference').call({
+        'credentialId': _passkeys.lastCredentialId,
+        'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+      });
+    }
+    return ok;
+  }
+
+  Future<void> unenrollFactor(MultiFactorInfo info) async {
+    final user = _requireUser;
+    await user.multiFactor.unenroll(multiFactorInfo: info);
+    await syncEnrollmentMarker();
+  }
+
+  /// Completes MFA after [AdminMfaChallengeException] using a TOTP code.
+  Future<UserCredential> resolveTotpSignIn({
+    required MultiFactorResolver resolver,
+    required String oneTimePassword,
+  }) async {
+    final code = _normalizeOtp(oneTimePassword);
+    if (code == null) {
+      throw FirebaseAuthException(code: 'invalid-verification-code');
+    }
+    MultiFactorInfo? hint;
+    for (final h in resolver.hints) {
+      if (h is TotpMultiFactorInfo) {
+        hint = h;
+        break;
+      }
+    }
+    hint ??= resolver.hints.isEmpty ? null : resolver.hints.first;
+    if (hint == null) {
+      throw FirebaseAuthException(code: 'second-factor-not-available');
+    }
+    final assertion = await TotpMultiFactorGenerator.getAssertionForSignIn(
+      hint.uid,
+      code,
+    );
+    return resolver.resolveSignIn(assertion);
+  }
+
+  /// Stamps Firestore after real Auth enrollment (no soft session token).
+  Future<void> syncEnrollmentMarker() async {
+    try {
+      await _functions.httpsCallable('syncStaffMfaEnrollment').call();
+    } on FirebaseFunctionsException catch (e) {
+      debugPrint('sync_staff_mfa_failed: ${e.code} ${e.message}');
+    }
+  }
+
+  static String? _normalizeOtp(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 6) return digits;
+    final match = RegExp(r'\d{6}').firstMatch(raw);
+    return match?.group(0);
+  }
+}

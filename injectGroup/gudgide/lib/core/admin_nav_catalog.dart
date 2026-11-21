@@ -237,6 +237,14 @@ abstract final class AdminNavCatalog {
       howToUse: 'Team → Privileges (super admin only).',
       superAdminOnly: true,
     ),
+    AdminNavEntry(
+      id: 'admin.team.security',
+      tab: 'team',
+      module: 'security',
+      title: 'Staff Security settings',
+      whyItExists: 'Enroll passkey preference and TOTP for Admin 2FA.',
+      howToUse: 'Staff profile → Settings → Security (or Admin gate card).',
+    ),
   ];
 
   static AdminNavEntry? byId(String id) {

@@ -120,13 +120,81 @@ abstract final class StaffKnowledgeCatalog {
       title: 'Staff AI Guide',
       summary: 'Ask the Guide for directions and deep links across Admin.',
       body:
-          'Open Knowledge → Guide and ask where to handle flags, reviews, or '
+          'Open the floating Staff Guide from any Admin tab (sparkle control), '
+          'or Knowledge → Guide. Ask where to handle flags, reviews, MFA, or '
           'partner CRM. The Guide knows every Admin menu and can offer Open chips '
           'that jump you there. It will not invent customer PII. Member-facing '
           'chat still cannot mention Admin — this Guide is staff-only.',
       adminDeepLink: 'admin.knowledge.guide',
       requiredPrivilege: AdminPrivilege.knowledge,
       estimatedMinutes: 2,
+    ),
+    StaffTutorial(
+      id: 'sys.mfa.why',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'Why Admin needs 2FA',
+      summary: 'Sign-in second factor protects privileged ops and customer PII.',
+      body:
+          'Staff and super admins must enroll Firebase Auth MFA before using '
+          'Admin queues. Privilege edits, reinstate, plan grants, and customer '
+          'contact/identity views require a real second factor on the ID token. '
+          'There is no soft “Confirm MFA session” button — enroll once in Staff '
+          'settings → Security, then sign in with authenticator or passkey each '
+          'session when Auth asks.',
+      adminDeepLink: 'admin.team.security',
+      estimatedMinutes: 3,
+    ),
+    StaffTutorial(
+      id: 'sys.mfa.passkey',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'Enroll a passkey',
+      summary: 'Prefer platform passkey / password manager when available.',
+      body:
+          'In Staff settings → Security tap Add passkey. On supported browsers '
+          'this registers a platform authenticator preference and opens your '
+          'password manager for the TOTP secret. Passkeys are preferred UX; the '
+          'Auth second factor remains the authenticator (TOTP) until Flutter '
+          'Identity Platform passkey MFA ships. Keep a backup authenticator.',
+      adminDeepLink: 'admin.team.security',
+      estimatedMinutes: 3,
+    ),
+    StaffTutorial(
+      id: 'sys.mfa.totp',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'Enroll authenticator (TOTP)',
+      summary: 'Scan the QR, verify a 6-digit code, stay protected.',
+      body:
+          'Staff settings → Security → Add authenticator. Scan the QR with '
+          'Google Authenticator, 1Password, or Apple Passwords, or use Open in '
+          'password manager. Enter the 6-digit code to finish. You need at least '
+          'one enrolled factor before Admin unlocks queues.',
+      adminDeepLink: 'admin.team.security',
+      estimatedMinutes: 3,
+    ),
+    StaffTutorial(
+      id: 'sys.mfa.signin',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'Sign-in second-factor challenge',
+      summary: 'After password, enter the authenticator code in the app dialog.',
+      body:
+          'When you sign in with email and password, Auth may ask for a second '
+          'factor. Enter the latest 6-digit code in the Verify it’s you dialog — '
+          'never paste codes into the Staff Guide chat. Cancel leaves you signed '
+          'out. Re-auth for password or email changes uses the same challenge.',
+      estimatedMinutes: 2,
+    ),
+    StaffTutorial(
+      id: 'sys.mfa.recovery',
+      category: StaffKnowledgeCategory.systemTutorials,
+      title: 'MFA recovery / break-glass',
+      summary: 'Lost authenticator? Use Firebase Console with an owner account.',
+      body:
+          'There is no in-app MFA bypass. If the sole super admin loses factors, '
+          'recover via Firebase Console (project gudgide) with a GCP owner: reset '
+          'Auth MFA factors or promote a verified recovery operator, then document '
+          'the change in the ops log. Prefer two enrolled super admins before '
+          'production scale. See docs/operations.md.',
+      estimatedMinutes: 3,
     ),
 
     // ——— Dashboard ———

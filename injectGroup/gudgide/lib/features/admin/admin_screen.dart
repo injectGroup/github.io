@@ -7,6 +7,7 @@ import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/features/admin/admin_dashboard_panel.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
+import 'package:gudgide/features/admin/admin_guide_floater.dart';
 import 'package:gudgide/features/admin/admin_module_shell.dart';
 import 'package:gudgide/features/admin/admin_notifications_panel.dart';
 import 'package:gudgide/features/admin/customers_directory_panel.dart';
@@ -26,14 +27,18 @@ import 'package:gudgide/features/admin/partners_panel.dart';
 import 'package:gudgide/features/admin/reinstate_member_panel.dart';
 import 'package:gudgide/features/admin/relocation_profiles_panel.dart';
 import 'package:gudgide/features/admin/staff_profile_screen.dart';
+import 'package:gudgide/features/admin/staff_settings_screen.dart';
 import 'package:gudgide/features/admin/team_audit_panel.dart';
 import 'package:gudgide/features/admin/team_invites_panel.dart';
 import 'package:gudgide/features/admin/team_privileges_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/services/staff_training_service.dart';
 import 'package:gudgide/features/admin/deletion_requests_panel.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
 export 'package:gudgide/features/admin/admin_console_tab.dart';
@@ -61,6 +66,11 @@ class _AdminScreenState extends State<AdminScreen> {
   String? _module;
   String? _customerUid;
   VoidCallback? _focusListener;
+  final _guide = AdminGuideFloaterController();
+  final _mfa = AdminMfaService();
+  final _training = StaffTrainingService();
+  bool? _mfaEnrolled;
+  bool? _systemTrainingDone;
 
   bool get _isSuper => widget.session.roles.contains('superAdmin');
   bool get _isStaff =>
@@ -71,6 +81,13 @@ class _AdminScreenState extends State<AdminScreen> {
         widget.session.roles,
         privileges: widget.session.adminPrivileges,
       );
+
+  bool get _adminAccessBlocked {
+    if (!_isStaff) return false;
+    if (_mfaEnrolled == false) return true;
+    if (_systemTrainingDone == false) return true;
+    return false;
+  }
 
   bool _hasPriv(String id) =>
       _isSuper || hasAdminPrivilege(widget.session.adminPrivileges, id);
@@ -88,6 +105,35 @@ class _AdminScreenState extends State<AdminScreen> {
     StaffProfileScreen.open(context, session: widget.session);
   }
 
+  Future<void> _refreshAccessGates() async {
+    if (!_isStaff) {
+      if (mounted) {
+        setState(() {
+          _mfaEnrolled = true;
+          _systemTrainingDone = true;
+        });
+      }
+      return;
+    }
+    final enrolled = await _mfa.hasEnrolledFactors();
+    var trainingOk = true;
+    final uid = (widget.session.profile.uid ?? '').trim();
+    if (uid.isNotEmpty) {
+      await _training.ensureAssignedSessions(
+        uid: uid,
+        privileges: widget.session.adminPrivileges,
+        isSuperAdmin: _isSuper,
+      );
+      final sessions = await _training.watchSessions(uid).first;
+      trainingOk = sessions['session.system']?.isCompleted == true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _mfaEnrolled = enrolled;
+      _systemTrainingDone = trainingOk;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -95,22 +141,33 @@ class _AdminScreenState extends State<AdminScreen> {
       widget.session.roles,
       privileges: widget.session.adminPrivileges,
     );
+    _guide.load();
+    _refreshAccessGates();
     _focusListener = () {
       final target = AdminFocus.pending.value;
       if (target == null || !mounted) return;
       final i = _visible.indexOf(target.tab);
       if (i < 0) return;
       final openInbox = target.openNotifications;
+      final openSecurity = target.module == 'security';
       setState(() {
         _index = i;
-        _module = openInbox ? null : target.module;
-        _customerUid = openInbox ? null : target.customerUid;
+        _module = openInbox || openSecurity ? null : target.module;
+        _customerUid = openInbox || openSecurity ? null : target.customerUid;
       });
       AdminFocus.pending.value = null;
       // Why: deep link admin.notifications pushes Alerts like the Profile bell.
       if (openInbox) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) AdminNotificationsScreen.open(context);
+        });
+      }
+      // Why: admin.team.security opens Staff Settings (Security section), not a Team chip.
+      if (openSecurity) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            StaffSettingsScreen.open(context, session: widget.session);
+          }
         });
       }
     };
@@ -141,12 +198,74 @@ class _AdminScreenState extends State<AdminScreen> {
     if (_focusListener != null) {
       AdminFocus.pending.removeListener(_focusListener!);
     }
+    _guide.dispose();
     super.dispose();
   }
 
   void _openNotifications() {
     // Why: same as Profile bell — push a dedicated screen; do not switch modules.
     AdminNotificationsScreen.open(context);
+  }
+
+  Widget _accessGateCard() {
+    final needsMfa = _mfaEnrolled == false;
+    final needsTraining = _systemTrainingDone == false;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      children: [
+        AppSectionCard(
+          title: needsMfa ? 'Enroll sign-in 2FA' : 'Finish system training',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                needsMfa
+                    ? 'Staff and super admins must enroll a passkey or '
+                        'authenticator before using Admin queues. Open Staff '
+                        'settings → Security.'
+                    : 'Complete Knowledge → Training → System onboarding before '
+                        'working live queues.',
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (needsMfa)
+                    FilledButton(
+                      onPressed: () async {
+                        await StaffSettingsScreen.open(
+                          context,
+                          session: widget.session,
+                        );
+                        await _refreshAccessGates();
+                      },
+                      child: const Text('Open Security settings'),
+                    ),
+                  if (needsTraining)
+                    FilledButton.tonal(
+                      onPressed: () {
+                        setState(() {
+                          final i = _visible.indexOf(AdminConsoleTab.knowledge);
+                          if (i >= 0) {
+                            _index = i;
+                            _module = 'training';
+                          }
+                        });
+                      },
+                      child: const Text('Open Training'),
+                    ),
+                  TextButton(
+                    onPressed: _refreshAccessGates,
+                    child: const Text('Refresh'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -157,6 +276,14 @@ class _AdminScreenState extends State<AdminScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tab = _visible[_index.clamp(0, _visible.length - 1)];
+    final blocked = _adminAccessBlocked;
+    // Why: allow Knowledge → Training / Guide while MFA or training incomplete.
+    final allowKnowledgeWhileBlocked = blocked &&
+        tab == AdminConsoleTab.knowledge &&
+        (_module == 'training' ||
+            _module == 'guide' ||
+            _module == 'overview' ||
+            _module == null);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,6 +337,12 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
               ),
               const Spacer(),
+              if (_isStaff)
+                IconButton(
+                  tooltip: 'Staff Guide',
+                  onPressed: () => _guide.toggle(),
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                ),
               if (!_isPartnerOnly)
                 IconButton(
                   tooltip: 'Admin notifications',
@@ -233,7 +366,23 @@ class _AdminScreenState extends State<AdminScreen> {
             ],
           ),
         ),
-        Expanded(child: _buildTab(tab)),
+        Expanded(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: blocked && !allowKnowledgeWhileBlocked
+                    ? _accessGateCard()
+                    : _buildTab(tab),
+              ),
+              if (_isStaff)
+                AdminGuideFloater(
+                  session: widget.session,
+                  controller: _guide,
+                ),
+            ],
+          ),
+        ),
         _AdminSectionBottomBar(
           tabs: _visible,
           selectedIndex: _index.clamp(0, _visible.length - 1),
@@ -392,7 +541,10 @@ class _AdminScreenState extends State<AdminScreen> {
               id: 'guide',
               label: 'Guide',
               icon: GudgideIcon.chat,
-              builder: (_) => KnowledgeGuidePanel(session: widget.session),
+              builder: (_) => KnowledgeGuidePanel(
+                session: widget.session,
+                onOpenFloatingGuide: () => _guide.setOpen(true),
+              ),
             ),
             AdminModule(
               id: 'reviews',

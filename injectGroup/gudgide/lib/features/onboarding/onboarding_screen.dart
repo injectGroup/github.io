@@ -17,6 +17,7 @@ import 'package:gudgide/core/onboarding_conflicts.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/location_gate.dart';
@@ -31,6 +32,7 @@ import 'package:gudgide/widgets/brand_mark.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
+import 'package:gudgide/widgets/mfa_challenge_dialog.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1597,6 +1599,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// Password sign-in that opens the MFA dialog when Auth demands a factor.
+  Future<void> _signInHandlingMfa({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _auth.signInWithEmailPassword(
+        session: widget.session,
+        email: email,
+        password: password,
+      );
+    } on AdminMfaChallengeException catch (challenge) {
+      if (!mounted) rethrow;
+      final ok = await showMfaChallengeDialog(
+        context: context,
+        session: widget.session,
+        challenge: challenge,
+        auth: _auth,
+      );
+      if (!ok) {
+        throw FirebaseAuthException(code: 'mfa-cancelled');
+      }
+    }
+  }
+
   Future<void> _trySignInOrRecover({
     required String email,
     required String password,
@@ -1606,11 +1633,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // no longer show anything. The app-level messenger outlives this screen.
     final messenger = TopNoticeMessenger.of(context);
     try {
-      await _auth.signInWithEmailPassword(
-        session: widget.session,
-        email: email,
-        password: password,
-      );
+      await _signInHandlingMfa(email: email, password: password);
       messenger.showSnackBar(
         const SnackBar(
           content: Text(_signedInToExistingAccountNotice),
@@ -1707,11 +1730,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
 
     try {
-      await _auth.signInWithEmailPassword(
-        session: widget.session,
-        email: email,
-        password: text,
-      );
+      await _signInHandlingMfa(email: email, password: text);
       if (!mounted) return;
       await _afterSignedInExistingAccount();
     } on FirebaseAuthException catch (e) {
@@ -1791,11 +1810,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     try {
-      await _auth.signInWithEmailPassword(
-        session: widget.session,
-        email: email,
-        password: text,
-      );
+      await _signInHandlingMfa(email: email, password: text);
     } on FirebaseAuthException catch (e) {
       await _pushSignInFailure(
         AuthGuidance.forSignInError(e.code),

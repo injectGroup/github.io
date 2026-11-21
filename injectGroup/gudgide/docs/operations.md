@@ -12,8 +12,10 @@
 - Authorized domains include `localhost` (Chrome `flutter run`), `gudgide.web.app`, `gudgide.firebaseapp.com`, `gudgide.com`, `gudgide.app`
 - `CONFIGURATION_NOT_FOUND` on `accounts:signUp` means Auth was never initialized — run Identity Platform `initializeAuth` then enable `signIn.email`
 
-## Super admin MFA + break-glass
-- Super-admin privilege / reinstate / plan-grant callables require MFA (`markSuperAdminMfaEnrolled` + TOTP on the Auth user).
+## Staff / super admin MFA + break-glass
+- Enable **TOTP MFA** (and passkeys where Identity Platform supports them) in Firebase Console → Authentication → Settings → Multi-factor for project `gudgide`.
+- Staff and super admins enroll from **Staff settings → Security** (passkey preferred UX; TOTP is the Auth second factor). Soft `Confirm MFA session` / `mfaSessionOkUntil` is retired.
+- Privilege / reinstate / plan-grant callables and CRM PII paths require a real ID-token second factor (`firebase.sign_in_second_factor`). Client sync helper: callable `syncStaffMfaEnrollment` (stamps `mfaEnrolledAt` after Auth factors exist).
 - **Break-glass (no in-app backdoor):** if the sole super-admin account is lost, recover via Firebase Console (project `gudgide`) with an owner GCP account: reset Auth user MFA factors, or set `users/{uid}.roles` to include `superAdmin` for a verified recovery operator, then document the change in the signed ops log. Keep `config/adminBootstrap.superAdminUid` consistent after recovery.
 - Prefer at least two enrolled super admins before production scale.
 

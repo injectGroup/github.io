@@ -10,6 +10,7 @@ import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/remembered_account_store.dart';
 
@@ -302,10 +303,20 @@ class AuthService implements AccountAuthClient {
     required String email,
     required String password,
   }) async {
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
+    late final UserCredential credential;
+    try {
+      credential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+    } on FirebaseAuthMultiFactorException catch (e) {
+      // Why: staff/superAdmin with TOTP must finish the second factor before
+      // the session loads — callers catch [AdminMfaChallengeException].
+      throw AdminMfaChallengeException(
+        resolver: e.resolver,
+        email: email.trim().toLowerCase(),
+      );
+    }
     final user = credential.user;
     if (user == null) {
       throw StateError('auth_sign_in_failed');
@@ -619,6 +630,7 @@ class AuthService implements AccountAuthClient {
 
   /// Re-checks the signed-in user's password (needed before email / password
   /// changes). Throws [FirebaseAuthException] with Firebase's code on failure.
+  /// Throws [AdminMfaChallengeException] when MFA is required after password.
   Future<User> reauthenticate({
     required SessionState session,
     required String password,
@@ -627,10 +639,50 @@ class AuthService implements AccountAuthClient {
     if (user == null) throw StateError('not_signed_in');
     final email = (user.email ?? session.profile.email).trim();
     if (email.isEmpty) throw StateError('missing_email');
-    await user.reauthenticateWithCredential(
-      EmailAuthProvider.credential(email: email, password: password),
-    );
+    try {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: password),
+      );
+    } on FirebaseAuthMultiFactorException catch (e) {
+      throw AdminMfaChallengeException(
+        resolver: e.resolver,
+        email: email.toLowerCase(),
+      );
+    }
     return user;
+  }
+
+  /// Finishes sign-in after [AdminMfaChallengeException] with a TOTP code.
+  Future<void> completeMfaSignIn({
+    required SessionState session,
+    required AdminMfaChallengeException challenge,
+    required String oneTimePassword,
+    AdminMfaService? mfa,
+  }) async {
+    final service = mfa ?? AdminMfaService();
+    final credential = await service.resolveTotpSignIn(
+      resolver: challenge.resolver,
+      oneTimePassword: oneTimePassword,
+    );
+    final user = credential.user;
+    if (user == null) throw StateError('auth_mfa_sign_in_failed');
+    await loadProfileInto(session);
+    session.applyProfile(
+      session.profile.copyWith(
+        uid: user.uid,
+        email: (user.email ?? challenge.email).trim().toLowerCase(),
+        emailVerified: user.emailVerified || session.profile.emailVerified,
+      ),
+    );
+    await _remembered.remember(
+      email: session.profile.email,
+      firstName: RememberedAccountStore.firstNameOf(
+        session.profile.fullLegalName,
+      ),
+    );
+    if (session.isScheduledForDeletion) {
+      await cancelAccountDeletion(session);
+    }
   }
 
   /// Sends a verification link to [newEmail]; Firebase switches the sign-in

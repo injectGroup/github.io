@@ -4708,6 +4708,7 @@ exports.setStaffRoles = onCall(async (request) => {
 exports.listCustomersSafe = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireStaffPiiMfa(db, request, uid);
   return customerSafe.listCustomersSafe(db, uid, request.data || {});
 });
 
@@ -4715,6 +4716,7 @@ exports.listCustomersSafe = onCall(async (request) => {
 exports.getCustomerSafe = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireStaffPiiMfa(db, request, uid);
   return customerSafe.getCustomerSafe(db, uid, request.data || {});
 });
 
@@ -4724,26 +4726,75 @@ exports.claimAdminCase = onCall(async (request) => {
   return adminOps.claimAdminCase(db, uid, request.data || {});
 });
 
-/** Super admin: mark MFA enrolled after client TOTP enrollment. */
-exports.markSuperAdminMfaEnrolled = onCall(async (request) => {
-  const uid = await requireStaffUid(request);
-  const roles = (await db.collection("users").doc(uid).get()).data()?.roles || [];
-  if (!roles.includes("superAdmin")) {
-    throw new HttpsError("permission-denied", "Super admin only");
+/**
+ * Staff / superAdmin: stamp mfaEnrolledAt after real Auth MFA factors exist.
+ * Soft mfaSessionOkUntil is cleared — privileged callables need
+ * firebase.sign_in_second_factor on the ID token.
+ */
+async function syncStaffMfaEnrollmentImpl(uid) {
+  const roles =
+    (await db.collection("users").doc(uid).get()).data()?.roles || [];
+  if (!roles.includes("superAdmin") && !roles.includes("staff")) {
+    throw new HttpsError("permission-denied", "Staff only");
   }
-  const hours = Math.min(
-    12,
-    Math.max(1, Number(request.data?.sessionHours) || 8)
-  );
+  const authUser = await getAuth().getUser(uid);
+  const factors = authUser.multiFactor?.enrolledFactors || [];
+  if (factors.length === 0) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Enroll authenticator (TOTP) or passkey in Auth first"
+    );
+  }
   await db
     .collection("users")
     .doc(uid)
     .set(
       {
         mfaEnrolledAt: FieldValue.serverTimestamp(),
-        mfaSessionOkUntil: Timestamp.fromMillis(
-          Date.now() + hours * 60 * 60 * 1000
-        ),
+        mfaFactorCount: factors.length,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  try {
+    await db.collection("users").doc(uid).update({
+      mfaSessionOkUntil: FieldValue.delete(),
+    });
+  } catch (_) {
+    // Field may not exist.
+  }
+  return { ok: true, factorCount: factors.length };
+}
+
+exports.syncStaffMfaEnrollment = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return syncStaffMfaEnrollmentImpl(uid);
+});
+
+/** @deprecated Prefer syncStaffMfaEnrollment — kept for older clients. */
+exports.markSuperAdminMfaEnrolled = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return syncStaffMfaEnrollmentImpl(uid);
+});
+
+/** Record optional WebAuthn credential id preference (not Auth MFA itself). */
+exports.recordStaffPasskeyPreference = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const credentialId = String(request.data?.credentialId || "").trim();
+  if (!credentialId || credentialId.length > 512) {
+    throw new HttpsError("invalid-argument", "credentialId required");
+  }
+  const platform = String(request.data?.platform || "web").slice(0, 32);
+  await db
+    .collection("users")
+    .doc(uid)
+    .set(
+      {
+        adminPasskeyPreference: {
+          credentialId,
+          platform,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }

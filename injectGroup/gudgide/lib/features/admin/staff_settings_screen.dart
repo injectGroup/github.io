@@ -6,6 +6,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/ops_email_prefs_service.dart';
+import 'package:gudgide/features/admin/staff_security_section.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -105,6 +106,7 @@ class StaffSettingsScreen extends StatelessWidget {
                   style: GudGideChromeText.description(context),
                 ),
               ),
+              const StaffSecuritySection(),
               AppSectionCard(
                 title: 'Employment',
                 child: Column(
