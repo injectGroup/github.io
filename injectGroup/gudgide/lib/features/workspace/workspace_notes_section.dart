@@ -45,17 +45,13 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
     super.dispose();
   }
 
-  Future<void> _save({required bool organize}) async {
+  /// Why: every save runs Organize (tag + PII strip) — no separate sparkle step.
+  Future<void> _save() async {
     final text = _body.text.trim();
     if (text.isEmpty) {
-      // Why: Organize/Save looked broken when the draft was empty (silent return).
       TopNoticeMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            organize
-                ? 'Type or paste a note first — Organize tags topics and removes personal details.'
-                : 'Type or paste a note first, then tap Save.',
-          ),
+        const SnackBar(
+          content: Text('Type or paste a note first, then tap Save.'),
         ),
       );
       _focus.requestFocus();
@@ -67,18 +63,12 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
     });
     final messenger = TopNoticeMessenger.of(context);
     try {
-      if (organize) {
-        await widget.service.organizeNote(draftText: text);
-      } else {
-        await widget.service.createNote(text);
-      }
+      await widget.service.organizeNote(draftText: text);
       _body.clear();
       messenger.showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text(
-            organize
-                ? 'Note organized and saved. Personal details were removed.'
-                : 'Note saved.',
+            'Note saved. Topics tagged and personal details removed.',
           ),
         ),
       );
@@ -90,7 +80,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
     }
   }
 
-  Future<void> _pasteAndOrganize() async {
+  Future<void> _pasteAndSave() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
     if (!mounted) return;
@@ -101,7 +91,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
       return;
     }
     _body.text = text;
-    await _save(organize: true);
+    await _save();
   }
 
   @override
@@ -182,8 +172,8 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
           children: [
             Expanded(
               child: IconButton.filled(
-                onPressed: _busy ? null : _pasteAndOrganize,
-                tooltip: 'Paste & Organize',
+                onPressed: _busy ? null : _pasteAndSave,
+                tooltip: 'Paste & save',
                 style: IconButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -195,28 +185,14 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
             const SizedBox(width: 8),
             Expanded(
               child: IconButton.filledTonal(
-                onPressed: _busy ? null : () => _save(organize: false),
-                tooltip: 'Save',
+                onPressed: _busy ? null : _save,
+                tooltip: 'Save (auto-tags and removes personal details)',
                 style: IconButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   minimumSize: const Size(40, 40),
                 ),
                 icon: const AppIcon(GudgideIcon.save, size: 20),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: IconButton.outlined(
-                onPressed: _busy ? null : () => _save(organize: true),
-                tooltip:
-                    'Organize — AI tags topics and removes personal details',
-                style: IconButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: const Size(40, 40),
-                ),
-                icon: const AppIcon(GudgideIcon.aiSparkle, size: 20),
               ),
             ),
           ],
@@ -268,8 +244,8 @@ class _EmptyNotes extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Paste research below, or finish a Journey step to save that draft here. '
-            'Organize (sparkle) tags topics and strips personal details.',
+            'Journey discussion saves useful research here automatically. '
+            'You can also paste below — Save tags topics and strips personal details.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),

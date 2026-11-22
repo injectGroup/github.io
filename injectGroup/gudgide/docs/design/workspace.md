@@ -43,7 +43,7 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 **Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.
 
 **Add task:** member writes `source: manual` events (`manual_{id}`). `rebuildWorkspaceCalendar` merges journey + `ai_rule` rows and **preserves** existing manual events so Refresh / arrival-target rebuild does not wipe them.
-| Notes | Embedded Notes body (peer section) | Intro + Scratchpad card; icon bar Paste · Save · Organize; note list |
+| Notes | Embedded Notes body (peer section) | Intro + Scratchpad card; icon bar Paste · Save (auto-organize); Journey companion auto-adds research notes; note list |
 | Documents | `WorkspaceDocumentsSection` | Focus band · KPI tiles · primary actions · segment filter · full-bleed checklist rows |
 
 ### Documents UI (not a card pile)

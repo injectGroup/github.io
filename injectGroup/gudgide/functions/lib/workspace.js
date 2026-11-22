@@ -676,31 +676,21 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
         return { ok: true, noteId, deleted: true };
       }
       if (op === "add_note") {
-        const noteId = payload.noteId || randomUUID();
         const body = maskPii(String(payload.body || "").trim());
         if (!body) return { ok: false, error: "body_required" };
-        await notes.doc(noteId).set({
-          body,
-          topic: payload.topic || body.split("\n")[0].slice(0, 80),
-          tags: payload.tags || ["ai"],
-          links: [],
-          piiRedacted: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+        // Why: every AI/Journey note runs Organize (topic, tags, links, re-redact).
+        const organized = await organizeWorkspaceNote(db, uid, {
+          draftText: body,
+          noteId: payload.noteId || undefined,
+          useModel: true,
         });
-        await db
-          .collection("users")
-          .doc(uid)
-          .collection("workspaceMeta")
-          .doc("state")
-          .set(
-            {
-              lastNotesActivityAt: FieldValue.serverTimestamp(),
-              updatedAt: FieldValue.serverTimestamp(),
-            },
+        if (payload.topic && !organized.topic) {
+          await notes.doc(organized.noteId).set(
+            { topic: String(payload.topic).slice(0, 120) },
             { merge: true }
           );
-        return { ok: true, noteId };
+        }
+        return { ok: true, noteId: organized.noteId, organized: true };
       }
       // update_note
       const noteId = payload.noteId;

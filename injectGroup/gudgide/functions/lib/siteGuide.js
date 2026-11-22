@@ -152,8 +152,8 @@ const SECTIONS = [
     id: "workspace.notes",
     menu: "Workspace",
     title: "Smart Notes",
-    whyItExists: "Research scratchpad with privacy redaction and paste-and-organise.",
-    howToUse: "On Workspace, open Notes and add or paste text into the scratchpad.",
+    whyItExists: "Research scratchpad — Journey chat saves durable research here; paste/save also auto-tags and redacts PII.",
+    howToUse: "On Workspace, open Notes. Journey discussion adds research automatically; or paste text and Save.",
   },
   {
     id: "workspace.rescue",

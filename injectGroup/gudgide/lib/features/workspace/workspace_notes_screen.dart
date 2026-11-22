@@ -49,10 +49,9 @@ class WorkspaceNotesScreen extends StatelessWidget {
               const AppSectionIntro(
                 title: 'Notes',
                 child: Text(
-                  'Capture research for housing, courses, and bank tips. '
-                  'Paste, Save, or Organize (sparkle) — Organize tags topics '
-                  'and removes personal details. Journey step drafts land here '
-                  'when you finish a step.',
+                  'Research from Journey chat lands here automatically. '
+                  'Paste or Save anytime — topics are tagged and personal '
+                  'details removed on save.',
                 ),
               ),
               const SizedBox(height: 8),

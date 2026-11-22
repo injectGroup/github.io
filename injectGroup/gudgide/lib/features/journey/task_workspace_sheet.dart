@@ -1572,19 +1572,21 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     }
   }
 
-  /// Why: durable shelf for the step draft — companion points here at close-out.
+  /// Why: durable shelf for the step draft — auto-organized into Smart Notes.
   Future<void> _handoffDraftToWorkspaceNotes() async {
     if (_workspaceNoteHandedOff) return;
     final body = _text.text.trim();
     if (body.isEmpty) return;
     _workspaceNoteHandedOff = true;
     try {
-      await WorkspaceService().createNote('Journey · ${def.title}\n\n$body');
+      await WorkspaceService().organizeNote(
+        draftText: 'Journey · ${def.title}\n\n$body',
+      );
       if (!mounted) return;
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Saved. You can always find this draft in Workspace → Notes.',
+            'Saved to Workspace → Notes (tagged, personal details removed).',
           ),
         ),
       );

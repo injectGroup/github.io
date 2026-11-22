@@ -221,7 +221,7 @@ const toolDeclarations = [
   {
     name: "propose_workspace_action",
     description:
-      "Add/update/delete a Workspace calendar event or note. Default: propose only (needsConfirmation) and ask the user. Set userExplicitlyRequested=true ONLY when the user clearly asked you to do it in this turn — then it applies immediately.",
+      "Add/update/delete a Workspace calendar event or note. Calendar: default propose only (needsConfirmation) unless the user clearly asked this turn (userExplicitlyRequested=true). Research notes (add_note): on Journey, save immediately with userExplicitlyRequested=true when you share durable research; do not wait for Confirm.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -516,7 +516,8 @@ ${priorAnswersBlock}${collectRule}
 - Invite them to speak in this chat (they may be answering your question or asking their own).
 - When a draft belongs on the Journey form (verified rules apply, or you are co-writing their submission), set extract.autofillText to the concise full draft (plain text, no HTML). Speak about the update in "text" so the collaboration feels conversational.
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
-- Calendar / notes: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
+- RESEARCH SCRATCHPAD (Workspace → Notes): when you share durable research the member should keep (official links, housing/course/bank tips, checklists of facts — not chat filler or interview questions), call propose_workspace_action with op=add_note, a short topic, body=the tidy note (no PII), and userExplicitlyRequested=true so it saves immediately. One note per discrete research packet — do not dump the whole chat. Briefly tell them it is in their scratchpad. Skip add_note for ephemeral acknowledgements.
+- Calendar: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). Calendar changes still need Confirm unless they clearly asked you to save this turn. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 - HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
 - APPLY-WITH-YOU LOOP (Stage 3 action steps — TB, VAC, filing packs, landing plan): prepare briefly, share the official link from citations, say what to expect, then invite them to apply on the official site and return here when stuck or done. Stuck → Chat for peer logistics or help.contact Feedback. Never file, pay, or book for them. Tone warm but flat on high-stakes; save playful celebration for completion only.
@@ -674,7 +675,8 @@ ${journeyCompanion}
 
 WORKSPACE CALENDAR + NOTES (community, journey, and workspace surfaces):
 - You may call list_workspace_summary and propose_workspace_action to help the member keep deadlines and research current.
-- If YOU decide a calendar/note change would help: call propose_workspace_action with userExplicitlyRequested=false, explain the change, and ask them to Confirm in the app (or say yes). Never claim it is saved yet.
+- Calendar: if YOU decide a calendar change would help: call propose_workspace_action with userExplicitlyRequested=false, explain, and ask them to Confirm. Never claim a calendar change is saved until Confirm / they clearly asked.
+- Research notes (add_note): on Journey (and Workspace day chat), when you share durable research the member should keep, call propose_workspace_action op=add_note with userExplicitlyRequested=true so it saves immediately to Workspace → Notes; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Community chat still prefers Confirm unless they clearly asked to save.
 - If the USER clearly asked you to add/edit/delete a calendar item or note this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
