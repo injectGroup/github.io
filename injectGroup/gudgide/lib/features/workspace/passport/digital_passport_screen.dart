@@ -45,7 +45,6 @@ class DigitalPassportScreen extends StatefulWidget {
 
 class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
   _PassportViewMode _mode = _PassportViewMode.pages;
-  DigitalPassportFlipAxis _flipAxis = DigitalPassportFlipAxis.horizontal;
   bool _uploading = false;
   int _focusIndex = 0;
 
@@ -248,25 +247,6 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                   onSelectionChanged: (s) => setState(() => _mode = s.first),
                 ),
               ),
-              if (_mode == _PassportViewMode.flipBook)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SegmentedButton<DigitalPassportFlipAxis>(
-                    segments: const [
-                      ButtonSegment(
-                        value: DigitalPassportFlipAxis.horizontal,
-                        label: Text('Horizontal'),
-                      ),
-                      ButtonSegment(
-                        value: DigitalPassportFlipAxis.vertical,
-                        label: Text('Vertical'),
-                      ),
-                    ],
-                    selected: {_flipAxis},
-                    onSelectionChanged: (s) =>
-                        setState(() => _flipAxis = s.first),
-                  ),
-                ),
               Expanded(
                 child: _mode == _PassportViewMode.pages
                     ? _PagesMode(
@@ -276,7 +256,6 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                       )
                     : DigitalPassportFlipBook(
                         book: book,
-                        axis: _flipAxis,
                         initialIndex: _focusIndex,
                         onPageChanged: (i) => _focusIndex = i,
                       ),

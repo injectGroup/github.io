@@ -10,7 +10,7 @@
 Give members a **digital passport booklet** for **any issuing country** — not only a single bio-page checklist row. On All / Travel, a horizontal strip shows existing books plus one **Add passport** control. Opening a book offers two experiences:
 
 1. **Pages** — normal document view of each page (scroll/grid of page slots)
-2. **Flip book** — browse like a physical passport in **horizontal** or **vertical** flip orientation
+2. **Flip book** — browse like a physical passport; flip axis follows **device orientation** (and foldable hinge when present)
 
 Until the member uploads images, each book is a **framework sample** (cover, bio, visa/stamp pages). GB and NG keep corridor-themed sample art; other countries use a generic navy sample. Guidance encourages uploading the full book and updating a page whenever they receive a stamp — while still allowing selective page upload. Members can **delete** a book from the strip (long-press) or the passport page.
 
@@ -38,7 +38,7 @@ Workspace → Documents → All / Travel
 | Travel strip | Shown on **All** and **Travel**. One horizontal row: existing books + single **Add passport**. Tap book → passport page; long-press → delete confirm. |
 | Passport page | Title = country passport + optional label; mode switch **Pages \| Flip book**; delete in app bar; upload guidance card |
 | Pages mode | Ordered page slots; sample art until `downloadUrl` set; tap → full-screen view / Replace |
-| Flip book | Gesture flip through slots; orientation toggle Horizontal / Vertical |
+| Flip book | Gesture flip through slots; axis from device orientation (no Horizontal/Vertical toggle) |
 | Add passport | Opens searchable country picker (`IsoCountries`); creates a sample book for that ISO; opens the book for scan/upload |
 
 ### Relationship to Profile & Documents vault
@@ -68,8 +68,9 @@ Uploading the bio page in the book **may** offer “also set as Profile passport
 
 ### Flip book
 
-- Horizontal: swipe left/right (or tap edge) to turn pages; optional two-up spread in landscape.
-- Vertical: swipe up/down for a stack-flip feel (useful on phone in portrait).
+- **Portrait:** vertical stack flip (swipe up/down).
+- **Landscape / open foldable:** two-page open-book spread sized to passport aspect; vertical hinge/fold (when reported) treated as the spine.
+- No manual Horizontal / Vertical control — uses `MediaQuery` orientation + `displayFeatures`.
 - Honour `MediaQuery.disableAnimations` / reduced motion: cross-fade instead of 3D flip.
 - Sample pages flip the same as uploaded pages so the book feels complete before any upload.
 
