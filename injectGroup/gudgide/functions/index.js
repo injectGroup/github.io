@@ -885,6 +885,11 @@ exports.ragChat = onCall(
     const journeyPrimaryAction = request.data?.journeyPrimaryAction
       ? String(request.data.journeyPrimaryAction).slice(0, 80)
       : undefined;
+    // Why: companion must see live Your answer / Notes (not chat Reply here).
+    const journeyFormDraft =
+      request.data?.journeyFormDraft != null
+        ? String(request.data.journeyFormDraft).slice(0, 5000)
+        : undefined;
     const journeyProcessMap = request.data?.journeyProcessMap
       ? String(request.data.journeyProcessMap).slice(0, 4000)
       : null;
@@ -1271,6 +1276,7 @@ exports.ragChat = onCall(
           journeyTaskLearnBody,
           journeyTaskKind,
           journeyPrimaryAction,
+          journeyFormDraft,
           journeyCollectFields,
           journeyProcessMap,
           journeyOpeningAskHint,

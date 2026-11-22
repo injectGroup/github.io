@@ -266,5 +266,6 @@ void main() {
 
   test('host start message is a stable kickoff token', () {
     expect(kJourneyHostStartMessage, contains('[JOURNEY_HOST_START]'));
+    expect(kJourneyFormUpdateMessage, contains('[JOURNEY_FORM_UPDATE]'));
   });
 }

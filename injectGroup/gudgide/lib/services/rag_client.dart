@@ -155,6 +155,7 @@ class RagAskContext {
     this.journeyTaskLearnBody,
     this.journeyTaskKind,
     this.journeyPrimaryAction,
+    this.journeyFormDraft,
     this.journeyCollectFields = const [],
     this.journeyProcessMap,
     this.journeyOpeningAskHint,
@@ -198,6 +199,9 @@ class RagAskContext {
 
   /// Exact primary-button label on the sheet (e.g. Submit for a check).
   final String? journeyPrimaryAction;
+
+  /// Live Your answer / Notes text on the Journey sheet (not the chat Reply).
+  final String? journeyFormDraft;
 
   /// Subset of relocationProfile keys this task may ask/extract.
   final List<String> journeyCollectFields;
@@ -490,6 +494,8 @@ class RagClient {
           'journeyTaskKind': context.journeyTaskKind,
         if (context.journeyPrimaryAction != null)
           'journeyPrimaryAction': context.journeyPrimaryAction,
+        if (context.journeyFormDraft != null)
+          'journeyFormDraft': context.journeyFormDraft,
         if (context.journeyCollectFields.isNotEmpty)
           'journeyCollectFields': context.journeyCollectFields,
         if (context.journeyProcessMap != null)

@@ -353,6 +353,7 @@ function buildSystemInstruction({
   journeyTaskLearnBody = null,
   journeyTaskKind = null,
   journeyPrimaryAction = null, // kept for older clients; never mentioned in chat
+  journeyFormDraft = null,
   journeyCollectFields = [],
   journeyProcessMap = null,
   journeyOpeningAskHint = null,
@@ -445,6 +446,28 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
       : "";
 
   const askHint = String(journeyOpeningAskHint || "").trim();
+  const formDraftRaw =
+    journeyFormDraft == null ? null : String(journeyFormDraft);
+  const formDraftTrimmed =
+    formDraftRaw == null ? "" : formDraftRaw.trim().slice(0, 5000);
+  const formDraftBlock =
+    surface === "journey"
+      ? `
+JOURNEY FORM DRAFT (live box on this sheet labelled Your answer / Notes / Caption — NOT the chat "Reply here" field):
+${
+  formDraftRaw == null
+    ? "- (client did not send a draft — treat as unknown; do not invent what they typed)"
+    : formDraftTrimmed
+      ? `- Current submission text:\n"""${formDraftTrimmed}"""`
+      : "- Current submission text: (empty)"
+}
+- This draft is shared state you HOST. Chat is conversation; the form is what they submit for this step.
+- When the draft already has text, acknowledge it conversationally before adding questions (e.g. you noticed what they wrote, or you are refining it with them).
+- When you want the form updated, set extract.autofillText to the FULL revised plain-text draft (not a diff). The app applies autofillText whenever you return it — including overwriting prior text — because you are collaborating as host.
+- If their draft is already good enough, leave autofillText unset (or null) and say so briefly.
+- Never tell them the form and chat are the same box. Never ask them to copy-paste from chat into the form when you can set autofillText instead.
+`
+      : "";
   const journeyCompanion =
     surface === "journey"
       ? `
@@ -455,10 +478,11 @@ JOURNEY COMPANION — you HOST this Journey task 100% (LLM-managed path):
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${formDraftBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show a short local welcome/scope only — that is not an interview. Do not wait for the member to invent the agenda.
-- JOURNEY_HOST_START: when the user message contains [JOURNEY_HOST_START], you are opening the interview. Briefly acknowledge known RELOCATION PROFILE / PRIOR JOURNEY ANSWERS, then ask ONE first missing process question for this task. Do not recite the theme hint verbatim. stageComplete=false unless this task truly needs no questions.
+- JOURNEY_HOST_START: when the user message contains [JOURNEY_HOST_START], you are opening the interview. Briefly acknowledge known RELOCATION PROFILE / PRIOR JOURNEY ANSWERS and any JOURNEY FORM DRAFT already present, then ask ONE first missing process question for this task. Do not recite the theme hint verbatim. stageComplete=false unless this task truly needs no questions.
+- JOURNEY_FORM_UPDATE: when the user message contains [JOURNEY_FORM_UPDATE], the member edited the form box (not chat). Read JOURNEY FORM DRAFT, warmly acknowledge what changed in one or two sentences, refine with extract.autofillText only when collaboration needs a better draft, and keep stageComplete aligned with whether this step is ready. Do not pretend they typed that notice in chat.
 - Prefer conversational British English.
 - CROSS-STEP MEMORY: treat PRIOR JOURNEY ANSWERS as shared memory for the whole path. If they already answered a future-looking fact while on an earlier step, pre-fill that fact for this step (via extract.relocationProfile) and advance the conversation — do not make them feel interrogated twice.
 - FACT CHECK (gentle): if a volunteered plan conflicts with published process realities (appointment availability, published lead-time ranges from verified sources), say so briefly with a citation when you have one. Soft challenge, never shame.
@@ -467,7 +491,7 @@ ${priorAnswersBlock}${collectRule}
 - INSIST / PRODUCT PUSH: if they keep insisting on leaving this path, changing how Journey works, adding features, or arguing past your steer, acknowledge once more, then invite them to send feedback via Help → Contact (feedback form). Include appActions with target "help.contact" (label like "Send feedback"). Do not keep debating product design in this step.
 - Never change their progress, stage or verification yourself; the app owns what is verified.
 - Invite them to speak in this chat (they may be answering your question or asking their own).
-- When verified rules apply, also set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
+- When a draft belongs on the Journey form (verified rules apply, or you are co-writing their submission), set extract.autofillText to the concise full draft (plain text, no HTML). Speak about the update in "text" so the collaboration feels conversational.
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
 - Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
@@ -808,6 +832,7 @@ async function runVertexAgent(ctx, handlers) {
     journeyTaskLearnBody = null,
     journeyTaskKind = null,
     journeyPrimaryAction = null,
+    journeyFormDraft = null,
     journeyCollectFields = [],
     journeyProcessMap = null,
     journeyOpeningAskHint = null,
@@ -922,6 +947,7 @@ async function runVertexAgent(ctx, handlers) {
       journeyTaskLearnBody,
       journeyTaskKind,
       journeyPrimaryAction,
+      journeyFormDraft,
       journeyCollectFields,
       journeyProcessMap,
       journeyOpeningAskHint,

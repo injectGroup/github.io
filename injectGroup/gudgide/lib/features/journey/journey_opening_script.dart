@@ -8,6 +8,13 @@ const kJourneyHostStartMessage =
     'profile facts, ask only the first missing process question for this '
     'task, and stay inside this step.';
 
+/// Synthetic notice when the member edits Your answer / Notes outside chat.
+/// Never shown as a user bubble — only the model reply is persisted.
+const kJourneyFormUpdateMessage =
+    '[JOURNEY_FORM_UPDATE] The member changed the Journey form draft '
+    '(Your answer / Notes). Read JOURNEY FORM DRAFT, acknowledge the change '
+    'conversationally, and set extract.autofillText only if you are revising it.';
+
 /// Local (zero Vertex) opening beats for a Journey task companion thread.
 ///
 /// Why: catalogue [JourneyTaskDef.whyItMatters] / [JourneyTaskDef.learnBody] are

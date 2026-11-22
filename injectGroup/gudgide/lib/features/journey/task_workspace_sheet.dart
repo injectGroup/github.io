@@ -23,6 +23,7 @@ import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
@@ -108,7 +109,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   int _revealingIndex = -1;
   _CompanionRevealPhase _revealPhase = _CompanionRevealPhase.text;
   Timer? _revealTimer;
+  Timer? _formDraftSyncTimer;
   bool _reduceMotion = false;
+
+  /// Last form draft text included in a companion ask (detect member edits).
+  String _formDraftSentToCompanion = '';
 
   JourneyTaskDef get def => widget.task.def;
 
@@ -131,6 +136,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   void initState() {
     super.initState();
     _text = TextEditingController(text: widget.task.submissionText);
+    _formDraftSentToCompanion = widget.task.submissionText.trim();
     _companionInput = TextEditingController();
     _fileUrl = widget.task.attachedFileUrl.isEmpty
         ? null
@@ -140,6 +146,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     _companionProcessReady =
         widget.task.submissionText.trim().isNotEmpty ||
         widget.task.attachedFileUrl.trim().isNotEmpty;
+    // Why: companion must learn about form edits even when chat is idle.
+    _text.addListener(_onFormDraftChanged);
     // Why: companion opens immediately with structured welcome beats.
     _companionOpen = true;
     _restoreCompanionHistory();
@@ -265,6 +273,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       journeyTaskWhy: def.whyItMatters,
       journeyTaskLearnBody: def.learnBody,
       journeyTaskKind: def.kind.name,
+      // Why: empty string is intentional — companion must see cleared drafts too.
+      journeyFormDraft: _text.text,
       journeyCollectFields: resolveJourneyCollectFields(def),
       journeyProcessMap: JourneyCatalog.processMapForCompanion(
         pathway: widget.session.pathway,
@@ -272,6 +282,95 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       ),
       journeyOpeningAskHint: def.openingAsk,
     );
+  }
+
+  bool get _hasSubmissionForm =>
+      def.kind == JourneyTaskKind.submitText ||
+      def.kind == JourneyTaskKind.submitFile ||
+      def.kind == JourneyTaskKind.calculator;
+
+  /// Applies companion autofill whenever returned — LLM hosts the form draft.
+  void _applyAutofillFromCompanion(String? autofill) {
+    final draft = autofill?.trim();
+    if (draft == null || draft.isEmpty) return;
+    final plain = aiMessagePlainText(draft);
+    _text.text = plain;
+    _formDraftSentToCompanion = plain.trim();
+  }
+
+  void _onFormDraftChanged() {
+    if (!_hasSubmissionForm) return;
+    _formDraftSyncTimer?.cancel();
+    _formDraftSyncTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      unawaited(_syncFormDraftWithCompanion());
+    });
+  }
+
+  /// Quiet turn so the host notices form edits without waiting for chat Send.
+  Future<void> _syncFormDraftWithCompanion() async {
+    if (!mounted || !_hasSubmissionForm) return;
+    if (_companionBusy || !_companionOpen) return;
+    if (_revealingIndex >= 0) return;
+    // Why: wait until the host bootstrap finished so we do not race the opener.
+    if (journeyNeedsHostBootstrap(_history)) return;
+    final draft = _text.text.trim();
+    if (draft == _formDraftSentToCompanion) return;
+
+    final allowed = await ensureAiConsent(context: context, rag: _rag);
+    if (!mounted || !allowed) return;
+    if (_companionBusy) return;
+    if (_text.text.trim() == _formDraftSentToCompanion) return;
+
+    setState(() {
+      _companionBusy = true;
+      _error = null;
+    });
+    _formDraftSentToCompanion = _text.text.trim();
+    try {
+      final reply = await _rag.ask(
+        kJourneyFormUpdateMessage,
+        context: _journeyAskContext(history: List.from(_history)),
+      );
+      if (!mounted) return;
+      var modelText = reply.text.trim();
+      if (modelText.isEmpty) {
+        modelText =
+            'Thanks — I can see your notes for this step. Tell me if you '
+            'want me to tighten them.';
+      }
+      final autofill = reply.extract?['autofillText']?.trim();
+      if (autofill != null && autofill.isNotEmpty) {
+        modelText =
+            '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
+        _applyAutofillFromCompanion(autofill);
+      }
+      if (reply.offline && !modelText.contains('offline')) {
+        modelText = '$modelText\n\n(Limited connection — cached guidance.)';
+      }
+      final processReady =
+          reply.stageComplete || (autofill != null && autofill.isNotEmpty);
+      setState(() {
+        _history.add({'role': 'model', 'text': modelText});
+        _companionAppActions = reply.appActions;
+        _companionBusy = false;
+        if (processReady) {
+          _companionProcessReady = true;
+        }
+        if (reply.workspaceActions.isNotEmpty) {
+          _workspaceActions = reply.workspaceActions;
+        }
+      });
+      await _persistCompanionHistory();
+    } catch (e) {
+      debugPrint('journey_form_draft_sync_failed: $e');
+      if (!mounted) return;
+      setState(() => _companionBusy = false);
+    } finally {
+      if (mounted && _companionBusy) {
+        setState(() => _companionBusy = false);
+      }
+    }
   }
 
   /// First live companion turn: LLM asks the first process question.
@@ -335,10 +434,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
-        if (_text.text.trim().isEmpty) {
-          _text.text = aiMessagePlainText(autofill);
-        }
+        _applyAutofillFromCompanion(autofill);
       }
+      _formDraftSentToCompanion = _text.text.trim();
       final processReady =
           reply.stageComplete || (autofill != null && autofill.isNotEmpty);
       setState(() {
@@ -427,6 +525,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   @override
   void dispose() {
     _revealTimer?.cancel();
+    _formDraftSyncTimer?.cancel();
+    _text.removeListener(_onFormDraftChanged);
     _text.dispose();
     _companionInput.dispose();
     super.dispose();
@@ -866,16 +966,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
+        // Why: companion hosts the form — apply even when the member already typed.
+        _applyAutofillFromCompanion(autofill);
       }
+      _formDraftSentToCompanion = _text.text.trim();
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
       _history.add({'role': 'model', 'text': modelText});
-      if (autofill != null &&
-          autofill.isNotEmpty &&
-          _text.text.trim().isEmpty) {
-        _text.text = aiMessagePlainText(autofill);
-      }
       // Why: stageComplete = process done (incl. “already passed”); draft also unlocks.
       final processReady =
           reply.stageComplete || (autofill != null && autofill.isNotEmpty);
@@ -992,6 +1090,19 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     }
   }
 
+  String get _submissionSectionTitle {
+    switch (def.kind) {
+      case JourneyTaskKind.calculator:
+        return 'Your notes for this step';
+      case JourneyTaskKind.submitFile:
+        return 'Your upload for this step';
+      case JourneyTaskKind.submitText:
+      case JourneyTaskKind.learn:
+      case JourneyTaskKind.advisorCheckpoint:
+        return 'Your answer for this step';
+    }
+  }
+
   List<Widget> _inputSection(ThemeData theme) {
     switch (def.kind) {
       case JourneyTaskKind.learn:
@@ -1003,6 +1114,36 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
             style: GudGideChromeText.body(context),
           ),
         ];
+      case JourneyTaskKind.calculator:
+      case JourneyTaskKind.submitText:
+      case JourneyTaskKind.submitFile:
+        return [
+          AppSectionCard(
+            title: _submissionSectionTitle,
+            bottomPadding: 14,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'This box is what you submit for this step — not the chat. '
+                  'Reply here talks with your companion; they can see and refine '
+                  'this draft with you.',
+                  style: GudGideChromeText.description(context),
+                ),
+                const SizedBox(height: 12),
+                ..._submissionFields(theme),
+              ],
+            ),
+          ),
+        ];
+    }
+  }
+
+  List<Widget> _submissionFields(ThemeData theme) {
+    switch (def.kind) {
+      case JourneyTaskKind.learn:
+      case JourneyTaskKind.advisorCheckpoint:
+        return const [];
       case JourneyTaskKind.calculator:
         // Why: a single chip is not a choice — companion + notes cover intent.
         final trackOptions = _trackOptions();

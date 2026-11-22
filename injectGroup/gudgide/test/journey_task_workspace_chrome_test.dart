@@ -118,5 +118,38 @@ void main() {
       isTrue,
       reason: 'Filled primary CTA must stay disabled until companion ready',
     );
+    expect(
+      source.contains('journeyFormDraft:'),
+      isTrue,
+      reason: 'Companion asks must send live Your answer / Notes draft',
+    );
+    expect(
+      source.contains('_applyAutofillFromCompanion'),
+      isTrue,
+      reason: 'Companion autofill must apply even when the form already has text',
+    );
+    expect(
+      RegExp(
+        r'if\s*\(\s*_text\.text\.trim\(\)\.isEmpty\s*\)\s*\{\s*_text\.text\s*=',
+      ).hasMatch(source),
+      isFalse,
+      reason: 'Must not gate autofill on an empty form only',
+    );
+    expect(
+      source.contains('AppSectionCard'),
+      isTrue,
+      reason: 'Submission fields must sit in AppSectionCard distinct from chat',
+    );
+    expect(
+      source.contains('Your answer for this step') ||
+          source.contains('_submissionSectionTitle'),
+      isTrue,
+      reason: 'Submission section title must distinguish form from Reply here',
+    );
+    expect(
+      source.contains('kJourneyFormUpdateMessage'),
+      isTrue,
+      reason: 'Idle form edits must notify the companion host',
+    );
   });
 }
