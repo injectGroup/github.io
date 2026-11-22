@@ -406,7 +406,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               title: 'Notes',
               child: Text(
                 'Capture research for housing, courses, and bank tips. '
-                'Paste & Organize removes personal details before saving.',
+                'Paste, Save, or Organize (sparkle) — Organize tags topics '
+                'and removes personal details. Journey step drafts land here '
+                'when you finish a step.',
               ),
             ),
             const SizedBox(height: 8),

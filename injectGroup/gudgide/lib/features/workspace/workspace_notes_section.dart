@@ -47,7 +47,20 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
 
   Future<void> _save({required bool organize}) async {
     final text = _body.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      // Why: Organize/Save looked broken when the draft was empty (silent return).
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            organize
+                ? 'Type or paste a note first — Organize tags topics and removes personal details.'
+                : 'Type or paste a note first, then tap Save.',
+          ),
+        ),
+      );
+      _focus.requestFocus();
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -94,9 +107,38 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // Why: empty / note list above; composer pinned at bottom of the scratchpad card.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.notes.isEmpty)
+          _EmptyNotes(scheme: scheme)
+        else
+          ...widget.notes.asMap().entries.map((entry) {
+            final i = entry.key;
+            final n = entry.value;
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : Duration(milliseconds: 260 + (i * 35).clamp(0, 200)),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, child) => Opacity(
+                opacity: t,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - t) * 10),
+                  child: child,
+                ),
+              ),
+              child: _NoteCard(
+                note: n,
+                onDelete: () async {
+                  await widget.service.deleteNote(n.id);
+                },
+              ),
+            );
+          }),
+        const SizedBox(height: 14),
         AnimatedContainer(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
@@ -167,7 +209,8 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
             Expanded(
               child: IconButton.outlined(
                 onPressed: _busy ? null : () => _save(organize: true),
-                tooltip: 'Organize',
+                tooltip:
+                    'Organize — AI tags topics and removes personal details',
                 style: IconButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -192,34 +235,6 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
             style: TextStyle(color: scheme.error),
           ),
         ],
-        const SizedBox(height: 14),
-        if (widget.notes.isEmpty)
-          _EmptyNotes(scheme: scheme)
-        else
-          ...widget.notes.asMap().entries.map((entry) {
-            final i = entry.key;
-            final n = entry.value;
-            return TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : Duration(milliseconds: 260 + (i * 35).clamp(0, 200)),
-              curve: Curves.easeOutCubic,
-              builder: (context, t, child) => Opacity(
-                opacity: t,
-                child: Transform.translate(
-                  offset: Offset(0, (1 - t) * 10),
-                  child: child,
-                ),
-              ),
-              child: _NoteCard(
-                note: n,
-                onDelete: () async {
-                  await widget.service.deleteNote(n.id);
-                },
-              ),
-            );
-          }),
       ],
     );
   }
@@ -253,7 +268,8 @@ class _EmptyNotes extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Paste from chat or the web — we tag topics and remove personal details before saving.',
+            'Paste research below, or finish a Journey step to save that draft here. '
+            'Organize (sparkle) tags topics and strips personal details.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
