@@ -40,29 +40,6 @@ class WorkspaceGoalsSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: IconButton.filledTonal(
-                      onPressed: () => _createGoal(context),
-                      tooltip: 'New goal',
-                      style: IconButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        minimumSize: const Size(40, 40),
-                      ),
-                      icon: const AppIcon(
-                        GudgideIcon.add,
-                        filled: true,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             AppSectionCard(
               title: 'Your goals',
               bottomPadding: 14,
@@ -82,6 +59,29 @@ class WorkspaceGoalsSection extends StatelessWidget {
                         session: session,
                         service: service,
                       ),
+                  // Why: keep New goal next to empty-state guidance (and under the
+                  // list when goals exist) instead of a disconnected strip above.
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: IconButton.filledTonal(
+                          onPressed: () => _createGoal(context),
+                          tooltip: 'New goal',
+                          style: IconButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            minimumSize: const Size(40, 40),
+                          ),
+                          icon: const AppIcon(
+                            GudgideIcon.add,
+                            filled: true,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
