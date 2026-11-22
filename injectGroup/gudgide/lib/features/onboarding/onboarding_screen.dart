@@ -2980,9 +2980,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final canReturnToSignUp = _returning == null &&
         (_gateStage == _AccessGateStage.signIn ||
             _gateStage == _AccessGateStage.signInEmail);
-    // Why: text links share one wrapping row. Stacked buttons would push the
-    // composer below this panel's height cap on short screens / with the
-    // keyboard open, hiding Send.
+    final canSwitchEmail = _gateStage == _AccessGateStage.signIn;
+    final canBackToRemembered =
+        _gateStage == _AccessGateStage.signInEmail && _returning != null;
+    // Why: keep Forgot password + I’m new visible (high-frequency). Quieter
+    // paths share one More options menu so the composer stays above the fold.
     final links = <Widget>[
       if (canResetPassword)
         TextButton(
@@ -2993,44 +2995,75 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 : 'Send the reset link again',
           ),
         ),
-      if (_gateStage == _AccessGateStage.signIn)
-        TextButton(
-          onPressed: _accountBusy ? null : _chooseDifferentSignInEmail,
-          child: const Text('Use a different email'),
-        ),
-      if (_gateStage == _AccessGateStage.signInEmail && _returning != null)
-        TextButton(
-          onPressed: _accountBusy
-              ? null
-              : () => _useSignInEmail(_returning!.email, ''),
-          child: Text('Back to ${_returning!.email}'),
-        ),
       if (canReturnToSignUp)
         TextButton(
           onPressed: _accountBusy ? null : _backToSignUp,
           child: const Text('I’m new — create an account'),
         ),
-      if (canStartFresh)
-        TextButton(
-          onPressed: _accountBusy ? null : _startFresh,
-          child: const Text('Not you? Start fresh'),
-        ),
-      if (onSecretStage)
+      // Why: once help/chat mode is on, leave an obvious exit — do not bury it.
+      if (onSecretStage && _chatMode)
         TextButton(
           onPressed: _accountBusy
               ? null
-              : () => setState(() => _chatMode = !_chatMode),
+              : () => setState(() => _chatMode = false),
           child: Text(
-            _chatMode
-                ? (_gateStage == _AccessGateStage.password
-                    ? 'Back to password'
-                    : 'Back to sign in')
-                : _gateStage == _AccessGateStage.signIn
-                    ? 'I need help signing in'
-                    : 'Change my name or email',
+            _gateStage == _AccessGateStage.password
+                ? 'Back to password'
+                : 'Back to sign in',
           ),
         ),
     ];
+    final menuItems = <PopupMenuEntry<String>>[
+      if (canSwitchEmail)
+        const PopupMenuItem(
+          value: 'different_email',
+          child: Text('Use a different email'),
+        ),
+      if (canBackToRemembered)
+        PopupMenuItem(
+          value: 'back_remembered',
+          child: Text('Back to ${_returning!.email}'),
+        ),
+      if (canStartFresh)
+        const PopupMenuItem(
+          value: 'start_fresh',
+          child: Text('Not you? Start fresh'),
+        ),
+      if (onSecretStage && !_chatMode)
+        PopupMenuItem(
+          value: 'help_chat',
+          child: Text(
+            _gateStage == _AccessGateStage.signIn
+                ? 'I need help signing in'
+                : 'Change my name or email',
+          ),
+        ),
+    ];
+    if (menuItems.isNotEmpty) {
+      links.add(
+        PopupMenuButton<String>(
+          enabled: !_accountBusy,
+          tooltip: 'More options',
+          onSelected: (value) {
+            switch (value) {
+              case 'different_email':
+                _chooseDifferentSignInEmail();
+              case 'back_remembered':
+                _useSignInEmail(_returning!.email, '');
+              case 'start_fresh':
+                _startFresh();
+              case 'help_chat':
+                setState(() => _chatMode = true);
+            }
+          },
+          itemBuilder: (_) => menuItems,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Text('More options'),
+          ),
+        ),
+      );
+    }
     return [
       ..._retryActions(),
       if (_gateStage == _AccessGateStage.confirmDetails)
@@ -3044,7 +3077,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (links.isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,
-          child: Wrap(spacing: 4, children: links),
+          child: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: links),
         ),
     ];
   }

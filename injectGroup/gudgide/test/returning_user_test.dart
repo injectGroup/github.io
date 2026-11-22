@@ -154,6 +154,20 @@ Future<void> _send(WidgetTester tester, String text) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
+/// Opens More options then taps a buried sign-in action.
+///
+/// Why: no pumpAndSettle — onboarding may keep timers/animations alive.
+/// Menu items live in an overlay, so skip ensureVisible (it scrolls the wrong
+/// scrollable and the tap misses).
+Future<void> _tapMoreOption(WidgetTester tester, String label) async {
+  await tester.tap(find.text('More options'));
+  await tester.pump();
+  // Why: let the popup route finish opening before the item is hit-testable.
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(find.text(label).hitTestable());
+  await tester.pump();
+}
+
 Future<void> _tap(WidgetTester tester, String label) async {
   final target = find.text(label);
   await tester.ensureVisible(target);
@@ -559,7 +573,7 @@ void main() {
         (tester) async {
       final session = await _openSignIn(tester, auth: _authWithAda());
 
-      await _tap(tester, 'Not you? Start fresh');
+      await _tapMoreOption(tester, 'Not you? Start fresh');
       await tester.pump(_pastTypingIndicator);
 
       expect(find.textContaining('Ada'), findsNothing);
@@ -577,9 +591,9 @@ void main() {
         ..seedAccount(email: 'other@example.com', password: 'password456');
       final session = await _openSignIn(tester, auth: auth);
 
-      await _tap(tester, 'Use a different email');
+      await _tapMoreOption(tester, 'Use a different email');
       expect(find.text('Which email do you sign in with?'), findsOneWidget);
-      expect(find.text('Back to $_ada'), findsOneWidget);
+      expect(find.text('More options'), findsOneWidget);
 
       await _send(tester, 'other@example.com');
       expect(
@@ -595,8 +609,8 @@ void main() {
     testWidgets('can go back to the remembered account', (tester) async {
       final session = await _openSignIn(tester, auth: _authWithAda());
 
-      await _tap(tester, 'Use a different email');
-      await _tap(tester, 'Back to $_ada');
+      await _tapMoreOption(tester, 'Use a different email');
+      await _tapMoreOption(tester, 'Back to $_ada');
 
       expect(session.profile.email, _ada);
       expect(
@@ -618,7 +632,7 @@ void main() {
       ]);
       await _openSignIn(tester, auth: auth, guide: guide);
 
-      await _tap(tester, 'I need help signing in');
+      await _tapMoreOption(tester, 'I need help signing in');
       await _send(tester, 'I forgot my password');
 
       expect(auth.passwordResetsSentTo, [_ada]);
@@ -636,7 +650,7 @@ void main() {
       final guide = ScriptedRagClient([guideSays('Happy to help.')]);
       await _openSignIn(tester, auth: _authWithAda(), guide: guide);
 
-      await _tap(tester, 'I need help signing in');
+      await _tapMoreOption(tester, 'I need help signing in');
       await _send(tester, 'it keeps saying my password is wrong');
 
       final state = guide.contexts.single.onboardingState!;
@@ -664,7 +678,7 @@ void main() {
       ]);
       final session = await _openSignIn(tester, auth: auth, guide: guide);
 
-      await _tap(tester, 'I need help signing in');
+      await _tapMoreOption(tester, 'I need help signing in');
       await _send(tester, 'I actually use other@example.com');
 
       expect(session.profile.email, 'other@example.com');
@@ -690,7 +704,7 @@ void main() {
       ]);
       final session = await _openSignIn(tester, auth: _authWithAda(), guide: guide);
 
-      await _tap(tester, 'I need help signing in');
+      await _tapMoreOption(tester, 'I need help signing in');
       await _send(tester, 'use my other email');
 
       expect(session.profile.email, _ada);
@@ -704,7 +718,7 @@ void main() {
       ]);
       await _openSignIn(tester, auth: _authWithAda(), guide: guide);
 
-      await _tap(tester, 'I need help signing in');
+      await _tapMoreOption(tester, 'I need help signing in');
       await _send(tester, 'help');
       expect(find.text('Retry'), findsOneWidget);
 

@@ -25,6 +25,26 @@ Future<void> _passColdStart(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// After Log in: wait for async consent lookup, agree if shown, then email.
+Future<void> _reachSignInEmailAfterLogIn(WidgetTester tester) async {
+  var agreed = false;
+  for (var i = 0; i < 60; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    if (find
+        .textContaining('What email do you sign in with?')
+        .evaluate()
+        .isNotEmpty) {
+      return;
+    }
+    if (!agreed &&
+        find.widgetWithText(FilledButton, 'I agree').evaluate().isNotEmpty) {
+      await tester.tap(find.widgetWithText(FilledButton, 'I agree'));
+      agreed = true;
+    }
+  }
+  fail('Sign-in email prompt (or AI consent) did not appear after Log in');
+}
+
 Future<void> _passAiLaunch(WidgetTester tester) async {
   expect(find.text('Your AI companion for the diaspora'), findsNothing);
   expect(find.text(GudGideLegal.brandCaption), findsNothing);
@@ -1180,6 +1200,7 @@ void main() {
 
   testWidgets('welcome Log in asks for the sign-in email, skipping sign-up',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,
@@ -1189,10 +1210,9 @@ void main() {
     );
     await _passColdStart(tester);
 
-    await tester.tap(find.text('Log in'));
-    // Why: the first frame builds onboarding; its post-frame start adds the prompt.
-    await tester.pump();
-    await tester.pump();
+    // Why: Log in shares a compact footer row with Legal under Continue.
+    await tester.tap(find.widgetWithText(TextButton, 'Log in'));
+    await _reachSignInEmailAfterLogIn(tester);
 
     expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
     expect(find.textContaining('Share my location'), findsNothing);
@@ -1201,6 +1221,7 @@ void main() {
 
   testWidgets('onboarding shows Log in as a link and opens the email prompt',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,
@@ -1214,7 +1235,7 @@ void main() {
 
     expect(find.widgetWithText(OutlinedButton, 'Log in'), findsNothing);
     await tester.tap(find.widgetWithText(TextButton, 'Log in'));
-    await tester.pump();
+    await _reachSignInEmailAfterLogIn(tester);
 
     expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
     // Why: the tapped "Log in" also appears as the user's chat bubble, so look
@@ -1224,6 +1245,7 @@ void main() {
 
   testWidgets('Log in link works during the welcome intro and stops it',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,
@@ -1237,7 +1259,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     await tester.tap(find.widgetWithText(TextButton, 'Log in'));
-    await tester.pump();
+    await _reachSignInEmailAfterLogIn(tester);
     expect(find.textContaining('What email do you sign in with?'), findsOneWidget);
 
     // The rest of the scripted intro must not resume.
@@ -1248,6 +1270,7 @@ void main() {
 
   testWidgets('welcome footer is one Legal link that lists the documents',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       GudGideApp(
         firebaseReady: false,

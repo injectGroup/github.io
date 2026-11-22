@@ -5,9 +5,9 @@ import 'package:gudgide/widgets/app_icon.dart';
 
 /// One "Legal" link that lists every legal document.
 ///
-/// Why: four separate links filled the welcome / onboarding footer and left no
-/// room for a Log in button. Company trading / operator identity lives in the
-/// legal docs and help/support — not repeated here.
+/// Why: four separate links filled the footer. Launch and onboarding pass a
+/// compact Log in TextButton in [links] so Log in and Legal share one centered
+/// row under the primary CTA. Company identity lives in the docs — not here.
 class LegalFooter extends StatelessWidget {
   const LegalFooter({
     super.key,

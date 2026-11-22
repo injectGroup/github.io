@@ -81,8 +81,8 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
       begin: reduceMotion ? Offset.zero : const Offset(0, 0.06),
       end: Offset.zero,
     ).animate(fade);
-    // Why: the Log in button needs ~60px more. On short screens tighten the
-    // spacing and shrink the avatar so the sign-in button still fits.
+    // Why: short screens tighten spacing and shrink the avatar so Continue
+    // plus the compact Log in · Legal row still fit without scroll.
     final compact = MediaQuery.sizeOf(context).height < 700;
 
     return Scaffold(
@@ -145,26 +145,25 @@ class _AiLaunchScreenState extends State<AiLaunchScreen>
                 ),
               ),
             ),
-            // Why: keep the CTA outside the fade so it stays hittable immediately
-            // (and in widget tests before the intro animation settles).
+            // Why: keep the primary CTA outside the fade so it stays hittable
+            // immediately (and in widget tests before the intro settles).
+            // Log in + Legal sit as one compact centered row under Continue so
+            // the AI path reads as primary and frees vertical space.
             Padding(
-              padding: EdgeInsets.fromLTRB(24, compact ? 4 : 8, 24, compact ? 4 : 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FilledButton(
-                    onPressed: widget.onContinue,
-                    child: const Text('Continue with AI guide'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: widget.onLogIn,
-                    child: const Text('Log in'),
-                  ),
-                ],
+              padding: EdgeInsets.fromLTRB(24, compact ? 4 : 8, 24, 0),
+              child: FilledButton(
+                onPressed: widget.onContinue,
+                child: const Text('Continue with AI guide'),
               ),
             ),
-            const LegalFooter(),
+            LegalFooter(
+              links: [
+                TextButton(
+                  onPressed: widget.onLogIn,
+                  child: const Text('Log in'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
