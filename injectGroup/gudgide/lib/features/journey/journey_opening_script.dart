@@ -4,78 +4,63 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// Synthetic kickoff the sheet sends to `ragChat` so the companion hosts the
 /// step. Never shown as a user bubble — only the model reply is persisted.
 const kJourneyHostStartMessage =
-    '[JOURNEY_HOST_START] You host this Journey step. Acknowledge known '
-    'profile facts, ask only the first missing process question for this '
-    'task, and stay inside this step.';
+    '[JOURNEY_HOST_START] You host this Journey step. Open with character '
+    '(callback, curiosity, or a short scene — never "Welcome to…"). '
+    'Acknowledge known facts, ask only the first missing process question, '
+    'and stay inside this step.';
 
-/// Synthetic notice when the member edits Your answer / Notes outside chat.
-/// Never shown as a user bubble — only the model reply is persisted.
-const kJourneyFormUpdateMessage =
-    '[JOURNEY_FORM_UPDATE] The member changed the Journey form draft '
-    '(Your answer / Notes). Read JOURNEY FORM DRAFT, acknowledge the change '
-    'conversationally, and set extract.autofillText only if you are revising it.';
-
-/// Local (zero Vertex) opening beats for a Journey task companion thread.
+/// True when any other Journey task already has companion chat.
 ///
-/// Why: catalogue [JourneyTaskDef.whyItMatters] / [JourneyTaskDef.learnBody] are
-/// script + RAG fuel — never sheet chrome. Structure is:
-/// welcome → scope. The companion LLM asks every process question after this
-/// (bootstrap via [kJourneyHostStartMessage]). Catalogue [JourneyTaskDef.openingAsk]
-/// is LLM fuel only — never a canned third beat.
+/// Why: the Journey is welcomed once; later steps cold-open without another
+/// "Welcome to…" so the path feels like one ongoing conversation.
+bool journeyHasPriorCompanionChat(
+  JourneyProgress? journey, {
+  String? excludeTaskId,
+}) {
+  if (journey == null) return false;
+  for (final task in journey.tasks) {
+    if (excludeTaskId != null && task.id == excludeTaskId) continue;
+    if (task.companionHistory.isNotEmpty) return true;
+    if (task.companionHostStarted) return true;
+  }
+  return false;
+}
+
+/// Local (zero Vertex) opening beats — lean by design.
+///
+/// - First companion chat in the whole Journey: at most one welcome beat
+///   (platform `openingWelcome` when set, else a short Journey greeting).
+/// - Later steps / backfill: **no** local beats — the LLM cold-opens.
+/// - Catalogue why / learnBody / openingAsk are LLM fuel only (never dumped
+///   as a second briefing before the host speaks).
 List<String> buildJourneyOpeningBeats({
   required JourneyTaskDef def,
   required bool isBackfill,
+  bool isFirstJourneyCompanion = true,
   Map<String, String> knownProfile = const {},
 }) {
-  // Why: [knownProfile] stays on the signature for callers; the LLM host turn
-  // uses harvest / prior answers for no-repeat questions.
-  final title = isBackfill ? 'catching up on this stage' : def.title.trim();
-  final customWelcome = isBackfill ? '' : (def.openingWelcome?.trim() ?? '');
-  final welcome = customWelcome.isNotEmpty
-      ? customWelcome
-      : title.isEmpty
-          ? 'Welcome to this Journey step.'
-          : 'Welcome to $title.';
+  // knownProfile kept for call-site stability; host turn uses harvest.
+  assert(() {
+    knownProfile;
+    return true;
+  }());
 
-  final scope = _scopeBeat(def);
-  return [welcome, scope];
+  if (isBackfill || !isFirstJourneyCompanion) {
+    return const [];
+  }
+
+  final customWelcome = def.openingWelcome?.trim() ?? '';
+  if (customWelcome.isNotEmpty) {
+    return [customWelcome];
+  }
+  // Why: one Journey-level greeting only — never "Welcome to {task title}".
+  return const [
+    'Good to have you here. I will walk this Journey with you, one step at '
+        'a time — ask me anything as we go.',
+  ];
 }
-
-String _scopeBeat(JourneyTaskDef def) {
-  final why = def.whyItMatters.trim();
-  final body = def.learnBody?.trim() ?? '';
-  // Why: catalogue whyItMatters is already a full sentence. Do not force
-  // "In this step we will " + lowercased lead — that produced broken chat
-  // like "we will your savings timeline shows…".
-  if (why.isEmpty && body.isEmpty) {
-    return 'In this step we will work through what you need for this '
-        'Journey process.';
-  }
-  final buffer = StringBuffer();
-  if (why.isNotEmpty) {
-    buffer.write(why);
-    if (!_endsWithSentencePunctuation(why)) {
-      buffer.write('.');
-    }
-  } else {
-    buffer.write('In this step we will cover the details for this process.');
-  }
-  if (body.isNotEmpty) {
-    buffer.write(' ');
-    buffer.write(body);
-    if (!_endsWithSentencePunctuation(body)) {
-      buffer.write('.');
-    }
-  }
-  return buffer.toString();
-}
-
-bool _endsWithSentencePunctuation(String text) =>
-    text.endsWith('.') || text.endsWith('!') || text.endsWith('?');
 
 /// True when [scope] is the old forced-stem join of [whyItMatters].
-///
-/// Used to heal persisted companionHistory written before the grammar fix.
 bool isLegacyForcedStemScopeBeat(String scope, String whyItMatters) {
   final why = whyItMatters.trim();
   if (why.isEmpty) return false;
@@ -85,79 +70,10 @@ bool isLegacyForcedStemScopeBeat(String scope, String whyItMatters) {
   return scope.contains(mangledCore);
 }
 
-/// Rewrites stale opening welcome / scope turns to match the current catalogue.
-///
-/// Also drops a legacy canned third-beat [JourneyTaskDef.openingAsk] when the
-/// member has not replied yet, so the LLM can host the first question instead.
-///
-/// Returns a new list when healed; otherwise returns [history] unchanged.
-List<Map<String, String>> healJourneyOpeningBeats({
-  required List<Map<String, String>> history,
-  required JourneyTaskDef def,
-  required bool isBackfill,
-  Map<String, String> knownProfile = const {},
-}) {
-  if (history.isEmpty) return history;
-  if (history.first['role'] != 'model') return history;
-
-  final beats = buildJourneyOpeningBeats(
-    def: def,
-    isBackfill: isBackfill,
-    knownProfile: knownProfile,
-  );
-  var changed = false;
-  final out = <Map<String, String>>[
-    for (final turn in history) Map<String, String>.from(turn),
-  ];
-
-  // Why: title rewrites (e.g. Self-funded fast-track → next steps) should
-  // refresh the welcome without wiping later user turns.
-  if (out[0]['text'] != beats[0] && _looksLikeWelcome(out[0]['text'] ?? '')) {
-    out[0]['text'] = beats[0];
-    changed = true;
-  }
-
-  if (out.length >= 2 && out[1]['role'] == 'model') {
-    final scope = out[1]['text'] ?? '';
-    final shouldHealScope = scope != beats[1] ||
-        isLegacyForcedStemScopeBeat(scope, def.whyItMatters);
-    if (shouldHealScope && scope != beats[1]) {
-      out[1]['text'] = beats[1];
-      changed = true;
-    }
-  }
-
-  // Why: older builds stored catalogue openingAsk as beat 3. Drop it before
-  // any user reply so the companion LLM owns the interview.
-  final userHasReplied = out.any((t) => t['role'] == 'user');
-  if (!userHasReplied &&
-      out.length >= 3 &&
-      out[2]['role'] == 'model' &&
-      _looksLikeLegacyCannedAsk(out[2]['text'] ?? '', def)) {
-    out.removeAt(2);
-    changed = true;
-  }
-
-  return changed ? out : history;
-}
-
-/// Backward-compatible alias — prefer [healJourneyOpeningBeats].
-List<Map<String, String>> healLegacyJourneyOpeningScope({
-  required List<Map<String, String>> history,
-  required JourneyTaskDef def,
-  required bool isBackfill,
-  Map<String, String> knownProfile = const {},
-}) =>
-    healJourneyOpeningBeats(
-      history: history,
-      def: def,
-      isBackfill: isBackfill,
-      knownProfile: knownProfile,
-    );
-
-bool _looksLikeWelcome(String text) {
+bool looksLikeJourneyWelcome(String text) {
   final t = text.trim().toLowerCase();
-  return t.startsWith('welcome to');
+  return t.startsWith('welcome to') ||
+      t.startsWith('good to have you here');
 }
 
 bool _looksLikeLegacyCannedAsk(String text, JourneyTaskDef def) {
@@ -165,7 +81,6 @@ bool _looksLikeLegacyCannedAsk(String text, JourneyTaskDef def) {
   if (t.isEmpty) return false;
   final ask = def.openingAsk?.trim() ?? '';
   if (ask.isNotEmpty && (t == ask || t == '$ask?')) return true;
-  // Why: brief personalised opens from the prior no-repeat patch.
   if (t.toLowerCase().startsWith('you mentioned ') && t.endsWith('?')) {
     return true;
   }
@@ -178,25 +93,127 @@ bool _looksLikeLegacyCannedAsk(String text, JourneyTaskDef def) {
   return false;
 }
 
-/// True when the thread still needs the companion LLM to ask the first question.
-bool journeyNeedsHostBootstrap(List<Map<String, String>> history) {
-  if (history.any((t) => t['role'] == 'user')) return false;
-  final models = history.where((t) => t['role'] == 'model').toList();
-  if (models.isEmpty) return true;
-  // Welcome (+ optional scope) only — no hosted question yet.
-  if (models.length <= 2) {
-    final last = models.last['text']?.trim() ?? '';
-    if (_looksLikeWelcome(last)) return true;
-    // Scope beats are statements, not interview questions — still bootstrap.
-    if (!last.endsWith('?')) return true;
-    return false;
+bool _looksLikeLegacyScopeBeat(String text, JourneyTaskDef def) {
+  final t = text.trim();
+  if (t.isEmpty) return false;
+  if (isLegacyForcedStemScopeBeat(t, def.whyItMatters)) return true;
+  final why = def.whyItMatters.trim();
+  if (why.isNotEmpty && t.startsWith(why.split(RegExp(r'\s+')).take(4).join(' '))) {
+    return true;
   }
   return false;
 }
 
-/// Builds a no-repeat gap hint for prompts / tests when profile facts are known.
-///
-/// The live companion owns wording; this is fuel, not a canned sheet beat.
+/// Heals legacy welcome/scope/canned-ask chrome; strips per-step Welcome when
+/// the Journey has already been welcomed elsewhere.
+List<Map<String, String>> healJourneyOpeningBeats({
+  required List<Map<String, String>> history,
+  required JourneyTaskDef def,
+  required bool isBackfill,
+  bool isFirstJourneyCompanion = true,
+  Map<String, String> knownProfile = const {},
+}) {
+  if (history.isEmpty) return history;
+  if (history.first['role'] != 'model') return history;
+
+  final userHasReplied = history.any((t) => t['role'] == 'user');
+  var changed = false;
+  final out = <Map<String, String>>[
+    for (final turn in history) Map<String, String>.from(turn),
+  ];
+
+  // Why: after the Journey-level welcome, drop leftover "Welcome to {title}"
+  // chrome on later tasks before the member has spoken.
+  if (!userHasReplied && (!isFirstJourneyCompanion || isBackfill)) {
+    while (out.isNotEmpty &&
+        out.first['role'] == 'model' &&
+        looksLikeJourneyWelcome(out.first['text'] ?? '')) {
+      out.removeAt(0);
+      changed = true;
+    }
+    while (out.isNotEmpty &&
+        out.first['role'] == 'model' &&
+        (_looksLikeLegacyScopeBeat(out.first['text'] ?? '', def) ||
+            _looksLikeLegacyCannedAsk(out.first['text'] ?? '', def))) {
+      out.removeAt(0);
+      changed = true;
+    }
+    return changed ? out : history;
+  }
+
+  final beats = buildJourneyOpeningBeats(
+    def: def,
+    isBackfill: isBackfill,
+    isFirstJourneyCompanion: isFirstJourneyCompanion,
+    knownProfile: knownProfile,
+  );
+
+  if (beats.isEmpty) {
+    return changed ? out : history;
+  }
+
+  if (out.isNotEmpty &&
+      out[0]['role'] == 'model' &&
+      out[0]['text'] != beats[0] &&
+      looksLikeJourneyWelcome(out[0]['text'] ?? '')) {
+    out[0]['text'] = beats[0];
+    changed = true;
+  }
+
+  // Drop legacy scope / canned ask that followed the welcome.
+  if (!userHasReplied && out.length >= 2 && out[1]['role'] == 'model') {
+    if (_looksLikeLegacyScopeBeat(out[1]['text'] ?? '', def) ||
+        _looksLikeLegacyCannedAsk(out[1]['text'] ?? '', def) ||
+        isLegacyForcedStemScopeBeat(out[1]['text'] ?? '', def.whyItMatters)) {
+      out.removeAt(1);
+      changed = true;
+    }
+  }
+  if (!userHasReplied &&
+      out.length >= 2 &&
+      out[1]['role'] == 'model' &&
+      _looksLikeLegacyCannedAsk(out[1]['text'] ?? '', def)) {
+    out.removeAt(1);
+    changed = true;
+  }
+
+  return changed ? out : history;
+}
+
+/// Backward-compatible alias — prefer [healJourneyOpeningBeats].
+List<Map<String, String>> healLegacyJourneyOpeningScope({
+  required List<Map<String, String>> history,
+  required JourneyTaskDef def,
+  required bool isBackfill,
+  bool isFirstJourneyCompanion = true,
+  Map<String, String> knownProfile = const {},
+}) =>
+    healJourneyOpeningBeats(
+      history: history,
+      def: def,
+      isBackfill: isBackfill,
+      isFirstJourneyCompanion: isFirstJourneyCompanion,
+      knownProfile: knownProfile,
+    );
+
+/// Whether the companion still needs to deliver the first hosted question.
+bool journeyNeedsHostBootstrap({
+  required List<Map<String, String>> history,
+  bool companionHostStarted = false,
+}) {
+  if (companionHostStarted) return false;
+  if (history.any((t) => t['role'] == 'user')) return false;
+  // Only welcome chrome (or empty) → still need the host open.
+  final models = history.where((t) => t['role'] == 'model').toList();
+  if (models.isEmpty) return true;
+  if (models.every((t) => looksLikeJourneyWelcome(t['text'] ?? ''))) {
+    return true;
+  }
+  // Any non-welcome model line means the host already spoke (or legacy ask).
+  return false;
+}
+
+/// Gap hint for prompts / tests when profile facts are known (LLM fuel only).
 String? personaliseJourneyOpeningAsk({
   required JourneyTaskDef def,
   required Map<String, String> knownProfile,

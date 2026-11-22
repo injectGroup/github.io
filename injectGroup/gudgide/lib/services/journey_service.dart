@@ -944,6 +944,7 @@ class JourneyService {
       'companionHistory': [
         for (final turn in task.companionHistory) turn.toFirestore(),
       ],
+      'companionHostStarted': task.companionHostStarted,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }

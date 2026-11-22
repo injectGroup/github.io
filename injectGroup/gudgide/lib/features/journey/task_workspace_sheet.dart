@@ -123,6 +123,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         excludeTaskId: widget.task.id,
       );
 
+  /// First companion chat in the whole Journey may welcome once; later steps cold-open.
+  bool get _isFirstJourneyCompanion => !journeyHasPriorCompanionChat(
+        widget.session.journey,
+        excludeTaskId: widget.task.id,
+      );
+
   bool get _isLearnBriefing =>
       def.kind == JourneyTaskKind.learn && !widget.isBackfill;
 
@@ -148,16 +154,19 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         widget.task.attachedFileUrl.trim().isNotEmpty;
     // Why: companion must learn about form edits even when chat is idle.
     _text.addListener(_onFormDraftChanged);
-    // Why: companion opens immediately with structured welcome beats.
+    // Why: companion opens immediately; local welcome at most once per Journey.
     _companionOpen = true;
     _restoreCompanionHistory();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reduceMotion = MediaQuery.disableAnimationsOf(context);
-      // Why: only first open (no saved thread) plays welcome → scope, then LLM hosts.
+      // Why: first open plays lean local beats (or none), then LLM hosts.
       if (widget.task.companionHistory.isEmpty && _history.isEmpty) {
         _startOpeningReveal();
-      } else if (journeyNeedsHostBootstrap(_history)) {
+      } else if (journeyNeedsHostBootstrap(
+        history: _history,
+        companionHostStarted: widget.task.companionHostStarted,
+      )) {
         unawaited(_bootstrapCompanionHost());
       }
     });
@@ -169,12 +178,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       for (final turn in widget.task.companionHistory)
         {'role': turn.role, 'text': turn.text},
     ];
-    // Why: refresh stale welcome/scope/trigger when catalogue copy or
-    // openingAsk changes (also heals legacy "we will …" scope joins).
+    // Why: strip repeated Welcome / legacy scope on later steps.
     final healed = healJourneyOpeningBeats(
       history: restored,
       def: def,
       isBackfill: widget.isBackfill,
+      isFirstJourneyCompanion: _isFirstJourneyCompanion,
       knownProfile: _knownProfile,
     );
     _history.addAll(healed);
@@ -221,8 +230,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     final beats = buildJourneyOpeningBeats(
       def: def,
       isBackfill: widget.isBackfill,
+      isFirstJourneyCompanion: _isFirstJourneyCompanion,
       knownProfile: _knownProfile,
     );
+    if (beats.isEmpty) {
+      unawaited(_bootstrapCompanionHost());
+      return;
+    }
     _playBeats(beats, index: 0);
   }
 
@@ -313,7 +327,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     if (_companionBusy || !_companionOpen) return;
     if (_revealingIndex >= 0) return;
     // Why: wait until the host bootstrap finished so we do not race the opener.
-    if (journeyNeedsHostBootstrap(_history)) return;
+    if (journeyNeedsHostBootstrap(
+      history: _history,
+      companionHostStarted: widget.task.companionHostStarted,
+    )) {
+      return;
+    }
     final draft = _text.text.trim();
     if (draft == _formDraftSentToCompanion) return;
 
@@ -373,10 +392,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     }
   }
 
-  /// First live companion turn: LLM asks the first process question.
+  /// First live companion turn: LLM cold-opens with character + first question.
   Future<void> _bootstrapCompanionHost() async {
     if (!mounted || _companionBusy) return;
-    if (!journeyNeedsHostBootstrap(_history)) return;
+    if (!journeyNeedsHostBootstrap(
+      history: _history,
+      companionHostStarted: widget.task.companionHostStarted,
+    )) {
+      return;
+    }
 
     final allowed = await ensureAiConsent(context: context, rag: _rag);
     if (!mounted) return;
@@ -385,8 +409,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         _history.add({
           'role': 'model',
           'text':
-              'When you are ready, reply here and I will guide you through '
-              'this step.',
+              'Whenever you are ready, reply here and I will pick this up '
+              'with you.',
         });
         _error = null;
       });
@@ -407,6 +431,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           def.openingAsk?.trim() ??
           '';
       final kickoff = StringBuffer(kJourneyHostStartMessage);
+      kickoff.write(
+        _isFirstJourneyCompanion
+            ? ' This is their first Journey companion open — warmth is fine, '
+                'but still avoid a stiff "Welcome to {title}".'
+            : ' They already received the Journey welcome earlier — cold-open '
+                'this step; do not welcome them again.',
+      );
       if (known.isNotEmpty) {
         kickoff.write(' Known facts:');
         for (final e in known.entries.take(8)) {
@@ -425,7 +456,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       var modelText = reply.text.trim();
       if (modelText.isEmpty) {
         modelText =
-            'What would you like to cover first for this step?';
+            'Shall we dig into this step — what is on your mind for it?';
       }
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
@@ -441,6 +472,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
           reply.stageComplete || (autofill != null && autofill.isNotEmpty);
       setState(() {
         _history.add({'role': 'model', 'text': modelText});
+        widget.task.companionHostStarted = true;
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) {
@@ -471,9 +503,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         _history.add({
           'role': 'model',
           'text':
-              'I am ready when you are — reply here and I will guide you '
-              'through this step.',
+              'I am with you on this step — reply when you are ready and we '
+              'will dig in.',
         });
+        widget.task.companionHostStarted = true;
         _error = null;
       });
       await _persistCompanionHistory();

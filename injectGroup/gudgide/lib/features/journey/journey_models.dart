@@ -269,6 +269,7 @@ class JourneyTaskState {
     this.attachedFileUrl = '',
     this.aiAuditFeedback = '',
     this.completedAt,
+    this.companionHostStarted = false,
     List<JourneyCompanionTurn>? companionHistory,
   }) : companionHistory = companionHistory ?? [];
 
@@ -279,6 +280,11 @@ class JourneyTaskState {
   String attachedFileUrl;
   String aiAuditFeedback;
   DateTime? completedAt;
+
+  /// True after the companion LLM delivered this step's first hosted question.
+  ///
+  /// Why: avoids re-bootstrapping from punctuation heuristics on reopen.
+  bool companionHostStarted;
 
   /// Per-task companion thread (survives refresh). Cap when appending.
   List<JourneyCompanionTurn> companionHistory;
@@ -295,6 +301,7 @@ class JourneyTaskState {
       attachedFileUrl: '${data['attachedFileUrl'] ?? ''}',
       aiAuditFeedback: '${data['aiAuditFeedback'] ?? ''}',
       completedAt: _parseTime(data['completedAt']),
+      companionHostStarted: data['companionHostStarted'] == true,
       companionHistory: _parseCompanionHistory(data['companionHistory']),
     );
   }
@@ -311,6 +318,7 @@ class JourneyTaskState {
         'aiAuditFeedback': aiAuditFeedback,
         if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
         'whyItMatters': def.whyItMatters,
+        'companionHostStarted': companionHostStarted,
         'companionHistory': [
           for (final turn in companionHistory) turn.toFirestore(),
         ],

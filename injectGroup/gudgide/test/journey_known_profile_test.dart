@@ -53,11 +53,16 @@ void main() {
     final beats = buildJourneyOpeningBeats(
       def: shortlist,
       isBackfill: false,
+      isFirstJourneyCompanion: false,
       knownProfile: known,
     );
-    expect(beats, hasLength(2));
-    expect(journeyNeedsHostBootstrap([
-      for (final b in beats) {'role': 'model', 'text': b},
-    ]), isTrue);
+    expect(beats, isEmpty);
+    expect(
+      journeyNeedsHostBootstrap(
+        history: const [],
+        companionHostStarted: false,
+      ),
+      isTrue,
+    );
   });
 }
