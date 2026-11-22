@@ -90,151 +90,48 @@ class WorkspaceGoalsSection extends StatelessWidget {
     );
   }
 
-  Future<void> _createGoal(BuildContext context) async {
-    var type = WorkspaceGoalType.relocateSelfFund;
-    final titleCtrl = TextEditingController();
-    final amountCtrl = TextEditingController();
-    final strategyCtrl = TextEditingController(
-      text:
-          'Save steadily toward this target using amounts I track myself. '
-          'Review monthly and adjust if income or costs change.',
-    );
-    final assumptionsCtrl = TextEditingController(
-      text: 'Figures are my estimates; not official visa thresholds.',
-    );
-    final altsCtrl = TextEditingController(
-      text: 'If savings slow: cut costs, delay the target date, or pause and reassess.',
-    );
-    final ok = await showDialog<bool>(
+  /// Near-full-height sheet — same language as Documents “Add other”.
+  Future<T?> _showTallSheet<T>(
+    BuildContext context, {
+    required WidgetBuilder builder,
+  }) {
+    return showModalBottomSheet<T>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setLocal) {
-            return AlertDialog(
-              title: const Text('New goal'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<WorkspaceGoalType>(
-                      // ignore: deprecated_member_use
-                      value: type,
-                      decoration: const InputDecoration(labelText: 'Type'),
-                      items: [
-                        for (final t in WorkspaceGoalType.values)
-                          DropdownMenuItem(
-                            value: t,
-                            child: Text(switch (t) {
-                              WorkspaceGoalType.relocateSelfFund =>
-                                'Relocation savings',
-                              WorkspaceGoalType.houseDeposit => 'House deposit',
-                              WorkspaceGoalType.car => 'Car',
-                              WorkspaceGoalType.holiday => 'Holiday',
-                              WorkspaceGoalType.other => 'Other',
-                            }),
-                          ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setLocal(() => type = v);
-                      },
-                    ),
-                    TextField(
-                      controller: titleCtrl,
-                      maxLength: 80,
-                      buildCounter: nearLimitCounter,
-                      decoration: const InputDecoration(
-                        labelText: 'Title',
-                        hintText: 'e.g. UK move fund',
-                      ),
-                    ),
-                    TextField(
-                      controller: amountCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Target amount (optional)',
-                        hintText: 'e.g. 12000',
-                      ),
-                    ),
-                    TextField(
-                      controller: strategyCtrl,
-                      maxLines: 3,
-                      maxLength: 800,
-                      buildCounter: nearLimitCounter,
-                      decoration: const InputDecoration(
-                        labelText: 'Strategy (your words)',
-                      ),
-                    ),
-                    TextField(
-                      controller: assumptionsCtrl,
-                      maxLines: 2,
-                      maxLength: 400,
-                      buildCounter: nearLimitCounter,
-                      decoration: const InputDecoration(
-                        labelText: 'Assumptions',
-                      ),
-                    ),
-                    TextField(
-                      controller: altsCtrl,
-                      maxLines: 2,
-                      maxLength: 400,
-                      buildCounter: nearLimitCounter,
-                      decoration: const InputDecoration(
-                        labelText: 'If things change',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'We will add a calendar check-in. This does not assess visa '
-                      'eligibility or recommend a route.',
-                      style: Theme.of(ctx).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
+        final height = MediaQuery.sizeOf(ctx).height;
+        final inset = MediaQuery.viewInsetsOf(ctx).bottom;
+        return Padding(
+          padding: EdgeInsets.only(bottom: inset),
+          child: SizedBox(
+            height: height * 0.92,
+            child: builder(ctx),
+          ),
         );
       },
     );
-    final title = titleCtrl.text.trim();
-    final amount = double.tryParse(amountCtrl.text.trim());
-    final strategy = strategyCtrl.text.trim();
-    final assumptions = assumptionsCtrl.text.trim();
-    final alts = altsCtrl.text.trim();
-    titleCtrl.dispose();
-    amountCtrl.dispose();
-    strategyCtrl.dispose();
-    assumptionsCtrl.dispose();
-    altsCtrl.dispose();
-    if (ok != true || !context.mounted) return;
-    if (title.isEmpty || strategy.isEmpty) {
-      TopNoticeMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add a title and strategy first.')),
-      );
-      return;
-    }
+  }
+
+  Future<void> _createGoal(BuildContext context) async {
+    final draft = await _showTallSheet<_NewGoalDraft>(
+      context,
+      builder: (ctx) => const _NewGoalSheet(),
+    );
+    if (draft == null || !context.mounted) return;
     try {
       await service.createGoalWithPlan(
         session: session,
-        type: type,
-        title: title,
-        targetAmount: amount,
-        strategySummary: strategy,
-        assumptions: assumptions.isEmpty ? const [] : [assumptions],
-        alternativePaths: alts.isEmpty ? const [] : [alts],
-        contingencyNotes: alts,
+        type: draft.type,
+        title: draft.title,
+        targetAmount: draft.targetAmount,
+        strategySummary: draft.strategy,
+        assumptions:
+            draft.assumptions.isEmpty ? const [] : [draft.assumptions],
+        alternativePaths:
+            draft.alternatives.isEmpty ? const [] : [draft.alternatives],
+        contingencyNotes: draft.alternatives,
       );
       if (!context.mounted) return;
       TopNoticeMessenger.of(context).showSnackBar(
@@ -249,6 +146,242 @@ class WorkspaceGoalsSection extends StatelessWidget {
         const SnackBar(content: Text('Could not save goal.')),
       );
     }
+  }
+}
+
+class _NewGoalDraft {
+  const _NewGoalDraft({
+    required this.type,
+    required this.title,
+    required this.targetAmount,
+    required this.strategy,
+    required this.assumptions,
+    required this.alternatives,
+  });
+
+  final WorkspaceGoalType type;
+  final String title;
+  final double? targetAmount;
+  final String strategy;
+  final String assumptions;
+  final String alternatives;
+}
+
+/// Tall New goal form — wide fields, Documents Add-other sheet density.
+class _NewGoalSheet extends StatefulWidget {
+  const _NewGoalSheet();
+
+  @override
+  State<_NewGoalSheet> createState() => _NewGoalSheetState();
+}
+
+class _NewGoalSheetState extends State<_NewGoalSheet> {
+  var _type = WorkspaceGoalType.relocateSelfFund;
+  late final TextEditingController _title;
+  late final TextEditingController _amount;
+  late final TextEditingController _strategy;
+  late final TextEditingController _assumptions;
+  late final TextEditingController _alts;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = TextEditingController();
+    _amount = TextEditingController();
+    _strategy = TextEditingController(
+      text:
+          'Save steadily toward this target using amounts I track myself. '
+          'Review monthly and adjust if income or costs change.',
+    );
+    _assumptions = TextEditingController(
+      text: 'Figures are my estimates; not official visa thresholds.',
+    );
+    _alts = TextEditingController(
+      text:
+          'If savings slow: cut costs, delay the target date, or pause and reassess.',
+    );
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _amount.dispose();
+    _strategy.dispose();
+    _assumptions.dispose();
+    _alts.dispose();
+    super.dispose();
+  }
+
+  String _typeLabel(WorkspaceGoalType t) => switch (t) {
+        WorkspaceGoalType.relocateSelfFund => 'Relocation savings',
+        WorkspaceGoalType.houseDeposit => 'House deposit',
+        WorkspaceGoalType.car => 'Car',
+        WorkspaceGoalType.holiday => 'Holiday',
+        WorkspaceGoalType.other => 'Other',
+      };
+
+  void _submit() {
+    final title = _title.text.trim();
+    final strategy = _strategy.text.trim();
+    if (title.isEmpty || strategy.isEmpty) {
+      setState(() => _error = 'Add a title and strategy first.');
+      return;
+    }
+    Navigator.pop(
+      context,
+      _NewGoalDraft(
+        type: _type,
+        title: title,
+        targetAmount: double.tryParse(_amount.text.trim()),
+        strategy: strategy,
+        assumptions: _assumptions.text.trim(),
+        alternatives: _alts.text.trim(),
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration({
+    required String label,
+    String? hint,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      border: const OutlineInputBorder(),
+      alignLabelWithHint: true,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Why: light horizontal inset so fields feel wide (Documents Add other language).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: Text(
+            'New goal',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+            children: [
+              Text(
+                'Plan a savings or life target with your own numbers. A calendar '
+                'check-in is added when you save — this is not immigration advice.',
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 16),
+              if (_error != null) ...[
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                const SizedBox(height: 12),
+              ],
+              DropdownButtonFormField<WorkspaceGoalType>(
+                // ignore: deprecated_member_use
+                value: _type,
+                isExpanded: true,
+                decoration: _fieldDecoration(label: 'Type'),
+                items: [
+                  for (final t in WorkspaceGoalType.values)
+                    DropdownMenuItem(
+                      value: t,
+                      child: Text(_typeLabel(t)),
+                    ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setState(() => _type = v);
+                },
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _title,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: 80,
+                buildCounter: nearLimitCounter,
+                decoration: _fieldDecoration(
+                  label: 'Title',
+                  hint: 'e.g. UK move fund',
+                ),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _amount,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: _fieldDecoration(
+                  label: 'Target amount (optional)',
+                  hint: 'e.g. 12000',
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _strategy,
+                minLines: 4,
+                maxLines: 6,
+                maxLength: 800,
+                buildCounter: nearLimitCounter,
+                decoration: _fieldDecoration(
+                  label: 'Strategy (your words)',
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _assumptions,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 400,
+                buildCounter: nearLimitCounter,
+                decoration: _fieldDecoration(label: 'Assumptions'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _alts,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 400,
+                buildCounter: nearLimitCounter,
+                decoration: _fieldDecoration(label: 'If things change'),
+              ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _submit,
+                    child: const Text('Save goal'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
