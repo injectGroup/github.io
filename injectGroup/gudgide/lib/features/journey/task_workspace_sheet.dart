@@ -10,6 +10,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
+import 'package:gudgide/features/journey/journey_known_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
@@ -111,6 +112,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   JourneyTaskDef get def => widget.task.def;
 
+  /// Facts already volunteered on other Journey steps — for no-repeat openings.
+  Map<String, String> get _knownProfile => knownRelocationHintsFromJourney(
+        widget.session.journey,
+        excludeTaskId: widget.task.id,
+      );
+
   bool get _isLearnBriefing =>
       def.kind == JourneyTaskKind.learn && !widget.isBackfill;
 
@@ -158,6 +165,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       history: restored,
       def: def,
       isBackfill: widget.isBackfill,
+      knownProfile: _knownProfile,
     );
     _history.addAll(healed);
     // Why: persist healed scope so the next reopen does not re-detect legacy.
@@ -203,6 +211,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     final beats = buildJourneyOpeningBeats(
       def: def,
       isBackfill: widget.isBackfill,
+      knownProfile: _knownProfile,
     );
     _playBeats(beats, index: 0);
   }

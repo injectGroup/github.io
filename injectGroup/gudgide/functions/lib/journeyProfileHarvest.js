@@ -16,9 +16,12 @@ async function loadPriorJourneyAnswersDigest(db, uid, currentTaskId) {
   const lines = [];
   for (const doc of snap.docs) {
     if (currentTaskId && doc.id === currentTaskId) continue;
-    const hist = Array.isArray(doc.data()?.companionHistory)
-      ? doc.data().companionHistory
-      : [];
+    const data = doc.data() || {};
+    const submission = String(data.submissionText || "").trim();
+    if (submission) {
+      lines.push(`[${doc.id}] user: ${submission.slice(0, 320)}`);
+    }
+    const hist = Array.isArray(data.companionHistory) ? data.companionHistory : [];
     for (const turn of hist.slice(-16)) {
       const role = String(turn?.role || "").trim() || "user";
       const text = String(turn?.text || "").trim();
@@ -26,7 +29,7 @@ async function loadPriorJourneyAnswersDigest(db, uid, currentTaskId) {
       // Why: skip free local greeting chrome.
       if (
         role === "model" &&
-        /^Ready when you are/i.test(text)
+        (/^Ready when you are/i.test(text) || /^Welcome to\b/i.test(text))
       ) {
         continue;
       }
@@ -77,9 +80,41 @@ function heuristicRelocationHints(digest, existing = {}) {
   if (years) setIfEmpty("yearsExperience", `${years[1]}+`);
 
   const degree = userBlob.match(
-    /\b(BSc|BA|MSc|MA|PhD|HND|OND|Bachelor(?:'s)?|Master(?:'s)?)\b[^.\n]{0,80}/i
+    /\b(BSc|BA|MSc|MA|PhD|HND|OND|Bachelor(?:'s)?|Master(?:'s)?|top[\s-]?up)\b[^.\n]{0,80}/i
   );
-  if (degree) setIfEmpty("highestQualification", degree[0].trim());
+  if (degree) {
+    setIfEmpty("highestQualification", degree[0].trim());
+    if (/top[\s-]?up/i.test(degree[0])) setIfEmpty("course", "top-up");
+  }
+
+  const uniNamed = userBlob.match(
+    /\b(?:Middlesex|Imperial|UCL|King(?:'s|s)|Manchester|Birmingham|Edinburgh|Glasgow|Leeds|Sheffield|Nottingham|Warwick|Bath|Bristol|Liverpool|Southampton|York|Leicester|Coventry|Brunel|City|Queen Mary|LSE|SOAS|Goldsmiths|Kingston|Greenwich|Westminster|Roehampton|Hertfordshire|Bedfordshire|De Montfort|Northumbria|Teesside|Ulster|Cardiff|Swansea|Aberdeen|Dundee|Stirling|Strathclyde)\b(?:\s+University|\s+Uni)?/i
+  );
+  if (uniNamed) {
+    let uni = uniNamed[0].trim().replace(/\s+/g, " ");
+    if (!/university|uni\b|college|school/i.test(uni)) uni = `${uni} University`;
+    setIfEmpty("institution", uni);
+  }
+
+  const uniOf = userBlob.match(
+    /\bUniversity\s+of\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})\b/
+  );
+  if (uniOf) setIfEmpty("institution", `University of ${uniOf[1].trim()}`);
+
+  const uniSuffix = userBlob.match(
+    /\b([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})\s+University\b/
+  );
+  if (uniSuffix) setIfEmpty("institution", `${uniSuffix[1].trim()} University`);
+
+  const topUpAt = userBlob.match(
+    /\b(?:top[\s-]?up|topup)\b[^.\n]{0,60}?\b(?:at|with|in)\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,3})/i
+  );
+  if (topUpAt) {
+    let uni = topUpAt[1].trim();
+    if (!/university|uni\b|college|school/i.test(uni)) uni = `${uni} University`;
+    setIfEmpty("institution", uni);
+    setIfEmpty("course", "top-up");
+  }
 
   const salary = userBlob.match(
     /(?:£|GBP)\s*([0-9]{2,3}(?:,[0-9]{3})?(?:k)?)\s*(?:-|to|–)\s*(?:£|GBP)?\s*([0-9]{2,3}(?:,[0-9]{3})?(?:k)?)/i
@@ -96,6 +131,21 @@ function heuristicRelocationHints(digest, existing = {}) {
     setIfEmpty(
       "otherNote",
       `Portfolio: ${portfolio[0]}${out.otherNote ? ` · ${out.otherNote}` : ""}`
+    );
+  }
+
+  const timelineTight = userBlob.match(
+    /\b(?:(?:only\s+)?(?:one|1)\s+month|(?:\d+)\s+weeks?|visa\s+interview|TB\s+test|biometric(?:s)?|as soon as possible|ASAP|immediate(?:ly)?)\b/i
+  );
+  if (timelineTight) {
+    const start = Math.max(0, timelineTight.index - 40);
+    const end = Math.min(
+      userBlob.length,
+      timelineTight.index + timelineTight[0].length + 60
+    );
+    setIfEmpty(
+      "timelineNote",
+      userBlob.slice(start, end).replace(/\s+/g, " ").trim()
     );
   }
 

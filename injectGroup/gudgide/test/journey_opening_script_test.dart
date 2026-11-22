@@ -26,6 +26,30 @@ void main() {
     expect(beats[2].toLowerCase(), isNot(contains('tap')));
   });
 
+  test('shortlist openingAsk skips which-uni when institution is known', () {
+    final def = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's1-students-school-apply',
+    );
+    final beats = buildJourneyOpeningBeats(
+      def: def,
+      isBackfill: false,
+      knownProfile: const {'institution': 'Middlesex University'},
+    );
+    expect(beats[2].toLowerCase(), contains('middlesex'));
+    expect(beats[2].toLowerCase(), isNot(contains('which universities')));
+    expect(beats[2].toLowerCase(), contains('conditional'));
+  });
+
+  test('personaliseJourneyOpeningAsk returns null without known facts', () {
+    final def = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's1-students-school-apply',
+    );
+    expect(
+      personaliseJourneyOpeningAsk(def: def, knownProfile: const {}),
+      isNull,
+    );
+  });
+
   test('backfill keeps the default welcome, not the platform intro', () {
     final def = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's1-learn-overview',

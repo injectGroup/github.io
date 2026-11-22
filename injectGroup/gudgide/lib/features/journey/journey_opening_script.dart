@@ -1,3 +1,4 @@
+import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
 /// Local (zero Vertex) opening beats for a Journey task companion thread.
@@ -6,9 +7,14 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// script + RAG fuel — never sheet chrome. Structure is always:
 /// welcome → scope → reply trigger (short question/request only; sheet owns CTA).
 /// Prefer [JourneyTaskDef.openingAsk] for the third beat when set.
+///
+/// When [knownProfile] already covers this task's collect fields, the third beat
+/// acknowledges those facts and asks only the remaining gap so members are not
+/// re-interrogated.
 List<String> buildJourneyOpeningBeats({
   required JourneyTaskDef def,
   required bool isBackfill,
+  Map<String, String> knownProfile = const {},
 }) {
   final title = isBackfill ? 'catching up on this stage' : def.title.trim();
   final customWelcome = isBackfill ? '' : (def.openingWelcome?.trim() ?? '');
@@ -19,7 +25,11 @@ List<String> buildJourneyOpeningBeats({
           : 'Welcome to $title.';
 
   final scope = _scopeBeat(def);
-  final trigger = _replyTrigger(def: def, isBackfill: isBackfill);
+  final trigger = _replyTrigger(
+    def: def,
+    isBackfill: isBackfill,
+    knownProfile: knownProfile,
+  );
   return [welcome, scope, trigger];
 }
 
@@ -68,18 +78,23 @@ bool isLegacyForcedStemScopeBeat(String scope, String whyItMatters) {
 }
 
 /// Rewrites stale opening welcome / scope / trigger turns to match the
-/// current catalogue (including legacy forced-stem scope).
+/// current catalogue (including legacy forced-stem scope) and known profile.
 ///
 /// Returns a new list when healed; otherwise returns [history] unchanged.
 List<Map<String, String>> healJourneyOpeningBeats({
   required List<Map<String, String>> history,
   required JourneyTaskDef def,
   required bool isBackfill,
+  Map<String, String> knownProfile = const {},
 }) {
   if (history.isEmpty) return history;
   if (history.first['role'] != 'model') return history;
 
-  final beats = buildJourneyOpeningBeats(def: def, isBackfill: isBackfill);
+  final beats = buildJourneyOpeningBeats(
+    def: def,
+    isBackfill: isBackfill,
+    knownProfile: knownProfile,
+  );
   var changed = false;
   final out = <Map<String, String>>[
     for (final turn in history) Map<String, String>.from(turn),
@@ -118,11 +133,13 @@ List<Map<String, String>> healLegacyJourneyOpeningScope({
   required List<Map<String, String>> history,
   required JourneyTaskDef def,
   required bool isBackfill,
+  Map<String, String> knownProfile = const {},
 }) =>
     healJourneyOpeningBeats(
       history: history,
       def: def,
       isBackfill: isBackfill,
+      knownProfile: knownProfile,
     );
 
 bool _looksLikeWelcome(String text) {
@@ -133,19 +150,23 @@ bool _looksLikeWelcome(String text) {
 String _replyTrigger({
   required JourneyTaskDef def,
   required bool isBackfill,
+  Map<String, String> knownProfile = const {},
 }) {
   // Why: sheet owns CTAs (learn auto-complete / Finish briefing / Submit) —
   // chat only needs a short process-relevant question or request.
   if (isBackfill) {
     return 'About how long did this stage take you — weeks or months is fine?';
   }
+  final personalised = personaliseJourneyOpeningAsk(
+    def: def,
+    knownProfile: knownProfile,
+  );
+  if (personalised != null && personalised.trim().isNotEmpty) {
+    return _ensureSentenceEnd(personalised.trim());
+  }
   final ask = def.openingAsk?.trim() ?? '';
   if (ask.isNotEmpty) {
-    return ask.endsWith('?') ||
-            ask.endsWith('.') ||
-            ask.endsWith('!')
-        ? ask
-        : '$ask?';
+    return _ensureSentenceEnd(ask);
   }
   switch (def.kind) {
     case JourneyTaskKind.learn:
@@ -160,5 +181,108 @@ String _replyTrigger({
       return 'Which option fits you best for this step?';
     case JourneyTaskKind.advisorCheckpoint:
       return 'Are you ready to book a human advisor for this checkpoint?';
+  }
+}
+
+String _ensureSentenceEnd(String ask) =>
+    ask.endsWith('?') || ask.endsWith('.') || ask.endsWith('!')
+        ? ask
+        : '$ask?';
+
+/// Builds a no-repeat reply trigger when [knownProfile] already covers part of
+/// this task's collect contract. Returns null to keep the catalogue ask.
+String? personaliseJourneyOpeningAsk({
+  required JourneyTaskDef def,
+  required Map<String, String> knownProfile,
+}) {
+  if (knownProfile.isEmpty) return null;
+  final fields = resolveJourneyCollectFields(def);
+  if (fields.isEmpty) return null;
+
+  String? value(String key) {
+    final v = knownProfile[key]?.trim() ?? '';
+    return v.isEmpty ? null : v;
+  }
+
+  final knownForTask = <String, String>{};
+  for (final key in fields) {
+    final v = value(key);
+    if (v != null) knownForTask[key] = v;
+  }
+  if (knownForTask.isEmpty) return null;
+
+  final missing = [
+    for (final key in fields)
+      if (value(key) == null) key,
+  ];
+
+  // Shortlist / school apply — never re-ask "which universities" when known.
+  if (def.id == 's1-students-school-apply') {
+    final uni = value('institution');
+    if (uni != null) {
+      return 'You mentioned $uni — have you applied there yet, and is any '
+          'offer conditional or unconditional?';
+    }
+  }
+
+  // Course / career options when institution or course already volunteered.
+  if (def.id == 's1-students-roi') {
+    final uni = value('institution');
+    final course = value('course');
+    if (uni != null || course != null) {
+      final bits = <String>[
+        if (course != null) course,
+        if (uni != null) 'at $uni',
+      ];
+      return 'You mentioned ${bits.join(' ')}. How will you fund study, and '
+          'what career are you aiming for after?';
+    }
+  }
+
+  // Overview timeline — if they already gave a tight plan, ask destinations only.
+  if (def.id == 's1-learn-overview') {
+    final timeline = value('timelineNote');
+    final open = value('openToOtherDestinations');
+    if (timeline != null && open == null) {
+      return 'Thanks — I have your timeline notes. Should we also consider '
+          'other destinations if they fit better?';
+    }
+    if (timeline != null && open != null) {
+      return 'I already have your timeline and destination preferences. '
+          'Anything to add or correct before we continue?';
+    }
+  }
+
+  if (missing.isEmpty) {
+    final sample = knownForTask.values.take(2).join(' · ');
+    return 'I already have your notes for this step ($sample). '
+        'Anything to add or correct before we continue?';
+  }
+
+  final ack = knownForTask.values.take(2).join(' · ');
+  final next = missing.first;
+  return 'I already noted $ack. ${_askForMissingKey(next)}';
+}
+
+String _askForMissingKey(String key) {
+  switch (key) {
+    case 'institution':
+      return 'Which university or school are you focusing on?';
+    case 'course':
+      return 'What course or level are you aiming for?';
+    case 'fundingSource':
+      return 'How will you fund this step?';
+    case 'timelineNote':
+      return 'How firm is your timeline for the next steps?';
+    case 'openToOtherDestinations':
+      return 'Should we also consider other destinations if they fit better?';
+    case 'englishScore':
+      return 'Do you already have an English test score?';
+    case 'targetJob':
+      return 'What role are you aiming for afterwards?';
+    case 'otherNote':
+      return 'Anything else important for this step?';
+    default:
+      return 'What else should we capture for this step?';
   }
 }
