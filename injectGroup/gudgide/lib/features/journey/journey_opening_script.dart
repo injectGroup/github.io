@@ -9,6 +9,13 @@ const kJourneyHostStartMessage =
     'Acknowledge known facts, ask only the first missing process question, '
     'and stay inside this step.';
 
+/// Synthetic notice when the member edits Your answer / Notes outside chat.
+/// Never shown as a user bubble — only the model reply is persisted.
+const kJourneyFormUpdateMessage =
+    '[JOURNEY_FORM_UPDATE] The member changed the Journey form draft '
+    '(Your answer / Notes). Read JOURNEY FORM DRAFT, acknowledge the change '
+    'conversationally, and set extract.autofillText only if you are revising it.';
+
 /// True when any other Journey task already has companion chat.
 ///
 /// Why: the Journey is welcomed once; later steps cold-open without another

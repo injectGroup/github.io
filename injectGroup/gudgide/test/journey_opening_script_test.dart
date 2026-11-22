@@ -161,6 +161,7 @@ void main() {
   test('host start message forbids Welcome to', () {
     expect(kJourneyHostStartMessage, contains('[JOURNEY_HOST_START]'));
     expect(kJourneyHostStartMessage.toLowerCase(), contains('never "welcome'));
+    expect(kJourneyFormUpdateMessage, contains('[JOURNEY_FORM_UPDATE]'));
   });
 
   test('isLegacyForcedStemScopeBeat still detects mangled stems', () {
