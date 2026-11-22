@@ -131,7 +131,7 @@ Future<void> _reachCreatePassword(
     remembered: false,
     startInSignIn: true,
   );
-  await _tap(tester, 'I’m new — create an account');
+  await _tapMoreOption(tester, 'I’m new — create an account');
   await _send(tester, 'new.member@example.com');
   await _send(tester, 'Ada Okafor');
   expect(find.widgetWithText(FilledButton, 'Yes, that’s right'), findsOneWidget);
@@ -140,9 +140,10 @@ Future<void> _reachCreatePassword(
     find.text('Password for new.member@example.com…'),
     findsOneWidget,
   );
+  // Why: the email chip was removed — the hint already names the address.
   expect(
     find.text('Creating account for new.member@example.com'),
-    findsOneWidget,
+    findsNothing,
   );
 }
 

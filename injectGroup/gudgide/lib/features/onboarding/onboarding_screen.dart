@@ -2287,10 +2287,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_chatMode) return false;
     final email = _activeAccountEmail;
     if (email.isEmpty) return false;
-    return _gateStage == _AccessGateStage.password ||
-        _gateStage == _AccessGateStage.existingAccount ||
-        _gateStage == _AccessGateStage.signIn ||
-        _gateStage == _AccessGateStage.awaitOtp;
+    // Why: password / sign-in hints already say "Password for {email}…".
+    // OTP hint does not name the address — keep a chip only there.
+    return _gateStage == _AccessGateStage.awaitOtp;
   }
 
   /// Create-password vs sign-in autofill — wrong hint lets the browser inject
@@ -2983,8 +2982,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final canSwitchEmail = _gateStage == _AccessGateStage.signIn;
     final canBackToRemembered =
         _gateStage == _AccessGateStage.signInEmail && _returning != null;
-    // Why: keep Forgot password + I’m new visible (high-frequency). Quieter
-    // paths share one More options menu so the composer stays above the fold.
+    // Why: one short row only — Forgot password stays visible; I’m new and
+    // quieter paths share More options so nothing wraps under the composer.
+    final scheme = Theme.of(context).colorScheme;
+    final linkStyle = Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: scheme.primary,
+        );
     final links = <Widget>[
       if (canResetPassword)
         TextButton(
@@ -2993,12 +2996,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             _resetRequestedFor == null
                 ? 'Forgot password?'
                 : 'Send the reset link again',
+            style: linkStyle,
           ),
-        ),
-      if (canReturnToSignUp)
-        TextButton(
-          onPressed: _accountBusy ? null : _backToSignUp,
-          child: const Text('I’m new — create an account'),
         ),
       // Why: once help/chat mode is on, leave an obvious exit — do not bury it.
       if (onSecretStage && _chatMode)
@@ -3010,10 +3009,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             _gateStage == _AccessGateStage.password
                 ? 'Back to password'
                 : 'Back to sign in',
+            style: linkStyle,
           ),
         ),
     ];
     final menuItems = <PopupMenuEntry<String>>[
+      if (canReturnToSignUp)
+        const PopupMenuItem(
+          value: 'im_new',
+          child: Text('I’m new — create an account'),
+        ),
       if (canSwitchEmail)
         const PopupMenuItem(
           value: 'different_email',
@@ -3044,8 +3049,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         PopupMenuButton<String>(
           enabled: !_accountBusy,
           tooltip: 'More options',
+          padding: EdgeInsets.zero,
           onSelected: (value) {
             switch (value) {
+              case 'im_new':
+                _backToSignUp();
               case 'different_email':
                 _chooseDifferentSignInEmail();
               case 'back_remembered':
@@ -3057,9 +3065,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             }
           },
           itemBuilder: (_) => menuItems,
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text('More options'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Text('More options', style: linkStyle),
           ),
         ),
       );
@@ -3077,7 +3085,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (links.isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,
-          child: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: links),
+          child: Wrap(
+            spacing: 0,
+            runSpacing: 0,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: links,
+          ),
         ),
     ];
   }

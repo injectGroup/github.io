@@ -73,8 +73,12 @@ Future<void> _passWelcomeIntro(WidgetTester tester) async {
   await _waitForWelcomeEnd(tester);
   if (find.widgetWithText(FilledButton, 'I agree').evaluate().isNotEmpty) {
     await tester.tap(find.widgetWithText(FilledButton, 'I agree'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (find.textContaining('Share my location').evaluate().isNotEmpty) {
+        break;
+      }
+    }
   }
   expect(find.textContaining('Share my location'), findsOneWidget);
 }
@@ -107,6 +111,8 @@ Future<void> _reachFirstNameStep(
   FakeAccountAuth? auth,
   SessionState? session,
 }) async {
+  // Why: consent / remembered-account stores need a mock before getInstance.
+  SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(
     GudGideApp(
       firebaseReady: false,
@@ -182,8 +188,10 @@ Future<void> _completeAccessGate(WidgetTester tester) async {
   await tester.ensureVisible(residenceNg);
   await tester.tap(residenceNg);
   await tester.pump();
-  expect(find.widgetWithText(FilledButton, 'United Kingdom'), findsOneWidget);
-  await tester.tap(find.widgetWithText(FilledButton, 'United Kingdom'));
+  // Why: destination confirm labels UK as live after the residence pick.
+  final ukLive = find.widgetWithText(FilledButton, 'United Kingdom (live)');
+  expect(ukLive, findsOneWidget);
+  await tester.tap(ukLive);
   await tester.pump();
   expect(find.text('Guide me for Nigeria'), findsOneWidget);
 }
@@ -474,7 +482,10 @@ void main() {
       await _reachFirstNameStep(tester, ScriptedRagClient([]), auth: authWithAda());
       await _typeComposer(tester, 'I already have an account');
 
-      await tester.tap(find.text('I’m new — create an account'));
+      await tester.tap(find.text('More options'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('I’m new — create an account').hitTestable());
       await tester.pump();
 
       expect(find.text('Type your email…'), findsOneWidget);
