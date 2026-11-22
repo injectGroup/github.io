@@ -131,9 +131,10 @@ abstract final class WorkspaceDocumentCatalog {
     ),
     WorkspaceDocCatalogItem(
       id: 'uk_id',
-      title: 'UK photo ID',
+      title: 'UK photo ID / driving licence',
       sectionTags: [WorkspaceDocSection.shared],
-      hint: 'Driving licence or other UK photo ID used for checks.',
+      hint:
+          'Driving licence or other UK photo ID from Profile — shown under Shared.',
       appliesToCorridors: [Corridor.uk],
       profileLink: WorkspaceDocProfileLink.ukId,
     ),

@@ -9,6 +9,7 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_refine_screen.dart';
@@ -51,7 +52,8 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   @override
   void initState() {
     super.initState();
-    _segment = defaultSegmentForPathway(session.pathway);
+    // Why: All shows Profile + vault papers together; pathway tabs still filter.
+    _segment = WorkspaceDocSection.all;
   }
 
   bool _profileSatisfies(WorkspaceDocCatalogItem item, UserProfile? profile) {
@@ -170,17 +172,33 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     );
   }
 
+  /// Segment-only filter (KPI counts must match what the list can show).
+  List<WorkspaceChecklistRow> _rowsInSegment(List<WorkspaceChecklistRow> rows) {
+    if (_segment == WorkspaceDocSection.all) return rows;
+    return rows
+        .where((r) => r.item.sectionTags.contains(_segment))
+        .toList(growable: false);
+  }
+
   List<WorkspaceChecklistRow> _filtered(List<WorkspaceChecklistRow> rows) {
-    var out = rows;
-    if (_segment != WorkspaceDocSection.all) {
-      out = out
-          .where((r) => r.item.sectionTags.contains(_segment))
-          .toList();
-    }
+    var out = _rowsInSegment(rows);
     if (_statusFilter != null) {
       out = out.where((r) => r.status == _statusFilter).toList();
     }
     return out;
+  }
+
+  void _toggleStatusFilter(WorkspaceChecklistStatus status) {
+    setState(() {
+      if (_statusFilter == status) {
+        _statusFilter = null;
+        return;
+      }
+      // Why: Ready/Missing KPIs used to count every segment while the list
+      // stayed on Travel — Profile UK ID (Shared) looked "missing". Jump to All.
+      _segment = WorkspaceDocSection.all;
+      _statusFilter = status;
+    });
   }
 
   Future<void> _addDocument({WorkspaceDocCatalogItem? preferred}) async {
@@ -403,7 +421,10 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       builder: (context, snap) {
         final docs = snap.data ?? const <WorkspaceDocument>[];
         final rows = _rows(docs);
-        final readiness = computeDocReadiness(rows);
+        final segmentRows = _rowsInSegment(rows);
+        // Why: KPI numbers must match the active segment (Travel ≠ Shared Profile ID).
+        final readiness = computeDocReadiness(segmentRows);
+        final globalReadiness = computeDocReadiness(rows);
         final filtered = _filtered(rows);
         final needsAttention = filtered
             .where(
@@ -439,28 +460,31 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: KnowledgeFocusCard(
                     title: 'Vault readiness',
-                    detail: readiness.needsRecheck > 0
-                        ? '${readiness.needsRecheck} need a name/date re-check'
-                        : readiness.missing > 0
+                    detail: globalReadiness.needsRecheck > 0
+                        ? '${globalReadiness.needsRecheck} need a name/date re-check'
+                        : globalReadiness.missing > 0
                             ? 'Add the papers you will need on the road'
                             : 'High-value papers are ready in one place',
-                    progress: readiness.progress,
+                    progress: globalReadiness.progress,
                     progressLabel:
-                        '${readiness.ready} of ${readiness.total} ready',
-                    urgent: readiness.needsRecheck > 0,
+                        '${globalReadiness.ready} of ${globalReadiness.total} ready'
+                        '${_segment == WorkspaceDocSection.all ? '' : ' · this tab ${readiness.ready}/${readiness.total}'}',
+                    urgent: globalReadiness.needsRecheck > 0,
                     onTap: () {
-                      setState(() {
-                        _statusFilter = readiness.needsRecheck > 0
+                      _toggleStatusFilter(
+                        globalReadiness.needsRecheck > 0
                             ? WorkspaceChecklistStatus.needsRecheck
-                            : WorkspaceChecklistStatus.missing;
+                            : WorkspaceChecklistStatus.missing,
+                      );
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        final ctx = _needsAttentionKey.currentContext;
+                        if (ctx != null && mounted) {
+                          Scrollable.ensureVisible(
+                            ctx,
+                            duration: const Duration(milliseconds: 280),
+                          );
+                        }
                       });
-                      final ctx = _needsAttentionKey.currentContext;
-                      if (ctx != null) {
-                        Scrollable.ensureVisible(
-                          ctx,
-                          duration: const Duration(milliseconds: 280),
-                        );
-                      }
                     },
                   ),
                 ),
@@ -476,13 +500,12 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                         icon: GudgideIcon.error,
                         label: 'Missing',
                         value: '${readiness.missing}',
-                        detail: 'Still to add',
+                        detail: _segment == WorkspaceDocSection.all
+                            ? 'Still to add'
+                            : '${_segment.label} only',
                         accent: scheme.error,
-                        onTap: () => setState(
-                          () => _statusFilter =
-                              _statusFilter == WorkspaceChecklistStatus.missing
-                                  ? null
-                                  : WorkspaceChecklistStatus.missing,
+                        onTap: () => _toggleStatusFilter(
+                          WorkspaceChecklistStatus.missing,
                         ),
                       ),
                       KnowledgeKpiTile(
@@ -490,13 +513,12 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                         icon: GudgideIcon.checkCircle,
                         label: 'Ready',
                         value: '${readiness.ready}',
-                        detail: 'In the vault',
+                        detail: _segment == WorkspaceDocSection.all
+                            ? 'Vault / Profile'
+                            : '${_segment.label} only',
                         accent: scheme.tertiary,
-                        onTap: () => setState(
-                          () => _statusFilter =
-                              _statusFilter == WorkspaceChecklistStatus.uploaded
-                                  ? null
-                                  : WorkspaceChecklistStatus.uploaded,
+                        onTap: () => _toggleStatusFilter(
+                          WorkspaceChecklistStatus.uploaded,
                         ),
                       ),
                       KnowledgeKpiTile(
@@ -506,11 +528,8 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                         value: '${readiness.needsRecheck}',
                         detail: 'Names / dates',
                         accent: GudGideColors.goldBright,
-                        onTap: () => setState(
-                          () => _statusFilter = _statusFilter ==
-                                  WorkspaceChecklistStatus.needsRecheck
-                              ? null
-                              : WorkspaceChecklistStatus.needsRecheck,
+                        onTap: () => _toggleStatusFilter(
+                          WorkspaceChecklistStatus.needsRecheck,
                         ),
                       ),
                     ],

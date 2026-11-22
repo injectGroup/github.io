@@ -93,4 +93,16 @@ void main() {
       ]),
     );
   });
+
+  test('UK driving licence Profile link is Shared-only not Travel', () {
+    final ukId = WorkspaceDocumentCatalog.byId('uk_id')!;
+    expect(ukId.profileLink, WorkspaceDocProfileLink.ukId);
+    expect(ukId.sectionTags, [WorkspaceDocSection.shared]);
+    expect(ukId.sectionTags.contains(WorkspaceDocSection.travel), isFalse);
+    // Why: Ready KPI must not count Shared Profile ID while Travel list hides it.
+    final travelOnly = [ukId]
+        .where((i) => i.sectionTags.contains(WorkspaceDocSection.travel))
+        .toList();
+    expect(travelOnly, isEmpty);
+  });
 }
