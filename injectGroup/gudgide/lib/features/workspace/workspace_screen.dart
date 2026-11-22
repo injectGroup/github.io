@@ -16,7 +16,7 @@ import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/features/workspace/workspace_notes_section.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
-import 'package:gudgide/widgets/keyboard_gap.dart';
+import 'package:gudgide/widgets/bot_avatar.dart';
 
 /// Primary shell tab: Calendar · Goals · Documents · Notes (Admin-style bottom bar).
 class WorkspaceScreen extends StatefulWidget {
@@ -36,6 +36,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   WorkspaceSection _section = WorkspaceSection.calendar;
   bool _bootstrapped = false;
   bool _refreshing = false;
+  bool _dayChatOpen = false;
 
   SessionState get session => widget.session;
 
@@ -367,9 +368,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                       streakPaused: meta.streakPaused,
                       onSelectDay: _selectDay,
                       onViewChanged: (v) => setState(() => _view = v),
-                      onOpenNotes: () => setState(
-                        () => _section = WorkspaceSection.notes,
-                      ),
                     ),
                     WorkspaceSelectedDaySchedule(
                       events: dayEvents,
@@ -437,55 +435,37 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                               ],
                             ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        12,
-                        0,
-                        12,
-                        keyboardAwareGap(context, resting: 0),
-                      ),
-                      child: SizedBox(
-                        height: MediaQuery.sizeOf(context).height * 0.26,
-                        child: WorkspaceDayChatPane(
-                          session: session,
-                          selectedDay: _selectedDay,
-                          dayEvents: dayEvents,
+                    // Why: keep pane mounted (maintainState) so day threads survive collapse.
+                    Visibility(
+                      visible: _dayChatOpen,
+                      maintainState: true,
+                      maintainAnimation: false,
+                      maintainSize: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                        child: SizedBox(
+                          height: MediaQuery.sizeOf(context).height * 0.28,
+                          child: WorkspaceDayChatPane(
+                            session: session,
+                            selectedDay: _selectedDay,
+                            dayEvents: dayEvents,
+                          ),
                         ),
                       ),
                     ),
-                    if (!isKeyboardOpen(context))
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            FilledButton.tonalIcon(
-                              onPressed: _setTarget,
-                              icon: const AppIcon(
-                                GudgideIcon.flag,
-                                filled: true,
-                                size: 18,
-                              ),
-                              label: const Text('Arrival target'),
-                            ),
-                            FilledButton.tonalIcon(
-                              onPressed: _addTask,
-                              icon: const AppIcon(
-                                GudgideIcon.add,
-                                filled: true,
-                                size: 18,
-                              ),
-                              label: const Text('Add task'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: _refreshTimeline,
-                              icon: const AppIcon(GudgideIcon.refresh, size: 18),
-                              label: const Text('Refresh timeline'),
-                            ),
-                          ],
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                      child: _CalendarActionBar(
+                        selectedDay: _selectedDay,
+                        dayChatOpen: _dayChatOpen,
+                        onToggleDayChat: () =>
+                            setState(() => _dayChatOpen = !_dayChatOpen),
+                        onAddTask: _addTask,
+                        onSetTarget: _setTarget,
+                        onRefresh: _refreshTimeline,
+                        refreshing: _refreshing,
                       ),
+                    ),
                   ],
                 ),
                 if (_refreshing)
@@ -552,6 +532,120 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           tabs: _tabs,
           selectedIndex: index,
           onSelect: (i) => setState(() => _section = _tabs[i].section),
+        ),
+      ],
+    );
+  }
+}
+
+/// One-line icon actions: day AI · add · arrival target · refresh.
+class _CalendarActionBar extends StatelessWidget {
+  const _CalendarActionBar({
+    required this.selectedDay,
+    required this.dayChatOpen,
+    required this.onToggleDayChat,
+    required this.onAddTask,
+    required this.onSetTarget,
+    required this.onRefresh,
+    required this.refreshing,
+  });
+
+  final DateTime selectedDay;
+  final bool dayChatOpen;
+  final VoidCallback onToggleDayChat;
+  final VoidCallback onAddTask;
+  final VoidCallback onSetTarget;
+  final VoidCallback onRefresh;
+  final bool refreshing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final isToday = selectedDay.year == now.year &&
+        selectedDay.month == now.month &&
+        selectedDay.day == now.day;
+    final dayChatTooltip = dayChatOpen
+        ? 'Hide day conversation'
+        : (isToday ? "Today's conversation" : 'Day conversation');
+
+    return Row(
+      children: [
+        Expanded(
+          child: Tooltip(
+            message: dayChatTooltip,
+            child: InkWell(
+              onTap: onToggleDayChat,
+              borderRadius: BorderRadius.circular(20),
+              child: Ink(
+                height: 40,
+                decoration: BoxDecoration(
+                  color: dayChatOpen
+                      ? scheme.primary.withValues(alpha: 0.18)
+                      : scheme.secondaryContainer.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(20),
+                  border: dayChatOpen
+                      ? Border.all(color: scheme.primary.withValues(alpha: 0.45))
+                      : null,
+                ),
+                child: Center(
+                  child: BotAvatar(
+                    shape: BotShape.square,
+                    size: 28,
+                    animate: dayChatOpen,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: IconButton.filledTonal(
+            onPressed: onAddTask,
+            tooltip: 'Add task',
+            style: IconButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: const Size(40, 40),
+            ),
+            icon: const AppIcon(GudgideIcon.add, filled: true, size: 20),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: IconButton.filledTonal(
+            onPressed: onSetTarget,
+            tooltip: 'Arrival target',
+            style: IconButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: const Size(40, 40),
+            ),
+            icon: const AppIcon(GudgideIcon.flag, filled: true, size: 20),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: IconButton.outlined(
+            onPressed: refreshing ? null : onRefresh,
+            tooltip: 'Refresh timeline',
+            style: IconButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: const Size(40, 40),
+            ),
+            icon: refreshing
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: scheme.primary,
+                    ),
+                  )
+                : const AppIcon(GudgideIcon.refresh, size: 20),
+          ),
         ),
       ],
     );

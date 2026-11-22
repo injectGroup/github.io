@@ -359,12 +359,13 @@ abstract final class AppNavCatalog {
     AppNavEntry(
       id: 'workspace.day_chat',
       menu: 'Workspace',
-      title: 'Day AI pane',
+      title: 'Day conversation',
       whyItExists:
           'Day chat plans that day’s calendar and notes without bouncing back to Chat.',
       howToUse:
-          'Select a day on Workspace and use the day AI pane. Confirm any calendar or '
-          'note changes the guide proposes before they apply.',
+          'Select a day on Workspace Calendar, then tap the AI head in the action bar '
+          'to open that day’s conversation. Confirm any calendar or note changes the '
+          'guide proposes before they apply.',
       tabIndex: 3,
     ),
 

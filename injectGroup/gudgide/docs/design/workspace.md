@@ -32,12 +32,12 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 
 | Section | Widget | Content |
 | --- | --- | --- |
-| Calendar chrome | `WorkspaceCalendarChrome` (page background) | Day (default) / Week / Month; notes icon → Notes section |
+| Calendar chrome | `WorkspaceCalendarChrome` (page background) | Day (default) / Week / Month; month label + streak only (Notes lives in the bottom bar) |
 | Day schedule | `WorkspaceSelectedDaySchedule` | Selected-day event chips under date numbers |
 | Falling behind | `AppSectionCard` (conditional) | Rescue CTA → `PlanScreen` |
-| Day AI | `WorkspaceDayChatPane` | Short day-scoped conversation (`surface: workspace`) |
+| Day AI | `WorkspaceDayChatPane` | Day-scoped conversation (`surface: workspace`); collapsed by default — Bot head in the action bar toggles it |
 | Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Stat chips, Coming up, event tiles; red = missed |
-| Calendar actions | `WorkspaceScreen` bottom wrap | **Arrival target** (schedule anchor) · **Add task** (manual event) · Refresh timeline |
+| Calendar actions | `WorkspaceScreen` one-line icon bar | **Bot** (day conversation) · **+** (add task) · **Flag** (arrival target) · **Refresh** — tooltips carry full labels |
 | Goals | `WorkspaceGoalsSection` | Path A planning: relocation savings / house / car / holiday — strategy + assumptions + check-ins; not immigration advice |
 
 **Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.

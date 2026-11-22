@@ -15,7 +15,6 @@ class WorkspaceCalendarChrome extends StatelessWidget {
     required this.events,
     required this.onSelectDay,
     required this.onViewChanged,
-    required this.onOpenNotes,
     this.streakLabel,
     this.streakPaused = false,
   });
@@ -25,7 +24,6 @@ class WorkspaceCalendarChrome extends StatelessWidget {
   final List<WorkspaceCalendarEvent> events;
   final ValueChanged<DateTime> onSelectDay;
   final ValueChanged<WorkspaceCalendarView> onViewChanged;
-  final VoidCallback onOpenNotes;
   final String? streakLabel;
   final bool streakPaused;
 
@@ -87,13 +85,7 @@ class WorkspaceCalendarChrome extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 4),
               ],
-              IconButton(
-                tooltip: 'Notes',
-                onPressed: onOpenNotes,
-                icon: const AppIcon(GudgideIcon.note),
-              ),
             ],
           ),
           const SizedBox(height: 4),
