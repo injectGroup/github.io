@@ -481,74 +481,22 @@ class _GoalTile extends StatelessWidget {
   }
 
   Future<void> _checkin(BuildContext context, WorkspacePlan plan) async {
-    final amountCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    var onTrack = true;
-    final ok = await showDialog<bool>(
+    // Why: form content matches other Workspace creates — use tall sheet, not AlertDialog.
+    final draft = await showWorkspaceTallSheet<_CheckinDraft>(
       context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setLocal) {
-            return AlertDialog(
-              title: const Text('Log check-in'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: amountCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Amount saved / progress (optional)',
-                    ),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('On track'),
-                    value: onTrack,
-                    onChanged: (v) => setLocal(() => onTrack = v),
-                  ),
-                  TextField(
-                    controller: noteCtrl,
-                    maxLines: 2,
-                    maxLength: 400,
-                    buildCounter: nearLimitCounter,
-                    decoration: const InputDecoration(
-                      labelText: 'Note (optional)',
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (ctx) => const _CheckinSheet(),
     );
-    final amount = double.tryParse(amountCtrl.text.trim());
-    final note = noteCtrl.text.trim();
-    amountCtrl.dispose();
-    noteCtrl.dispose();
-    if (ok != true || !context.mounted) return;
+    if (draft == null || !context.mounted) return;
     try {
       await service.addGoalCheckin(
         session: session,
         goalId: goal.id,
         planId: plan.id,
-        actualValue: amount,
-        onTrack: onTrack,
-        memberNote: note,
-        adjustment: onTrack ? '' : 'Member marked off track — review strategy.',
+        actualValue: draft.amount,
+        onTrack: draft.onTrack,
+        memberNote: draft.note,
+        adjustment:
+            draft.onTrack ? '' : 'Member marked off track — review strategy.',
       );
       if (!context.mounted) return;
       TopNoticeMessenger.of(context).showSnackBar(
@@ -563,5 +511,125 @@ class _GoalTile extends StatelessWidget {
         const SnackBar(content: Text('Could not save check-in.')),
       );
     }
+  }
+}
+
+class _CheckinDraft {
+  const _CheckinDraft({
+    required this.amount,
+    required this.onTrack,
+    required this.note,
+  });
+
+  final double? amount;
+  final bool onTrack;
+  final String note;
+}
+
+/// Goal check-in form — same tall-sheet chrome as New goal / Add task.
+class _CheckinSheet extends StatefulWidget {
+  const _CheckinSheet();
+
+  @override
+  State<_CheckinSheet> createState() => _CheckinSheetState();
+}
+
+class _CheckinSheetState extends State<_CheckinSheet> {
+  late final TextEditingController _amount;
+  late final TextEditingController _note;
+  var _onTrack = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _amount = TextEditingController();
+    _note = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.pop(
+      context,
+      _CheckinDraft(
+        amount: double.tryParse(_amount.text.trim()),
+        onTrack: _onTrack,
+        note: _note.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            'Log check-in',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              Text(
+                'Record progress against this goal. A next reminder is added to '
+                'your calendar when you save.',
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _amount,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Amount saved / progress (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('On track'),
+                value: _onTrack,
+                onChanged: (v) => setState(() => _onTrack = v),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _note,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 400,
+                buildCounter: nearLimitCounter,
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: _submit,
+              child: const Text('Save check-in'),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
