@@ -46,6 +46,7 @@ class AppSectionCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.bottomPadding = 8,
+    this.trailing,
   });
 
   final String title;
@@ -53,6 +54,9 @@ class AppSectionCard extends StatelessWidget {
 
   /// Inner bottom inset. Profile rows with ListTiles use 8; denser blocks may use 14.
   final double bottomPadding;
+
+  /// Optional header action (e.g. dismiss on help cards).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -71,11 +75,22 @@ class AppSectionCard extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 14, 16, bottomPadding),
+          padding: EdgeInsets.fromLTRB(16, 14, trailing == null ? 16 : 8, bottomPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(title, style: GudGideChromeText.sectionTitle(context)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: GudGideChromeText.sectionTitle(context),
+                    ),
+                  ),
+                  if (trailing != null) trailing!,
+                ],
+              ),
               const SizedBox(height: 4),
               child,
             ],

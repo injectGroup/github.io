@@ -43,6 +43,26 @@ void main() {
     expect(shape.borderRadius, BorderRadius.circular(16));
   });
 
+  testWidgets('AppSectionCard trailing sits beside the title', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppSectionCard(
+            title: 'How this vault works',
+            trailing: IconButton(
+              onPressed: () {},
+              icon: const Icon(Icons.close),
+            ),
+            child: const Text('body'),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('How this vault works'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+  });
+
   testWidgets('AppSectionIntro has no card Material chrome', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

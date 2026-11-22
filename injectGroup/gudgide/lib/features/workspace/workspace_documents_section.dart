@@ -20,6 +20,10 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Why: keep “How this vault works” dismissed until the member asks again.
+const _kVaultHelpOpen = 'workspace_documents_vault_help_open';
 
 /// Documents vault body: focus band, KPIs, actions, segments, full-bleed rows.
 class WorkspaceDocumentsSection extends StatefulWidget {
@@ -44,6 +48,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   bool _checking = false;
   bool _uploading = false;
   bool _readyGrid = true;
+  bool _vaultHelpOpen = true;
   final _needsAttentionKey = GlobalKey();
 
   SessionState get session => widget.session;
@@ -54,6 +59,21 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     super.initState();
     // Why: All shows Profile + vault papers together; pathway tabs still filter.
     _segment = WorkspaceDocSection.all;
+    _loadVaultHelpPref();
+  }
+
+  Future<void> _loadVaultHelpPref() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _vaultHelpOpen = prefs.getBool(_kVaultHelpOpen) ?? true;
+    });
+  }
+
+  Future<void> _setVaultHelpOpen(bool open) async {
+    setState(() => _vaultHelpOpen = open);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kVaultHelpOpen, open);
   }
 
   bool _profileSatisfies(WorkspaceDocCatalogItem item, UserProfile? profile) {
@@ -786,16 +806,40 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: AppSectionCard(
-                    title: 'How this vault works',
-                    child: Text(
-                      'One store for your papers — All, Shared, Student, Work, and Travel '
-                      'are views over the same vault. Journey, Profile, and Documents '
-                      'uploads connect here. Open Ready items full screen to share. '
-                      'Consistency checks never approve a government document.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ),
+                  child: _vaultHelpOpen
+                      ? AppSectionCard(
+                          title: 'How this vault works',
+                          trailing: IconButton(
+                            tooltip: 'Dismiss',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _setVaultHelpOpen(false),
+                            icon: const AppIcon(GudgideIcon.close, size: 20),
+                          ),
+                          child: Text(
+                            'Your papers live in one vault. All, Shared, Student, '
+                            'Work and Travel only filter that same list — they are '
+                            'not separate folders.\n\n'
+                            'Anything you add in Journey, Profile or here shows up '
+                            'in this list. Open a Ready item full screen to view or '
+                            'share it.\n\n'
+                            'If we check names and dates, that is only a tip. It '
+                            'does not mean a government office has accepted the '
+                            'document.',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        )
+                      : Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            tooltip: 'How this vault works',
+                            onPressed: () => _setVaultHelpOpen(true),
+                            icon: AppIcon(
+                              GudgideIcon.info,
+                              size: 22,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
                 ),
               ],
             ),
