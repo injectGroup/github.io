@@ -587,10 +587,9 @@ packages:
   ios_liquid_glass:
     dependency: "direct main"
     description:
-      name: ios_liquid_glass
-      sha256: "54102f9afa9a7caced79768e7b763b974c9b974058edbfb21cce629695e75d2e"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/ios_liquid_glass"
+      relative: true
+    source: path
     version: "0.10.0"
   jni:
     dependency: transitive

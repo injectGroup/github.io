@@ -12,12 +12,11 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    // Why: register after plugins so onboarding can use the modern iOS
-    // permission + settings channel when Geolocator's Apple callbacks stall.
-    if let registrar =
-      engineBridge.pluginRegistry.registrar(forPlugin: "gudgide.LocationGateChannel")
-    {
-      LocationGateChannel.register(with: registrar)
-    }
+    // Why: bind to the implicit engine messenger (UIScene launch path) so
+    // permission replies never land on a recycled launch-engine relay
+    // ("Communicating on a dead channel").
+    LocationGateChannel.register(
+      messenger: engineBridge.applicationRegistrar.messenger()
+    )
   }
 }

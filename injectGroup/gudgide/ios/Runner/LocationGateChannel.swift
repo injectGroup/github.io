@@ -16,12 +16,50 @@ final class LocationGateChannel: NSObject, FlutterPlugin, CLLocationManagerDeleg
   private var waitingForPermission = false
 
   static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = LocationGateChannel()
     let channel = FlutterMethodChannel(
       name: channelName,
       binaryMessenger: registrar.messenger()
     )
-    let instance = LocationGateChannel()
+    instance.channel = channel
     registrar.addMethodCallDelegate(instance, channel: channel)
+    // Why: publish so Flutter can call detachFromEngine on hot restart / engine
+    // recycle and we can drop a pending FlutterResult + CLLocationManager.
+    registrar.publish(instance)
+  }
+
+  /// Why: UIScene implicit-engine path exposes `applicationRegistrar.messenger()`
+  /// (not a full `FlutterPluginRegistrar`) — bind the channel to that live
+  /// BinaryMessenger so replies never hit a recycled launch-engine relay.
+  static func register(messenger: FlutterBinaryMessenger) {
+    sharedBind?.detach()
+    let instance = LocationGateChannel()
+    sharedBind = instance
+    instance.bind(to: messenger)
+  }
+
+  private static var sharedBind: LocationGateChannel?
+
+  private var channel: FlutterMethodChannel?
+
+  private func bind(to messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: Self.channelName, binaryMessenger: messenger)
+    self.channel = channel
+    channel.setMethodCallHandler { [weak self] call, result in
+      self?.handle(call, result: result)
+    }
+  }
+
+  func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+    detach()
+  }
+
+  func detach() {
+    waitingForPermission = false
+    permissionResult = nil
+    locationManager.delegate = nil
+    channel?.setMethodCallHandler(nil)
+    channel = nil
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
