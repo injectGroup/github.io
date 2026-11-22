@@ -288,8 +288,8 @@ abstract final class AppNavCatalog {
           'Workspace is your accountability calendar, research notes, and documents '
           'vault — deadlines from Journey and rules, plus papers you need on the road.',
       howToUse:
-          'Open the Workspace tab. Use the bottom bar for Calendar, Notes, Documents, '
-          'or Goals. On Calendar, switch Day / Week / Month and mark items done.',
+          'Open the Workspace tab. Use the bottom bar for Calendar, Goals, Documents, '
+          'or Notes. On Calendar, switch Day / Week / Month and mark items done.',
       tabIndex: 3,
     ),
     AppNavEntry(

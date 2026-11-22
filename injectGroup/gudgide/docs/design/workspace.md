@@ -28,7 +28,7 @@ Give members a dedicated **Workspace** tab with three peer sections under one pr
 
 Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin when present).
 
-**Workspace bottom bar** (Admin / Discover category-bar language): **Calendar** (default landing) · **Notes** · **Documents** · **Goals**.
+**Workspace bottom bar** (Admin / Discover category-bar language): **Calendar** (default landing) · **Goals** · **Documents** · **Notes**.
 
 | Section | Widget | Content |
 | --- | --- | --- |

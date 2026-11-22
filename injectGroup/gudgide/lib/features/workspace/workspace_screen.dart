@@ -18,7 +18,7 @@ import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 
-/// Primary shell tab: Calendar · Notes · Documents · Goals (Admin-style bottom bar).
+/// Primary shell tab: Calendar · Goals · Documents · Notes (Admin-style bottom bar).
 class WorkspaceScreen extends StatefulWidget {
   const WorkspaceScreen({super.key, required this.session});
 
@@ -41,13 +41,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   static const _tabs = <({WorkspaceSection section, String label, GudgideIcon icon})>[
     (section: WorkspaceSection.calendar, label: 'Calendar', icon: GudgideIcon.event),
-    (section: WorkspaceSection.notes, label: 'Notes', icon: GudgideIcon.note),
+    (section: WorkspaceSection.goals, label: 'Goals', icon: GudgideIcon.flag),
     (
       section: WorkspaceSection.documents,
       label: 'Documents',
       icon: GudgideIcon.document,
     ),
-    (section: WorkspaceSection.goals, label: 'Goals', icon: GudgideIcon.flag),
+    (section: WorkspaceSection.notes, label: 'Notes', icon: GudgideIcon.note),
   ];
 
   @override
