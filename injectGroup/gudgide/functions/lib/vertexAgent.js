@@ -467,7 +467,7 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
   const formDraftBlock =
     surface === "journey"
       ? `
-JOURNEY FORM DRAFT (live box on this sheet labelled Your answer / Notes / Caption — NOT the chat "Reply here" field):
+JOURNEY FORM DRAFT (sheet box labelled Your answer / Notes / Caption — NOT the chat "Reply here" field; the app HIDES this box until you finish a draft with autofillText and/or stageComplete):
 ${
   formDraftRaw == null
     ? "- (client did not send a draft — treat as unknown; do not invent what they typed)"
@@ -475,7 +475,7 @@ ${
       ? `- Current submission text:\n"""${formDraftTrimmed}"""`
       : "- Current submission text: (empty)"
 }
-- This draft is shared state you HOST. Chat is conversation; the form is what they submit for this step.
+- This draft is shared state you HOST. Chat is conversation; the form is what they submit for this step — keep it out of the way mid-interview and reveal it only when the step draft is ready.
 - When the draft already has text, acknowledge it conversationally before adding questions (e.g. you noticed what they wrote, or you are refining it with them).
 - When you want the form updated, set extract.autofillText to the FULL revised plain-text draft (not a diff). The app applies autofillText whenever you return it — including overwriting prior text — because you are collaborating as host.
 - If their draft is already good enough, leave autofillText unset (or null) and say so briefly.
@@ -526,7 +526,7 @@ END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Do not narrate next-stage unlock / button mechanics in chat.
 - Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
 - Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button.
-- Submit / calculator kinds: never auto-submit and never claim you pressed a sheet button; the member still uses the sheet primary action.
+- Submit / calculator kinds: never auto-submit and never claim you pressed a sheet button; the member still uses the sheet primary action. On the closing turn, when you set autofillText and/or stageComplete, say briefly that you have prepared a draft for this step (it will appear on the sheet), they can save it, and they can always find it later in Workspace → Notes.
 
 REVISITING A FINISHED BRIEFING (learn kind only):
 - A finished briefing is final and the member can keep chatting afterwards (questions, recap, going deeper). Answer normally with stageComplete=false and reopenBriefing=false.

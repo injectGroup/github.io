@@ -343,8 +343,8 @@ class _JourneyScreenState extends State<JourneyScreen>
     if (after == null) return;
     final nowCompleted =
         after.statusFor(stage.id) == JourneyStageUiStatus.completed;
-    // Why: learn sheets stay open after verify; drag-dismiss may return null —
-    // celebrate from stage status when the member finally leaves.
+    // Why: learn/submit sheets stay open after verify; drag-dismiss may return
+    // null — celebrate from stage status when the member finally leaves.
     if (!beforeCompleted && nowCompleted && !isBackfill) {
       await _celebrateAndPromptBackfill(after);
     }

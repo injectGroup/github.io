@@ -101,6 +101,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   /// member exits (Back / Close / drag) after a successful finish this open.
   bool _learnCompletedThisOpen = false;
 
+  /// Why: submit/calculator/file stay open after verify — confetti keys off exit.
+  bool _submissionCompletedThisOpen = false;
+
+  /// Why: one Workspace Notes handoff per open when the member saves a draft.
+  bool _workspaceNoteHandedOff = false;
+
   /// Why: a finished briefing is final; only the companion (member says they
   /// made a mistake / want to re-edit) unlocks Finish briefing for one more
   /// submit. Local to this open — stored status stays verified until re-finish.
@@ -157,6 +163,17 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       widget.task.status == JourneyTaskStatus.verified &&
       !_briefingReopened;
 
+  /// Submitted/verified (or completed this open) — CTA gray; form may stay visible.
+  bool get _submissionStepDone =>
+      _submissionCompletedThisOpen ||
+      widget.task.status == JourneyTaskStatus.verified ||
+      widget.task.status == JourneyTaskStatus.submitted;
+
+  /// Why: hide Your answer / Notes until companion finishes a draft (or reopen).
+  bool get _revealSubmissionForm =>
+      _hasSubmissionForm &&
+      (_companionProcessReady || _submissionStepDone);
+
   @override
   void initState() {
     super.initState();
@@ -169,10 +186,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         ? null
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
-    // Why: reopen with a prior draft/file means the process was already ready.
+    // Why: reopen with a prior draft/file / done status means process was ready.
     _companionProcessReady =
         widget.task.submissionText.trim().isNotEmpty ||
-        widget.task.attachedFileUrl.trim().isNotEmpty;
+        widget.task.attachedFileUrl.trim().isNotEmpty ||
+        widget.task.status == JourneyTaskStatus.verified ||
+        widget.task.status == JourneyTaskStatus.submitted;
     // Why: companion must learn about form edits even when chat is idle.
     _text.addListener(_onFormDraftChanged);
     _companionInput.addListener(_onCompanionDraftChanged);
@@ -343,7 +362,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   }
 
   void _onFormDraftChanged() {
-    if (!_hasSubmissionForm) return;
+    if (!_hasSubmissionForm || _submissionStepDone) return;
     _formDraftSyncTimer?.cancel();
     _formDraftSyncTimer = Timer(const Duration(milliseconds: 1600), () {
       if (!mounted) return;
@@ -681,18 +700,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   /// Submit for a check would strand an incomplete step with no redirect cue.
   bool get _hasUnsubmittedReadyDraft {
     if (!_hasSubmissionForm) return false;
-    if (widget.task.status == JourneyTaskStatus.verified ||
-        widget.task.status == JourneyTaskStatus.submitted) {
-      return false;
-    }
+    if (_submissionStepDone) return false;
     if (!_companionProcessReady) return false;
     final hasText = _text.text.trim().isNotEmpty;
     final hasFile = (_fileUrl ?? '').trim().isNotEmpty;
     return hasText || hasFile;
   }
 
-  /// Why: learn stays open after verify — exit is member-owned; return true so
-  /// Journey can celebrate a stage that finished while this sheet was open.
+  /// Why: learn/submit stay open after verify — exit is member-owned; return
+  /// true so Journey can celebrate a stage that finished while this sheet was open.
   Future<void> _close() async {
     if (!mounted) return;
     if (_hasUnsubmittedReadyDraft) {
@@ -718,7 +734,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       );
       if (leave != true || !mounted) return;
     }
-    Navigator.of(context).pop(_learnCompletedThisOpen ? true : null);
+    final completedThisOpen =
+        _learnCompletedThisOpen || _submissionCompletedThisOpen;
+    Navigator.of(context).pop(completedThisOpen ? true : null);
   }
 
   String get _headerSubtitle {
@@ -844,7 +862,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                           _companionPanel(theme),
                         ],
                         const SizedBox(height: 16),
-                        ..._inputSection(theme),
+                        // Why: hide Your answer / Notes until companion draft is ready.
+                        if (_revealSubmissionForm) ..._inputSection(theme),
                         // Why: submit/file/calculator own the CTA inside the draft
                         // card; learn / advisor keep the primary here.
                         if (!_hasSubmissionForm) ...[
@@ -884,7 +903,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   }
 
   /// Learn: confirm-gated escape only (grayed out once finished). Other kinds:
-  /// filled CTA until companion ready. Never gates the companion Send button.
+  /// filled CTA until companion ready; gray once submitted. Never gates Send.
   Widget _primaryActionButton() {
     final busy = _busy || _learnCompleting;
     if (_isLearnBriefing) {
@@ -898,6 +917,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       return OutlinedButton(
         onPressed: busy ? null : _confirmFinishBriefing,
         child: Text(busy ? 'Working…' : 'Finish briefing'),
+      );
+    }
+    if (_submissionStepDone && _hasSubmissionForm) {
+      return OutlinedButton.icon(
+        onPressed: null,
+        icon: const AppIcon(GudgideIcon.checkCircle),
+        label: const Text('Step complete'),
       );
     }
     final blocked = busy || !_companionProcessReady;
@@ -1347,9 +1373,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'This box is what you submit for this step — not the chat. '
-                  'Reply here talks with your companion; they can see and refine '
-                  'this draft with you.',
+                  _submissionStepDone
+                      ? 'This is the draft for this step. A copy lives in '
+                          'Workspace → Notes after you saved it.'
+                      : 'This box is what you submit for this step — not the chat. '
+                          'Your companion prepared it when this step was ready. '
+                          'After you save, you can always find it in Workspace → Notes.',
                   style: GudGideChromeText.description(context),
                 ),
                 const SizedBox(height: 12),
@@ -1374,6 +1403,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   }
 
   List<Widget> _submissionFields(ThemeData theme) {
+    final readOnly = _submissionStepDone;
     switch (def.kind) {
       case JourneyTaskKind.learn:
       case JourneyTaskKind.advisorCheckpoint:
@@ -1396,7 +1426,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                     (o) => ChoiceChip(
                       label: Text(o.$2),
                       selected: _trackChoice == o.$1,
-                      onSelected: (_) => setState(() => _trackChoice = o.$1),
+                      onSelected: readOnly
+                          ? null
+                          : (_) => setState(() => _trackChoice = o.$1),
                     ),
                   )
                   .toList(),
@@ -1405,6 +1437,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           ],
           TextField(
             controller: _text,
+            readOnly: readOnly,
             maxLength: 5000,
             buildCounter: nearLimitCounter,
             minLines: 3,
@@ -1419,6 +1452,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         return [
           TextField(
             controller: _text,
+            readOnly: readOnly,
             maxLength: 5000,
             buildCounter: nearLimitCounter,
             minLines: 4,
@@ -1435,6 +1469,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         return [
           TextField(
             controller: _text,
+            readOnly: readOnly,
             maxLength: 5000,
             buildCounter: nearLimitCounter,
             minLines: 2,
@@ -1446,7 +1481,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _busy ? null : _pickFile,
+            onPressed: (readOnly || _busy) ? null : _pickFile,
             icon: const AppIcon(GudgideIcon.uploadFile),
             label: Text(
               _fileUrl == null ? 'Upload to Relocation vault' : 'Replace file',
@@ -1537,6 +1572,28 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     }
   }
 
+  /// Why: durable shelf for the step draft — companion points here at close-out.
+  Future<void> _handoffDraftToWorkspaceNotes() async {
+    if (_workspaceNoteHandedOff) return;
+    final body = _text.text.trim();
+    if (body.isEmpty) return;
+    _workspaceNoteHandedOff = true;
+    try {
+      await WorkspaceService().createNote('Journey · ${def.title}\n\n$body');
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Saved. You can always find this draft in Workspace → Notes.',
+          ),
+        ),
+      );
+    } catch (e) {
+      _workspaceNoteHandedOff = false;
+      debugPrint('journey_workspace_note_handoff_failed: $e');
+    }
+  }
+
   Future<void> _onPrimary() async {
     setState(() {
       _busy = true;
@@ -1570,7 +1627,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         );
       }
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      // Why: keep chat open after submit (same as learn) — member exits via Back.
+      setState(() {
+        _busy = false;
+        _submissionCompletedThisOpen = true;
+      });
+      unawaited(_handoffDraftToWorkspaceNotes());
     } catch (e) {
       setState(() {
         _error = e.toString().contains('coming_soon')

@@ -86,6 +86,26 @@ void main() {
       isTrue,
       reason: 'Learn verify must stay in-sheet and track exit for Journey',
     );
+    expect(
+      source.contains('_submissionCompletedThisOpen'),
+      isTrue,
+      reason: 'Submit/calculator must stay in-sheet and track exit for Journey',
+    );
+    expect(
+      source.contains('_revealSubmissionForm'),
+      isTrue,
+      reason: 'Your answer / Notes must stay hidden until companion draft ready',
+    );
+    expect(
+      source.contains("'Step complete'"),
+      isTrue,
+      reason: 'Verified submit/calculator must show a grayed-out done CTA',
+    );
+    expect(
+      source.contains('_handoffDraftToWorkspaceNotes'),
+      isTrue,
+      reason: 'Saved drafts must hand off a copy to Workspace Notes',
+    );
     final learnCompleteMatch = RegExp(
       r'Future<void> _completeLearnTask\(\) async \{[\s\S]*?\n  \}',
     ).firstMatch(source);
@@ -104,6 +124,27 @@ void main() {
       learnCompleteBody.contains('Navigator.of(context).pop'),
       isFalse,
       reason: 'Learn complete must not Navigator.pop after verify',
+    );
+    final onPrimaryMatch = RegExp(
+      r'Future<void> _onPrimary\(\) async \{[\s\S]*?\n  \}',
+    ).firstMatch(source);
+    expect(
+      onPrimaryMatch,
+      isNotNull,
+      reason: '_onPrimary body must be findable',
+    );
+    final onPrimaryBody = onPrimaryMatch!.group(0)!;
+    expect(
+      onPrimaryBody.contains('_submissionCompletedThisOpen = true'),
+      isTrue,
+      reason: 'Submit/calculator must stay open and mark completion this open',
+    );
+    expect(
+      RegExp(
+        r'submitTask\([\s\S]*?Navigator\.of\(context\)\.pop\(true\)',
+      ).hasMatch(onPrimaryBody),
+      isFalse,
+      reason: 'Submit/calculator must not Navigator.pop after submitTask',
     );
     expect(
       RegExp(
