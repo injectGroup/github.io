@@ -689,9 +689,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Why: Send / Submit live in a bar pinned below the scroll area so they
-    // stay visible directly above the device keyboard (the sheet body shrinks
-    // by the keyboard inset; only the scroll area gives up space).
+    // Why: Reply here + Send stay pinned above the keyboard. Submit for a check
+    // sits under the suggested draft / Your answer form in the scroll area so
+    // members do not mistake the filled CTA for a chat reply.
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -781,6 +781,21 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                         ],
                         const SizedBox(height: 16),
                         ..._inputSection(theme),
+                        // Why: submit/file/calculator own the CTA inside the draft
+                        // card; learn / advisor keep the primary here.
+                        if (!_hasSubmissionForm) ...[
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              _error!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          _primaryActionButton(),
+                        ],
                       ],
                     ),
                   ),
@@ -788,33 +803,16 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              8,
-              20,
-              keyboardAwareGap(context),
+          if (_companionOpen)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                keyboardAwareGap(context),
+              ),
+              child: _companionComposer(),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_companionOpen) ...[
-                  _companionComposer(),
-                  const SizedBox(height: 8),
-                ],
-                if (_error != null) ...[
-                  Text(
-                    _error!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                _primaryActionButton(),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -1259,6 +1257,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                 ),
                 const SizedBox(height: 12),
                 ..._submissionFields(theme),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ],
+                // Why: keep Submit under the draft fields, away from Reply here.
+                const SizedBox(height: 12),
+                _primaryActionButton(),
               ],
             ),
           ),

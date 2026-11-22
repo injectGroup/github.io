@@ -162,6 +162,20 @@ void main() {
       reason: 'Submission section title must distinguish form from Reply here',
     );
     expect(
+      source.contains(
+        'keep Submit under the draft fields, away from Reply here',
+      ),
+      isTrue,
+      reason: 'Submit for a check must sit under the draft, not the reply bar',
+    );
+    expect(
+      RegExp(
+        r'if \(_companionOpen\)\s*Padding\(\s*padding:\s*EdgeInsets\.fromLTRB\([\s\S]*?child:\s*_companionComposer\(\),\s*\),',
+      ).hasMatch(source),
+      isTrue,
+      reason: 'Pinned keyboard bar must be Reply here only (no Submit CTA)',
+    );
+    expect(
       source.contains('kJourneyFormUpdateMessage'),
       isTrue,
       reason: 'Idle form edits must notify the companion host',
