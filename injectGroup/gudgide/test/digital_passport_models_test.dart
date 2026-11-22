@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
+import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
 
 void main() {
   group('DigitalPassportTemplates', () {
@@ -57,6 +58,22 @@ void main() {
       expect(DigitalPassportNationality.tryParse('UK'), DigitalPassportNationality.gb);
       expect(DigitalPassportNationality.tryParse('NG'), DigitalPassportNationality.ng);
       expect(DigitalPassportNationality.tryParse('US'), isNull);
+    });
+  });
+
+  group('DigitalPassportStrip.nationalitiesForTravelPassports', () {
+    test('keeps only GB/NG in travel order and dedupes', () {
+      expect(
+        DigitalPassportStrip.nationalitiesForTravelPassports(['NG', 'US', 'GB', 'ng']),
+        [
+          DigitalPassportNationality.ng,
+          DigitalPassportNationality.gb,
+        ],
+      );
+      expect(
+        DigitalPassportStrip.nationalitiesForTravelPassports(const []),
+        isEmpty,
+      );
     });
   });
 }

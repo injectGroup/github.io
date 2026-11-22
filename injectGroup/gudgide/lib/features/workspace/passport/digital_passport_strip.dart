@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
+import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart';
@@ -6,67 +8,101 @@ import 'package:gudgide/features/workspace/passport/digital_passport_screen.dart
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// UK / Nigeria passport-shaped thumbnails at the top of the Travel list.
+/// UK / Nigeria passport-shaped thumbnails for All and Travel segments.
+///
+/// Columns follow [SessionState.travelPassports] from Settings (GB / NG only).
 class DigitalPassportStrip extends StatelessWidget {
   const DigitalPassportStrip({
     super.key,
     required this.service,
+    required this.session,
   });
 
   final WorkspaceService service;
+  final SessionState session;
+
+  static List<DigitalPassportNationality> nationalitiesForTravelPassports(
+    Iterable<String> travelPassports,
+  ) {
+    final out = <DigitalPassportNationality>[];
+    final seen = <DigitalPassportNationality>{};
+    for (final raw in travelPassports) {
+      final nat = DigitalPassportNationality.tryParse(raw);
+      if (nat == null || seen.contains(nat)) continue;
+      seen.add(nat);
+      out.add(nat);
+    }
+    return out;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<DigitalPassportBook>>(
-      stream: service.watchPassports(),
-      builder: (context, snap) {
-        final books = snap.data ?? const <DigitalPassportBook>[];
-        final gb = books
-            .where((b) => b.nationality == DigitalPassportNationality.gb)
-            .toList();
-        final ng = books
-            .where((b) => b.nationality == DigitalPassportNationality.ng)
-            .toList();
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final nationalities =
+            nationalitiesForTravelPassports(session.travelPassports);
 
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Passports',
-                style: GudGideChromeText.sectionTitle(context),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Open a digital UK or Nigeria passport. Sample pages until you '
-                'upload — keep it like your physical book.',
-                style: GudGideChromeText.description(context),
-              ),
-              const SizedBox(height: 12),
-              // Why: UK and Nigeria should read as one peer band, not stacked sections.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        return StreamBuilder<List<DigitalPassportBook>>(
+          stream: service.watchPassports(),
+          builder: (context, snap) {
+            final books = snap.data ?? const <DigitalPassportBook>[];
+
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: _NationalityColumn(
-                      nationality: DigitalPassportNationality.gb,
-                      books: gb,
-                      service: service,
-                    ),
+                  Text(
+                    'Passports',
+                    style: GudGideChromeText.sectionTitle(context),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _NationalityColumn(
-                      nationality: DigitalPassportNationality.ng,
-                      books: ng,
-                      service: service,
-                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    nationalities.isEmpty
+                        ? 'Add your travel passports in Settings to show UK '
+                            'and/or Nigeria digital books here.'
+                        : 'Digital books for the travel passports you selected '
+                            'in Settings. Sample pages until you upload.',
+                    style: GudGideChromeText.description(context),
                   ),
+                  const SizedBox(height: 12),
+                  if (nationalities.isEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => AppNavController.active?.open(
+                          context,
+                          'settings.profile_fields',
+                        ),
+                        icon: const Icon(Icons.settings_outlined, size: 18),
+                        label: const Text('Open Settings'),
+                      ),
+                    )
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < nationalities.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 12),
+                          Expanded(
+                            child: _NationalityColumn(
+                              nationality: nationalities[i],
+                              books: books
+                                  .where(
+                                    (b) => b.nationality == nationalities[i],
+                                  )
+                                  .toList(),
+                              service: service,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                 ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

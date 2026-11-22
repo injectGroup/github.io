@@ -35,7 +35,7 @@ Workspace → Documents → Travel segment
 
 | Surface | Behaviour |
 | --- | --- |
-| Travel strip | UK and Nigeria columns **side by side**; passport-shaped covers (~ICAO booklet proportion). Tap → passport own page. |
+| Travel strip | Shown on **All** and **Travel** segments. Columns follow Settings `travelPassports` (GB/NG only), **side by side** when both apply; passport-shaped covers (~ICAO booklet proportion). Tap → passport own page. |
 | Passport page | Title = nationality + optional label; mode switch **Pages \| Flip book**; upload guidance card |
 | Pages mode | Ordered page slots; sample art until `downloadUrl` set; tap → full-screen view / Replace |
 | Flip book | Gesture flip through slots; orientation toggle Horizontal / Vertical (device landscape may prefer horizontal open-book) |
