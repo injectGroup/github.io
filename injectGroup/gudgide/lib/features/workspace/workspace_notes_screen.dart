@@ -46,8 +46,17 @@ class WorkspaceNotesScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
+              const AppSectionIntro(
+                title: 'Notes',
+                child: Text(
+                  'Capture research for housing, courses, and bank tips. '
+                  'Paste & Organize removes personal details before saving.',
+                ),
+              ),
+              const SizedBox(height: 8),
               AppSectionCard(
-                title: 'Research scratchpad',
+                title: 'Scratchpad',
+                bottomPadding: 14,
                 child: WorkspaceNotesSection(
                   notes: notes,
                   service: service,

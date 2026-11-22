@@ -129,7 +129,6 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
             maxLength: 10000,
             buildCounter: nearLimitCounter,
             decoration: const InputDecoration(
-              labelText: 'Research scratchpad',
               hintText: 'Paste housing links, course notes, bank tips…',
               border: InputBorder.none,
               contentPadding: EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -137,24 +136,45 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
           ),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Row(
           children: [
-            FilledButton.icon(
-              onPressed: _busy ? null : _pasteAndOrganize,
-              icon: const AppIcon(GudgideIcon.paste, size: 18),
-              label: const Text('Paste & Organize'),
+            Expanded(
+              child: IconButton.filled(
+                onPressed: _busy ? null : _pasteAndOrganize,
+                tooltip: 'Paste & Organize',
+                style: IconButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(40, 40),
+                ),
+                icon: const AppIcon(GudgideIcon.paste, size: 20),
+              ),
             ),
-            FilledButton.tonalIcon(
-              onPressed: _busy ? null : () => _save(organize: false),
-              icon: const AppIcon(GudgideIcon.save, size: 18),
-              label: const Text('Save'),
+            const SizedBox(width: 8),
+            Expanded(
+              child: IconButton.filledTonal(
+                onPressed: _busy ? null : () => _save(organize: false),
+                tooltip: 'Save',
+                style: IconButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(40, 40),
+                ),
+                icon: const AppIcon(GudgideIcon.save, size: 20),
+              ),
             ),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _save(organize: true),
-              icon: const AppIcon(GudgideIcon.aiSparkle, size: 18),
-              label: const Text('Organize'),
+            const SizedBox(width: 8),
+            Expanded(
+              child: IconButton.outlined(
+                onPressed: _busy ? null : () => _save(organize: true),
+                tooltip: 'Organize',
+                style: IconButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(40, 40),
+                ),
+                icon: const AppIcon(GudgideIcon.aiSparkle, size: 20),
+              ),
             ),
           ],
         ),

@@ -39,33 +39,48 @@ class WorkspaceGoalsSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: IconButton.filledTonal(
+                      onPressed: () => _createGoal(context),
+                      tooltip: 'New goal',
+                      style: IconButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(40, 40),
+                      ),
+                      icon: const AppIcon(
+                        GudgideIcon.add,
+                        filled: true,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             AppSectionCard(
               title: 'Your goals',
               bottomPadding: 14,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FilledButton.tonalIcon(
-                    onPressed: () => _createGoal(context),
-                    icon: const AppIcon(GudgideIcon.add),
-                    label: const Text('New goal'),
-                  ),
-                  if (goals.isEmpty) ...[
-                    const SizedBox(height: 12),
+                  if (goals.isEmpty)
                     Text(
                       'No goals yet. Start with relocation savings, a house deposit, '
                       'a car, or a holiday fund.',
                       style: GudGideChromeText.description(context),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 12),
+                    )
+                  else
                     for (final goal in goals)
                       _GoalTile(
                         goal: goal,
                         session: session,
                         service: service,
                       ),
-                  ],
                 ],
               ),
             ),
