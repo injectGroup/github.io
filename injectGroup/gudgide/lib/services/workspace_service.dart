@@ -6,8 +6,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/workspace_local_notifications.dart';
 import 'package:uuid/uuid.dart';
 
@@ -41,6 +43,9 @@ class WorkspaceService {
 
   CollectionReference<Map<String, dynamic>> _docsCol(String uid) =>
       _db.collection('users').doc(uid).collection('workspaceDocuments');
+
+  CollectionReference<Map<String, dynamic>> _passportsCol(String uid) =>
+      _db.collection('users').doc(uid).collection('digitalPassports');
 
   DocumentReference<Map<String, dynamic>> _metaRef(String uid) => _db
       .collection('users')
@@ -494,5 +499,99 @@ class WorkspaceService {
     } catch (_) {
       return null;
     }
+  }
+
+  // --- Digital passport books (Travel) ---------------------------------
+
+  Stream<List<DigitalPassportBook>> watchPassports() {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const []);
+    return _passportsCol(uid).snapshots().map((snap) {
+      final books = snap.docs
+          .map((d) => DigitalPassportBook.fromFirestore(d.id, d.data()))
+          .toList();
+      books.sort((a, b) {
+        final byNat = a.nationality.iso.compareTo(b.nationality.iso);
+        if (byNat != 0) return byNat;
+        return (a.createdAt ?? DateTime(0))
+            .compareTo(b.createdAt ?? DateTime(0));
+      });
+      return books;
+    });
+  }
+
+  Stream<DigitalPassportBook?> watchPassport(String passportId) {
+    final uid = _uid;
+    if (uid == null) return Stream.value(null);
+    return _passportsCol(uid).doc(passportId).snapshots().map((snap) {
+      if (!snap.exists || snap.data() == null) return null;
+      return DigitalPassportBook.fromFirestore(snap.id, snap.data()!);
+    });
+  }
+
+  Future<DigitalPassportBook> createPassport({
+    required DigitalPassportNationality nationality,
+    String label = '',
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final id = _uuid.v4();
+    final book = DigitalPassportTemplates.newSampleBook(
+      id: id,
+      nationality: nationality,
+      label: label,
+    );
+    await _passportsCol(uid).doc(id).set(book.toFirestore());
+    return book;
+  }
+
+  /// Upload (or replace) one page image; Storage via identity upload callable path.
+  ///
+  /// Why: web needs Admin SDK upload (CORS); IdentityUploadService already
+  /// handles that. Label encodes passport + page for Storage object names.
+  Future<DigitalPassportBook> uploadPassportPage({
+    required String passportId,
+    required int pageIndex,
+    required List<int> bytes,
+    required String fileName,
+    required String contentType,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final ref = _passportsCol(uid).doc(passportId);
+    final snap = await ref.get();
+    if (!snap.exists || snap.data() == null) {
+      throw StateError('passport_not_found');
+    }
+    var book = DigitalPassportBook.fromFirestore(snap.id, snap.data()!);
+    final pages = List<DigitalPassportPage>.from(book.pages);
+    final i = pages.indexWhere((p) => p.index == pageIndex);
+    if (i < 0) throw StateError('page_not_found');
+
+    String downloadUrl;
+    String? storagePath;
+    if (kDebugMode && uid.startsWith('local')) {
+      downloadUrl = 'local://digitalPassports/$passportId/$fileName';
+      storagePath = downloadUrl;
+    } else {
+      downloadUrl = await IdentityUploadService().uploadIdentityImage(
+        bytes: Uint8List.fromList(bytes),
+        label: 'digitalPassport_${passportId}_p$pageIndex',
+        contentType: contentType,
+      );
+      storagePath = 'users/$uid/identity/digitalPassport_${passportId}_p$pageIndex';
+    }
+
+    pages[i] = pages[i].copyWith(
+      downloadUrl: downloadUrl,
+      storagePath: storagePath,
+      contentType: contentType,
+      updatedAt: DateTime.now().toUtc(),
+    );
+    // Why: local:// is not network-viewable — still record so progress counts
+    // in debug; UI falls back to sample when hasUpload is false.
+    book = book.copyWith(pages: pages, updatedAt: DateTime.now().toUtc());
+    await ref.set(book.toFirestore(), SetOptions(merge: true));
+    return book;
   }
 }

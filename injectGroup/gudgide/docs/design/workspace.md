@@ -64,6 +64,8 @@ Default segment = Student or Work when that is the member’s pathway; else Shar
 
 A passport may appear under Student, Work, and Travel via **tags** — never duplicate uploads.
 
+**Digital passport books (Travel):** UK and Nigeria booklet experiences (passport-shaped strip, Pages + Flip book, sample → upload) are specified in [`digital-passports.md`](./digital-passports.md). Full-book pages live under `users/{uid}/digitalPassports` — separate from the Profile bio identity tile.
+
 ### Profile identity link
 
 Profile identity tiles remain the verification store. Documents **reads** Profile passport/NIN/UK ID presence for Shared checklist items and deep-links to Profile to complete them. Documents does **not** create a second identity Storage path.
@@ -174,6 +176,7 @@ Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner r
 ## Related
 
 - [`../architecture.md`](../architecture.md)
+- [`digital-passports.md`](./digital-passports.md)
 - [`journey-curriculum.md`](./journey-curriculum.md)
 - [`community-trust-gamification.md`](./community-trust-gamification.md)
 - [`iso-document-control.md`](./iso-document-control.md)

@@ -637,6 +637,10 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                     },
                   ),
                 ),
+                if (_segment == WorkspaceDocSection.travel) ...[
+                  const SizedBox(height: 8),
+                  DigitalPassportStrip(service: service),
+                ],
                 if (_checkResult != null) ...[
                   const SizedBox(height: 8),
                   Padding(

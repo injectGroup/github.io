@@ -289,6 +289,11 @@ service cloud.firestore {
         allow read, write: if signedIn() && uid() == userId;
       }
 
+      // Digital passport books (Travel) — owner CRUD; page bytes via upload callable / Storage.
+      match /digitalPassports/{passportId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
       // AI-proposed Workspace mutations awaiting Confirm — Functions write only.
       match /workspacePending/{actionId} {
         allow read: if signedIn() && uid() == userId;

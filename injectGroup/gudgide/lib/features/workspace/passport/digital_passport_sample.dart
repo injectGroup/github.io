@@ -1,0 +1,513 @@
+import 'package:flutter/material.dart';
+import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
+
+/// Framework sample art for UK / Nigeria passport pages (not a forgeable copy).
+abstract final class DigitalPassportTheme {
+  static Color coverColor(DigitalPassportNationality n) => switch (n) {
+        DigitalPassportNationality.gb => const Color(0xFF5C1A2E),
+        DigitalPassportNationality.ng => const Color(0xFF0B5C2E),
+      };
+
+  static Color coverAccent(DigitalPassportNationality n) => switch (n) {
+        DigitalPassportNationality.gb => const Color(0xFFC9A227),
+        DigitalPassportNationality.ng => const Color(0xFFE8D48B),
+      };
+
+  static String countryLine(DigitalPassportNationality n) => switch (n) {
+        DigitalPassportNationality.gb =>
+          'UNITED KINGDOM OF\nGREAT BRITAIN AND\nNORTHERN IRELAND',
+        DigitalPassportNationality.ng => 'FEDERAL REPUBLIC\nOF NIGERIA',
+      };
+}
+
+/// Passport-shaped cover thumbnail (ICAO-ish booklet proportion ≈ 88:125).
+class DigitalPassportCoverThumb extends StatelessWidget {
+  const DigitalPassportCoverThumb({
+    super.key,
+    required this.nationality,
+    this.label = '',
+    this.width = 88,
+    this.onTap,
+    this.selected = false,
+  });
+
+  final DigitalPassportNationality nationality;
+  final String label;
+  final double width;
+  final VoidCallback? onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = width * (125 / 88);
+    final cover = DigitalPassportTheme.coverColor(nationality);
+    final accent = DigitalPassportTheme.coverAccent(nationality);
+    return Semantics(
+      button: onTap != null,
+      label: '${nationality.shortLabel}${label.trim().isEmpty ? '' : ', $label'}',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: cover,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: selected ? accent : accent.withValues(alpha: 0.45),
+              width: selected ? 2.5 : 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 8,
+                offset: const Offset(2, 3),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              // Why: left edge suggests booklet spine thickness.
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 7,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(6),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 14, 8, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(Icons.public, size: 18, color: accent),
+                    const SizedBox(height: 8),
+                    Text(
+                      DigitalPassportTheme.countryLine(nationality),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'PASSPORT',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.6,
+                      ),
+                    ),
+                    if (label.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        label.trim(),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: accent.withValues(alpha: 0.85),
+                          fontSize: 7,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-size sample page for document or flip-book mode.
+class DigitalPassportSamplePage extends StatelessWidget {
+  const DigitalPassportSamplePage({
+    super.key,
+    required this.nationality,
+    required this.page,
+  });
+
+  final DigitalPassportNationality nationality;
+  final DigitalPassportPage page;
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (page.kind) {
+      DigitalPassportPageKind.cover => _CoverPage(nationality: nationality),
+      DigitalPassportPageKind.bio => _BioPage(nationality: nationality),
+      DigitalPassportPageKind.observations =>
+        _InteriorPage(nationality: nationality, title: 'Observations'),
+      DigitalPassportPageKind.visa ||
+      DigitalPassportPageKind.other =>
+        _VisaPage(nationality: nationality, title: page.title),
+    };
+  }
+}
+
+class _CoverPage extends StatelessWidget {
+  const _CoverPage({required this.nationality});
+
+  final DigitalPassportNationality nationality;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = DigitalPassportTheme.coverColor(nationality);
+    final accent = DigitalPassportTheme.coverAccent(nationality);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cover,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.public, size: 40, color: accent),
+              const SizedBox(height: 16),
+              Text(
+                DigitalPassportTheme.countryLine(nationality),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'PASSPORT',
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 3,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Sample framework — upload your pages',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: accent.withValues(alpha: 0.75),
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BioPage extends StatelessWidget {
+  const _BioPage({required this.nationality});
+
+  final DigitalPassportNationality nationality;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = DigitalPassportTheme.coverColor(nationality);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F0E6),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              nationality.sectionTitle.toUpperCase(),
+              style: TextStyle(
+                color: accent,
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'BIO DATA PAGE · SAMPLE',
+              style: TextStyle(
+                color: accent.withValues(alpha: 0.7),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 72,
+                  height: 90,
+                  decoration: BoxDecoration(
+                    color: Colors.black12,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: accent.withValues(alpha: 0.3)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(Icons.person, color: accent.withValues(alpha: 0.5)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in const [
+                        'Type / Code / Passport No.',
+                        'Surname',
+                        'Given names',
+                        'Nationality',
+                        'Date of birth · Sex',
+                        'Place of birth',
+                        'Date of issue · Authority',
+                        'Date of expiry',
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Container(
+                            height: 10,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            alignment: Alignment.centerLeft,
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Text(
+                              line,
+                              style: TextStyle(
+                                fontSize: 7,
+                                color: accent.withValues(alpha: 0.55),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              'Upload your bio page to replace this sample.',
+              style: TextStyle(
+                fontSize: 10,
+                color: accent.withValues(alpha: 0.65),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InteriorPage extends StatelessWidget {
+  const _InteriorPage({required this.nationality, required this.title});
+
+  final DigitalPassportNationality nationality;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = DigitalPassportTheme.coverColor(nationality);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F3EA),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title.toUpperCase(),
+              style: TextStyle(
+                color: accent,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.15),
+                    style: BorderStyle.solid,
+                  ),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Center(
+                  child: Text(
+                    'Sample · upload this page when ready',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: accent.withValues(alpha: 0.5),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VisaPage extends StatelessWidget {
+  const _VisaPage({required this.nationality, required this.title});
+
+  final DigitalPassportNationality nationality;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = DigitalPassportTheme.coverColor(nationality);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9F5EC),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: accent.withValues(alpha: 0.2)),
+      ),
+      child: CustomPaint(
+        painter: _VisaWatermarkPainter(color: accent.withValues(alpha: 0.06)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: accent.withValues(alpha: 0.75),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'VISA / STAMP',
+                    style: TextStyle(
+                      color: accent.withValues(alpha: 0.45),
+                      fontSize: 9,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    'Upload this page when you receive a stamp\nor visa on it.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: accent.withValues(alpha: 0.55),
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VisaWatermarkPainter extends CustomPainter {
+  _VisaWatermarkPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    const step = 28.0;
+    for (var x = -size.height; x < size.width + size.height; x += step) {
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x + size.height, size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _VisaWatermarkPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// Renders uploaded image or sample for a page slot.
+class DigitalPassportPageFace extends StatelessWidget {
+  const DigitalPassportPageFace({
+    super.key,
+    required this.nationality,
+    required this.page,
+  });
+
+  final DigitalPassportNationality nationality;
+  final DigitalPassportPage page;
+
+  @override
+  Widget build(BuildContext context) {
+    if (page.hasNetworkImage) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Image.network(
+          page.downloadUrl!,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => DigitalPassportSamplePage(
+            nationality: nationality,
+            page: page,
+          ),
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+            return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+          },
+        ),
+      );
+    }
+    return DigitalPassportSamplePage(nationality: nationality, page: page);
+  }
+}
