@@ -1,18 +1,18 @@
-# Digital UK & Nigeria passport books (Travel)
+# Digital passport books (Travel)
 
 **Status:** design lock (implementation epic)  
 **Stack:** Flutter + Cloud Firestore + Firebase Storage (existing upload callables)  
-**Shell:** Workspace Documents · Travel segment  
+**Shell:** Workspace Documents · Travel / All segments  
 **Related:** [`workspace.md`](./workspace.md) · [`shell-section-cards.md`](./shell-section-cards.md) · [`profile-data-policy.md`](./profile-data-policy.md)
 
 ## Goal
 
-Give members a **digital passport booklet** for United Kingdom and Nigeria — not only a single bio-page checklist row. On Travel, passport-shaped thumbnails sit at the top of the list under **UK** and **Nigeria** sections. Opening a book offers two experiences:
+Give members a **digital passport booklet** for **any issuing country** — not only a single bio-page checklist row. On All / Travel, a horizontal strip shows existing books plus one **Add passport** control. Opening a book offers two experiences:
 
 1. **Pages** — normal document view of each page (scroll/grid of page slots)
 2. **Flip book** — browse like a physical passport in **horizontal** or **vertical** flip orientation
 
-Until the member uploads images, each book is a **framework sample** that mirrors the structure of a real UK or Nigeria passport (cover, bio, visa/stamp pages). Guidance encourages uploading the full book and updating a page whenever they receive a stamp — while still allowing selective page upload.
+Until the member uploads images, each book is a **framework sample** (cover, bio, visa/stamp pages). GB and NG keep corridor-themed sample art; other countries use a generic navy sample. Guidance encourages uploading the full book and updating a page whenever they receive a stamp — while still allowing selective page upload. Members can **delete** a book from the strip (long-press) or the passport page.
 
 ## Non-goals
 
@@ -20,26 +20,26 @@ Until the member uploads images, each book is a **framework sample** that mirror
 - OCR nationality inference or Onfido-style ID match
 - Replacing Profile identity tiles (passport bio for verification stays on Profile)
 - Separate Student/Work vaults or duplicate bio uploads
-- Countries beyond UK (`GB`) and Nigeria (`NG`) in v1
 - Pixel-perfect security printing / MRZ generation for fraud use (sample is a recognisable **framework**, not a forgeable facsimile)
+- Gating the strip by Settings travel passports
 
 ## Information architecture
 
 ```
-Workspace → Documents → Travel segment
-  ├── Passports (top of Travel list) — UK | Nigeria side by side
-  │     ├── United Kingdom · [covers…] [+ Add]
-  │     └── Nigeria · [covers…] [+ Add]
-  └── Existing Travel checklist rows (itinerary, visas, …)
+Workspace → Documents → All / Travel
+  ├── Passports (strip)
+  │     ├── [book thumbs…]  [+ Add passport]
+  │     └── Add → searchable country picker (any ISO) → create sample → open for upload
+  └── Existing checklist rows (Student / Work / Travel as before)
 ```
 
 | Surface | Behaviour |
 | --- | --- |
-| Travel strip | Shown on **All** and **Travel** segments. **United Kingdom** and **Nigeria** always appear **side by side** (not gated by Settings travel passports); passport-shaped covers (~ICAO booklet proportion). Tap → passport own page; **Add** under a column creates that country’s sample book. |
-| Passport page | Title = nationality + optional label; mode switch **Pages \| Flip book**; upload guidance card |
+| Travel strip | Shown on **All** and **Travel**. One horizontal row: existing books + single **Add passport**. Tap book → passport page; long-press → delete confirm. |
+| Passport page | Title = country passport + optional label; mode switch **Pages \| Flip book**; delete in app bar; upload guidance card |
 | Pages mode | Ordered page slots; sample art until `downloadUrl` set; tap → full-screen view / Replace |
-| Flip book | Gesture flip through slots; orientation toggle Horizontal / Vertical (device landscape may prefer horizontal open-book) |
-| Add passport | Creates another book under that nationality section |
+| Flip book | Gesture flip through slots; orientation toggle Horizontal / Vertical |
+| Add passport | Opens searchable country picker (`IsoCountries`); creates a sample book for that ISO; opens the book for scan/upload |
 
 ### Relationship to Profile & Documents vault
 
@@ -51,16 +51,13 @@ Workspace → Documents → Travel segment
 
 Uploading the bio page in the book **may** offer “also set as Profile passport photo” later; v1 does not auto-overwrite Profile.
 
-## Dual experiences (UK vs Nigeria)
+## Sample visual identity
 
-Both nationalities share the same interaction model; **visual identity** differs:
-
-| | United Kingdom | Nigeria |
-| --- | --- | --- |
-| Cover colour | Burgundy / deep red booklet | Green booklet |
-| Crest / title | “UNITED KINGDOM OF GREAT BRITAIN AND NORTHERN IRELAND” / PASSPORT | “FEDERAL REPUBLIC OF NIGERIA” / PASSPORT |
-| Sample interior | Cream pages, UK framing | Cream pages, NG framing |
-| Default slots | Cover + bio + numbered visa pages (32-page framework) | Same slot count, NG styling |
+| | United Kingdom | Nigeria | Other ISO |
+| --- | --- | --- | --- |
+| Cover colour | Burgundy / deep red | Green | Generic navy |
+| Crest / title | UK long-form / PASSPORT | Federal Republic of Nigeria / PASSPORT | Country name / PASSPORT |
+| Default slots | Cover + bio + visa pages (32-page framework) | Same | Same |
 
 ### Pages (document view)
 
@@ -78,12 +75,12 @@ Both nationalities share the same interaction model; **visual identity** differs
 
 ## Sample → upload journey
 
-1. Member opens All or Travel → sees UK / Nigeria sections side by side (always; not filtered by Settings travel passports).
-2. **Add passport** under a column creates a sample framework book for that nationality, then opens the book for scan/upload.
+1. Member opens All or Travel → sees the Passports strip (books + single Add).
+2. **Add passport** → searchable country list → choose any ISO country → sample book created → book opens for scan/upload.
 3. Opening the book shows sample pages + instruction copy.
 4. Member uploads **any** page index (not forced sequential).
 5. Encouragement (copy only): upload the full passport; update that page when stamped.
-6. Multiple books per section (e.g. renewed passport kept alongside old).
+6. Multiple books allowed (e.g. renewed passport kept alongside old); delete via long-press or app-bar delete.
 
 ## Data model
 
@@ -93,7 +90,7 @@ Owner-only under `users/{uid}`:
 
 ```
 {
-  nationality: "GB" | "NG",
+  nationality: string,        // ISO 3166-1 alpha-2 (any), e.g. "GB" | "NG" | "US"
   label: string,              // optional "Renewed 2024"
   pageCount: number,          // default 32
   coverColorHint: string?,    // optional override
@@ -141,14 +138,15 @@ Mirror `workspaceDocuments`: owner read/write on `digitalPassports/{id}`. Storag
 | --- | --- |
 | `lib/features/workspace/passport/` | Models, sample painters, strip, detail, flip book |
 | `workspace_documents_section.dart` | Mount strip when `_segment == travel` |
-| `workspace_service.dart` | Watch / create / upload page |
+| `workspace_service.dart` | Watch / create / upload page / delete |
 | `firestore.rules` | `digitalPassports` owner CRUD |
 | `test/` | Model + strip / sample unit tests |
 
 ## Acceptance (design)
 
-- [x] Travel strip IA with UK / Nigeria sections and passport-shaped thumbs
+- [x] Single Add → searchable any-country picker → upload; delete supported
+- [x] Passport-shaped thumbs in one horizontal strip (not UK/NG columns)
 - [x] Dual Pages + Flip book (H/V) specified
-- [x] Sample framework until upload; selective pages; multi-passport per section
+- [x] Sample framework until upload; selective pages; multi-passport
 - [x] Firestore / Storage / Profile boundary documented
 - [x] Non-goals and authenticity disclaimer stated

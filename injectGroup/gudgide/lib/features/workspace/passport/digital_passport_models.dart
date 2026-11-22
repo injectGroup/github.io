@@ -1,32 +1,59 @@
-// Digital UK / Nigeria passport books for Workspace Documents → Travel.
+// Digital passport books for Workspace Documents → Travel.
 // Why: Travel needs a full booklet (sample → uploaded pages), not only the
-// Profile bio identity tile. See docs/design/digital-passports.md.
+// Profile bio identity tile. Any ISO country; GB/NG keep themed samples.
+// See docs/design/digital-passports.md.
 
-enum DigitalPassportNationality {
-  gb,
-  ng;
+import 'package:gudgide/core/iso_countries.dart';
 
-  String get iso => switch (this) {
-        DigitalPassportNationality.gb => 'GB',
-        DigitalPassportNationality.ng => 'NG',
-      };
+/// Issuing country for a digital passport book (any ISO 3166-1 alpha-2).
+class DigitalPassportNationality {
+  const DigitalPassportNationality(this.iso);
 
-  String get sectionTitle => switch (this) {
-        DigitalPassportNationality.gb => 'United Kingdom',
-        DigitalPassportNationality.ng => 'Nigeria',
-      };
+  /// Uppercase ISO 3166-1 alpha-2 (e.g. `GB`, `NG`, `US`).
+  final String iso;
 
-  String get shortLabel => switch (this) {
-        DigitalPassportNationality.gb => 'UK passport',
-        DigitalPassportNationality.ng => 'Nigeria passport',
-      };
+  static const gb = DigitalPassportNationality('GB');
+  static const ng = DigitalPassportNationality('NG');
 
-  static DigitalPassportNationality? tryParse(String? raw) {
-    final u = (raw ?? '').trim().toUpperCase();
-    if (u == 'GB' || u == 'UK') return DigitalPassportNationality.gb;
-    if (u == 'NG') return DigitalPassportNationality.ng;
-    return null;
+  String get countryName {
+    final known = IsoCountries.byCode(iso);
+    if (known != null) return known.name;
+    return iso;
   }
+
+  String get sectionTitle => countryName;
+
+  String get shortLabel {
+    if (iso == 'GB') return 'UK passport';
+    return '$countryName passport';
+  }
+
+  /// Parses any alpha-2 (and `UK` → `GB`). Returns null if empty / invalid.
+  static DigitalPassportNationality? tryParse(String? raw) {
+    var u = (raw ?? '').trim().toUpperCase();
+    if (u.isEmpty) return null;
+    if (u == 'UK') u = 'GB';
+    if (u.length != 2) return null;
+    if (!_alpha2.hasMatch(u)) return null;
+    return DigitalPassportNationality(u);
+  }
+
+  /// Firestore / legacy fallback — unknown codes still load as that ISO.
+  static DigitalPassportNationality parseOrFallback(String? raw) {
+    return tryParse(raw) ?? DigitalPassportNationality.ng;
+  }
+
+  static final _alpha2 = RegExp(r'^[A-Z]{2}$');
+
+  @override
+  bool operator ==(Object other) =>
+      other is DigitalPassportNationality && other.iso == iso;
+
+  @override
+  int get hashCode => iso.hashCode;
+
+  @override
+  String toString() => 'DigitalPassportNationality($iso)';
 }
 
 enum DigitalPassportPageKind {
@@ -182,10 +209,9 @@ class DigitalPassportBook {
     String id,
     Map<String, dynamic> data,
   ) {
-    final nat = DigitalPassportNationality.tryParse(
-          data['nationality'] as String?,
-        ) ??
-        DigitalPassportNationality.ng;
+    final nat = DigitalPassportNationality.parseOrFallback(
+      data['nationality'] as String?,
+    );
     final rawPages = data['pages'];
     final pages = <DigitalPassportPage>[];
     if (rawPages is List) {
@@ -234,7 +260,7 @@ class DigitalPassportBook {
   }
 }
 
-/// Framework sample layout for UK / Nigeria booklets (not a forgeable facsimile).
+/// Framework sample layout for digital passport books (not a forgeable facsimile).
 abstract final class DigitalPassportTemplates {
   static const defaultPageCount = 32;
 
@@ -269,9 +295,8 @@ abstract final class DigitalPassportTemplates {
         ),
       );
     }
-    // Why: nationality is unused for slot structure but kept for call-site clarity.
-    assert(nationality == DigitalPassportNationality.gb ||
-        nationality == DigitalPassportNationality.ng);
+    // Why: nationality unused for slot structure; kept for call-site clarity.
+    assert(nationality.iso.length == 2);
     return pages;
   }
 

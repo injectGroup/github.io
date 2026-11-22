@@ -776,6 +776,16 @@ class WorkspaceService {
     return book;
   }
 
+  /// Removes the passport book document (owner-only). Page Storage objects
+  /// are not bulk-deleted here — avoid cascading Storage failures on delete.
+  Future<void> deletePassport(String passportId) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final id = passportId.trim();
+    if (id.isEmpty) throw StateError('passport_id_required');
+    await _passportsCol(uid).doc(id).delete();
+  }
+
   /// Upload (or replace) one page image; Storage via identity upload callable path.
   ///
   /// Why: web needs Admin SDK upload (CORS); IdentityUploadService already

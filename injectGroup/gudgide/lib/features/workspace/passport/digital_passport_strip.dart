@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_screen.dart';
 import 'package:gudgide/services/workspace_service.dart';
+import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// UK / Nigeria passport-shaped thumbnails for All and Travel segments.
+/// Horizontal passport strip: existing books + a single **Add passport**.
 ///
-/// Both nationalities always appear side by side. Settings travel passports
-/// do not hide a column — Add under each section creates that country's book.
+/// Add opens the searchable country picker (any ISO country), creates a sample
+/// book, then opens it for upload. Long-press a book to delete.
 class DigitalPassportStrip extends StatelessWidget {
   const DigitalPassportStrip({
     super.key,
@@ -18,78 +20,29 @@ class DigitalPassportStrip extends StatelessWidget {
 
   final WorkspaceService service;
 
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<List<DigitalPassportBook>>(
-      stream: service.watchPassports(),
-      builder: (context, snap) {
-        final books = snap.data ?? const <DigitalPassportBook>[];
-        final gb = books
-            .where((b) => b.nationality == DigitalPassportNationality.gb)
-            .toList();
-        final ng = books
-            .where((b) => b.nationality == DigitalPassportNationality.ng)
-            .toList();
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Passports',
-                style: GudGideChromeText.sectionTitle(context),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Open a digital UK or Nigeria passport. Sample pages until you '
-                'upload — keep it like your physical book.',
-                style: GudGideChromeText.description(context),
-              ),
-              const SizedBox(height: 12),
-              // Why: UK and Nigeria should read as one peer band, not stacked
-              // or gated by Settings travel-document selection.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _NationalityColumn(
-                      nationality: DigitalPassportNationality.gb,
-                      books: gb,
-                      service: service,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _NationalityColumn(
-                      nationality: DigitalPassportNationality.ng,
-                      books: ng,
-                      service: service,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _NationalityColumn extends StatelessWidget {
-  const _NationalityColumn({
-    required this.nationality,
-    required this.books,
-    required this.service,
-  });
-
-  final DigitalPassportNationality nationality;
-  final List<DigitalPassportBook> books;
-  final WorkspaceService service;
-
   Future<void> _add(BuildContext context) async {
     final messenger = TopNoticeMessenger.of(context);
+    PickerOption<String> option(IsoCountry c) =>
+        PickerOption<String>(value: c.code, label: c.label);
+
+    final chosen = await SearchableOptionPickerScreen.open<String>(
+      context,
+      title: 'Add a passport',
+      searchHint: 'Search country or code…',
+      selected: null,
+      options: IsoCountries.all.map(option).toList(growable: false),
+      suggested: IsoCountries.suggested.map(option).toList(growable: false),
+    );
+    if (chosen == null || !context.mounted) return;
+
+    final nationality = DigitalPassportNationality.tryParse(chosen);
+    if (nationality == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not use that country code.')),
+      );
+      return;
+    }
+
     try {
       final book = await service.createPassport(nationality: nationality);
       if (!context.mounted) return;
@@ -105,64 +58,110 @@ class _NationalityColumn extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmDelete(
+    BuildContext context,
+    DigitalPassportBook book,
+  ) async {
+    final messenger = TopNoticeMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete passport?'),
+        content: Text(
+          'Remove ${book.displayTitle} from your digital books? '
+          'Uploaded page images stay in storage until cleaned up separately.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await service.deletePassport(book.id);
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('${book.displayTitle} deleted')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not delete passport: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          nationality.sectionTitle,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 130,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
+    return StreamBuilder<List<DigitalPassportBook>>(
+      stream: service.watchPassports(),
+      builder: (context, snap) {
+        final books = snap.data ?? const <DigitalPassportBook>[];
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final book in books) ...[
-                DigitalPassportCoverThumb(
-                  nationality: book.nationality,
-                  label: book.label.isEmpty
-                      ? (book.isFullySample
-                          ? 'Sample'
-                          : '${book.uploadedPageCount}p')
-                      : book.label,
-                  onTap: () => DigitalPassportScreen.open(
-                    context,
-                    service: service,
-                    passportId: book.id,
-                  ),
+              Text(
+                'Passports',
+                style: GudGideChromeText.sectionTitle(context),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Add any country’s passport, then upload pages. '
+                'Long-press a book to delete it.',
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 130,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final book in books) ...[
+                      DigitalPassportCoverThumb(
+                        nationality: book.nationality,
+                        label: book.label.isEmpty
+                            ? (book.isFullySample
+                                ? 'Sample'
+                                : '${book.uploadedPageCount}p')
+                            : book.label,
+                        onTap: () => DigitalPassportScreen.open(
+                          context,
+                          service: service,
+                          passportId: book.id,
+                        ),
+                        onLongPress: () => _confirmDelete(context, book),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    _AddPassportChip(onTap: () => _add(context)),
+                  ],
                 ),
-                const SizedBox(width: 10),
-              ],
-              _AddPassportChip(
-                nationality: nationality,
-                onTap: () => _add(context),
               ),
             ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
 class _AddPassportChip extends StatelessWidget {
-  const _AddPassportChip({
-    required this.nationality,
-    required this.onTap,
-  });
+  const _AddPassportChip({required this.onTap});
 
-  final DigitalPassportNationality nationality;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final cover = DigitalPassportTheme.coverColor(nationality);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
@@ -173,19 +172,19 @@ class _AddPassportChip extends StatelessWidget {
           color: scheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: cover.withValues(alpha: 0.45),
+            color: scheme.outlineVariant,
             width: 1.5,
           ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add, color: cover),
+            Icon(Icons.add, color: scheme.primary),
             const SizedBox(height: 6),
             Text(
               'Add',
               style: TextStyle(
-                color: cover,
+                color: scheme.primary,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
@@ -193,7 +192,7 @@ class _AddPassportChip extends StatelessWidget {
             Text(
               'passport',
               style: TextStyle(
-                color: cover.withValues(alpha: 0.8),
+                color: scheme.onSurfaceVariant,
                 fontSize: 10,
               ),
             ),

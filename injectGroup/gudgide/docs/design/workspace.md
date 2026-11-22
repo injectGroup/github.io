@@ -53,7 +53,7 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 3. Bento KPI tiles — Missing · Ready · Needs re-check (tap filters)
 4. Primary strip — **Add document** · **Check names and dates** (Plus)
 5. Segment bar — All / Shared / Student / Work / Travel (pathway-driven; only applicable segments)
-6. Passport strip on **All** and **Travel** (always UK \| Nigeria) — see [`digital-passports.md`](./digital-passports.md)
+6. Passport strip on **All** and **Travel** (single Add → any country → upload; delete supported) — see [`digital-passports.md`](./digital-passports.md)
 7. Checklist body — scaffold titles + **full-bleed rows** (Journey Stages exception style); per-row Add for catalog items
 8. Top **Add other** — custom labelled paper + category (Shared/Student/Work/Travel); tall near-full-height sheet
 9. `AppSectionCard` only for consistency-check results and optional help

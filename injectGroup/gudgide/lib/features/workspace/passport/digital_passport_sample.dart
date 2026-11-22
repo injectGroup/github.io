@@ -1,23 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 
-/// Framework sample art for UK / Nigeria passport pages (not a forgeable copy).
+/// Framework sample art for digital passport pages (not a forgeable copy).
 abstract final class DigitalPassportTheme {
-  static Color coverColor(DigitalPassportNationality n) => switch (n) {
-        DigitalPassportNationality.gb => const Color(0xFF5C1A2E),
-        DigitalPassportNationality.ng => const Color(0xFF0B5C2E),
-      };
+  static Color coverColor(DigitalPassportNationality n) {
+    if (n == DigitalPassportNationality.gb) return const Color(0xFF5C1A2E);
+    if (n == DigitalPassportNationality.ng) return const Color(0xFF0B5C2E);
+    // Why: generic navy for any other issuing country sample.
+    return const Color(0xFF1B3A5C);
+  }
 
-  static Color coverAccent(DigitalPassportNationality n) => switch (n) {
-        DigitalPassportNationality.gb => const Color(0xFFC9A227),
-        DigitalPassportNationality.ng => const Color(0xFFE8D48B),
-      };
+  static Color coverAccent(DigitalPassportNationality n) {
+    if (n == DigitalPassportNationality.gb) return const Color(0xFFC9A227);
+    if (n == DigitalPassportNationality.ng) return const Color(0xFFE8D48B);
+    return const Color(0xFFD7E2F0);
+  }
 
-  static String countryLine(DigitalPassportNationality n) => switch (n) {
-        DigitalPassportNationality.gb =>
-          'UNITED KINGDOM OF\nGREAT BRITAIN AND\nNORTHERN IRELAND',
-        DigitalPassportNationality.ng => 'FEDERAL REPUBLIC\nOF NIGERIA',
-      };
+  static String countryLine(DigitalPassportNationality n) {
+    if (n == DigitalPassportNationality.gb) {
+      return 'UNITED KINGDOM OF\nGREAT BRITAIN AND\nNORTHERN IRELAND';
+    }
+    if (n == DigitalPassportNationality.ng) {
+      return 'FEDERAL REPUBLIC\nOF NIGERIA';
+    }
+    final name = n.countryName.toUpperCase();
+    if (name.length <= 18) return name;
+    final words = name.split(' ');
+    if (words.length == 1) return name;
+    final mid = (words.length / 2).ceil();
+    return '${words.take(mid).join(' ')}\n${words.skip(mid).join(' ')}';
+  }
 }
 
 /// Passport-shaped cover thumbnail (ICAO-ish booklet proportion ≈ 88:125).
@@ -28,6 +40,7 @@ class DigitalPassportCoverThumb extends StatelessWidget {
     this.label = '',
     this.width = 88,
     this.onTap,
+    this.onLongPress,
     this.selected = false,
   });
 
@@ -35,6 +48,7 @@ class DigitalPassportCoverThumb extends StatelessWidget {
   final String label;
   final double width;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final bool selected;
 
   @override
@@ -43,10 +57,11 @@ class DigitalPassportCoverThumb extends StatelessWidget {
     final cover = DigitalPassportTheme.coverColor(nationality);
     final accent = DigitalPassportTheme.coverAccent(nationality);
     return Semantics(
-      button: onTap != null,
+      button: onTap != null || onLongPress != null,
       label: '${nationality.shortLabel}${label.trim().isEmpty ? '' : ', $label'}',
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(6),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),

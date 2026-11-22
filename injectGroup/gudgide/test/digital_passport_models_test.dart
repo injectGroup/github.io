@@ -25,6 +25,15 @@ void main() {
       expect(map['label'], 'Renewed');
       expect((map['pages'] as List).length, 32);
     });
+
+    test('any-country sample book uses that ISO', () {
+      final book = DigitalPassportTemplates.newSampleBook(
+        id: 'p2',
+        nationality: const DigitalPassportNationality('US'),
+      );
+      expect(book.toFirestore()['nationality'], 'US');
+      expect(book.displayTitle, 'United States passport');
+    });
   });
 
   group('DigitalPassportBook.fromFirestore', () {
@@ -49,14 +58,38 @@ void main() {
       expect(book.pageAt(2)?.hasNetworkImage, isTrue);
       expect(book.displayTitle, 'UK passport');
     });
+
+    test('loads non-corridor nationality', () {
+      final book = DigitalPassportBook.fromFirestore('id', {
+        'nationality': 'GH',
+        'pages': const [],
+        'schemaVersion': 1,
+      });
+      expect(book.nationality.iso, 'GH');
+      expect(book.displayTitle, 'Ghana passport');
+    });
   });
 
   group('DigitalPassportNationality', () {
-    test('parses GB UK NG', () {
-      expect(DigitalPassportNationality.tryParse('gb'), DigitalPassportNationality.gb);
-      expect(DigitalPassportNationality.tryParse('UK'), DigitalPassportNationality.gb);
-      expect(DigitalPassportNationality.tryParse('NG'), DigitalPassportNationality.ng);
-      expect(DigitalPassportNationality.tryParse('US'), isNull);
+    test('parses GB UK NG and any alpha-2', () {
+      expect(
+        DigitalPassportNationality.tryParse('gb'),
+        DigitalPassportNationality.gb,
+      );
+      expect(
+        DigitalPassportNationality.tryParse('UK'),
+        DigitalPassportNationality.gb,
+      );
+      expect(
+        DigitalPassportNationality.tryParse('NG'),
+        DigitalPassportNationality.ng,
+      );
+      expect(
+        DigitalPassportNationality.tryParse('US'),
+        const DigitalPassportNationality('US'),
+      );
+      expect(DigitalPassportNationality.tryParse('USA'), isNull);
+      expect(DigitalPassportNationality.tryParse(''), isNull);
     });
   });
 }

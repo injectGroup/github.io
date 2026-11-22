@@ -148,6 +148,44 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
     return _uploadPage(book, page.index);
   }
 
+  Future<void> _deleteBook(DigitalPassportBook book) async {
+    final messenger = TopNoticeMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete passport?'),
+        content: Text(
+          'Remove ${book.displayTitle} from your digital books?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await widget.service.deletePassport(book.id);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        SnackBar(content: Text('${book.displayTitle} deleted')),
+      );
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Could not delete passport: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<DigitalPassportBook?>(
@@ -179,6 +217,12 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
+                )
+              else
+                IconButton(
+                  tooltip: 'Delete passport',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _deleteBook(book),
                 ),
             ],
           ),
