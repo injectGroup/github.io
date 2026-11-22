@@ -35,7 +35,7 @@ Workspace → Documents → Travel segment
 
 | Surface | Behaviour |
 | --- | --- |
-| Travel strip | Shown on **All** and **Travel** segments. Columns follow Settings `travelPassports` (GB/NG only), **side by side** when both apply; passport-shaped covers (~ICAO booklet proportion). Tap → passport own page. |
+| Travel strip | Shown on **All** and **Travel** segments. **United Kingdom** and **Nigeria** always appear **side by side** (not gated by Settings travel passports); passport-shaped covers (~ICAO booklet proportion). Tap → passport own page; **Add** under a column creates that country’s sample book. |
 | Passport page | Title = nationality + optional label; mode switch **Pages \| Flip book**; upload guidance card |
 | Pages mode | Ordered page slots; sample art until `downloadUrl` set; tap → full-screen view / Replace |
 | Flip book | Gesture flip through slots; orientation toggle Horizontal / Vertical (device landscape may prefer horizontal open-book) |
@@ -78,8 +78,8 @@ Both nationalities share the same interaction model; **visual identity** differs
 
 ## Sample → upload journey
 
-1. Member opens Travel → sees UK / Nigeria sections (always for v1 corridor product).
-2. If no book under a section → **Add passport** creates a sample framework book.
+1. Member opens All or Travel → sees UK / Nigeria sections side by side (always; not filtered by Settings travel passports).
+2. **Add passport** under a column creates a sample framework book for that nationality, then opens the book for scan/upload.
 3. Opening the book shows sample pages + instruction copy.
 4. Member uploads **any** page index (not forced sequential).
 5. Encouragement (copy only): upload the full passport; update that page when stamped.

@@ -171,50 +171,56 @@ class _CoverPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final cover = DigitalPassportTheme.coverColor(nationality);
     final accent = DigitalPassportTheme.coverAccent(nationality);
+    // Why: Pages-grid tiles are short; scaleDown keeps cover art readable
+    // without BOTTOM OVERFLOW banners (~46px on Nigeria).
     return DecoratedBox(
       decoration: BoxDecoration(
         color: cover,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.public, size: 40, color: accent),
-              const SizedBox(height: 16),
-              Text(
-                DigitalPassportTheme.countryLine(nationality),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  height: 1.25,
-                  letterSpacing: 0.8,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.public, size: 40, color: accent),
+                const SizedBox(height: 12),
+                Text(
+                  DigitalPassportTheme.countryLine(nationality),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                    letterSpacing: 0.8,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'PASSPORT',
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 3,
+                const SizedBox(height: 14),
+                Text(
+                  'PASSPORT',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 3,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Sample framework — upload your pages',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: accent.withValues(alpha: 0.75),
-                  fontSize: 11,
+                const SizedBox(height: 12),
+                Text(
+                  'Sample framework — upload your pages',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: accent.withValues(alpha: 0.75),
+                    fontSize: 11,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -227,9 +233,21 @@ class _BioPage extends StatelessWidget {
 
   final DigitalPassportNationality nationality;
 
+  static const _fieldLines = [
+    'Type / Code / Passport No.',
+    'Surname',
+    'Given names',
+    'Nationality',
+    'Date of birth · Sex',
+    'Place of birth',
+    'Date of issue · Authority',
+    'Date of expiry',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final accent = DigitalPassportTheme.coverColor(nationality);
+    // Why: grid tiles clip bio sample (~45px overflow); scaleDown + no Spacer.
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0xFFF4F0E6),
@@ -237,92 +255,96 @@ class _BioPage extends StatelessWidget {
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              nationality.sectionTitle.toUpperCase(),
-              style: TextStyle(
-                color: accent,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'BIO DATA PAGE · SAMPLE',
-              style: TextStyle(
-                color: accent.withValues(alpha: 0.7),
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.all(10),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: 220,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 72,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    color: Colors.black12,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: accent.withValues(alpha: 0.3)),
+                Text(
+                  nationality.sectionTitle.toUpperCase(),
+                  style: TextStyle(
+                    color: accent,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                    letterSpacing: 1.2,
                   ),
-                  alignment: Alignment.center,
-                  child: Icon(Icons.person, color: accent.withValues(alpha: 0.5)),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final line in const [
-                        'Type / Code / Passport No.',
-                        'Surname',
-                        'Given names',
-                        'Nationality',
-                        'Date of birth · Sex',
-                        'Place of birth',
-                        'Date of issue · Authority',
-                        'Date of expiry',
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Container(
-                            height: 10,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(left: 4),
-                            child: Text(
-                              line,
-                              style: TextStyle(
-                                fontSize: 7,
-                                color: accent.withValues(alpha: 0.55),
+                const SizedBox(height: 4),
+                Text(
+                  'BIO DATA PAGE · SAMPLE',
+                  style: TextStyle(
+                    color: accent.withValues(alpha: 0.7),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 70,
+                      decoration: BoxDecoration(
+                        color: Colors.black12,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.person,
+                        color: accent.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final line in _fieldLines)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Container(
+                                height: 9,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.only(left: 4),
+                                child: Text(
+                                  line,
+                                  style: TextStyle(
+                                    fontSize: 6.5,
+                                    color: accent.withValues(alpha: 0.55),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                    ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Upload your bio page to replace this sample.',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: accent.withValues(alpha: 0.65),
                   ),
                 ),
               ],
             ),
-            const Spacer(),
-            Text(
-              'Upload your bio page to replace this sample.',
-              style: TextStyle(
-                fontSize: 10,
-                color: accent.withValues(alpha: 0.65),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
