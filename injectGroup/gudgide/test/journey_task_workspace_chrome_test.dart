@@ -147,11 +147,16 @@ void main() {
       reason: 'Submit/calculator must not Navigator.pop after submitTask',
     );
     expect(
+      source.contains('ScrollRevealHeaderBody'),
+      isTrue,
+      reason: 'Back/Close must use scroll-reveal (not a permanently pinned header)',
+    );
+    expect(
       RegExp(
-        r'AppSheetHeader\([\s\S]*?Flexible\(\s*child:\s*SingleChildScrollView',
+        r'ScrollRevealHeaderBody\([\s\S]*?header:\s*sheetHeader',
       ).hasMatch(source),
       isTrue,
-      reason: 'Back/Close header must stay pinned above the scroll body',
+      reason: 'In-flow AppSheetHeader must live inside ScrollRevealHeaderBody',
     );
     expect(
       source.contains('reply.stageComplete'),

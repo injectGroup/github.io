@@ -33,6 +33,7 @@ import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
+import 'package:gudgide/widgets/scroll_reveal_header.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -761,8 +762,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: Reply here + Send stay pinned above the keyboard. Submit for a check
     // sits under the suggested draft / Your answer form in the scroll area so
     // members do not mistake the filled CTA for a chat reply.
-    // Why: pin Back/Close above the scroll so long chats do not bury exit.
+    // Why: Back/Close scrolls with the page; floating reveal on scroll-up so
+    // long chats do not force a trip back to the top (not permanently sticky).
     // Why: drag-dismiss also needs the unsubmitted-draft guard (Back alone is not enough).
+    final sheetHeader = AppSheetHeader(
+      title: widget.isBackfill
+          ? 'How long did this stage take you?'
+          : def.title,
+      subtitle: _headerSubtitle,
+      onBack: () {
+        unawaited(_close());
+      },
+    );
     return PopScope(
       canPop: !_hasUnsubmittedReadyDraft,
       onPopInvokedWithResult: (didPop, result) async {
@@ -774,115 +785,99 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-            child: AppSheetHeader(
-              title: widget.isBackfill
-                  ? 'How long did this stage take you?'
-                  : def.title,
-              subtitle: _headerSubtitle,
-              onBack: () {
-                unawaited(_close());
-              },
-            ),
-          ),
           Flexible(
-            child: SingleChildScrollView(
+            child: ScrollRevealHeaderBody(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (widget.isBackfill) ...[
-                          Text(
-                            'A rough answer is fine — weeks or months. You do not need '
-                            'every document again. Personal details stay private.',
-                            style: GudGideChromeText.body(context),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        // Why: Progress is an action cue (stage completion), not scaffold
-                        // chrome — use on-surface styles so it stays clearly visible.
-                        Builder(
-                          builder: (context) {
-                            final (value, verified, total) = _stageProgress();
-                            final scheme = theme.colorScheme;
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  'Progress',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: scheme.onSurface,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: value,
-                                    minHeight: 8,
-                                    color: scheme.primary,
-                                    backgroundColor: scheme.primary.withValues(
-                                      alpha: 0.18,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '$verified of $total tasks verified in this stage',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                        if (widget.task.aiAuditFeedback.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            'AI verification',
-                            style: GudGideChromeText.sectionTitle(context),
-                          ),
-                          Text(
-                            widget.task.aiAuditFeedback,
-                            style: GudGideChromeText.description(context),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        _companionBanner(theme),
-                        if (_companionOpen) ...[
-                          const SizedBox(height: 8),
-                          _companionPanel(theme),
-                        ],
-                        const SizedBox(height: 16),
-                        // Why: hide Your answer / Notes until companion draft is ready.
-                        if (_revealSubmissionForm) ..._inputSection(theme),
-                        // Why: submit/file/calculator own the CTA inside the draft
-                        // card; learn / advisor keep the primary here.
-                        if (!_hasSubmissionForm) ...[
-                          if (_error != null) ...[
-                            const SizedBox(height: 12),
+              header: sheetHeader,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.isBackfill) ...[
+                      Text(
+                        'A rough answer is fine — weeks or months. You do not need '
+                        'every document again. Personal details stay private.',
+                        style: GudGideChromeText.body(context),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    // Why: Progress is an action cue (stage completion), not scaffold
+                    // chrome — use on-surface styles so it stays clearly visible.
+                    Builder(
+                      builder: (context) {
+                        final (value, verified, total) = _stageProgress();
+                        final scheme = theme.colorScheme;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                             Text(
-                              _error!,
+                              'Progress',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: value,
+                                minHeight: 8,
+                                color: scheme.primary,
+                                backgroundColor: scheme.primary.withValues(
+                                  alpha: 0.18,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '$verified of $total tasks verified in this stage',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.error,
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
                           ],
-                          const SizedBox(height: 12),
-                          _primaryActionButton(),
-                        ],
-                      ],
+                        );
+                      },
                     ),
-                  ),
-                ],
+                    if (widget.task.aiAuditFeedback.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'AI verification',
+                        style: GudGideChromeText.sectionTitle(context),
+                      ),
+                      Text(
+                        widget.task.aiAuditFeedback,
+                        style: GudGideChromeText.description(context),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    _companionBanner(theme),
+                    if (_companionOpen) ...[
+                      const SizedBox(height: 8),
+                      _companionPanel(theme),
+                    ],
+                    const SizedBox(height: 16),
+                    // Why: hide Your answer / Notes until companion draft is ready.
+                    if (_revealSubmissionForm) ..._inputSection(theme),
+                    // Why: submit/file/calculator own the CTA inside the draft
+                    // card; learn / advisor keep the primary here.
+                    if (!_hasSubmissionForm) ...[
+                      if (_error != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          _error!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      _primaryActionButton(),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
