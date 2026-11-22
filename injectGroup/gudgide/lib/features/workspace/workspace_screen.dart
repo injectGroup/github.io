@@ -399,28 +399,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       stream: _service.watchNotes(),
       builder: (context, snap) {
         final notes = snap.data ?? const [];
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          children: [
-            const AppSectionIntro(
-              title: 'Notes',
-              child: Text(
-                'Your private research space — personal details stay here. '
-                'Journey chat saves useful notes automatically; Paste or Save '
-                'anytime (topics are tagged on save). Public chat still strips '
-                'personal details.',
-              ),
-            ),
-            const SizedBox(height: 8),
-            AppSectionCard(
-              title: 'Scratchpad',
-              bottomPadding: 14,
-              child: WorkspaceNotesSection(
-                notes: notes,
-                service: _service,
-              ),
-            ),
-          ],
+        // Why: full-bleed rows + sticky Paste/Save — no Scratchpad card nesting.
+        return WorkspaceNotesSection(
+          notes: notes,
+          service: _service,
         );
       },
     );

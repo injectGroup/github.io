@@ -459,6 +459,46 @@ class WorkspaceService {
     await _notesCol(uid).doc(noteId).delete();
   }
 
+  /// Direct owner write for edits / checklist toggles (private scratchpad).
+  Future<WorkspaceNote> updateNote({
+    required String noteId,
+    required String body,
+    String? topic,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final trimmed = body.trim();
+    if (trimmed.isEmpty) throw ArgumentError('Note body is empty');
+    final patch = <String, dynamic>{
+      'body': trimmed,
+      'piiRedacted': false,
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    if (topic != null) {
+      final t = topic.trim();
+      if (t.isEmpty) {
+        patch['topic'] = FieldValue.delete();
+      } else {
+        patch['topic'] = t.length > 120 ? t.substring(0, 120) : t;
+      }
+    }
+    await _notesCol(uid).doc(noteId).set(patch, SetOptions(merge: true));
+    await _metaRef(uid).set({
+      'lastNotesActivityAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    final snap = await _notesCol(uid).doc(noteId).get();
+    if (snap.exists && snap.data() != null) {
+      return WorkspaceNote.fromFirestore(noteId, snap.data()!);
+    }
+    return WorkspaceNote(
+      id: noteId,
+      body: trimmed,
+      topic: topic?.trim().isNotEmpty == true ? topic!.trim() : null,
+    );
+  }
+
+
   Stream<List<WorkspaceDocument>> watchDocuments() {
     final uid = _uid;
     if (uid == null) return Stream.value(const []);

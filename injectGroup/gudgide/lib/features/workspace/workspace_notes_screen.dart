@@ -4,7 +4,6 @@ import 'package:gudgide/features/workspace/workspace_focus.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/features/workspace/workspace_notes_section.dart';
 import 'package:gudgide/services/workspace_service.dart';
-import 'package:gudgide/widgets/app_section_card.dart';
 
 /// Notes surface — prefers Workspace Notes tab; falls back to a pushed route.
 class WorkspaceNotesScreen extends StatelessWidget {
@@ -43,28 +42,9 @@ class WorkspaceNotesScreen extends StatelessWidget {
         stream: service.watchNotes(),
         builder: (context, snap) {
           final notes = snap.data ?? const <WorkspaceNote>[];
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-            children: [
-              const AppSectionIntro(
-                title: 'Notes',
-                child: Text(
-                  'Your private research space — personal details stay here. '
-                  'Journey chat saves useful notes automatically; Paste or Save '
-                  'anytime (topics are tagged on save). Public chat still strips '
-                  'personal details.',
-                ),
-              ),
-              const SizedBox(height: 8),
-              AppSectionCard(
-                title: 'Scratchpad',
-                bottomPadding: 14,
-                child: WorkspaceNotesSection(
-                  notes: notes,
-                  service: service,
-                ),
-              ),
-            ],
+          return WorkspaceNotesSection(
+            notes: notes,
+            service: service,
           );
         },
       ),

@@ -1,23 +1,30 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/features/workspace/workspace_note_body.dart';
+import 'package:gudgide/features/workspace/workspace_note_sheet.dart';
+import 'package:gudgide/services/workspace_service.dart';
+import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
-import 'package:flutter/material.dart';
-import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
-import 'package:flutter/services.dart';
-import 'package:gudgide/core/theme.dart';
-import 'package:gudgide/features/workspace/workspace_link_preview.dart';
-import 'package:gudgide/features/workspace/workspace_models.dart';
-import 'package:gudgide/services/workspace_service.dart';
 
+/// Full-bleed Notes peer section — list scrolls; Paste/Save stay pinned.
 class WorkspaceNotesSection extends StatefulWidget {
   const WorkspaceNotesSection({
     super.key,
     required this.notes,
     required this.service,
+    this.showIntro = true,
   });
 
   final List<WorkspaceNote> notes;
   final WorkspaceService service;
+
+  /// When false, parent already rendered [AppSectionIntro].
+  final bool showIntro;
 
   @override
   State<WorkspaceNotesSection> createState() => _WorkspaceNotesSectionState();
@@ -45,7 +52,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
     super.dispose();
   }
 
-  /// Why: every save runs Organize (tag + PII strip) — no separate sparkle step.
+  /// Why: every save runs Organize (tag + structure) — no separate sparkle step.
   Future<void> _save() async {
     final text = _body.text.trim();
     if (text.isEmpty) {
@@ -92,123 +99,173 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
     await _save();
   }
 
+  Future<void> _openNote(WorkspaceNote note) {
+    return showWorkspaceNoteSheet(
+      context: context,
+      service: widget.service,
+      note: note,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Why: empty / note list above; composer pinned at bottom of the scratchpad card.
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.notes.isEmpty)
-          _EmptyNotes(scheme: scheme)
-        else
-          ...widget.notes.asMap().entries.map((entry) {
-            final i = entry.key;
-            final n = entry.value;
-            return TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : Duration(milliseconds: 260 + (i * 35).clamp(0, 200)),
-              curve: Curves.easeOutCubic,
-              builder: (context, t, child) => Opacity(
-                opacity: t,
-                child: Transform.translate(
-                  offset: Offset(0, (1 - t) * 10),
-                  child: child,
-                ),
-              ),
-              child: _NoteCard(
-                note: n,
-                onDelete: () async {
-                  await widget.service.deleteNote(n.id);
-                },
-              ),
-            );
-          }),
-        const SizedBox(height: 14),
-        AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: _focused
-                  ? scheme.primary.withValues(alpha: 0.55)
-                  : scheme.outlineVariant.withValues(alpha: 0.45),
-              width: _focused ? 1.5 : 1,
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              0,
+              widget.showIntro ? 8 : 0,
+              0,
+              12,
             ),
-            color: scheme.surfaceContainerLowest,
-            boxShadow: _focused
-                ? [
-                    BoxShadow(
-                      color: GudGideColors.accentGoldWash,
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
+            children: [
+              if (widget.showIntro)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: AppSectionIntro(
+                    title: 'Notes',
+                    child: Text(
+                      'Your private research space — personal details stay here. '
+                      'Journey chat saves useful notes automatically; Paste or Save '
+                      'anytime (topics are tagged on save). Public chat still strips '
+                      'personal details.',
                     ),
-                  ]
-                : null,
+                  ),
+                ),
+              if (widget.showIntro) const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(
+                  'Scratchpad',
+                  style: GudGideChromeText.sectionTitle(context),
+                ),
+              ),
+              if (widget.notes.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _EmptyNotes(scheme: scheme),
+                )
+              else
+                ...widget.notes.asMap().entries.map((entry) {
+                  final i = entry.key;
+                  final n = entry.value;
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : Duration(milliseconds: 220 + (i * 30).clamp(0, 180)),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, child) => Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - t) * 8),
+                        child: child,
+                      ),
+                    ),
+                    child: _NoteRow(
+                      note: n,
+                      onOpen: () => _openNote(n),
+                      onDelete: () async {
+                        await widget.service.deleteNote(n.id);
+                      },
+                    ),
+                  );
+                }),
+            ],
           ),
-          child: TextField(
-            controller: _body,
-            focusNode: _focus,
-            minLines: 3,
-            maxLines: 6,
-            maxLength: 10000,
-            buildCounter: nearLimitCounter,
-            decoration: const InputDecoration(
-              hintText: 'Paste housing links, course notes, bank tips…',
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.fromLTRB(14, 12, 14, 12),
+        ),
+        Material(
+          color: scheme.surfaceContainerLowest,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _focused
+                              ? scheme.primary.withValues(alpha: 0.55)
+                              : scheme.outlineVariant.withValues(alpha: 0.45),
+                          width: _focused ? 1.5 : 1,
+                        ),
+                        color: scheme.surface,
+                      ),
+                      child: TextField(
+                        controller: _body,
+                        focusNode: _focus,
+                        minLines: 2,
+                        maxLines: 4,
+                        maxLength: 10000,
+                        buildCounter: nearLimitCounter,
+                        decoration: const InputDecoration(
+                          hintText:
+                              'Paste housing links, course notes, bank tips…',
+                          border: InputBorder.none,
+                          contentPadding:
+                              EdgeInsets.fromLTRB(12, 10, 12, 10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _busy ? null : _pasteAndSave,
+                            icon: const AppIcon(GudgideIcon.paste, size: 18),
+                            label: const Text('Paste'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            onPressed: _busy ? null : _save,
+                            icon: const AppIcon(GudgideIcon.save, size: 18),
+                            label: const Text('Save'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_busy) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: const LinearProgressIndicator(minHeight: 3),
+                      ),
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _error!,
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: IconButton.filled(
-                onPressed: _busy ? null : _pasteAndSave,
-                tooltip: 'Paste & save',
-                style: IconButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: const Size(40, 40),
-                ),
-                icon: const AppIcon(GudgideIcon.paste, size: 20),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: IconButton.filledTonal(
-                onPressed: _busy ? null : _save,
-                tooltip: 'Save (auto-tags topics)',
-                style: IconButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: const Size(40, 40),
-                ),
-                icon: const AppIcon(GudgideIcon.save, size: 20),
-              ),
-            ),
-          ],
-        ),
-        if (_busy) ...[
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: const LinearProgressIndicator(minHeight: 3),
-          ),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _error!,
-            style: TextStyle(color: scheme.error),
-          ),
-        ],
       ],
     );
   }
@@ -221,26 +278,22 @@ class _EmptyNotes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.45),
-        ),
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 28, 8, 28),
       child: Column(
         children: [
-          AppIcon(GudgideIcon.note, size: 34, color: scheme.primary.withValues(alpha: 0.7),
+          AppIcon(
+            GudgideIcon.note,
+            size: 36,
+            color: scheme.primary.withValues(alpha: 0.7),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             'Your research scratchpad is empty',
             style: Theme.of(context).textTheme.titleSmall,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             'This is your private scratchpad — personal details stay. '
             'Journey discussion saves useful research here; paste below to add more.',
@@ -255,110 +308,139 @@ class _EmptyNotes extends StatelessWidget {
   }
 }
 
-class _NoteCard extends StatelessWidget {
-  const _NoteCard({required this.note, required this.onDelete});
+/// Full-bleed note row (Documents checklist language — no nested card pile).
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({
+    required this.note,
+    required this.onOpen,
+    required this.onDelete,
+  });
 
   final WorkspaceNote note;
+  final VoidCallback onOpen;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: scheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
+    final title = note.topic?.trim().isNotEmpty == true
+        ? note.topic!
+        : 'Untitled note';
+    final preview = notePreviewPlain(note.body, maxLines: 2);
+    final progress = noteChecklistProgress(note.body);
+
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      child: InkWell(
+        onTap: onOpen,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.45),
+              ),
+            ),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: GudGideColors.goldBright,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: GudGideColors.goldBright,
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      note.topic?.isNotEmpty == true
-                          ? note.topic!
-                          : 'Untitled note',
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                     ),
-                  ),
-                  if (note.piiRedacted)
-                    Tooltip(
-                      message: 'Personal details removed',
-                      child: AppIcon(GudgideIcon.shield, size: 18, color: scheme.tertiary),
+                    const SizedBox(height: 4),
+                    Text(
+                      preview,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.35,
+                          ),
                     ),
-                  IconButton(
-                    tooltip: 'Delete',
-                    onPressed: onDelete,
-                    icon: const AppIcon(GudgideIcon.delete),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  note.body,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  maxLines: 6,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (note.tags.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: note.tags
-                      .take(6)
-                      .map(
-                        (t) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: scheme.secondaryContainer.withValues(
-                              alpha: 0.65,
+                    if (progress != null || note.tags.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (progress != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.tertiaryContainer
+                                    .withValues(alpha: 0.7),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'Checklist · $progress%',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            t,
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                        ),
-                      )
-                      .toList(),
+                          ...note.tags.take(3).map(
+                                (t) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: scheme.secondaryContainer
+                                        .withValues(alpha: 0.65),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    t,
+                                    style:
+                                        Theme.of(context).textTheme.labelSmall,
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-              if (note.links.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                ...note.links.map(
-                  (l) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8, right: 8),
-                    child: WorkspaceLinkPreview(link: l),
+              ),
+              if (note.piiRedacted)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Tooltip(
+                    message: 'Personal details removed',
+                    child: AppIcon(
+                      GudgideIcon.shield,
+                      size: 18,
+                      color: scheme.tertiary,
+                    ),
                   ),
                 ),
-              ],
+              IconButton(
+                tooltip: 'Delete',
+                onPressed: onDelete,
+                icon: const AppIcon(GudgideIcon.delete),
+              ),
             ],
           ),
         ),

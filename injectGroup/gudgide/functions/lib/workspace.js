@@ -306,6 +306,45 @@ function hashCode(str) {
   return h;
 }
 
+/** Collapse spacing/punctuation so "U K Study" matches "UK Study". */
+function normalizeNoteKey(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function noteBodyFingerprint(body) {
+  return normalizeNoteKey(String(body || "").slice(0, 400));
+}
+
+/**
+ * Why: Journey + tool loops often call add_note twice for the same research
+ * packet — return the existing row instead of a second Scratchpad copy.
+ */
+async function findDuplicateWorkspaceNote(db, uid, { topic, body }) {
+  const notes = db.collection("users").doc(uid).collection("workspaceNotes");
+  const snap = await notes.orderBy("updatedAt", "desc").limit(40).get();
+  const topicKey = normalizeNoteKey(topic);
+  const bodyKey = noteBodyFingerprint(body);
+  if (!topicKey && !bodyKey) return null;
+  for (const doc of snap.docs) {
+    const data = doc.data() || {};
+    const existingTopic = normalizeNoteKey(data.topic);
+    const existingBody = noteBodyFingerprint(data.body);
+    const topicMatch =
+      topicKey && existingTopic && topicKey === existingTopic;
+    const bodyMatch =
+      bodyKey && existingBody && bodyKey === existingBody;
+    // Why: same topic alone is enough — AI often rephrases the body slightly.
+    if (topicMatch || bodyMatch) {
+      return { noteId: doc.id, data };
+    }
+  }
+  return null;
+}
+
 /**
  * Organize private note with Gemini Flash: topic, tags, links.
  * Why: Workspace Notes is owner-only — keep personal details (public chat redacts).
@@ -341,7 +380,11 @@ async function organizeWorkspaceNote(
       "Organize this private relocation research note. Return JSON only: " +
       '{"topic":string,"tags":string[],"body":string}. ' +
       "Keep the member's personal details exactly (phone, email, passport, names, IDs) — " +
-      "this is their private scratchpad, not public chat. Tidy structure only; keep useful facts. Text:\n" +
+      "this is their private scratchpad, not public chat. Tidy structure only; keep useful facts. " +
+      "Do NOT use markdown markers (no ## headings, no **bold**). " +
+      "If the note is a checklist / to-do / packing / steps list, format body as plain lines of the form: " +
+      '"- [ ] Item one" and "- [x] Done item" (one item per line). ' +
+      "Put a short human title in topic only. Text:\n" +
       original.slice(0, 4000);
     const resp = await ai.models.generateContent({
       model,
@@ -679,15 +722,33 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
       if (op === "add_note") {
         const body = String(payload.body || "").trim();
         if (!body) return { ok: false, error: "body_required" };
+        const topicHint = payload.topic
+          ? String(payload.topic).slice(0, 120)
+          : "";
+        // Why: suppress double AI saves of the same research packet.
+        if (!payload.noteId) {
+          const dup = await findDuplicateWorkspaceNote(db, uid, {
+            topic: topicHint,
+            body,
+          });
+          if (dup) {
+            return {
+              ok: true,
+              noteId: dup.noteId,
+              organized: true,
+              duplicate: true,
+            };
+          }
+        }
         // Why: Organize tags/links only — private notes keep personal details.
         const organized = await organizeWorkspaceNote(db, uid, {
           draftText: body,
           noteId: payload.noteId || undefined,
           useModel: true,
         });
-        if (payload.topic && !organized.topic) {
+        if (topicHint) {
           await notes.doc(organized.noteId).set(
-            { topic: String(payload.topic).slice(0, 120) },
+            { topic: topicHint },
             { merge: true }
           );
         }
