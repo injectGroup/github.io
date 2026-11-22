@@ -58,4 +58,27 @@ Steps
     expect(noteChecklistProgress(body), 33);
     expect(notePreviewPlain(body), contains('1 of 3 done'));
   });
+
+  test('plain display strips markdown markers', () {
+    expect(notePlainDisplayText('**Bold** tip'), 'Bold tip');
+    expect(notePlainDisplayText('## Heading'), 'Heading');
+  });
+
+  test('NoteDraft round-trips without exposing markdown to members', () {
+    final draft = NoteDraft.fromNote(
+      topic: 'Relocation',
+      body: '## Pack\n- [x] SIM\n- [ ] Bank\nKeep **receipts**.',
+    );
+    expect(draft.title, 'Relocation');
+    expect(draft.blocks.whereType<NoteDraftChecklistBlock>().single.items.length, 2);
+    final textBlocks = draft.blocks.whereType<NoteDraftTextBlock>().toList();
+    expect(textBlocks.any((b) => b.text.contains('##')), isFalse);
+    expect(textBlocks.any((b) => b.text.contains('**')), isFalse);
+    expect(textBlocks.any((b) => b.text.contains('receipts')), isTrue);
+
+    final stored = draft.toStorageBody();
+    expect(stored, contains('- [x] SIM'));
+    expect(stored, contains('- [ ] Bank'));
+    expect(stored, isNot(contains('##')));
+  });
 }

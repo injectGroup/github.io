@@ -195,6 +195,118 @@ String rewriteNoteBodyWithChecklist({
   return out.toString().trimRight();
 }
 
+/// Strip markdown markers so members only see/edit normal words.
+String notePlainDisplayText(String text) {
+  var out = text.replaceAllMapped(_boldToken, (m) => m.group(1) ?? '');
+  out = out.replaceAllMapped(_mdHeading, (m) => m.group(1) ?? '');
+  out = out.replaceAll(RegExp(r'`+'), '');
+  return out.trim();
+}
+
+/// Mutable draft used by the Apple Notes–style editor (never shows markdown).
+class NoteDraftChecklistItem {
+  NoteDraftChecklistItem({required this.label, required this.checked});
+  String label;
+  bool checked;
+}
+
+sealed class NoteDraftBlock {}
+
+class NoteDraftTextBlock extends NoteDraftBlock {
+  NoteDraftTextBlock({required this.text, this.heading = false});
+  String text;
+  bool heading;
+}
+
+class NoteDraftBulletBlock extends NoteDraftBlock {
+  NoteDraftBulletBlock(this.text);
+  String text;
+}
+
+class NoteDraftChecklistBlock extends NoteDraftBlock {
+  NoteDraftChecklistBlock(this.items);
+  List<NoteDraftChecklistItem> items;
+}
+
+class NoteDraft {
+  NoteDraft({required this.title, required this.blocks});
+  String title;
+  List<NoteDraftBlock> blocks;
+
+  factory NoteDraft.fromNote({required String? topic, required String body}) {
+    final blocks = <NoteDraftBlock>[];
+    for (final block in parseWorkspaceNoteBody(body)) {
+      switch (block) {
+        case WorkspaceNoteHeading(:final text):
+          blocks.add(
+            NoteDraftTextBlock(
+              text: notePlainDisplayText(text),
+              heading: true,
+            ),
+          );
+        case WorkspaceNoteParagraph(:final text):
+          blocks.add(
+            NoteDraftTextBlock(text: notePlainDisplayText(text)),
+          );
+        case WorkspaceNoteBullet(:final text):
+          blocks.add(NoteDraftBulletBlock(notePlainDisplayText(text)));
+        case WorkspaceNoteChecklistGroup(:final items):
+          blocks.add(
+            NoteDraftChecklistBlock([
+              for (final item in items)
+                NoteDraftChecklistItem(
+                  label: notePlainDisplayText(item.label),
+                  checked: item.checked,
+                ),
+            ]),
+          );
+      }
+    }
+    if (blocks.isEmpty) {
+      blocks.add(NoteDraftTextBlock(text: ''));
+    }
+    return NoteDraft(
+      title: (topic ?? '').trim(),
+      blocks: blocks,
+    );
+  }
+
+  /// Storage format keeps checklist lines under the hood — never shown in UI.
+  String toStorageBody() {
+    final out = StringBuffer();
+    void gap() {
+      if (out.isNotEmpty) out.writeln();
+    }
+
+    for (final block in blocks) {
+      switch (block) {
+        case NoteDraftTextBlock(:final text, :final heading):
+          final t = text.trim();
+          if (t.isEmpty) continue;
+          gap();
+          out.writeln(heading ? t : t);
+        case NoteDraftBulletBlock(:final text):
+          final t = text.trim();
+          if (t.isEmpty) continue;
+          gap();
+          out.writeln('• $t');
+        case NoteDraftChecklistBlock(:final items):
+          final kept = items
+              .where((e) => e.label.trim().isNotEmpty)
+              .toList(growable: false);
+          if (kept.isEmpty) continue;
+          gap();
+          for (final item in kept) {
+            out.writeln(
+              '- [${item.checked ? 'x' : ' '}] ${item.label.trim()}',
+            );
+          }
+      }
+    }
+    return out.toString().trimRight();
+  }
+}
+
 /// Rich text without showing raw `**markdown**`.
 InlineSpan noteInlineSpans(String text, TextStyle? base) {
   final children = <InlineSpan>[];
