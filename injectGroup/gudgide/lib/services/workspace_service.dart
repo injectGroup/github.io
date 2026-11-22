@@ -274,7 +274,14 @@ class WorkspaceService {
         .limit(50)
         .snapshots()
         .map((snap) {
+      // Why: Notes→Goals backfill archives plan notes with migratedToGoalId.
       return snap.docs
+          .where((d) {
+            final data = d.data();
+            final migrated = '${data['migratedToGoalId'] ?? ''}'.trim();
+            final archived = data['archivedAt'] != null;
+            return migrated.isEmpty && !archived;
+          })
           .map((d) => WorkspaceNote.fromFirestore(d.id, d.data()))
           .toList();
     });

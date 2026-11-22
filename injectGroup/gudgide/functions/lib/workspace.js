@@ -558,7 +558,7 @@ function normalizeGoalType(raw) {
   const t = String(raw || "").trim();
   if (GOAL_TYPES.has(t)) return t;
   const lower = t.toLowerCase().replace(/[\s-]+/g, "");
-  if (lower.includes("relocat") || lower.includes("selffund") || lower.includes("visafee") || lower.includes("saving")) {
+  if (lower.includes("relocat") || lower.includes("selffund") || lower.includes("visafee") || lower.includes("saving") || lower.includes("tuition") || lower.includes("prooffund") || lower.includes("maintenance")) {
     return "relocateSelfFund";
   }
   if (lower.includes("house") || lower.includes("deposit") || lower.includes("mortgage")) {
@@ -569,6 +569,279 @@ function normalizeGoalType(raw) {
     return "holiday";
   }
   return "other";
+}
+
+function extractMoneyTarget(text) {
+  const src = String(text || "");
+  const matches = [
+    ...src.matchAll(/(?:£|GBP\s*)([\d,]+(?:\.\d{1,2})?)/gi),
+    ...src.matchAll(/(?:₦|NGN\s*)([\d,]+(?:\.\d{1,2})?)/gi),
+    ...src.matchAll(/\$\s*([\d,]+(?:\.\d{1,2})?)/g),
+  ];
+  let best = null;
+  let currency = "GBP";
+  for (const m of matches) {
+    const amount = Number(String(m[1]).replace(/,/g, ""));
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    if (!best || amount > best) {
+      best = amount;
+      const raw = m[0].toUpperCase();
+      if (raw.includes("₦") || raw.includes("NGN")) currency = "NGN";
+      else if (raw.includes("$")) currency = "USD";
+      else currency = "GBP";
+    }
+  }
+  return best == null ? null : { amount: best, currency };
+}
+
+/**
+ * Decide whether a Workspace note is a Path A savings/life goal that
+ * should live under Goals (not Notes). Process checklists stay in Notes.
+ */
+function classifyGoalLikeNote({
+  topic = "",
+  body = "",
+  tags = [],
+  migratedToGoalId = null,
+} = {}) {
+  const title = String(topic || "").trim();
+  const textBody = String(body || "").trim();
+  if (!title && !textBody) {
+    return { isGoal: false, reason: "empty" };
+  }
+  if (String(migratedToGoalId || "").trim()) {
+    return { isGoal: false, reason: "already_migrated" };
+  }
+  const hay = `${title}\n${textBody}\n${(Array.isArray(tags) ? tags : []).join(" ")}`;
+  const lines = textBody
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const checklistLines = lines.filter((l) => /^- \[[ xX]\]/.test(l));
+  const checklistRatio = lines.length ? checklistLines.length / lines.length : 0;
+
+  // Why: Journey research packets are mostly - [ ] lines — keep those in Notes.
+  if (checklistRatio >= 0.55) {
+    return { isGoal: false, reason: "mostly_checklist" };
+  }
+  if (
+    /checklist|next steps|packing list|how to|step[- ]by[- ]step/i.test(title) &&
+    checklistRatio >= 0.25
+  ) {
+    return { isGoal: false, reason: "process_checklist" };
+  }
+
+  const planSignal =
+    /funding strategy|tuition plan|savings plan|proof[- ]of[- ]funds plan|relocation savings|house deposit|deposit goal|self-funded from|28-day funds rule strategy|living costs\s*\([^)]*\)\s*:|maintenance.*strategy/i.test(
+      hay
+    );
+  const money = extractMoneyTarget(hay);
+  const moneyPlan =
+    money &&
+    /(savings|fund|tuition|deposit|maintenance|living costs|proof of funds|proof-of-funds)/i.test(
+      hay
+    ) &&
+    /(strategy|plan\b|target|self-funded)/i.test(hay) &&
+    checklistRatio < 0.5;
+
+  if (!planSignal && !moneyPlan) {
+    return { isGoal: false, reason: "research_or_other" };
+  }
+
+  const goalType = normalizeGoalType(`${title} ${hay}`);
+  const cleanTitle =
+    title
+      .replace(/\s*:\s*.*$/, "")
+      .replace(/\bchecklist\b/gi, "")
+      .trim() || "Relocation savings";
+  return {
+    isGoal: true,
+    reason: planSignal ? "plan_signal" : "money_plan",
+    goalType,
+    title: cleanTitle.slice(0, 200),
+    strategySummary: textBody.slice(0, 2000) || cleanTitle,
+    targetAmount: money?.amount,
+    currency: money?.currency || "GBP",
+  };
+}
+
+/**
+ * Create (or return existing) Path A goal + plan. Shared by add_goal tool
+ * and the Notes→Goals backfill.
+ */
+async function upsertWorkspaceGoal(db, uid, fields = {}) {
+  const title = String(fields.title || "").trim();
+  if (!title) return { ok: false, error: "title_required" };
+  const strategySummary = String(fields.strategySummary || "").trim();
+  if (!strategySummary) return { ok: false, error: "strategySummary_required" };
+  const goalType = normalizeGoalType(fields.goalType || fields.type || "other");
+  const goalsCol = db.collection("users").doc(uid).collection("workspaceGoals");
+  const existing = await goalsCol.limit(40).get();
+  const titleKey = title.toLowerCase();
+  const sourceNoteId = fields.sourceNoteId
+    ? String(fields.sourceNoteId).slice(0, 80)
+    : null;
+  const dup = existing.docs.find((d) => {
+    const g = d.data() || {};
+    if (g.status === "cancelled") return false;
+    if (sourceNoteId && g.sourceNoteId === sourceNoteId) return true;
+    const existingTitle = String(g.title || "")
+      .trim()
+      .toLowerCase();
+    return (
+      existingTitle === titleKey ||
+      (g.type === goalType &&
+        existingTitle.includes(titleKey.slice(0, 24)))
+    );
+  });
+  if (dup) {
+    return {
+      ok: true,
+      goalId: dup.id,
+      duplicate: true,
+      type: goalType,
+    };
+  }
+  const now = new Date();
+  const goalId = randomUUID();
+  const planId = randomUUID();
+  const currency = fields.currency || "GBP";
+  const reviewCadence = fields.reviewCadence || "monthly";
+  const targetDate = parseDate(fields.targetDate);
+  await goalsCol.doc(goalId).set({
+    id: goalId,
+    type: goalType,
+    title,
+    ...(typeof fields.targetAmount === "number"
+      ? { targetAmount: fields.targetAmount }
+      : {}),
+    currency,
+    ...(targetDate ? { targetDate: targetDate.toISOString() } : {}),
+    status: "active",
+    ...(sourceNoteId ? { sourceNoteId } : {}),
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+  });
+  await db
+    .collection("users")
+    .doc(uid)
+    .collection("workspacePlans")
+    .doc(planId)
+    .set({
+      id: planId,
+      goalId,
+      strategySummary,
+      assumptions: Array.isArray(fields.assumptions) ? fields.assumptions : [],
+      reviewCadence,
+      lastReviewedAt: now.toISOString(),
+      status: "active",
+      contingencyNotes: fields.contingencyNotes || "",
+      alternativePaths: Array.isArray(fields.alternativePaths)
+        ? fields.alternativePaths
+        : [],
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    });
+  let checkinEventId = null;
+  if (fields.addCalendarCheckin !== false) {
+    const due = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const monthId = monthIdFor(due);
+    const ref = db
+      .collection("users")
+      .doc(uid)
+      .collection("workspaceCalendar")
+      .doc(monthId);
+    const snap = await ref.get();
+    const events = Array.isArray(snap.data()?.events)
+      ? [...snap.data().events]
+      : [];
+    checkinEventId = `manual_${randomUUID().slice(0, 8)}`;
+    events.push({
+      id: checkinEventId,
+      title: `Goal check-in · ${title}`,
+      dueAt: due.toISOString(),
+      source: "manual",
+      status: "pending",
+      critical: false,
+      colorState: "normal",
+    });
+    await ref.set(
+      {
+        events,
+        schemaVersion: 1,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+  return {
+    ok: true,
+    goalId,
+    planId,
+    type: goalType,
+    checkinEventId,
+  };
+}
+
+/**
+ * If a note looks like a Path A goal, create the goal and archive the note.
+ */
+async function migrateGoalLikeNote(db, uid, noteId, noteData = {}, { write = true } = {}) {
+  if (noteData.migratedToGoalId) {
+    return {
+      ok: true,
+      skipped: true,
+      reason: "already_migrated",
+      goalId: noteData.migratedToGoalId,
+    };
+  }
+  const classified = classifyGoalLikeNote(noteData);
+  if (!classified.isGoal) {
+    return { ok: true, skipped: true, reason: classified.reason };
+  }
+  if (!write) {
+    return {
+      ok: true,
+      dryRun: true,
+      wouldMigrate: true,
+      title: classified.title,
+      goalType: classified.goalType,
+      targetAmount: classified.targetAmount,
+      currency: classified.currency,
+    };
+  }
+  const created = await upsertWorkspaceGoal(db, uid, {
+    title: classified.title,
+    goalType: classified.goalType,
+    strategySummary: classified.strategySummary,
+    targetAmount: classified.targetAmount,
+    currency: classified.currency,
+    sourceNoteId: noteId,
+    addCalendarCheckin: true,
+  });
+  if (!created.ok) return created;
+  await db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceNotes")
+    .doc(noteId)
+    .set(
+      {
+        migratedToGoalId: created.goalId,
+        archivedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  return {
+    ok: true,
+    migrated: true,
+    goalId: created.goalId,
+    planId: created.planId || null,
+    duplicate: Boolean(created.duplicate),
+    title: classified.title,
+    goalType: classified.goalType,
+  };
 }
 
 function normalizeWorkspaceOp(raw) {
@@ -856,118 +1129,19 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
     }
 
     if (op === "add_goal") {
-      const title = String(payload.title || "").trim();
-      if (!title) return { ok: false, error: "title_required" };
-      const strategySummary = String(
-        payload.strategySummary || payload.body || ""
-      ).trim();
-      if (!strategySummary) {
-        return { ok: false, error: "strategySummary_required" };
-      }
-      const goalType = normalizeGoalType(payload.goalType || "other");
-      const goalsCol = db
-        .collection("users")
-        .doc(uid)
-        .collection("workspaceGoals");
-      // Why: same savings target should not spawn duplicate Goals rows.
-      const existing = await goalsCol.limit(40).get();
-      const titleKey = title.toLowerCase();
-      const dup = existing.docs.find((d) => {
-        const g = d.data() || {};
-        if (g.status === "cancelled") return false;
-        const existingTitle = String(g.title || "")
-          .trim()
-          .toLowerCase();
-        return existingTitle === titleKey || (g.type === goalType && existingTitle.includes(titleKey.slice(0, 24)));
+      return upsertWorkspaceGoal(db, uid, {
+        title: payload.title,
+        strategySummary: payload.strategySummary || payload.body,
+        goalType: payload.goalType,
+        targetAmount: payload.targetAmount,
+        currency: payload.currency,
+        targetDate: payload.targetDate,
+        assumptions: payload.assumptions,
+        contingencyNotes: payload.contingencyNotes,
+        alternativePaths: payload.alternativePaths,
+        reviewCadence: payload.reviewCadence,
+        addCalendarCheckin: payload.addCalendarCheckin,
       });
-      if (dup) {
-        return {
-          ok: true,
-          goalId: dup.id,
-          duplicate: true,
-          type: goalType,
-        };
-      }
-      const now = new Date();
-      const goalId = randomUUID();
-      const planId = randomUUID();
-      const currency = payload.currency || "GBP";
-      const reviewCadence = payload.reviewCadence || "monthly";
-      const targetDate = parseDate(payload.targetDate);
-      await goalsCol.doc(goalId).set({
-        id: goalId,
-        type: goalType,
-        title,
-        ...(typeof payload.targetAmount === "number"
-          ? { targetAmount: payload.targetAmount }
-          : {}),
-        currency,
-        ...(targetDate ? { targetDate: targetDate.toISOString() } : {}),
-        status: "active",
-        createdAt: now.toISOString(),
-        updatedAt: now.toISOString(),
-      });
-      await db
-        .collection("users")
-        .doc(uid)
-        .collection("workspacePlans")
-        .doc(planId)
-        .set({
-          id: planId,
-          goalId,
-          strategySummary,
-          assumptions: Array.isArray(payload.assumptions)
-            ? payload.assumptions
-            : [],
-          reviewCadence,
-          lastReviewedAt: now.toISOString(),
-          status: "active",
-          contingencyNotes: payload.contingencyNotes || "",
-          alternativePaths: Array.isArray(payload.alternativePaths)
-            ? payload.alternativePaths
-            : [],
-          createdAt: now.toISOString(),
-          updatedAt: now.toISOString(),
-        });
-      let checkinEventId = null;
-      if (payload.addCalendarCheckin !== false) {
-        const due = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-        const monthId = monthIdFor(due);
-        const ref = db
-          .collection("users")
-          .doc(uid)
-          .collection("workspaceCalendar")
-          .doc(monthId);
-        const snap = await ref.get();
-        const events = Array.isArray(snap.data()?.events)
-          ? [...snap.data().events]
-          : [];
-        checkinEventId = `manual_${randomUUID().slice(0, 8)}`;
-        events.push({
-          id: checkinEventId,
-          title: `Goal check-in · ${title}`,
-          dueAt: due.toISOString(),
-          source: "manual",
-          status: "pending",
-          critical: false,
-          colorState: "normal",
-        });
-        await ref.set(
-          {
-            events,
-            schemaVersion: 1,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
-      }
-      return {
-        ok: true,
-        goalId,
-        planId,
-        type: goalType,
-        checkinEventId,
-      };
     }
 
     return { ok: false, error: "unsupported_op" };
@@ -1259,4 +1433,8 @@ module.exports = {
   checkWorkspaceDocumentConsistency,
   maskPii,
   monthIdFor,
+  normalizeGoalType,
+  classifyGoalLikeNote,
+  upsertWorkspaceGoal,
+  migrateGoalLikeNote,
 };

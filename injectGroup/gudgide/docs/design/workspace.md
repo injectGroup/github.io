@@ -42,6 +42,8 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 
 **Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.
 
+**Notes→Goals backfill:** `functions/scripts/backfillWorkspaceGoalsFromNotes.js` (dry-run default; `--write` to apply). Moves Path A funding/savings *plan* notes into Goals and archives them (`migratedToGoalId` + `archivedAt`). Process `- [ ]` checklists stay in Notes. Idempotent.
+
 **Add task:** member writes `source: manual` events (`manual_{id}`). `rebuildWorkspaceCalendar` merges journey + `ai_rule` rows and **preserves** existing manual events so Refresh / arrival-target rebuild does not wipe them.
 | Notes | Embedded Notes body (peer section) | Intro + Scratchpad title on scaffold; **full-bleed note rows** (no outer card); sticky Paste · Save; tap opens tall sheet (view/edit + interactive `- [ ]` checklists); Journey companion auto-adds research notes (deduped by topic/body) — not savings/life goals |
 | Documents | `WorkspaceDocumentsSection` | Focus band · KPI tiles · primary actions · segment filter · full-bleed checklist rows (last in bottom bar) |

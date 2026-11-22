@@ -16,7 +16,8 @@
     "test:partner-rules": "node scripts/testPartnerRules.js",
     "smoke:email": "node scripts/smokeRegistrationEmail.js",
     "seed:partners": "node scripts/seedPartnerProspects.js",
-    "migrate:review-state": "node scripts/migrateReviewState.js"
+    "migrate:review-state": "node scripts/migrateReviewState.js",
+    "backfill:goals-from-notes": "node scripts/backfillWorkspaceGoalsFromNotes.js"
   },
   "dependencies": {
     "@google-cloud/bigquery": "^7.9.4",
