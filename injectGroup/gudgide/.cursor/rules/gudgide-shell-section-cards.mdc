@@ -9,7 +9,7 @@ alwaysApply: false
 When editing Profile, Journey, Discover, Workspace, or Admin tab bodies:
 
 1. Put **actionable** titled blocks in `AppSectionCard` from `lib/widgets/app_section_card.dart`.
-2. Put **non-actionable** overview/about copy in `AppSectionIntro` (page background — no card chrome). Examples: Journey Overview, Discover About Near Me / Essentials.
+2. Put **non-actionable** overview/about copy in `AppSectionIntro` (page background — no card chrome). Examples: Discover About Near Me / Essentials. Default: hide after first open; use `hideAfterFirstOpen: false` only for live status (e.g. Journey Overview stage/target).
 3. Do **not** wrap explanatory intro copy in `AppSectionCard`.
 4. Do **not** revert actionable Journey or Discover sections to a flat unsectioned stream (bare texts, wraps, one-off panels without the shared card).
 5. Do **not** invent a second section chrome (different radius/fill/border) for these tabs — change `AppSectionCard` if card chrome must evolve.

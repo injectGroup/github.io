@@ -1,33 +1,119 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Pref prefix for first-open memory of background intros.
+const kAppSectionIntroSeenPrefix = 'app_section_intro_seen_';
 
 /// Titled intro on the page background (no card chrome).
 ///
 /// Why: Explanatory copy (Discover about-text, Journey overview) should sit on
 /// the scaffold background; only actionable sections use [AppSectionCard].
-/// See `docs/design/shell-section-cards.md`.
-class AppSectionIntro extends StatelessWidget {
+/// By default the intro shows on the first open of that page, then stays
+/// hidden so repeat visits stay dense. See `docs/design/shell-section-cards.md`.
+class AppSectionIntro extends StatefulWidget {
   const AppSectionIntro({
     super.key,
     required this.title,
     required this.child,
+    this.storageKey,
+    this.hideAfterFirstOpen = true,
   });
 
   final String title;
   final Widget child;
 
+  /// Stable id for first-open memory. Defaults to a slug of [title].
+  final String? storageKey;
+
+  /// When true (default), hide after this intro has been opened once.
+  /// Set false for live status copy that must stay (e.g. Journey Overview).
+  final bool hideAfterFirstOpen;
+
+  /// Resolved SharedPreferences key for tests and reopen helpers.
+  String get prefsKey {
+    final custom = storageKey?.trim();
+    if (custom != null && custom.isNotEmpty) {
+      return custom.startsWith(kAppSectionIntroSeenPrefix)
+          ? custom
+          : '$kAppSectionIntroSeenPrefix$custom';
+    }
+    final slug = title
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+    return '$kAppSectionIntroSeenPrefix$slug';
+  }
+
+  @override
+  State<AppSectionIntro> createState() => _AppSectionIntroState();
+}
+
+class _AppSectionIntroState extends State<AppSectionIntro> {
+  bool _ready = false;
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.hideAfterFirstOpen) {
+      _ready = true;
+      _visible = true;
+      return;
+    }
+    _loadAndMaybeMarkSeen();
+  }
+
+  @override
+  void didUpdateWidget(covariant AppSectionIntro oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final keyChanged = oldWidget.prefsKey != widget.prefsKey;
+    final modeChanged =
+        oldWidget.hideAfterFirstOpen != widget.hideAfterFirstOpen;
+    if (!keyChanged && !modeChanged) return;
+    if (!widget.hideAfterFirstOpen) {
+      setState(() {
+        _ready = true;
+        _visible = true;
+      });
+      return;
+    }
+    setState(() {
+      _ready = false;
+      _visible = false;
+    });
+    _loadAndMaybeMarkSeen();
+  }
+
+  Future<void> _loadAndMaybeMarkSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = widget.prefsKey;
+    final seen = prefs.getBool(key) ?? false;
+    if (!seen) {
+      // Why: mark during the first open so the next visit starts hidden.
+      await prefs.setBool(key, true);
+    }
+    if (!mounted) return;
+    setState(() {
+      _ready = true;
+      _visible = !seen;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_ready || !_visible) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: GudGideChromeText.sectionTitle(context)),
+          Text(widget.title, style: GudGideChromeText.sectionTitle(context)),
           const SizedBox(height: 4),
           DefaultTextStyle.merge(
             style: GudGideChromeText.body(context),
-            child: child,
+            child: widget.child,
           ),
         ],
       ),
@@ -88,7 +174,7 @@ class AppSectionCard extends StatelessWidget {
                       style: GudGideChromeText.sectionTitle(context),
                     ),
                   ),
-                  if (trailing != null) trailing!,
+                  ?trailing,
                 ],
               ),
               const SizedBox(height: 4),

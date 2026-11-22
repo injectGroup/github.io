@@ -3,8 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('AppSectionCard uses shared shell chrome', (tester) async {
     late ColorScheme scheme;
     await tester.pumpWidget(
@@ -74,6 +79,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('body'), findsOneWidget);
@@ -84,6 +90,53 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('AppSectionIntro hides after first open', (tester) async {
+    const intro = AppSectionIntro(
+      title: 'Goals',
+      storageKey: 'test_goals_intro',
+      child: Text('disclaimer'),
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: intro)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Goals'), findsOneWidget);
+    expect(find.text('disclaimer'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: intro)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Goals'), findsNothing);
+    expect(find.text('disclaimer'), findsNothing);
+  });
+
+  testWidgets('AppSectionIntro can stay visible when opted out', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      '${kAppSectionIntroSeenPrefix}overview': true,
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AppSectionIntro(
+            title: 'Overview',
+            hideAfterFirstOpen: false,
+            child: Text('Stage 2 · Offer'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Stage 2 · Offer'), findsOneWidget);
   });
 
   test('Journey and Discover keep actionable AppSectionCard map', () {

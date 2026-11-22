@@ -102,6 +102,8 @@ class _JourneyScreenState extends State<JourneyScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: AppSectionIntro(
                 title: 'Overview',
+                // Why: live stage/target status — not one-shot about copy.
+                hideAfterFirstOpen: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

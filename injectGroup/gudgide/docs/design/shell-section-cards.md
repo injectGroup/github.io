@@ -13,7 +13,7 @@ Primary tabs should read as **titled foreground cards for actionable sections on
 | Kind | Widget | Use when |
 | --- | --- | --- |
 | Actionable section | `AppSectionCard` | User can tap, toggle, or otherwise act (listings, stages, actions, waitlist, profile controls) |
-| Context / overview | `AppSectionIntro` | Explanatory title + body that should sit on the scaffold background (no fill/border) |
+| Context / overview | `AppSectionIntro` | Explanatory title + body that should sit on the scaffold background (no fill/border). **Default:** show on first open of that page, then stay hidden (SharedPreferences). Use `hideAfterFirstOpen: false` only for live status copy that must remain (e.g. Journey Overview stage/target). |
 
 ## Required card chrome (do not invent parallel recipes)
 
