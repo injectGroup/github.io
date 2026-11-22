@@ -70,7 +70,10 @@ Uploading the bio page in the book **may** offer “also set as Profile passport
 
 - Pattern: CSS-style 3D book (`preserve-3d` / `rotateY` 0→−π, `transform-origin` at the spine) — leaves open **outward**, not inward or desk-slide.
 - Leaves are physical sheets (front + back page faces). Closed on the cover; each outward turn lays a leaf on the left and reveals the next right face until the back cover.
-- **Landscape / foldable:** immersive — Pages|Flip menu chrome hides; open two-page spread fills the space; swipe/tap turns leaves L→R.
+- **Portrait (vertical):** two-page open spread.
+- **Landscape (horizontal):** one page; Pages|Flip menu chrome hides for space.
+- **Foldable** with a vertical hinge: keep the two-page passport spread.
+- iOS must allow landscape (`UISupportedInterfaceOrientations` includes landscape left/right) or the phone will not rotate.
 - No manual Horizontal / Vertical control — uses `MediaQuery` orientation + `displayFeatures`.
 - Honour `MediaQuery.disableAnimations` / reduced motion: instant leaf step without 3D.
 - Sample pages flip the same as uploaded pages so the book feels complete before any upload.
