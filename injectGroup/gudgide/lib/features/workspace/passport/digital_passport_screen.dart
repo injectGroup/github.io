@@ -202,9 +202,14 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
           );
         }
 
+        final immersiveFlip = _mode == _PassportViewMode.flipBook &&
+            DigitalPassportFlipBook.useImmersiveOpenBook(context);
+
         return Scaffold(
           appBar: AppBar(
-            title: Text(book.displayTitle),
+            // Landscape / foldable flip: slim chrome so the open book can breathe.
+            toolbarHeight: immersiveFlip ? 40 : kToolbarHeight,
+            title: immersiveFlip ? null : Text(book.displayTitle),
             actions: [
               if (_uploading)
                 const Padding(
@@ -217,36 +222,45 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                     ),
                   ),
                 )
-              else
+              else if (!immersiveFlip)
                 IconButton(
                   tooltip: 'Delete passport',
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _deleteBook(book),
+                )
+              else
+                IconButton(
+                  tooltip: 'Pages view',
+                  icon: const Icon(Icons.view_agenda_outlined),
+                  onPressed: () =>
+                      setState(() => _mode = _PassportViewMode.pages),
                 ),
             ],
           ),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: SegmentedButton<_PassportViewMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: _PassportViewMode.pages,
-                      label: Text('Pages'),
-                      icon: Icon(Icons.view_agenda_outlined, size: 18),
-                    ),
-                    ButtonSegment(
-                      value: _PassportViewMode.flipBook,
-                      label: Text('Flip book'),
-                      icon: Icon(Icons.menu_book_outlined, size: 18),
-                    ),
-                  ],
-                  selected: {_mode},
-                  onSelectionChanged: (s) => setState(() => _mode = s.first),
+              if (!immersiveFlip)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: SegmentedButton<_PassportViewMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: _PassportViewMode.pages,
+                        label: Text('Pages'),
+                        icon: Icon(Icons.view_agenda_outlined, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: _PassportViewMode.flipBook,
+                        label: Text('Flip book'),
+                        icon: Icon(Icons.menu_book_outlined, size: 18),
+                      ),
+                    ],
+                    selected: {_mode},
+                    onSelectionChanged: (s) =>
+                        setState(() => _mode = s.first),
+                  ),
                 ),
-              ),
               Expanded(
                 child: _mode == _PassportViewMode.pages
                     ? _PagesMode(

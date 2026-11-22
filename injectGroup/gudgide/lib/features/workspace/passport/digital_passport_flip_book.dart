@@ -8,11 +8,16 @@ import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart
 /// Passport page aspect (ID-1 style ≈ 88×125 mm).
 const double _kPassportAspect = 88 / 125;
 
-/// Flip-book style pager for a digital passport (sample or uploaded pages).
+/// Perspective factor matching CSS `perspective` on flip-book demos
+/// (freefrontend / preserve-3d + rotateY book effects).
+const double _kPerspective = 0.0012;
+
+/// CSS-book-style 3D passport flipper.
 ///
-/// Portrait → single leaf hinged around the spine (real booklet turn).
-/// Landscape / foldable → open two-page spread; turns flip the right leaf
-/// around the spine so both faces of the open book stay visible.
+/// Leaves open **outward** around the spine (`transform-origin: left`,
+/// `rotateY` 0 → −π), the same pattern as CSS `preserve-3d` flip books.
+/// Landscape / foldable shows a full open two-page spread; each turn flips
+/// one leaf left-to-right until the back cover closes.
 class DigitalPassportFlipBook extends StatefulWidget {
   const DigitalPassportFlipBook({
     super.key,
@@ -25,82 +30,465 @@ class DigitalPassportFlipBook extends StatefulWidget {
   final int initialIndex;
   final ValueChanged<int>? onPageChanged;
 
-  @override
-  State<DigitalPassportFlipBook> createState() =>
-      _DigitalPassportFlipBookState();
-}
-
-class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook> {
-  late int _index;
-
-  @override
-  void initState() {
-    super.initState();
-    _index = widget.initialIndex.clamp(0, widget.book.pages.length - 1);
-  }
-
-  void _setIndex(int i) {
-    final clamped = i.clamp(0, widget.book.pages.length - 1);
-    if (clamped == _index) return;
-    setState(() => _index = clamped);
-    widget.onPageChanged?.call(clamped);
-  }
-
-  /// Open-book when landscape or a fold/hinge splits left/right.
-  static bool useOpenBookSpread(BuildContext context) {
+  /// True when the device should show the immersive open-book layout.
+  static bool useImmersiveOpenBook(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final orientation = MediaQuery.orientationOf(context);
     if (orientation == Orientation.landscape || size.width > size.height) {
       return true;
     }
-    final features = MediaQuery.displayFeaturesOf(context);
-    for (final feature in features) {
+    for (final feature in MediaQuery.displayFeaturesOf(context)) {
       final isFoldOrHinge = feature.type == DisplayFeatureType.hinge ||
           feature.type == DisplayFeatureType.fold;
       if (!isFoldOrHinge) continue;
-      final bounds = feature.bounds;
-      if (bounds.height >= bounds.width * 2 && bounds.width > 0) {
-        return true;
-      }
+      final b = feature.bounds;
+      if (b.height >= b.width * 2 && b.width > 0) return true;
     }
     return false;
   }
 
   @override
+  State<DigitalPassportFlipBook> createState() =>
+      _DigitalPassportFlipBookState();
+}
+
+class _Leaf {
+  const _Leaf({required this.front, this.back});
+
+  final DigitalPassportPage front;
+  final DigitalPassportPage? back;
+}
+
+class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+  late List<_Leaf> _leaves;
+
+  /// How many leaves have fully opened (lie on the left). 0 = closed on cover.
+  int _flipped = 0;
+
+  /// −1 = closing a leaf (rightward), +1 = opening outward (leftward).
+  int _turnDir = 1;
+
+  /// Leaf index currently animating, or -1.
+  int _turningLeaf = -1;
+
+  double _drag = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _leaves = _buildLeaves(widget.book.pages);
+    _flipped = _flippedForPageIndex(widget.initialIndex);
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    )..addStatusListener(_onAnimStatus);
+  }
+
+  @override
+  void didUpdateWidget(covariant DigitalPassportFlipBook oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.book.id != widget.book.id ||
+        oldWidget.book.pages.length != widget.book.pages.length) {
+      _leaves = _buildLeaves(widget.book.pages);
+      _flipped = _flipped.clamp(0, _leaves.length);
+      _notifyPage();
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.removeStatusListener(_onAnimStatus);
+    _anim.dispose();
+    super.dispose();
+  }
+
+  static List<_Leaf> _buildLeaves(List<DigitalPassportPage> pages) {
+    final leaves = <_Leaf>[];
+    for (var i = 0; i < pages.length; i += 2) {
+      leaves.add(
+        _Leaf(
+          front: pages[i],
+          back: i + 1 < pages.length ? pages[i + 1] : null,
+        ),
+      );
+    }
+    return leaves;
+  }
+
+  /// Map a flat page index to how many leaves should already be open.
+  int _flippedForPageIndex(int pageIndex) {
+    if (_leaves.isEmpty) return 0;
+    // Cover (0) → closed. Pages 1–2 → 1 leaf open, etc.
+    if (pageIndex <= 0) return 0;
+    return ((pageIndex + 1) ~/ 2).clamp(0, _leaves.length);
+  }
+
+  int get _pageIndex {
+    if (_flipped <= 0) return 0;
+    if (_flipped >= _leaves.length) {
+      final last = _leaves.last;
+      return last.back?.index ?? last.front.index;
+    }
+    // Open spread: left = back of last flipped, right = front of next.
+    final left = _leaves[_flipped - 1].back;
+    return left?.index ?? _leaves[_flipped - 1].front.index;
+  }
+
+  void _notifyPage() => widget.onPageChanged?.call(_pageIndex);
+
+  void _onAnimStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    setState(() {
+      if (_turnDir > 0) {
+        _flipped = (_flipped + 1).clamp(0, _leaves.length);
+      } else {
+        _flipped = (_flipped - 1).clamp(0, _leaves.length);
+      }
+      _turningLeaf = -1;
+      _drag = 0;
+      _anim.value = 0;
+    });
+    _notifyPage();
+  }
+
+  bool get _canOpen => _flipped < _leaves.length;
+  bool get _canClose => _flipped > 0;
+
+  void _startTurn({required bool openOutward, double from = 0}) {
+    if (_anim.isAnimating || widget.book.pages.isEmpty) return;
+    if (openOutward && !_canOpen) return;
+    if (!openOutward && !_canClose) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      setState(() {
+        _flipped = openOutward
+            ? (_flipped + 1).clamp(0, _leaves.length)
+            : (_flipped - 1).clamp(0, _leaves.length);
+      });
+      _notifyPage();
+      return;
+    }
+    setState(() {
+      _turnDir = openOutward ? 1 : -1;
+      _turningLeaf = openOutward ? _flipped : _flipped - 1;
+      _drag = 0;
+    });
+    _anim.forward(from: from.clamp(0.0, 1.0));
+  }
+
+  void _onDragUpdate(DragUpdateDetails d, double pageWidth) {
+    if (_anim.isAnimating || _leaves.isEmpty) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    final delta = d.primaryDelta ?? 0;
+    // Drag left → open outward; drag right → close.
+    var next = _drag - delta / pageWidth;
+    if (next > 0 && !_canOpen) next = 0;
+    if (next < 0 && !_canClose) next = 0;
+    setState(() {
+      _drag = next.clamp(-1.0, 1.0);
+      if (_drag > 0) {
+        _turnDir = 1;
+        _turningLeaf = _flipped;
+      } else if (_drag < 0) {
+        _turnDir = -1;
+        _turningLeaf = _flipped - 1;
+      } else {
+        _turningLeaf = -1;
+      }
+    });
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    if (_anim.isAnimating || _turningLeaf < 0) {
+      setState(() {
+        _drag = 0;
+        _turningLeaf = -1;
+      });
+      return;
+    }
+    final vx = d.primaryVelocity ?? 0;
+    final openOutward = _turnDir > 0;
+    final shouldComplete = _drag.abs() > 0.25 ||
+        (openOutward && vx < -500) ||
+        (!openOutward && vx > 500);
+    if (shouldComplete) {
+      _startTurn(openOutward: openOutward, from: _drag.abs());
+    } else {
+      setState(() {
+        _drag = 0;
+        _turningLeaf = -1;
+      });
+    }
+  }
+
+  /// Progress 0..1 for the leaf currently turning.
+  double get _turnProgress {
+    if (_anim.isAnimating || _anim.value > 0) return _anim.value;
+    return _drag.abs().clamp(0.0, 1.0);
+  }
+
+  /// CSS-style angle: 0 (on the right) → −π (open outward onto the left).
+  double _angleForLeaf(int leafIndex) {
+    if (leafIndex == _turningLeaf) {
+      final t = _turnProgress;
+      if (_turnDir > 0) {
+        // Opening outward: 0 → −π
+        return -t * math.pi;
+      }
+      // Closing: −π → 0
+      return -math.pi + t * math.pi;
+    }
+    if (leafIndex < _flipped) return -math.pi;
+    return 0;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pages = widget.book.pages;
-    if (pages.isEmpty) {
+    if (pages.isEmpty || _leaves.isEmpty) {
       return const Center(child: Text('No pages in this passport yet.'));
     }
 
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final openBook = useOpenBookSpread(context);
+    final immersive = DigitalPassportFlipBook.useImmersiveOpenBook(context);
+    final label = _spreadLabel();
 
-    if (openBook) {
-      return _OpenBookFlipper(
-        book: widget.book,
-        pageIndex: _index,
-        reduceMotion: reduceMotion,
-        onPageIndexChanged: _setIndex,
-      );
+    return Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pad = immersive ? 8.0 : 16.0;
+              final maxW = constraints.maxWidth - pad * 2;
+              final maxH = constraints.maxHeight - pad;
+              // Open book = two pages; closed still reserves spine space.
+              final pageH = math.min(maxH, maxW / (2 * _kPassportAspect));
+              final pageW = pageH * _kPassportAspect;
+              final bookW = pageW * 2;
+              final spineX = bookW / 2;
+
+              return GestureDetector(
+                onHorizontalDragUpdate: (d) => _onDragUpdate(d, pageW),
+                onHorizontalDragEnd: _onDragEnd,
+                onTapUp: (details) {
+                  final box = context.findRenderObject() as RenderBox?;
+                  if (box == null) return;
+                  final local = box.globalToLocal(details.globalPosition);
+                  final mid = box.size.width / 2;
+                  if (local.dx >= mid) {
+                    _startTurn(openOutward: true);
+                  } else {
+                    _startTurn(openOutward: false);
+                  }
+                },
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(pad / 2),
+                    child: SizedBox(
+                      width: bookW,
+                      height: pageH,
+                      child: AnimatedBuilder(
+                        animation: _anim,
+                        builder: (context, _) {
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              // Desk / cover shadow under the open book.
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: pageH * 0.04,
+                                bottom: -6,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(4),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.35),
+                                        blurRadius: 18,
+                                        spreadRadius: 2,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              // Spine gutter.
+                              Positioned(
+                                left: spineX - 1,
+                                top: 0,
+                                bottom: 0,
+                                width: 2,
+                                child: ColoredBox(
+                                  color: Colors.black.withValues(alpha: 0.2),
+                                ),
+                              ),
+                              // Paint order ≈ CSS z-index: deep leaves under
+                              // the turning leaf (outward open stays on top).
+                              for (final i in _paintOrder())
+                                _CssFlipLeaf(
+                                  leaf: _leaves[i],
+                                  book: widget.book,
+                                  pageWidth: pageW,
+                                  pageHeight: pageH,
+                                  spineX: spineX,
+                                  angle: _angleForLeaf(i),
+                                  elevation: i == _turningLeaf
+                                      ? _leaves.length + 2
+                                      : (i < _flipped
+                                          ? i + 1
+                                          : _leaves.length - i),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (!immersive || _flipped == 0 || _flipped >= _leaves.length)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium,
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall,
+              textAlign: TextAlign.center,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Bottom → top paint indices for stacked leaves.
+  List<int> _paintOrder() {
+    final flipped = <int>[];
+    final resting = <int>[];
+    for (var i = 0; i < _leaves.length; i++) {
+      if (i == _turningLeaf) continue;
+      if (i < _flipped) {
+        flipped.add(i);
+      } else {
+        resting.add(i);
+      }
     }
+    // Left stack: earliest flipped deepest; right stack: last pages deepest.
+    final order = <int>[
+      ...flipped,
+      ...resting.reversed,
+    ];
+    if (_turningLeaf >= 0) order.add(_turningLeaf);
+    return order;
+  }
 
-    return _PortraitLeafFlipper(
-      book: widget.book,
-      pageIndex: _index,
-      reduceMotion: reduceMotion,
-      onPageIndexChanged: _setIndex,
+  String _spreadLabel() {
+    if (_flipped <= 0) {
+      return 'Cover · swipe left or tap right to open';
+    }
+    if (_flipped >= _leaves.length) {
+      final back = _leaves.last.back ?? _leaves.last.front;
+      return 'Back cover · ${back.title}';
+    }
+    final left = _leaves[_flipped - 1].back;
+    final right = _leaves[_flipped].front;
+    if (left == null) {
+      return right.title;
+    }
+    return '${left.title} · ${right.title}';
+  }
+}
+
+/// One physical leaf: front on the right stack, back on the left after an
+/// outward `rotateY(−π)` — mirrors CSS flip-book pages with a back face.
+class _CssFlipLeaf extends StatelessWidget {
+  const _CssFlipLeaf({
+    required this.leaf,
+    required this.book,
+    required this.pageWidth,
+    required this.pageHeight,
+    required this.spineX,
+    required this.angle,
+    required this.elevation,
+  });
+
+  final _Leaf leaf;
+  final DigitalPassportBook book;
+  final double pageWidth;
+  final double pageHeight;
+  final double spineX;
+  final double angle;
+  final int elevation;
+
+  @override
+  Widget build(BuildContext context) {
+    // Front visible while |angle| < 90°; beyond that the back face shows
+    // (CSS backface-visibility equivalent).
+    final showFront = angle.abs() <= math.pi / 2 + 0.001;
+    final shade = math.sin(angle.abs()).clamp(0.0, 1.0) * 0.28;
+
+    final face = showFront
+        ? _PageFace(book: book, page: leaf.front)
+        : Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()..rotateY(math.pi),
+            child: leaf.back == null
+                ? ColoredBox(
+                    color: DigitalPassportTheme.coverColor(book.nationality),
+                  )
+                : _PageFace(book: book, page: leaf.back!),
+          );
+
+    return Positioned(
+      // Spine anchors the left edge of the leaf (CSS transform-origin: left).
+      left: spineX,
+      top: 0,
+      width: pageWidth,
+      height: pageHeight,
+      child: IgnorePointer(
+        child: Transform(
+          alignment: Alignment.centerLeft,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, _kPerspective)
+            ..rotateY(angle),
+          child: Material(
+            elevation: elevation.toDouble().clamp(0, 12),
+            shadowColor: Colors.black54,
+            borderRadius: const BorderRadius.horizontal(
+              right: Radius.circular(3),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                face,
+                IgnorePointer(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: shade),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-// --- Shared page face -------------------------------------------------------
-
 class _PageFace extends StatelessWidget {
-  const _PageFace({
-    required this.book,
-    required this.page,
-  });
+  const _PageFace({required this.book, required this.page});
 
   final DigitalPassportBook book;
   final DigitalPassportPage page;
@@ -110,641 +498,6 @@ class _PageFace extends StatelessWidget {
     return DigitalPassportPageFace(
       nationality: book.nationality,
       page: page,
-    );
-  }
-}
-
-/// Soft booklet shadow so a leaf reads as paper, not a flat card on a desk.
-class _LeafShell extends StatelessWidget {
-  const _LeafShell({
-    required this.width,
-    required this.height,
-    required this.child,
-  });
-
-  final double width;
-  final double height;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 10,
-            offset: const Offset(2, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: child,
-    );
-  }
-}
-
-// --- Portrait: one leaf, hinged on the spine --------------------------------
-
-class _PortraitLeafFlipper extends StatefulWidget {
-  const _PortraitLeafFlipper({
-    required this.book,
-    required this.pageIndex,
-    required this.reduceMotion,
-    required this.onPageIndexChanged,
-  });
-
-  final DigitalPassportBook book;
-  final int pageIndex;
-  final bool reduceMotion;
-  final ValueChanged<int> onPageIndexChanged;
-
-  @override
-  State<_PortraitLeafFlipper> createState() => _PortraitLeafFlipperState();
-}
-
-class _PortraitLeafFlipperState extends State<_PortraitLeafFlipper>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _flip;
-  double _drag = 0; // -1..1 while dragging; sign = direction
-  bool _forward = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _flip = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 420),
-    )..addStatusListener((status) {
-        if (status != AnimationStatus.completed) return;
-        final next = _forward
-            ? widget.pageIndex + 1
-            : widget.pageIndex - 1;
-        widget.onPageIndexChanged(next);
-        _flip.value = 0;
-        _drag = 0;
-        setState(() {});
-      });
-  }
-
-  @override
-  void didUpdateWidget(covariant _PortraitLeafFlipper oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.pageIndex != widget.pageIndex && !_flip.isAnimating) {
-      _drag = 0;
-      _flip.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _flip.dispose();
-    super.dispose();
-  }
-
-  int get _pageCount => widget.book.pages.length;
-
-  double get _progress {
-    if (_flip.isAnimating || _flip.value > 0) return _flip.value;
-    return _drag.abs().clamp(0.0, 1.0);
-  }
-
-  void _onDragUpdate(DragUpdateDetails d, double leafWidth) {
-    if (_flip.isAnimating || widget.reduceMotion) return;
-    final delta = d.primaryDelta ?? 0;
-    // Drag left (negative) → turn forward; drag right → turn back.
-    var next = _drag - delta / leafWidth;
-    if (next > 0 && widget.pageIndex <= 0) next = 0;
-    if (next < 0 && widget.pageIndex >= _pageCount - 1) next = 0;
-    setState(() {
-      _drag = next.clamp(-1.0, 1.0);
-      _forward = _drag >= 0;
-    });
-  }
-
-  void _onDragEnd(DragEndDetails d) {
-    if (_flip.isAnimating || widget.reduceMotion) return;
-    final vx = d.primaryVelocity ?? 0;
-    final shouldComplete = _drag.abs() > 0.28 ||
-        (_forward && vx < -600) ||
-        (!_forward && vx > 600);
-    final canTurn = _forward
-        ? widget.pageIndex < _pageCount - 1
-        : widget.pageIndex > 0;
-    if (shouldComplete && canTurn) {
-      _flip.forward(from: _drag.abs());
-    } else {
-      setState(() => _drag = 0);
-    }
-  }
-
-  void _tapEdge({required bool forward}) {
-    if (_flip.isAnimating) return;
-    if (forward && widget.pageIndex >= _pageCount - 1) return;
-    if (!forward && widget.pageIndex <= 0) return;
-    if (widget.reduceMotion) {
-      widget.onPageIndexChanged(
-        forward ? widget.pageIndex + 1 : widget.pageIndex - 1,
-      );
-      return;
-    }
-    setState(() {
-      _forward = forward;
-      _drag = 0;
-    });
-    _flip.forward(from: 0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final pages = widget.book.pages;
-    final current = pages[widget.pageIndex];
-    final underIndex = _forward
-        ? (widget.pageIndex + 1).clamp(0, _pageCount - 1)
-        : (widget.pageIndex - 1).clamp(0, _pageCount - 1);
-    final under = pages[underIndex];
-
-    return Column(
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final maxW = constraints.maxWidth - 32;
-              final maxH = constraints.maxHeight - 8;
-              final widthFromHeight = maxH * _kPassportAspect;
-              final leafW = math.min(maxW, widthFromHeight);
-              final leafH = leafW / _kPassportAspect;
-
-              return GestureDetector(
-                onHorizontalDragUpdate: (d) => _onDragUpdate(d, leafW),
-                onHorizontalDragEnd: _onDragEnd,
-                child: AnimatedBuilder(
-                  animation: _flip,
-                  builder: (context, _) {
-                    final t = _progress;
-                    final angle = t * math.pi;
-
-                    return Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Under leaf (next or previous) — stays flat on the “desk”
-                        // only as the sheet beneath the turning leaf.
-                        _LeafShell(
-                          width: leafW,
-                          height: leafH,
-                          child: _PageFace(book: widget.book, page: under),
-                        ),
-                        // Turning leaf hinged on the spine.
-                        if (t < 1.0 - 1e-3)
-                          _HingedLeaf(
-                            width: leafW,
-                            height: leafH,
-                            angle: _forward ? -angle : angle,
-                            hinge: _forward
-                                ? Alignment.centerLeft
-                                : Alignment.centerRight,
-                            // Past 90°: show the reverse face (destination page).
-                            child: angle <= math.pi / 2
-                                ? _PageFace(book: widget.book, page: current)
-                                : Transform(
-                                    alignment: Alignment.center,
-                                    transform: Matrix4.identity()
-                                      ..rotateY(math.pi),
-                                    child: _PageFace(
-                                      book: widget.book,
-                                      page: under,
-                                    ),
-                                  ),
-                          ),
-                        // Invisible edge tap targets for accessibility.
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          width: constraints.maxWidth * 0.22,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.translucent,
-                            onTap: () => _tapEdge(forward: false),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          top: 0,
-                          bottom: 0,
-                          width: constraints.maxWidth * 0.22,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.translucent,
-                            onTap: () => _tapEdge(forward: true),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            '${widget.pageIndex + 1} / ${pages.length} · ${current.title}',
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HingedLeaf extends StatelessWidget {
-  const _HingedLeaf({
-    required this.width,
-    required this.height,
-    required this.angle,
-    required this.hinge,
-    required this.child,
-  });
-
-  final double width;
-  final double height;
-  final double angle;
-  final Alignment hinge;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    // Darken as the leaf turns toward edge-on (paper thickness cue).
-    final shade = (math.sin(angle.abs()).clamp(0.0, 1.0)) * 0.35;
-    return Transform(
-      alignment: hinge,
-      transform: Matrix4.identity()
-        ..setEntry(3, 2, 0.0015)
-        ..rotateY(angle),
-      child: _LeafShell(
-        width: width,
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            child,
-            IgnorePointer(
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: shade),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// --- Landscape / foldable: open book, both pages visible --------------------
-
-class _OpenBookFlipper extends StatefulWidget {
-  const _OpenBookFlipper({
-    required this.book,
-    required this.pageIndex,
-    required this.reduceMotion,
-    required this.onPageIndexChanged,
-  });
-
-  final DigitalPassportBook book;
-  final int pageIndex;
-  final bool reduceMotion;
-  final ValueChanged<int> onPageIndexChanged;
-
-  @override
-  State<_OpenBookFlipper> createState() => _OpenBookFlipperState();
-}
-
-class _OpenBookFlipperState extends State<_OpenBookFlipper>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _flip;
-  double _drag = 0;
-  bool _forward = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _flip = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 480),
-    )..addStatusListener((status) {
-        if (status != AnimationStatus.completed) return;
-        final left = _spreadLeft(widget.pageIndex);
-        final nextLeft = _forward ? left + 2 : left - 2;
-        widget.onPageIndexChanged(nextLeft.clamp(0, widget.book.pages.length - 1));
-        _flip.value = 0;
-        _drag = 0;
-        setState(() {});
-      });
-  }
-
-  @override
-  void didUpdateWidget(covariant _OpenBookFlipper oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.pageIndex != widget.pageIndex && !_flip.isAnimating) {
-      _drag = 0;
-      _flip.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _flip.dispose();
-    super.dispose();
-  }
-
-  static int _spreadLeft(int index) => (index ~/ 2) * 2;
-
-  int get _pageCount => widget.book.pages.length;
-
-  double get _progress {
-    if (_flip.isAnimating || _flip.value > 0) return _flip.value;
-    return _drag.abs().clamp(0.0, 1.0);
-  }
-
-  Rect? _verticalSpine(BuildContext context) {
-    final features = MediaQuery.displayFeaturesOf(context);
-    for (final feature in features) {
-      final isFoldOrHinge = feature.type == DisplayFeatureType.hinge ||
-          feature.type == DisplayFeatureType.fold;
-      if (!isFoldOrHinge) continue;
-      final bounds = feature.bounds;
-      if (bounds.height >= bounds.width * 2 && bounds.width > 0) {
-        return bounds;
-      }
-    }
-    return null;
-  }
-
-  void _onDragUpdate(DragUpdateDetails d, double leafWidth) {
-    if (_flip.isAnimating || widget.reduceMotion) return;
-    final delta = d.primaryDelta ?? 0;
-    var next = _drag - delta / leafWidth;
-    final left = _spreadLeft(widget.pageIndex);
-    if (next > 0 && left + 2 >= _pageCount) next = 0;
-    if (next < 0 && left <= 0) next = 0;
-    setState(() {
-      _drag = next.clamp(-1.0, 1.0);
-      _forward = _drag >= 0;
-    });
-  }
-
-  void _onDragEnd(DragEndDetails d) {
-    if (_flip.isAnimating || widget.reduceMotion) return;
-    final vx = d.primaryVelocity ?? 0;
-    final left = _spreadLeft(widget.pageIndex);
-    final canTurn = _forward ? left + 2 < _pageCount : left > 0;
-    final shouldComplete = _drag.abs() > 0.28 ||
-        (_forward && vx < -600) ||
-        (!_forward && vx > 600);
-    if (shouldComplete && canTurn) {
-      _flip.forward(from: _drag.abs());
-    } else {
-      setState(() => _drag = 0);
-    }
-  }
-
-  void _step({required bool forward}) {
-    if (_flip.isAnimating) return;
-    final left = _spreadLeft(widget.pageIndex);
-    if (forward && left + 2 >= _pageCount) return;
-    if (!forward && left <= 0) return;
-    if (widget.reduceMotion) {
-      widget.onPageIndexChanged(
-        (forward ? left + 2 : left - 2).clamp(0, _pageCount - 1),
-      );
-      return;
-    }
-    setState(() {
-      _forward = forward;
-      _drag = 0;
-    });
-    _flip.forward(from: 0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final pages = widget.book.pages;
-    final leftIndex = _spreadLeft(widget.pageIndex);
-    final rightIndex = leftIndex + 1;
-    final left = pages[leftIndex.clamp(0, _pageCount - 1)];
-    final right =
-        rightIndex < _pageCount ? pages[rightIndex] : null;
-
-    final nextLeftIndex = _forward ? leftIndex + 2 : leftIndex - 2;
-    final nextRightIndex = nextLeftIndex + 1;
-    final hasNextSpread =
-        nextLeftIndex >= 0 && nextLeftIndex < _pageCount;
-    final nextLeft =
-        hasNextSpread ? pages[nextLeftIndex.clamp(0, _pageCount - 1)] : null;
-    final nextRight = hasNextSpread && nextRightIndex < _pageCount
-        ? pages[nextRightIndex]
-        : null;
-
-    final spine = _verticalSpine(context);
-
-    return Column(
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              const navWidth = 40.0;
-              final hingeReserve = spine?.width ?? 0;
-              final usableWidth = (constraints.maxWidth -
-                      navWidth * 2 -
-                      hingeReserve)
-                  .clamp(0.0, double.infinity);
-              final usableHeight = constraints.maxHeight;
-              final maxPageWidth = usableWidth / 2;
-              final widthFromHeight = usableHeight * _kPassportAspect;
-              final pageW = math.min(maxPageWidth, widthFromHeight);
-              final pageH = pageW / _kPassportAspect;
-              final spineGap =
-                  math.max(4.0, hingeReserve > 0 ? hingeReserve : 6.0);
-
-              return Row(
-                children: [
-                  SizedBox(
-                    width: navWidth,
-                    child: IconButton(
-                      tooltip: 'Previous spread',
-                      onPressed: leftIndex <= 0
-                          ? null
-                          : () => _step(forward: false),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                  ),
-                  Expanded(
-                    child: GestureDetector(
-                      onHorizontalDragUpdate: (d) =>
-                          _onDragUpdate(d, pageW),
-                      onHorizontalDragEnd: _onDragEnd,
-                      child: AnimatedBuilder(
-                        animation: _flip,
-                        builder: (context, _) {
-                          final t = _progress;
-                          final angle = t * math.pi;
-
-                          Widget face(DigitalPassportPage? page) {
-                            if (page == null) {
-                              return SizedBox(width: pageW, height: pageH);
-                            }
-                            return _LeafShell(
-                              width: pageW,
-                              height: pageH,
-                              child: _PageFace(
-                                book: widget.book,
-                                page: page,
-                              ),
-                            );
-                          }
-
-                          // While a leaf turns, keep the far page of the
-                          // destination spread under the hinge so the open
-                          // book always shows two faces (not a desk slide).
-                          final DigitalPassportPage baseLeftPage;
-                          final DigitalPassportPage? baseRightPage;
-                          if (t > 0 && _forward && hasNextSpread) {
-                            // After 90° the leaf’s back is the next left face;
-                            // swap the under-left so the open book stays coherent.
-                            baseLeftPage =
-                                t > 0.5 ? (nextLeft ?? left) : left;
-                            baseRightPage = nextRight;
-                          } else if (t > 0 && !_forward && hasNextSpread) {
-                            baseLeftPage = nextLeft ?? left;
-                            baseRightPage =
-                                t > 0.5 ? (nextRight ?? right) : right;
-                          } else {
-                            baseLeftPage = left;
-                            baseRightPage = right;
-                          }
-
-                          return Center(
-                            child: SizedBox(
-                              width: pageW * 2 + spineGap,
-                              height: pageH,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  // Full open book underneath (both sides).
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      face(baseLeftPage),
-                                      SizedBox(width: spineGap),
-                                      face(baseRightPage),
-                                    ],
-                                  ),
-                                  // Spine cue (foldable hinge or printed gutter).
-                                  Positioned(
-                                    left: pageW,
-                                    width: spineGap,
-                                    top: 0,
-                                    bottom: 0,
-                                    child: Center(
-                                      child: Container(
-                                        width: 2,
-                                        height: pageH * 0.94,
-                                        color: Colors.black26,
-                                      ),
-                                    ),
-                                  ),
-                                  // Turning leaf: forward flips the right page
-                                  // around the spine; back flips the left page.
-                                  if (t > 0 && t < 1.0 - 1e-3) ...[
-                                    if (_forward && right != null)
-                                      Positioned(
-                                        left: pageW + spineGap,
-                                        child: _HingedLeaf(
-                                          width: pageW,
-                                          height: pageH,
-                                          angle: -angle,
-                                          hinge: Alignment.centerLeft,
-                                          child: angle <= math.pi / 2
-                                              ? _PageFace(
-                                                  book: widget.book,
-                                                  page: right,
-                                                )
-                                              : Transform(
-                                                  alignment: Alignment.center,
-                                                  transform: Matrix4.identity()
-                                                    ..rotateY(math.pi),
-                                                  child: nextLeft == null
-                                                      ? const SizedBox.shrink()
-                                                      : _PageFace(
-                                                          book: widget.book,
-                                                          page: nextLeft,
-                                                        ),
-                                                ),
-                                        ),
-                                      ),
-                                    if (!_forward)
-                                      Positioned(
-                                        left: 0,
-                                        child: _HingedLeaf(
-                                          width: pageW,
-                                          height: pageH,
-                                          angle: angle,
-                                          hinge: Alignment.centerRight,
-                                          child: angle <= math.pi / 2
-                                              ? _PageFace(
-                                                  book: widget.book,
-                                                  page: left,
-                                                )
-                                              : Transform(
-                                                  alignment: Alignment.center,
-                                                  transform: Matrix4.identity()
-                                                    ..rotateY(math.pi),
-                                                  child: nextRight == null
-                                                      ? const SizedBox.shrink()
-                                                      : _PageFace(
-                                                          book: widget.book,
-                                                          page: nextRight,
-                                                        ),
-                                                ),
-                                        ),
-                                      ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: navWidth,
-                    child: IconButton(
-                      tooltip: 'Next spread',
-                      onPressed: rightIndex >= _pageCount - 1
-                          ? null
-                          : () => _step(forward: true),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            right == null
-                ? '${leftIndex + 1} / ${pages.length}'
-                : '${leftIndex + 1}–${rightIndex + 1} / ${pages.length}',
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-        ),
-      ],
     );
   }
 }
