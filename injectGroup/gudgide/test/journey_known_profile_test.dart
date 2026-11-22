@@ -44,12 +44,20 @@ void main() {
       excludeTaskId: shortlist.id,
     );
     expect(known['institution'], contains('Middlesex'));
+    final hint = personaliseJourneyOpeningAsk(
+      def: shortlist,
+      knownProfile: known,
+    );
+    expect(hint!.toLowerCase(), isNot(contains('which universities')));
+    expect(hint.toLowerCase(), contains('middlesex'));
     final beats = buildJourneyOpeningBeats(
       def: shortlist,
       isBackfill: false,
       knownProfile: known,
     );
-    expect(beats[2].toLowerCase(), isNot(contains('which universities')));
-    expect(beats[2].toLowerCase(), contains('middlesex'));
+    expect(beats, hasLength(2));
+    expect(journeyNeedsHostBootstrap([
+      for (final b in beats) {'role': 'model', 'text': b},
+    ]), isTrue);
   });
 }

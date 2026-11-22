@@ -157,6 +157,7 @@ class RagAskContext {
     this.journeyPrimaryAction,
     this.journeyCollectFields = const [],
     this.journeyProcessMap,
+    this.journeyOpeningAskHint,
     this.roomId,
     this.replyClientId,
   });
@@ -203,6 +204,9 @@ class RagAskContext {
 
   /// Stage → step outline for this member's pathway (companion process drift).
   final String? journeyProcessMap;
+
+  /// Catalogue openingAsk as theme fuel only — the LLM paraphrases; never recite.
+  final String? journeyOpeningAskHint;
 
   /// When set, `ragChat` also publishes the AI reply into this Tier 1 room.
   final String? roomId;
@@ -490,6 +494,8 @@ class RagClient {
           'journeyCollectFields': context.journeyCollectFields,
         if (context.journeyProcessMap != null)
           'journeyProcessMap': context.journeyProcessMap,
+        if (context.journeyOpeningAskHint != null)
+          'journeyOpeningAskHint': context.journeyOpeningAskHint,
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
           'authEvent': context.authEvent,
         if (context.onboardingState != null)

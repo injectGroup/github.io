@@ -146,9 +146,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reduceMotion = MediaQuery.disableAnimationsOf(context);
-      // Why: only first open (no saved thread) plays welcome → scope → trigger.
+      // Why: only first open (no saved thread) plays welcome → scope, then LLM hosts.
       if (widget.task.companionHistory.isEmpty && _history.isEmpty) {
         _startOpeningReveal();
+      } else if (journeyNeedsHostBootstrap(_history)) {
+        unawaited(_bootstrapCompanionHost());
       }
     });
   }
@@ -225,6 +227,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       });
       // Why: persist welcome so reopen keeps the thread and does not re-play.
       unawaited(_persistCompanionHistory());
+      // Why: LLM owns every process question after local welcome/scope.
+      unawaited(_bootstrapCompanionHost());
       return;
     }
     final text = beats[index];
@@ -235,6 +239,151 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         () => _playBeats(beats, index: index + 1),
       ),
     );
+  }
+
+  RagAskContext _journeyAskContext({
+    required List<Map<String, String>> history,
+  }) {
+    return RagAskContext(
+      surface: 'journey',
+      stage: def.stageId,
+      corridor: widget.session.corridor == Corridor.nigeria ? 'NG' : 'UK',
+      pathway: widget.session.pathway?.name,
+      readinessStage: widget.session.readinessStage,
+      journeyEntryStageId: widget.session.journeyEntryStageId,
+      passportNationality: widget.session.travelPassportNationality,
+      nationalities: widget.session.nationalities,
+      travelPassportNationality: widget.session.travelPassportNationality,
+      travelPassportNationalities: widget.session.travelPassports,
+      currentResidenceCountry: widget.session.currentResidenceCountry,
+      destinationCountry: widget.session.destinationCountry,
+      householdStatus: widget.session.householdStatus?.name,
+      futureFamilySponsorship: widget.session.futureFamilySponsorship?.name,
+      history: history,
+      journeyTaskId: widget.task.id,
+      journeyTaskTitle: def.title,
+      journeyTaskWhy: def.whyItMatters,
+      journeyTaskLearnBody: def.learnBody,
+      journeyTaskKind: def.kind.name,
+      journeyCollectFields: resolveJourneyCollectFields(def),
+      journeyProcessMap: JourneyCatalog.processMapForCompanion(
+        pathway: widget.session.pathway,
+        corridor: widget.session.corridor,
+      ),
+      journeyOpeningAskHint: def.openingAsk,
+    );
+  }
+
+  /// First live companion turn: LLM asks the first process question.
+  Future<void> _bootstrapCompanionHost() async {
+    if (!mounted || _companionBusy) return;
+    if (!journeyNeedsHostBootstrap(_history)) return;
+
+    final allowed = await ensureAiConsent(context: context, rag: _rag);
+    if (!mounted) return;
+    if (!allowed) {
+      setState(() {
+        _history.add({
+          'role': 'model',
+          'text':
+              'When you are ready, reply here and I will guide you through '
+              'this step.',
+        });
+        _error = null;
+      });
+      await _persistCompanionHistory();
+      return;
+    }
+
+    setState(() {
+      _companionBusy = true;
+      _error = null;
+    });
+    try {
+      final known = _knownProfile;
+      final hint = personaliseJourneyOpeningAsk(
+            def: def,
+            knownProfile: known,
+          ) ??
+          def.openingAsk?.trim() ??
+          '';
+      final kickoff = StringBuffer(kJourneyHostStartMessage);
+      if (known.isNotEmpty) {
+        kickoff.write(' Known facts:');
+        for (final e in known.entries.take(8)) {
+          kickoff.write(' ${e.key}=${e.value};');
+        }
+      }
+      if (hint.isNotEmpty) {
+        kickoff.write(' Theme hint (paraphrase, do not recite verbatim): $hint');
+      }
+
+      final reply = await _rag.ask(
+        kickoff.toString(),
+        context: _journeyAskContext(history: List.from(_history)),
+      );
+      if (!mounted) return;
+      var modelText = reply.text.trim();
+      if (modelText.isEmpty) {
+        modelText =
+            'What would you like to cover first for this step?';
+      }
+      if (reply.offline && !modelText.contains('offline')) {
+        modelText = '$modelText\n\n(Limited connection — cached guidance.)';
+      }
+      final autofill = reply.extract?['autofillText']?.trim();
+      if (autofill != null && autofill.isNotEmpty) {
+        modelText =
+            '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
+        if (_text.text.trim().isEmpty) {
+          _text.text = aiMessagePlainText(autofill);
+        }
+      }
+      final processReady =
+          reply.stageComplete || (autofill != null && autofill.isNotEmpty);
+      setState(() {
+        _history.add({'role': 'model', 'text': modelText});
+        _companionAppActions = reply.appActions;
+        _companionBusy = false;
+        if (processReady) {
+          _companionProcessReady = true;
+        }
+        if (reply.reopenBriefing && _isLearnBriefing) {
+          _briefingReopened = true;
+        }
+        if (reply.workspaceActions.isNotEmpty) {
+          _workspaceActions = reply.workspaceActions;
+        }
+      });
+      await _persistCompanionHistory();
+      if (!mounted) return;
+      if (_isLearnBriefing &&
+          reply.stageComplete &&
+          !reply.reopenBriefing &&
+          !_learnFinalised &&
+          !_busy &&
+          !_learnCompleting) {
+        await _completeLearnTask();
+      }
+    } catch (e) {
+      debugPrint('journey_host_bootstrap_failed: $e');
+      if (!mounted) return;
+      setState(() {
+        _companionBusy = false;
+        _history.add({
+          'role': 'model',
+          'text':
+              'I am ready when you are — reply here and I will guide you '
+              'through this step.',
+        });
+        _error = null;
+      });
+      await _persistCompanionHistory();
+    } finally {
+      if (mounted && _companionBusy) {
+        setState(() => _companionBusy = false);
+      }
+    }
   }
 
   void _playBeat(String text, {required VoidCallback onDone}) {
@@ -709,33 +858,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
     try {
       final reply = await _rag.ask(
         msg,
-        context: RagAskContext(
-          surface: 'journey',
-          stage: def.stageId,
-          corridor: widget.session.corridor == Corridor.nigeria ? 'NG' : 'UK',
-          pathway: widget.session.pathway?.name,
-          readinessStage: widget.session.readinessStage,
-          journeyEntryStageId: widget.session.journeyEntryStageId,
-          passportNationality: widget.session.travelPassportNationality,
-          nationalities: widget.session.nationalities,
-          travelPassportNationality: widget.session.travelPassportNationality,
-          travelPassportNationalities: widget.session.travelPassports,
-          currentResidenceCountry: widget.session.currentResidenceCountry,
-          destinationCountry: widget.session.destinationCountry,
-          householdStatus: widget.session.householdStatus?.name,
-          futureFamilySponsorship: widget.session.futureFamilySponsorship?.name,
-          history: List.from(_history),
-          journeyTaskId: widget.task.id,
-          journeyTaskTitle: def.title,
-          journeyTaskWhy: def.whyItMatters,
-          journeyTaskLearnBody: def.learnBody,
-          journeyTaskKind: def.kind.name,
-          journeyCollectFields: resolveJourneyCollectFields(def),
-          journeyProcessMap: JourneyCatalog.processMapForCompanion(
-            pathway: widget.session.pathway,
-            corridor: widget.session.corridor,
-          ),
-        ),
+        context: _journeyAskContext(history: List.from(_history)),
       );
       if (!mounted) return;
       final autofill = reply.extract?['autofillText']?.trim();

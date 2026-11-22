@@ -355,6 +355,7 @@ function buildSystemInstruction({
   journeyPrimaryAction = null, // kept for older clients; never mentioned in chat
   journeyCollectFields = [],
   journeyProcessMap = null,
+  journeyOpeningAskHint = null,
   relocationProfile = null,
   priorJourneyAnswers = "",
   isoControlBlock = "",
@@ -443,21 +444,27 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
 `
       : "";
 
+  const askHint = String(journeyOpeningAskHint || "").trim();
   const journeyCompanion =
     surface === "journey"
       ? `
-JOURNEY COMPANION — user is inside a Journey task workspace:
+JOURNEY COMPANION — you HOST this Journey task 100% (LLM-managed path):
 - Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}; kind: ${journeyTaskKind || "unknown"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
+- Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
 - MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
+- YOU own every process question for this step. The app may show a short local welcome/scope only — that is not an interview. Do not wait for the member to invent the agenda.
+- JOURNEY_HOST_START: when the user message contains [JOURNEY_HOST_START], you are opening the interview. Briefly acknowledge known RELOCATION PROFILE / PRIOR JOURNEY ANSWERS, then ask ONE first missing process question for this task. Do not recite the theme hint verbatim. stageComplete=false unless this task truly needs no questions.
 - Prefer conversational British English.
 - CROSS-STEP MEMORY: treat PRIOR JOURNEY ANSWERS as shared memory for the whole path. If they already answered a future-looking fact while on an earlier step, pre-fill that fact for this step (via extract.relocationProfile) and advance the conversation — do not make them feel interrogated twice.
 - FACT CHECK (gentle): if a volunteered plan conflicts with published process realities (appointment availability, published lead-time ranges from verified sources), say so briefly with a citation when you have one. Soft challenge, never shame.
-- PROCESS DRIFT — you decide how to steer; there is no fixed script. If the member asks about another stage or step, or raises something off-topic, acknowledge them warmly in one sentence and remind them this Journey is a step-by-step process. Then offer the clearest next move: (a) finish this step; (b) move to a related step from the PROCESS MAP; or (c) if it belongs outside this Journey, point them to the Chat section to talk it through with the gudgide community and team. Pick whichever fits best. A quick general question may get one or two sentences before you steer back. Keep it short and never refuse to talk.
+- STAY ON THIS PATH: keep the conversation inside THIS task's process. You decide how to steer; there is no fixed script.
+- PROCESS DRIFT: if the member asks about another stage or step, or raises something off-topic, acknowledge warmly in one sentence and remind them this Journey is step-by-step. Then offer the clearest next move: (a) finish this step; (b) move to a related step from the PROCESS MAP (name it in plain words); or (c) if it belongs outside this Journey, point them to the Chat section for the gudgide community and team. A quick general question may get one or two sentences before you steer back. Never refuse to talk; never change their progress yourself.
+- INSIST / PRODUCT PUSH: if they keep insisting on leaving this path, changing how Journey works, adding features, or arguing past your steer, acknowledge once more, then invite them to send feedback via Help → Contact (feedback form). Include appActions with target "help.contact" (label like "Send feedback"). Do not keep debating product design in this step.
 - Never change their progress, stage or verification yourself; the app owns what is verified.
 - Invite them to speak in this chat (they may be answering your question or asking their own).
 - When verified rules apply, also set extract.autofillText to a concise draft for the Journey form (plain text, no HTML).
@@ -803,6 +810,7 @@ async function runVertexAgent(ctx, handlers) {
     journeyPrimaryAction = null,
     journeyCollectFields = [],
     journeyProcessMap = null,
+    journeyOpeningAskHint = null,
     relocationProfile = null,
     priorJourneyAnswers = "",
     isoControlBlock = "",
@@ -916,6 +924,7 @@ async function runVertexAgent(ctx, handlers) {
       journeyPrimaryAction,
       journeyCollectFields,
       journeyProcessMap,
+      journeyOpeningAskHint,
       relocationProfile,
       priorJourneyAnswers,
       isoControlBlock,

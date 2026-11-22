@@ -1,21 +1,27 @@
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
+/// Synthetic kickoff the sheet sends to `ragChat` so the companion hosts the
+/// step. Never shown as a user bubble — only the model reply is persisted.
+const kJourneyHostStartMessage =
+    '[JOURNEY_HOST_START] You host this Journey step. Acknowledge known '
+    'profile facts, ask only the first missing process question for this '
+    'task, and stay inside this step.';
+
 /// Local (zero Vertex) opening beats for a Journey task companion thread.
 ///
 /// Why: catalogue [JourneyTaskDef.whyItMatters] / [JourneyTaskDef.learnBody] are
-/// script + RAG fuel — never sheet chrome. Structure is always:
-/// welcome → scope → reply trigger (short question/request only; sheet owns CTA).
-/// Prefer [JourneyTaskDef.openingAsk] for the third beat when set.
-///
-/// When [knownProfile] already covers this task's collect fields, the third beat
-/// acknowledges those facts and asks only the remaining gap so members are not
-/// re-interrogated.
+/// script + RAG fuel — never sheet chrome. Structure is:
+/// welcome → scope. The companion LLM asks every process question after this
+/// (bootstrap via [kJourneyHostStartMessage]). Catalogue [JourneyTaskDef.openingAsk]
+/// is LLM fuel only — never a canned third beat.
 List<String> buildJourneyOpeningBeats({
   required JourneyTaskDef def,
   required bool isBackfill,
   Map<String, String> knownProfile = const {},
 }) {
+  // Why: [knownProfile] stays on the signature for callers; the LLM host turn
+  // uses harvest / prior answers for no-repeat questions.
   final title = isBackfill ? 'catching up on this stage' : def.title.trim();
   final customWelcome = isBackfill ? '' : (def.openingWelcome?.trim() ?? '');
   final welcome = customWelcome.isNotEmpty
@@ -25,12 +31,7 @@ List<String> buildJourneyOpeningBeats({
           : 'Welcome to $title.';
 
   final scope = _scopeBeat(def);
-  final trigger = _replyTrigger(
-    def: def,
-    isBackfill: isBackfill,
-    knownProfile: knownProfile,
-  );
-  return [welcome, scope, trigger];
+  return [welcome, scope];
 }
 
 String _scopeBeat(JourneyTaskDef def) {
@@ -77,8 +78,10 @@ bool isLegacyForcedStemScopeBeat(String scope, String whyItMatters) {
   return scope.contains(mangledCore);
 }
 
-/// Rewrites stale opening welcome / scope / trigger turns to match the
-/// current catalogue (including legacy forced-stem scope) and known profile.
+/// Rewrites stale opening welcome / scope turns to match the current catalogue.
+///
+/// Also drops a legacy canned third-beat [JourneyTaskDef.openingAsk] when the
+/// member has not replied yet, so the LLM can host the first question instead.
 ///
 /// Returns a new list when healed; otherwise returns [history] unchanged.
 List<Map<String, String>> healJourneyOpeningBeats({
@@ -117,12 +120,15 @@ List<Map<String, String>> healJourneyOpeningBeats({
     }
   }
 
-  if (out.length >= 3 && out[2]['role'] == 'model') {
-    final trigger = out[2]['text'] ?? '';
-    if (trigger != beats[2]) {
-      out[2]['text'] = beats[2];
-      changed = true;
-    }
+  // Why: older builds stored catalogue openingAsk as beat 3. Drop it before
+  // any user reply so the companion LLM owns the interview.
+  final userHasReplied = out.any((t) => t['role'] == 'user');
+  if (!userHasReplied &&
+      out.length >= 3 &&
+      out[2]['role'] == 'model' &&
+      _looksLikeLegacyCannedAsk(out[2]['text'] ?? '', def)) {
+    out.removeAt(2);
+    changed = true;
   }
 
   return changed ? out : history;
@@ -147,50 +153,43 @@ bool _looksLikeWelcome(String text) {
   return t.startsWith('welcome to');
 }
 
-String _replyTrigger({
-  required JourneyTaskDef def,
-  required bool isBackfill,
-  Map<String, String> knownProfile = const {},
-}) {
-  // Why: sheet owns CTAs (learn auto-complete / Finish briefing / Submit) —
-  // chat only needs a short process-relevant question or request.
-  if (isBackfill) {
-    return 'About how long did this stage take you — weeks or months is fine?';
-  }
-  final personalised = personaliseJourneyOpeningAsk(
-    def: def,
-    knownProfile: knownProfile,
-  );
-  if (personalised != null && personalised.trim().isNotEmpty) {
-    return _ensureSentenceEnd(personalised.trim());
-  }
+bool _looksLikeLegacyCannedAsk(String text, JourneyTaskDef def) {
+  final t = text.trim();
+  if (t.isEmpty) return false;
   final ask = def.openingAsk?.trim() ?? '';
-  if (ask.isNotEmpty) {
-    return _ensureSentenceEnd(ask);
+  if (ask.isNotEmpty && (t == ask || t == '$ask?')) return true;
+  // Why: brief personalised opens from the prior no-repeat patch.
+  if (t.toLowerCase().startsWith('you mentioned ') && t.endsWith('?')) {
+    return true;
   }
-  switch (def.kind) {
-    case JourneyTaskKind.learn:
-      return 'Do you have any questions about this step, or are you ready to '
-          'continue?';
-    case JourneyTaskKind.submitText:
-      return 'What is your answer for this step?';
-    case JourneyTaskKind.submitFile:
-      return 'Please upload the file for this step, or describe what you will '
-          'attach.';
-    case JourneyTaskKind.calculator:
-      return 'Which option fits you best for this step?';
-    case JourneyTaskKind.advisorCheckpoint:
-      return 'Are you ready to book a human advisor for this checkpoint?';
+  if (t.toLowerCase().startsWith('i already ') && t.endsWith('?')) {
+    return true;
   }
+  if (t.toLowerCase().startsWith('thanks — i have your timeline')) {
+    return true;
+  }
+  return false;
 }
 
-String _ensureSentenceEnd(String ask) =>
-    ask.endsWith('?') || ask.endsWith('.') || ask.endsWith('!')
-        ? ask
-        : '$ask?';
+/// True when the thread still needs the companion LLM to ask the first question.
+bool journeyNeedsHostBootstrap(List<Map<String, String>> history) {
+  if (history.any((t) => t['role'] == 'user')) return false;
+  final models = history.where((t) => t['role'] == 'model').toList();
+  if (models.isEmpty) return true;
+  // Welcome (+ optional scope) only — no hosted question yet.
+  if (models.length <= 2) {
+    final last = models.last['text']?.trim() ?? '';
+    if (_looksLikeWelcome(last)) return true;
+    // Scope beats are statements, not interview questions — still bootstrap.
+    if (!last.endsWith('?')) return true;
+    return false;
+  }
+  return false;
+}
 
-/// Builds a no-repeat reply trigger when [knownProfile] already covers part of
-/// this task's collect contract. Returns null to keep the catalogue ask.
+/// Builds a no-repeat gap hint for prompts / tests when profile facts are known.
+///
+/// The live companion owns wording; this is fuel, not a canned sheet beat.
 String? personaliseJourneyOpeningAsk({
   required JourneyTaskDef def,
   required Map<String, String> knownProfile,
@@ -216,7 +215,6 @@ String? personaliseJourneyOpeningAsk({
       if (value(key) == null) key,
   ];
 
-  // Shortlist / school apply — never re-ask "which universities" when known.
   if (def.id == 's1-students-school-apply') {
     final uni = value('institution');
     if (uni != null) {
@@ -225,13 +223,12 @@ String? personaliseJourneyOpeningAsk({
     }
   }
 
-  // Course / career options when institution or course already volunteered.
   if (def.id == 's1-students-roi') {
     final uni = value('institution');
     final course = value('course');
     if (uni != null || course != null) {
       final bits = <String>[
-        if (course != null) course,
+        ?course,
         if (uni != null) 'at $uni',
       ];
       return 'You mentioned ${bits.join(' ')}. How will you fund study, and '
@@ -239,7 +236,6 @@ String? personaliseJourneyOpeningAsk({
     }
   }
 
-  // Overview timeline — if they already gave a tight plan, ask destinations only.
   if (def.id == 's1-learn-overview') {
     final timeline = value('timelineNote');
     final open = value('openToOtherDestinations');
