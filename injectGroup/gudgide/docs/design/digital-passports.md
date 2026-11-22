@@ -68,10 +68,10 @@ Uploading the bio page in the book **may** offer “also set as Profile passport
 
 ### Flip book
 
-- **Portrait:** vertical stack flip (swipe up/down).
-- **Landscape / open foldable:** two-page open-book spread sized to passport aspect; vertical hinge/fold (when reported) treated as the spine.
+- **Portrait:** single leaf hinged on the spine (horizontal swipe / edge tap). Pages rotate around the gutter like a real passport — not a flat desk slide. Covers and back cover use the same hinged turn.
+- **Landscape / open foldable:** both faces of the open book stay on screen; turning flips the right (or left) leaf around the spine to the next spread. Vertical hinge/fold (when reported) is treated as the spine gap.
 - No manual Horizontal / Vertical control — uses `MediaQuery` orientation + `displayFeatures`.
-- Honour `MediaQuery.disableAnimations` / reduced motion: cross-fade instead of 3D flip.
+- Honour `MediaQuery.disableAnimations` / reduced motion: instant page/spread change without 3D.
 - Sample pages flip the same as uploaded pages so the book feels complete before any upload.
 
 ## Sample → upload journey
