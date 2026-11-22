@@ -102,9 +102,19 @@ void main() {
       reason: 'Companion ready must unlock via shared helper',
     );
     expect(
-      source.contains('maxHeight: MediaQuery.sizeOf(context).height * 0.42'),
+      source.contains('_scrollSubmissionFormIntoView'),
       isTrue,
-      reason: 'Ready Notes / Your answer must sit sticky above Reply here',
+      reason: 'Ready Notes must auto-scroll into view at end of chat',
+    );
+    expect(
+      source.contains('_submissionFormKey'),
+      isTrue,
+      reason: 'Form lives in scroll body after companion messages',
+    );
+    expect(
+      source.contains('maxHeight: MediaQuery.sizeOf(context).height * 0.42'),
+      isFalse,
+      reason: 'Must not pin Notes sticky above Reply here',
     );
     expect(
       source.contains("'Step complete'"),

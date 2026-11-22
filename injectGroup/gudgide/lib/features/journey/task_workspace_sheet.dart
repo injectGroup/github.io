@@ -171,9 +171,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       widget.task.status == JourneyTaskStatus.submitted;
 
   /// Why: hide Your answer / Notes until companion finishes a draft (or reopen).
+  /// Covers live unlock, in-open submit, and reopen of verified/submitted/draft.
   bool get _revealSubmissionForm =>
       _hasSubmissionForm &&
       (_companionProcessReady || _submissionStepDone);
+
+  final GlobalKey _submissionFormKey = GlobalKey();
 
   /// Companion finished this step (explicit ready and/or a draft to host).
   bool _processReadyFromReply({
@@ -184,10 +187,30 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     return stageComplete || draft.isNotEmpty;
   }
 
-  /// Unlock the form and keep it on-screen above Reply here (not buried in chat).
+  /// Unlock the end-of-chat form; scroll it into view on first reveal.
   void _markCompanionProcessReady() {
-    if (_companionProcessReady) return;
+    final alreadyReady = _companionProcessReady;
     _companionProcessReady = true;
+    if (!alreadyReady) {
+      _scrollSubmissionFormIntoView();
+    }
+  }
+
+  void _scrollSubmissionFormIntoView() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_revealSubmissionForm) return;
+      final ctx = _submissionFormKey.currentContext;
+      if (ctx == null) return;
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      Scrollable.ensureVisible(
+        ctx,
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.08,
+      );
+    });
   }
 
   @override
@@ -202,7 +225,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         ? null
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
-    // Why: reopen with a prior draft/file / done status means process was ready.
+    // Why: reopen with a prior draft/file / done status means process was ready
+    // — form must show for every finished submit/calculator/file process.
     _companionProcessReady =
         widget.task.submissionText.trim().isNotEmpty ||
         widget.task.attachedFileUrl.trim().isNotEmpty ||
@@ -215,6 +239,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     _companionOpen = true;
     _restoreCompanionHistory();
     unawaited(_restoreCompanionComposerDraft());
+    if (_revealSubmissionForm) {
+      _scrollSubmissionFormIntoView();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -873,8 +900,19 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                       const SizedBox(height: 8),
                       _companionPanel(theme),
                     ],
-                    // Why: submit/file/calculator form sits sticky above Reply
-                    // here (below) so a finished path never hides Notes under chat.
+                    const SizedBox(height: 16),
+                    // Why: hide until ready; then show after chat (not sticky
+                    // above Reply here). Auto-scroll on first reveal.
+                    if (_revealSubmissionForm)
+                      KeyedSubtree(
+                        key: _submissionFormKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: _inputSection(theme),
+                        ),
+                      ),
+                    // Why: learn / advisor keep the primary here; submit kinds
+                    // own Submit inside the draft card.
                     if (!_hasSubmissionForm) ...[
                       if (_error != null) ...[
                         const SizedBox(height: 12),
@@ -893,23 +931,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               ),
             ),
           ),
-          // Why: after companion finishes, keep Your answer / Notes on-screen
-          // between chat and Reply here so the AI draft can be edited / saved.
-          if (_revealSubmissionForm)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.42,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _inputSection(theme),
-                  ),
-                ),
-              ),
-            ),
           if (_companionOpen)
             Padding(
               padding: EdgeInsets.fromLTRB(
