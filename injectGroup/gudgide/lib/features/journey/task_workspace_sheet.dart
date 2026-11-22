@@ -175,6 +175,21 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       _hasSubmissionForm &&
       (_companionProcessReady || _submissionStepDone);
 
+  /// Companion finished this step (explicit ready and/or a draft to host).
+  bool _processReadyFromReply({
+    required bool stageComplete,
+    String? autofill,
+  }) {
+    final draft = autofill?.trim() ?? '';
+    return stageComplete || draft.isNotEmpty;
+  }
+
+  /// Unlock the form and keep it on-screen above Reply here (not buried in chat).
+  void _markCompanionProcessReady() {
+    if (_companionProcessReady) return;
+    _companionProcessReady = true;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -471,7 +486,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
             'Thanks — I can see your notes for this step. Tell me if you '
             'want me to tighten them.';
       }
-      final autofill = reply.extract?['autofillText']?.trim();
+      final autofill = reply.autofillText?.trim();
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
@@ -480,15 +495,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
-      final processReady =
-          reply.stageComplete || (autofill != null && autofill.isNotEmpty);
+      final processReady = _processReadyFromReply(
+        stageComplete: reply.stageComplete,
+        autofill: autofill,
+      );
       setState(() {
         _history.add({'role': 'model', 'text': modelText});
         _companionAppActions = reply.appActions;
         _companionBusy = false;
-        if (processReady) {
-          _companionProcessReady = true;
-        }
+        if (processReady) _markCompanionProcessReady();
         if (reply.workspaceActions.isNotEmpty) {
           _workspaceActions = reply.workspaceActions;
         }
@@ -574,23 +589,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
-      final autofill = reply.extract?['autofillText']?.trim();
+      final autofill = reply.autofillText?.trim();
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
         _applyAutofillFromCompanion(autofill);
       }
       _formDraftSentToCompanion = _text.text.trim();
-      final processReady =
-          reply.stageComplete || (autofill != null && autofill.isNotEmpty);
+      final processReady = _processReadyFromReply(
+        stageComplete: reply.stageComplete,
+        autofill: autofill,
+      );
       setState(() {
         _history.add({'role': 'model', 'text': modelText});
         widget.task.companionHostStarted = true;
         _companionAppActions = reply.appActions;
         _companionBusy = false;
-        if (processReady) {
-          _companionProcessReady = true;
-        }
+        if (processReady) _markCompanionProcessReady();
         if (reply.reopenBriefing && _isLearnBriefing) {
           _briefingReopened = true;
         }
@@ -858,11 +873,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                       const SizedBox(height: 8),
                       _companionPanel(theme),
                     ],
-                    const SizedBox(height: 16),
-                    // Why: hide Your answer / Notes until companion draft is ready.
-                    if (_revealSubmissionForm) ..._inputSection(theme),
-                    // Why: submit/file/calculator own the CTA inside the draft
-                    // card; learn / advisor keep the primary here.
+                    // Why: submit/file/calculator form sits sticky above Reply
+                    // here (below) so a finished path never hides Notes under chat.
                     if (!_hasSubmissionForm) ...[
                       if (_error != null) ...[
                         const SizedBox(height: 12),
@@ -881,6 +893,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               ),
             ),
           ),
+          // Why: after companion finishes, keep Your answer / Notes on-screen
+          // between chat and Reply here so the AI draft can be edited / saved.
+          if (_revealSubmissionForm)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.42,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _inputSection(theme),
+                  ),
+                ),
+              ),
+            ),
           if (_companionOpen)
             Padding(
               padding: EdgeInsets.fromLTRB(
@@ -1198,7 +1227,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         context: _journeyAskContext(history: List.from(_history)),
       );
       if (!mounted) return;
-      final autofill = reply.extract?['autofillText']?.trim();
+      final autofill = reply.autofillText?.trim();
       var modelText = reply.text;
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
@@ -1212,14 +1241,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       }
       _history.add({'role': 'model', 'text': modelText});
       // Why: stageComplete = process done (incl. “already passed”); draft also unlocks.
-      final processReady =
-          reply.stageComplete || (autofill != null && autofill.isNotEmpty);
+      final processReady = _processReadyFromReply(
+        stageComplete: reply.stageComplete,
+        autofill: autofill,
+      );
       setState(() {
         _companionAppActions = reply.appActions;
         _companionBusy = false;
-        if (processReady) {
-          _companionProcessReady = true;
-        }
+        if (processReady) _markCompanionProcessReady();
         // Why: member asked to revisit a finished briefing — unlock one more finish.
         if (reply.reopenBriefing && _isLearnBriefing) {
           _briefingReopened = true;

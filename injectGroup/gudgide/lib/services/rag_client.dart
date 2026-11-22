@@ -599,17 +599,28 @@ class RagClient {
     Map<String, String>? extract;
     final rawExtract = data['extract'];
     if (rawExtract is Map) {
-      extract = rawExtract.map(
-        (k, v) => MapEntry(k.toString(), v?.toString() ?? ''),
-      )..removeWhere((k, v) => v.trim().isEmpty);
+      extract = <String, String>{};
+      for (final entry in rawExtract.entries) {
+        final key = entry.key.toString();
+        final value = entry.value;
+        if (value == null) continue;
+        // Why: keep autofillText / string leaves; stringify nested maps for
+        // legacy clients without dropping the draft key.
+        final asText = value is String ? value : value.toString();
+        if (asText.trim().isEmpty) continue;
+        extract[key] = asText;
+      }
       if (extract.isEmpty) extract = null;
     }
 
     // Why: web callable payloads sometimes surface non-String JSON values.
     final text = data['text']?.toString().trim();
     // Why: explicit true wins (Journey ready-to-submit may omit extract).
-    final stageComplete = data['stageComplete'] == true ||
-        (data['stageComplete'] != false && extract != null);
+    // Also accept string "true" from odd web/callable serialisation.
+    final rawComplete = data['stageComplete'];
+    final stageComplete = rawComplete == true ||
+        rawComplete == 'true' ||
+        ((rawComplete != false && rawComplete != 'false') && extract != null);
 
     Map<String, String>? documentControl;
     final rawControl = data['documentControl'];

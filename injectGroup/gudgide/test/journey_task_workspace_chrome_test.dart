@@ -97,6 +97,16 @@ void main() {
       reason: 'Your answer / Notes must stay hidden until companion draft ready',
     );
     expect(
+      source.contains('_markCompanionProcessReady'),
+      isTrue,
+      reason: 'Companion ready must unlock via shared helper',
+    );
+    expect(
+      source.contains('maxHeight: MediaQuery.sizeOf(context).height * 0.42'),
+      isTrue,
+      reason: 'Ready Notes / Your answer must sit sticky above Reply here',
+    );
+    expect(
       source.contains("'Step complete'"),
       isTrue,
       reason: 'Verified submit/calculator must show a grayed-out done CTA',

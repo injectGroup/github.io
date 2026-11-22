@@ -9,12 +9,14 @@ import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart
 const double _kPassportAspect = 88 / 125;
 
 /// Perspective factor matching CSS `perspective` on flip-book demos.
+/// Why: Flutter Matrix4 uses the opposite perspective sign from CSS for a
+/// leaf that lifts toward the camera (outward); positive values fold inward.
 const double _kPerspective = 0.0012;
 
 /// CSS-book-style 3D passport flipper.
 ///
 /// Leaves open **outward** around the spine (`rotateY` 0 → −π).
-/// - **Portrait (vertical):** one full-height page.
+/// - **Portrait (vertical):** one full-height page (room on the left to swing).
 /// - **Landscape (horizontal):** two-page open spread (chrome can hide).
 /// Foldables with a vertical hinge keep the two-page passport spread.
 class DigitalPassportFlipBook extends StatefulWidget {
@@ -266,11 +268,12 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
                 bookW = pageW * 2;
                 spineX = pageW;
               } else {
-                // Portrait: one page sized to fill height (legacy full-height feel).
-                pageW = math.min(maxW, maxH * _kPassportAspect);
+                // Portrait: full-height page on the right; left gutter lets the
+                // leaf swing outward instead of clipping into the cover stack.
+                pageW = math.min(maxW * 0.92, maxH * _kPassportAspect);
                 pageH = pageW / _kPassportAspect;
-                bookW = pageW;
-                spineX = 0;
+                bookW = math.min(maxW, pageW * 1.55);
+                spineX = (bookW - pageW).clamp(0.0, pageW);
               }
 
               return GestureDetector(
@@ -296,13 +299,14 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
                       child: AnimatedBuilder(
                         animation: _anim,
                         builder: (context, _) {
-                          final stack = Stack(
-                            clipBehavior:
-                                twoPage ? Clip.none : Clip.hardEdge,
+                          // Why: never ClipRect the turn — clipping the left
+                          // swing makes an outward leaf look like it folds in.
+                          return Stack(
+                            clipBehavior: Clip.none,
                             children: [
                               Positioned(
-                                left: 0,
-                                right: 0,
+                                left: spineX,
+                                width: pageW,
                                 top: pageH * 0.04,
                                 bottom: -6,
                                 child: DecoratedBox(
@@ -319,7 +323,7 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
                                   ),
                                 ),
                               ),
-                              if (twoPage)
+                              if (twoPage || spineX > 1)
                                 Positioned(
                                   left: spineX - 1,
                                   top: 0,
@@ -346,9 +350,6 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
                                 ),
                             ],
                           );
-                          // One-page landscape: clip leaves that swing left
-                          // out of the single-page frame.
-                          return twoPage ? stack : ClipRect(child: stack);
                         },
                       ),
                     ),
@@ -452,8 +453,9 @@ class _CssFlipLeaf extends StatelessWidget {
       child: IgnorePointer(
         child: Transform(
           alignment: Alignment.centerLeft,
+          // Why: negative perspective = leaf lifts toward the camera (outward).
           transform: Matrix4.identity()
-            ..setEntry(3, 2, _kPerspective)
+            ..setEntry(3, 2, -_kPerspective)
             ..rotateY(angle),
           child: Material(
             elevation: elevation.toDouble().clamp(0, 12),
