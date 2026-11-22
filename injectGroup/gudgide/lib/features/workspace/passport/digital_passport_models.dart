@@ -58,6 +58,7 @@ class DigitalPassportNationality {
 
 enum DigitalPassportPageKind {
   cover,
+  backCover,
   bio,
   observations,
   visa,
@@ -67,6 +68,9 @@ enum DigitalPassportPageKind {
     switch ((raw ?? '').trim().toLowerCase()) {
       case 'cover':
         return DigitalPassportPageKind.cover;
+      case 'backcover':
+      case 'back_cover':
+        return DigitalPassportPageKind.backCover;
       case 'bio':
         return DigitalPassportPageKind.bio;
       case 'observations':
@@ -228,14 +232,15 @@ class DigitalPassportBook {
         (pages.isEmpty
             ? DigitalPassportTemplates.defaultPageCount
             : pages.length);
+    final resolved = pages.isEmpty
+        ? DigitalPassportTemplates.samplePages(nat, pageCount: count)
+        : DigitalPassportTemplates.ensureBackCover(pages);
     return DigitalPassportBook(
       id: id,
       nationality: nat,
       label: (data['label'] as String?) ?? '',
-      pageCount: count,
-      pages: pages.isEmpty
-          ? DigitalPassportTemplates.samplePages(nat, pageCount: count)
-          : pages,
+      pageCount: resolved.length,
+      pages: resolved,
       createdAt: _parseIso(data['createdAt']),
       updatedAt: _parseIso(data['updatedAt']),
       schemaVersion: (data['schemaVersion'] as num?)?.toInt() ?? 1,
@@ -286,7 +291,8 @@ abstract final class DigitalPassportTemplates {
         title: 'Bio data',
       ),
     ];
-    for (var i = 3; i < n; i++) {
+    // Why: last slot is always the physical back cover, not another visa page.
+    for (var i = 3; i < n - 1; i++) {
       pages.add(
         DigitalPassportPage(
           index: i,
@@ -295,9 +301,43 @@ abstract final class DigitalPassportTemplates {
         ),
       );
     }
+    pages.add(
+      DigitalPassportPage(
+        index: n - 1,
+        kind: DigitalPassportPageKind.backCover,
+        title: 'Back cover',
+      ),
+    );
     // Why: nationality unused for slot structure; kept for call-site clarity.
     assert(nationality.iso.length == 2);
     return pages;
+  }
+
+  /// Ensures the booklet ends with a Back cover slot (for older GB/NG samples).
+  static List<DigitalPassportPage> ensureBackCover(
+    List<DigitalPassportPage> pages,
+  ) {
+    if (pages.isEmpty) return pages;
+    final last = pages.last;
+    if (last.kind == DigitalPassportPageKind.backCover) return pages;
+    if (!last.hasUpload) {
+      return [
+        ...pages.sublist(0, pages.length - 1),
+        DigitalPassportPage(
+          index: last.index,
+          kind: DigitalPassportPageKind.backCover,
+          title: 'Back cover',
+        ),
+      ];
+    }
+    return [
+      ...pages,
+      DigitalPassportPage(
+        index: last.index + 1,
+        kind: DigitalPassportPageKind.backCover,
+        title: 'Back cover',
+      ),
+    ];
   }
 
   static DigitalPassportBook newSampleBook({

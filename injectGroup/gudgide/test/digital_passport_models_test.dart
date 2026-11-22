@@ -3,7 +3,7 @@ import 'package:gudgide/features/workspace/passport/digital_passport_models.dart
 
 void main() {
   group('DigitalPassportTemplates', () {
-    test('sample pages include cover, bio, and visa slots', () {
+    test('sample pages include cover, bio, visas, and back cover', () {
       final pages = DigitalPassportTemplates.samplePages(
         DigitalPassportNationality.gb,
         pageCount: 8,
@@ -11,7 +11,26 @@ void main() {
       expect(pages.length, 8);
       expect(pages.first.kind, DigitalPassportPageKind.cover);
       expect(pages[2].kind, DigitalPassportPageKind.bio);
-      expect(pages.last.kind, DigitalPassportPageKind.visa);
+      expect(pages[3].kind, DigitalPassportPageKind.visa);
+      expect(pages.last.kind, DigitalPassportPageKind.backCover);
+      expect(pages.last.title, 'Back cover');
+    });
+
+    test('ensureBackCover upgrades last unuploaded visa slot', () {
+      final pages = DigitalPassportTemplates.ensureBackCover([
+        const DigitalPassportPage(
+          index: 0,
+          kind: DigitalPassportPageKind.cover,
+          title: 'Front cover',
+        ),
+        const DigitalPassportPage(
+          index: 1,
+          kind: DigitalPassportPageKind.visa,
+          title: 'Page 2',
+        ),
+      ]);
+      expect(pages.last.kind, DigitalPassportPageKind.backCover);
+      expect(pages.length, 2);
     });
 
     test('new sample book serialises nationality ISO', () {
@@ -67,6 +86,20 @@ void main() {
       });
       expect(book.nationality.iso, 'GH');
       expect(book.displayTitle, 'Ghana passport');
+      expect(book.pages.last.kind, DigitalPassportPageKind.backCover);
+    });
+
+    test('upgrades legacy last visa to back cover on load', () {
+      final book = DigitalPassportBook.fromFirestore('id', {
+        'nationality': 'GB',
+        'pages': [
+          {'index': 0, 'kind': 'cover', 'title': 'Front cover'},
+          {'index': 1, 'kind': 'visa', 'title': 'Page 2'},
+        ],
+        'schemaVersion': 1,
+      });
+      expect(book.pages.last.kind, DigitalPassportPageKind.backCover);
+      expect(book.pages.last.title, 'Back cover');
     });
   });
 

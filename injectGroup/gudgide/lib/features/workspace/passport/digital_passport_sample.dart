@@ -99,49 +99,60 @@ class DigitalPassportCoverThumb extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 8, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(Icons.public, size: 18, color: accent),
-                    const SizedBox(height: 8),
-                    Text(
-                      DigitalPassportTheme.countryLine(nationality),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: accent,
-                        fontSize: 7.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.15,
-                        letterSpacing: 0.4,
+              // Why: UK’s 3-line country title overflowed the 88×125 thumb by
+              // ~3.4px; scaleDown + no Spacer keeps all nationalities fitting.
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 6, 8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: width - 16,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.public, size: 16, color: accent),
+                          const SizedBox(height: 6),
+                          Text(
+                            DigitalPassportTheme.countryLine(nationality),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 7,
+                              fontWeight: FontWeight.w700,
+                              height: 1.1,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'PASSPORT',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                          if (label.trim().isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              label.trim(),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: accent.withValues(alpha: 0.85),
+                                fontSize: 7,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      'PASSPORT',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: accent,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.6,
-                      ),
-                    ),
-                    if (label.trim().isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        label.trim(),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: accent.withValues(alpha: 0.85),
-                          fontSize: 7,
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -167,6 +178,8 @@ class DigitalPassportSamplePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (page.kind) {
       DigitalPassportPageKind.cover => _CoverPage(nationality: nationality),
+      DigitalPassportPageKind.backCover =>
+        _BackCoverPage(nationality: nationality),
       DigitalPassportPageKind.bio => _BioPage(nationality: nationality),
       DigitalPassportPageKind.observations =>
         _InteriorPage(nationality: nationality, title: 'Observations'),
@@ -238,6 +251,89 @@ class _CoverPage extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Physical reverse of the booklet — same cover colour, quieter face.
+class _BackCoverPage extends StatelessWidget {
+  const _BackCoverPage({required this.nationality});
+
+  final DigitalPassportNationality nationality;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = DigitalPassportTheme.coverColor(nationality);
+    final accent = DigitalPassportTheme.coverAccent(nationality);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cover,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Stack(
+        children: [
+          // Why: spine on the right reads as the closed back of the booklet.
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 10,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.18),
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(4),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: 200,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'BACK COVER',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: accent.withValues(alpha: 0.9),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      DigitalPassportTheme.countryLine(nationality),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: accent.withValues(alpha: 0.7),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Upload the back of your passport\nto replace this sample.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: accent.withValues(alpha: 0.65),
+                        fontSize: 10,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

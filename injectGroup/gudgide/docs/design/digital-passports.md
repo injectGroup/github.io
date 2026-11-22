@@ -57,7 +57,7 @@ Uploading the bio page in the book **may** offer “also set as Profile passport
 | --- | --- | --- | --- |
 | Cover colour | Burgundy / deep red | Green | Generic navy |
 | Crest / title | UK long-form / PASSPORT | Federal Republic of Nigeria / PASSPORT | Country name / PASSPORT |
-| Default slots | Cover + bio + visa pages (32-page framework) | Same | Same |
+| Default slots | Front cover + bio + visa pages + **Back cover** (32-page framework) | Same | Same |
 
 ### Pages (document view)
 
