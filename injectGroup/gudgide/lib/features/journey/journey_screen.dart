@@ -333,18 +333,20 @@ class _JourneyScreenState extends State<JourneyScreen>
     final beforeCompleted =
         progress.statusFor(stage.id) == JourneyStageUiStatus.completed;
     final isBackfill = status == JourneyStageUiStatus.skippedUnverified;
-    final result = await TaskWorkspaceSheet.open(
+    await TaskWorkspaceSheet.open(
       context,
       session: session,
       task: task,
       journeyService: _journeyService,
       isBackfill: isBackfill,
     );
-    if (!mounted || result != true) return;
+    if (!mounted) return;
     final after = session.journey;
     if (after == null) return;
     final nowCompleted =
         after.statusFor(stage.id) == JourneyStageUiStatus.completed;
+    // Why: learn sheets stay open after verify; drag-dismiss may return null —
+    // celebrate from stage status when the member finally leaves.
     if (!beforeCompleted && nowCompleted && !isBackfill) {
       await _celebrateAndPromptBackfill(after);
     }

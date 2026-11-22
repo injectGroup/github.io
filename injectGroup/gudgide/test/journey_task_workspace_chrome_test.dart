@@ -82,6 +82,37 @@ void main() {
       reason: 'Learn stageComplete must auto-complete via shared helper',
     );
     expect(
+      source.contains('_learnCompletedThisOpen'),
+      isTrue,
+      reason: 'Learn verify must stay in-sheet and track exit for Journey',
+    );
+    final learnCompleteMatch = RegExp(
+      r'Future<void> _completeLearnTask\(\) async \{[\s\S]*?\n  \}',
+    ).firstMatch(source);
+    expect(
+      learnCompleteMatch,
+      isNotNull,
+      reason: '_completeLearnTask body must be findable',
+    );
+    final learnCompleteBody = learnCompleteMatch!.group(0)!;
+    expect(
+      learnCompleteBody.contains('_learnCompletedThisOpen = true'),
+      isTrue,
+      reason: 'Learn complete must stay open and mark _learnCompletedThisOpen',
+    );
+    expect(
+      learnCompleteBody.contains('Navigator.of(context).pop'),
+      isFalse,
+      reason: 'Learn complete must not Navigator.pop after verify',
+    );
+    expect(
+      RegExp(
+        r'AppSheetHeader\([\s\S]*?Flexible\(\s*child:\s*SingleChildScrollView',
+      ).hasMatch(source),
+      isTrue,
+      reason: 'Back/Close header must stay pinned above the scroll body',
+    );
+    expect(
       source.contains('reply.stageComplete'),
       isTrue,
       reason: 'Learn auto-complete must key off companion stageComplete',

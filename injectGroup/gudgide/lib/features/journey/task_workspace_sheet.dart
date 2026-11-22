@@ -93,6 +93,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   /// Why: learn auto-complete + Finish briefing must not double-submit.
   bool _learnCompleting = false;
 
+  /// Why: learn verify stays in-sheet; Journey confetti keys off this when the
+  /// member exits (Back / Close / drag) after a successful finish this open.
+  bool _learnCompletedThisOpen = false;
+
   /// Why: a finished briefing is final; only the companion (member says they
   /// made a mistake / want to re-edit) unlocks Finish briefing for one more
   /// submit. Local to this open — stored status stays verified until re-finish.
@@ -668,7 +672,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     return (verified / total, verified, total);
   }
 
-  void _close() => Navigator.of(context).maybePop();
+  /// Why: learn stays open after verify — exit is member-owned; return true so
+  /// Journey can celebrate a stage that finished while this sheet was open.
+  void _close() {
+    if (!mounted) return;
+    Navigator.of(context).pop(_learnCompletedThisOpen ? true : null);
+  }
 
   String get _headerSubtitle {
     if (widget.isBackfill) return 'Catch up · rough timeline';
@@ -692,24 +701,28 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: Reply here + Send stay pinned above the keyboard. Submit for a check
     // sits under the suggested draft / Your answer form in the scroll area so
     // members do not mistake the filled CTA for a chat reply.
+    // Why: pin Back/Close above the scroll so long chats do not bury exit.
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+            child: AppSheetHeader(
+              title: widget.isBackfill
+                  ? 'How long did this stage take you?'
+                  : def.title,
+              subtitle: _headerSubtitle,
+              onBack: _close,
+            ),
+          ),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AppSheetHeader(
-                    title: widget.isBackfill
-                        ? 'How long did this stage take you?'
-                        : def.title,
-                    subtitle: _headerSubtitle,
-                    onBack: _close,
-                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Column(
@@ -1202,7 +1215,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         calculatorChoiceTrackValue: _trackChoice,
       );
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      // Why: keep chat open so the member can read the closing reply; they exit.
+      setState(() {
+        _busy = false;
+        _learnCompleting = false;
+        _briefingReopened = false;
+        _learnCompletedThisOpen = true;
+      });
     } catch (e) {
       setState(() {
         _error = e.toString().contains('coming_soon')
