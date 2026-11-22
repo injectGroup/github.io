@@ -42,7 +42,7 @@ Release Flutter web to Firebase Hosting on project `gudgide`, document mobile in
 
 | Platform | Track | Notes |
 | --- | --- | --- |
-| iOS | TestFlight internal | Bundle `com.gudgide.gudgide` · team `69Q8G9XLBL` · latest upload **1.0.0 (23)**; earlier **1.0.0 (22)** Plus IAP + App Review VPN; **1.0.0 (4)** ITMS-90683; first **1.0.0 (1)** |
+| iOS | TestFlight internal | Bundle `com.gudgide.gudgide` · team `69Q8G9XLBL` · latest upload **1.0.0 (31)**; earlier **1.0.0 (23)**; **1.0.0 (22)** Plus IAP + App Review VPN; **1.0.0 (4)** ITMS-90683; first **1.0.0 (1)** |
 | Android | Play internal testing | Same package family; App Check later |
 
 ### iOS TestFlight runbook
