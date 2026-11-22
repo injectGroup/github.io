@@ -673,10 +673,47 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     return (verified / total, verified, total);
   }
 
+  /// Why: autofill / draft persistence is not verification — leaving without
+  /// Submit for a check would strand an incomplete step with no redirect cue.
+  bool get _hasUnsubmittedReadyDraft {
+    if (!_hasSubmissionForm) return false;
+    if (widget.task.status == JourneyTaskStatus.verified ||
+        widget.task.status == JourneyTaskStatus.submitted) {
+      return false;
+    }
+    if (!_companionProcessReady) return false;
+    final hasText = _text.text.trim().isNotEmpty;
+    final hasFile = (_fileUrl ?? '').trim().isNotEmpty;
+    return hasText || hasFile;
+  }
+
   /// Why: learn stays open after verify — exit is member-owned; return true so
   /// Journey can celebrate a stage that finished while this sheet was open.
-  void _close() {
+  Future<void> _close() async {
     if (!mounted) return;
+    if (_hasUnsubmittedReadyDraft) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Submit this step?'),
+          content: const Text(
+            'Your answer is ready, but it is not verified yet. '
+            'Tap Submit for a check to complete this step, or leave and come back later — your draft is saved.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Leave'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Stay and submit'),
+            ),
+          ],
+        ),
+      );
+      if (leave != true || !mounted) return;
+    }
     Navigator.of(context).pop(_learnCompletedThisOpen ? true : null);
   }
 
@@ -703,7 +740,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // sits under the suggested draft / Your answer form in the scroll area so
     // members do not mistake the filled CTA for a chat reply.
     // Why: pin Back/Close above the scroll so long chats do not bury exit.
-    return SafeArea(
+    // Why: drag-dismiss also needs the unsubmitted-draft guard (Back alone is not enough).
+    return PopScope(
+      canPop: !_hasUnsubmittedReadyDraft,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await _close();
+      },
+      child: SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -715,7 +759,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                   ? 'How long did this stage take you?'
                   : def.title,
               subtitle: _headerSubtitle,
-              onBack: _close,
+              onBack: () {
+                unawaited(_close());
+              },
             ),
           ),
           Flexible(
@@ -828,6 +874,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               child: _companionComposer(),
             ),
         ],
+      ),
       ),
     );
   }

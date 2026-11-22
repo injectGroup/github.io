@@ -323,11 +323,7 @@ class _JourneyScreenState extends State<JourneyScreen>
       return;
     }
     if (status == JourneyStageUiStatus.locked) {
-      TopNoticeMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Finish the stage you are on before opening this one.'),
-        ),
-      );
+      await _guideLockedStage(stage, progress);
       return;
     }
     final beforeCompleted =
@@ -350,6 +346,103 @@ class _JourneyScreenState extends State<JourneyScreen>
     if (!beforeCompleted && nowCompleted && !isBackfill) {
       await _celebrateAndPromptBackfill(after);
     }
+  }
+
+  /// Why: locked stages used one generic snackbar. Stage 4 often needs
+  /// Mark arrived; other locks need the unfinished prior step — not a dead end.
+  Future<void> _guideLockedStage(
+    JourneyStageDef lockedStage,
+    JourneyProgress progress,
+  ) async {
+    final needsArrival = lockedStage.number >= 4 &&
+        lockedStage.number < 6 &&
+        progress.arrivedAt == null &&
+        progress.statusFor('stage-3') == JourneyStageUiStatus.completed;
+
+    if (needsArrival) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Mark yourself as arrived to unlock Stage ${lockedStage.number}.',
+          ),
+          action: SnackBarAction(
+            label: 'Mark arrived',
+            onPressed: () async {
+              await _journeyService.markArrived(session);
+              if (!mounted) return;
+              setState(() => _expandedStageId = lockedStage.id);
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
+    final blocker = _firstIncompleteFocus(progress, beforeStage: lockedStage);
+    if (blocker == null) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Finish the stage you are on before opening this one.'),
+        ),
+      );
+      return;
+    }
+
+    final (blockerStage, blockerTask) = blocker;
+    setState(() => _expandedStageId = blockerStage.id);
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          blockerTask == null
+              ? 'Finish Stage ${blockerStage.number} · ${blockerStage.title} first.'
+              : 'Finish “${blockerTask.def.title}” in Stage ${blockerStage.number} first.',
+        ),
+        action: blockerTask == null
+            ? null
+            : SnackBarAction(
+                label: 'Open step',
+                onPressed: () {
+                  _openTask(blockerStage, blockerTask, progress);
+                },
+              ),
+      ),
+    );
+  }
+
+  /// Earliest incomplete stage/task that should be finished before [beforeStage].
+  (JourneyStageDef, JourneyTaskState?)? _firstIncompleteFocus(
+    JourneyProgress progress, {
+    required JourneyStageDef beforeStage,
+  }) {
+    for (final stage in JourneyCatalog.stages) {
+      if (stage.comingSoon || stage.number >= beforeStage.number) break;
+      final status = progress.statusFor(stage.id);
+      if (status == JourneyStageUiStatus.completed) continue;
+      if (status == JourneyStageUiStatus.comingSoon) continue;
+
+      JourneyTaskState? firstOpen;
+      for (final task in progress.tasksForStage(stage.id)) {
+        if (task.status != JourneyTaskStatus.verified) {
+          firstOpen = task;
+          break;
+        }
+      }
+      return (stage, firstOpen);
+    }
+
+    // Fallback: active stage even if status map is stale.
+    final active = JourneyCatalog.stageById(progress.activeStageId);
+    if (active.number < beforeStage.number) {
+      JourneyTaskState? firstOpen;
+      for (final task in progress.tasksForStage(active.id)) {
+        if (task.status != JourneyTaskStatus.verified) {
+          firstOpen = task;
+          break;
+        }
+      }
+      return (active, firstOpen);
+    }
+    return null;
   }
 
   Future<void> _celebrateAndPromptBackfill(JourneyProgress progress) async {
