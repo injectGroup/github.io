@@ -15,6 +15,7 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
@@ -69,7 +70,7 @@ class ProfileScreen extends StatelessWidget {
         final badgeCount = (journey?.badges.length ?? 0) +
             p.reputationBadgeIds.length +
             p.pinnedBadgeIds.length;
-        final planLabel = p.planTier == PlanTier.plus ? 'Plus' : 'Free';
+        final planLabel = isPlusMember(p) ? 'Plus' : 'Free';
         final corridorLabel = primaryIsUk ? 'United Kingdom' : 'Nigeria';
         final pathwayLabel = session.pathway?.label ?? 'Pathway not set';
         final readinessLabel =

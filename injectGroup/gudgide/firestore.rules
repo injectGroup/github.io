@@ -50,12 +50,14 @@ service cloud.firestore {
     // Why: Plus entitlement. An open-ended grant (no planExpiresAt) stays Plus;
     // a prepaid pass counts only until planExpiresAt. Mirrors effectiveTier() in
     // functions/lib/aiQuota.js so rules, server and client agree on expiry.
-    // Why: until live checkout ships every member counts as Plus. Keep in step
-    // with PLUS_FOR_ALL_UNTIL_PAYMENTS (functions/lib/featureFlags.js) and
+    // Why: until full subscription checkout ships for every corridor/platform,
+    // every member counts as Plus. Keep in step with
+    // PLUS_FOR_ALL_UNTIL_PAYMENTS (functions/lib/featureFlags.js) and
     // FeatureFlags.plusForAllUntilPayments (lib/core/feature_flags.dart).
-    // Why false: Apple IAP owns Plus; keep in step with feature flags.
+    // Why true: iOS IAP alone is not enough — turn off with the other two
+    // switches when paid entitlement is the only path.
     function plusForAllUntilPayments() {
-      return false;
+      return true;
     }
 
     function isPlusMember() {
@@ -279,6 +281,11 @@ service cloud.firestore {
 
       // Smart notes — owner CRUD (body should already be client-masked).
       match /workspaceNotes/{noteId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
+      // Documents vault — owner CRUD (bytes via Admin upload callable).
+      match /workspaceDocuments/{docId} {
         allow read, write: if signedIn() && uid() == userId;
       }
 

@@ -1,3 +1,4 @@
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
@@ -9,7 +10,10 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// would be denied.
 const String kJourneyFreePreviewStageId = 'stage-1';
 
-bool isPlusMember(UserProfile profile) => profile.planTier == PlanTier.plus;
+/// Why also FeatureFlags: until full subscription ships, every member is Plus
+/// even when the stored Firestore tier is still `free`.
+bool isPlusMember(UserProfile profile) =>
+    FeatureFlags.plusForAllUntilPayments || profile.planTier == PlanTier.plus;
 
 bool journeyStageUnlockedFor({required String stageId, required bool isPlus}) =>
     isPlus || stageId == kJourneyFreePreviewStageId;

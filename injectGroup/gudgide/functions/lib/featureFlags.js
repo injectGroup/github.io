@@ -9,12 +9,13 @@ const ADVISORS_ENABLED = process.env.GUDGIDE_FEATURE_ADVISORS === "1";
 const COMPANY_LISTINGS_ENABLED =
   process.env.GUDGIDE_FEATURE_COMPANY_LISTINGS === "1";
 
-// Why: until live checkout ships, every member is treated as Plus. A const (not
-// env) so the server and the app switch together in one reviewed change.
+// Why: until full subscription checkout ships for every corridor/platform,
+// every member is treated as Plus. A const (not env) so the server and the app
+// switch together in one reviewed change.
 // Mirrors plusForAllUntilPayments in lib/core/feature_flags.dart.
-// Why false: Apple IAP confirmApplePurchase grants planTier — keep in step
-// with FeatureFlags.plusForAllUntilPayments and firestore.rules.
-const PLUS_FOR_ALL_UNTIL_PAYMENTS = false;
+// Why true: iOS IAP alone is not enough — keep in step with the client flag
+// and firestore.rules until paid entitlement is the only path.
+const PLUS_FOR_ALL_UNTIL_PAYMENTS = true;
 
 module.exports = {
   ADVISORS_ENABLED,

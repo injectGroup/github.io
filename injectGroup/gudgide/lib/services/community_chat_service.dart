@@ -6,7 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
-import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:uuid/uuid.dart';
 
@@ -644,7 +644,7 @@ class CommunityChatService {
       throw StateError('This chat room is no longer available');
     }
     final userStage = effectiveJourneyStageNumber(session);
-    final isPlus = session.profile.planTier == PlanTier.plus;
+    final isPlus = isPlusMember(session.profile);
     if (!canWriteToRoom(userStage: userStage, room: info, isPlus: isPlus)) {
       throw StateError(readOnlyReason(info, isPlus: isPlus));
     }

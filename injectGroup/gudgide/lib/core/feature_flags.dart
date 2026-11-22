@@ -5,13 +5,14 @@
 /// reviewed build, and re-enabling is a deliberate release, not a toggle.
 /// Post-gate work is tracked on the Yuzu board ("After Apple gate" tasks).
 abstract final class FeatureFlags {
-  /// Until live checkout ships, every member gets Plus access (Stages 2–7,
-  /// Journey chat rooms and the Plus AI allowance). Mirrors
-  /// `PLUS_FOR_ALL_UNTIL_PAYMENTS` in functions/lib/featureFlags.js and
-  /// `isPlusMember()` in firestore.rules. Turn all three off together.
-  /// Why false: App Store Plus IAP (`confirmApplePurchase`) is live — Free vs
-  /// Plus must match the store entitlement, not a temporary unlock.
-  static const bool plusForAllUntilPayments = false;
+  /// Until full subscription checkout ships for every corridor/platform,
+  /// every member gets Plus access (Stages 2–7, Journey chat rooms, and the
+  /// Plus AI allowance). Mirrors `PLUS_FOR_ALL_UNTIL_PAYMENTS` in
+  /// functions/lib/featureFlags.js and `isPlusMember()` in firestore.rules.
+  /// Turn all three off together when paid entitlement is the only path.
+  /// Why true: iOS IAP alone is not enough — keep the product open until
+  /// subscription is implemented end-to-end for all members.
+  static const bool plusForAllUntilPayments = true;
 
   /// Human advisors: paid sessions, Journey advisor checkpoints, human
   /// support requests, and paid 1:1 mentorship listings.

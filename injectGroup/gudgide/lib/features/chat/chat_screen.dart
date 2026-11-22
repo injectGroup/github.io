@@ -12,7 +12,6 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
-import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/features/chat/chat_scroll_anchor.dart';
 import 'package:gudgide/features/chat/community_rules.dart';
@@ -22,6 +21,7 @@ import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/chat/message_caution_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
@@ -424,7 +424,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   List<String> get _topicTags =>
       rankedTopicTags(_userStageNumber, corridor: widget.session.corridor);
 
-  bool get _isPlus => widget.session.profile.planTier == PlanTier.plus;
+  bool get _isPlus => isPlusMember(widget.session.profile);
 
   ChatRoomInfo? get _currentRoom =>
       roomId == null ? null : chatRoomById(roomId!);

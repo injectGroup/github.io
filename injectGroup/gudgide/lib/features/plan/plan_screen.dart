@@ -5,7 +5,7 @@ import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/iap_products.dart';
 import 'package:gudgide/core/session_state.dart';
-import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/services/ai_usage_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/iap_service.dart';
@@ -150,7 +150,7 @@ class _PlanScreenState extends State<PlanScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _statusLine = session.profile.planTier == PlanTier.plus
+        _statusLine = isPlusMember(session.profile)
             ? 'Plus restored on this account.'
             : 'No active Plus subscription found for this Apple ID.';
       });
@@ -176,7 +176,7 @@ class _PlanScreenState extends State<PlanScreen> {
       listenable: session,
       builder: (context, _) {
         final gateway = PaymentsService.gatewayForRegion(session.paymentRegion);
-        final isPlus = session.profile.planTier == PlanTier.plus;
+        final isPlus = isPlusMember(session.profile);
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
         final animDuration =
             reduceMotion ? Duration.zero : const Duration(milliseconds: 220);

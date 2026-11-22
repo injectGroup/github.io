@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
@@ -63,8 +64,12 @@ void main() {
     }
   });
 
-  test('isPlusMember reads the profile tier', () {
-    expect(isPlusMember(UserProfile(uid: 'u1')), isFalse);
+  test('isPlusMember reads the profile tier (and Plus-for-all switch)', () {
+    // Why: while every member is Plus, a Free-stored profile still counts.
+    expect(
+      isPlusMember(UserProfile(uid: 'u1')),
+      FeatureFlags.plusForAllUntilPayments,
+    );
     expect(
       isPlusMember(UserProfile(uid: 'u1', planTier: PlanTier.plus)),
       isTrue,
