@@ -50,7 +50,7 @@ Both use the looping panic-office hero (`gudgide-email-panic-office-hero.gif`; i
 | Firebase Auth user | Chat message text (PII-scrubbed); author → `Former Member` / `anon_*` | `paymentEvents` (HMRC; email detached) |
 | Profile PII on `users/{uid}` (name, email, phones, addresses, ID numbers/URLs, photo) | Journey stage/timeline metrics; vault URLs removed | — |
 | Storage `users/{uid}/`, `journeys/{uid}/` | `journeyInsights` / `communityWisdom` with anon `userId` | — |
-| `identityVerification`, OTPs, dossier invites/index, workspace notes/calendar | Feedback / escalations / moderation / reputation events with stripped PII snapshots | — |
+| `identityVerification`, OTPs, dossier invites/index, workspace notes/calendar/documents (+ Storage `users/{uid}/workspaceDocs/`) | Feedback / escalations / moderation / reputation events with stripped PII snapshots | — |
 | `publicProfiles/{uid}` (name, photo, reputation card): removed when deletion is scheduled and again at hard anonymization ([public-profile.md](./public-profile.md)) | — | — |
 
 ## Banned members

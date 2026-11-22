@@ -153,6 +153,8 @@ const {
   proposeOrApplyWorkspaceAction,
   applyPendingWorkspaceAction,
   discardPendingWorkspaceAction,
+  writeWorkspaceDocumentRow,
+  checkWorkspaceDocumentConsistency,
 } = require("./lib/workspace");
 const {
   createUserNotification,
@@ -3370,6 +3372,133 @@ exports.uploadJourneyVaultFile = onCall(
     } catch (err) {
       console.error("upload_journey_vault_failed", err?.message || String(err));
       throw new HttpsError("internal", err?.message || "upload_failed");
+    }
+  },
+);
+
+/** Documents vault upload — Storage under users/{uid}/workspaceDocs/. */
+exports.uploadWorkspaceDocument = onCall(
+  {
+    timeoutSeconds: 60,
+    memory: "512MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const docId =
+      String(request.data?.docId || request.data?.replaceDocId || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, "_")
+        .slice(0, 80) || randomUUID();
+    const fileName = String(request.data?.fileName || "upload.bin")
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120) || "upload.bin";
+    const contentType = String(
+      request.data?.contentType || "application/octet-stream",
+    )
+      .trim()
+      .toLowerCase();
+    const base64 = String(request.data?.bytesBase64 || "").trim();
+    if (!base64) {
+      throw new HttpsError("invalid-argument", "bytesBase64 required");
+    }
+    if (base64.length > 5_500_000) {
+      throw new HttpsError("invalid-argument", "File too large");
+    }
+    let buffer;
+    try {
+      buffer = Buffer.from(base64, "base64");
+    } catch (_) {
+      throw new HttpsError("invalid-argument", "Invalid file data");
+    }
+    if (!buffer.length) {
+      throw new HttpsError("invalid-argument", "Empty file data");
+    }
+    const path = `users/${uid}/workspaceDocs/${docId}/${randomUUID()}_${fileName}`;
+    try {
+      const bucket = getStorage().bucket("gudgide.firebasestorage.app");
+      const file = bucket.file(path);
+      await file.save(buffer, {
+        metadata: {
+          contentType,
+          metadata: { uploadedBy: uid, docId },
+        },
+        resumable: false,
+        validation: false,
+      });
+      const token = randomUUID();
+      await file.setMetadata({
+        metadata: {
+          firebaseStorageDownloadTokens: token,
+          uploadedBy: uid,
+          docId,
+        },
+      });
+      const encoded = encodeURIComponent(path);
+      const downloadUrl =
+        `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encoded}` +
+        `?alt=media&token=${token}`;
+      const row = await writeWorkspaceDocumentRow(db, uid, {
+        docId,
+        checklistItemId: request.data?.checklistItemId,
+        title: request.data?.title,
+        sectionTags: request.data?.sectionTags,
+        storagePath: path,
+        downloadUrl,
+        contentType,
+        holderName: request.data?.holderName,
+        dateOfBirth: request.data?.dateOfBirth,
+        documentNumber: request.data?.documentNumber,
+        profileField: request.data?.profileField,
+        replace: Boolean(request.data?.replaceDocId),
+      });
+      return { ok: true, downloadUrl, path, docId: row.docId };
+    } catch (err) {
+      console.error("upload_workspace_document_failed", err?.message || String(err));
+      throw new HttpsError("internal", err?.message || "upload_failed");
+    }
+  },
+);
+
+/** Name/date consistency check across Documents vault rows (AI allowance). */
+exports.checkWorkspaceDocumentConsistency = onCall(
+  {
+    timeoutSeconds: 45,
+    memory: "512MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    try {
+      const aiAllowed = await memberAllowsAi(
+        db,
+        request.auth.uid,
+        "workspace",
+      );
+      const allowance = aiAllowed
+        ? await consumeAiAllowance(db, request.auth.uid)
+        : { allowed: false, reason: "ai_consent_or_plan" };
+      if (!allowance.allowed) {
+        throw new HttpsError(
+          "resource-exhausted",
+          allowance.reason || "starter_exhausted",
+        );
+      }
+      return await checkWorkspaceDocumentConsistency(db, request.auth.uid, {
+        docIds: request.data?.docIds,
+        useModel: true,
+      });
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      console.error(
+        "check_workspace_document_consistency_failed",
+        err?.message || String(err),
+      );
+      throw new HttpsError("internal", err?.message || "check_failed");
     }
   },
 );

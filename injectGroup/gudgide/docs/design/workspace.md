@@ -1,4 +1,4 @@
-# Workspace — accountability calendar + smart notes
+# Workspace — accountability calendar + smart notes + documents vault
 
 **Status:** design lock (implementation epic)  
 **Stack:** Flutter + Cloud Firestore + Cloud Functions + Vertex Gemini  
@@ -6,28 +6,67 @@
 
 ## Goal
 
-Give members a dedicated **Workspace** tab: a live, month-keyed relocation calendar (Journey deliverables + deterministic rule-based deadlines) and a structured research scratchpad that stays ISO-minded (PII redaction) and feeds accountability / HITL monetization.
+Give members a dedicated **Workspace** tab with three peer sections under one primary nav item:
+
+1. A live, month-keyed relocation **calendar** (Journey deliverables + deterministic rule-based deadlines)
+2. A structured research **scratchpad** (Smart Notes — ISO-minded PII redaction)
+3. A **Documents** vault — curated checklist of high-value papers, one canonical store with pathway segment views, optional Plus consistency checks
 
 ## Non-goals
 
-- FCM / paid push for routine reminders
+- FCM / paid push for routine reminders (including document expiry FCM)
 - Writing into the device Apple/Google Calendar app
 - Replacing Journey `TaskWorkspaceSheet` (per-task companion sheet stays)
 - Inventing legal cutoffs without `verifiedRules` lead-time fields
 - AlloyDB / Vector Search / new cloud vendors
+- User-created document folders; separate vaults per Student/Work/Travel
+- Required “validation” before upload; new Journey upload stage
+- Claiming AI “verified” or “approved” a government document
+- Staff browsing member vaults; assisted-application packs (see [assisted-applications.md](./assisted-applications.md))
 
 ## Information architecture
 
 Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin when present).
 
+**Workspace bottom bar** (Admin / Discover category-bar language): **Calendar** (default landing) · **Notes** · **Documents**.
+
 | Section | Widget | Content |
 | --- | --- | --- |
-| Calendar chrome | `WorkspaceCalendarChrome` (page background) | Day (default) / Week / Month; notes icon → `WorkspaceNotesScreen` |
+| Calendar chrome | `WorkspaceCalendarChrome` (page background) | Day (default) / Week / Month; notes icon → Notes section |
 | Day schedule | `WorkspaceSelectedDaySchedule` | Selected-day event chips under date numbers |
 | Falling behind | `AppSectionCard` (conditional) | Rescue CTA → `PlanScreen` |
 | Day AI | `WorkspaceDayChatPane` | Short day-scoped conversation (`surface: workspace`) |
 | Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Stat chips, Arrival target, Coming up, event tiles; red = missed |
-| Notes | `WorkspaceNotesScreen` (pushed) | List, editor, Paste & Organize |
+| Notes | Embedded Notes body (peer section) | List, editor, Paste & Organize |
+| Documents | `WorkspaceDocumentsSection` | Focus band · KPI tiles · primary actions · segment filter · full-bleed checklist rows |
+
+### Documents UI (not a card pile)
+
+1. `AppSectionIntro` — member-owned backup; used for journey backup and checks they request; removable with account erasure
+2. Focus band — vault readiness progress (“N of M ready”)
+3. Bento KPI tiles — Missing · Ready · Needs re-check (tap filters)
+4. Primary strip — **Add document** · **Check names and dates** (Plus)
+5. Segment bar — All / Shared / Student / Work / Travel (pathway-driven; only applicable segments)
+6. Checklist body — scaffold titles + **full-bleed rows** (Journey Stages exception style)
+7. `AppSectionCard` only for consistency-check results and optional help
+
+### Document segments (views over one vault)
+
+| Segment | When shown |
+| --- | --- |
+| All | Always |
+| Shared | Always (identity / status papers) |
+| Student | Pathway `students` |
+| Work | Pathway `workers` \| `innovator` \| `temporaryReligious` |
+| Travel | Relocating / visiting pathways (incl. visitors, ancestryYms, britishCitizen, family, asylum, other) |
+
+Default segment = Student or Work when that is the member’s pathway; else Shared.
+
+A passport may appear under Student, Work, and Travel via **tags** — never duplicate uploads.
+
+### Profile identity link
+
+Profile identity tiles remain the verification store. Documents **reads** Profile passport/NIN/UK ID presence for Shared checklist items and deep-links to Profile to complete them. Documents does **not** create a second identity Storage path.
 
 ## Firestore
 
@@ -37,6 +76,7 @@ Owner-only under `users/{uid}`:
 | --- | --- |
 | `workspaceCalendar/{yyyy-MM}` | `events[]`, `updatedAt`, `schemaVersion` |
 | `workspaceNotes/{noteId}` | `body`, `topic`, `tags[]`, `links[]`, `piiRedacted`, timestamps |
+| `workspaceDocuments/{docId}` | Checklist-linked vault rows (see below) |
 | `workspaceMeta/state` | target sync + **Functions-owned** streak / miss / fallingBehind |
 
 ### Calendar event
@@ -48,6 +88,23 @@ Owner-only under `users/{uid}`:
   critical: bool, colorState: normal|missed|done
 }
 ```
+
+### Workspace document
+
+```
+{
+  checklistItemId, title, sectionTags: string[],
+  status: uploaded | needs_recheck,
+  storagePath, downloadUrl, contentType,
+  journeyTaskId?, profileField?,
+  expiresAt?, lastCheckAt?, lastCheckSummary?,
+  createdAt, updatedAt, schemaVersion
+}
+```
+
+**Missing** is computed: catalog item with no doc and no satisfied Profile link.
+
+Statuses at checklist level: `missing` | `uploaded` | `needs_recheck`. Replacing a doc or changing pathway can set `needs_recheck` when a prior consistency check exists.
 
 ### Scheduling rules
 
@@ -69,7 +126,8 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 1. Client regex-masks obvious CC / passport patterns before any note write.
 2. Callable `organizeWorkspaceNote` (Gemini Flash) re-redacts, tags, extracts URLs; durable body is sanitized.
 3. Clients may update `workspaceMeta` target fields only; **cannot** write `consistencyStreak`, `streakPaused`, `criticalMissCount`, `fallingBehindAt`.
-4. Offline: Firestore persistence (already enabled in `main.dart`).
+4. Document uploads go through Admin callable `uploadWorkspaceDocument` (EXIF strip / size discipline); owner-only Firestore on `workspaceDocuments`.
+5. Offline: Firestore persistence (already enabled in `main.dart`).
 
 ## Cloud Functions
 
@@ -78,26 +136,40 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 | `rebuildWorkspaceCalendar` | Merge Journey tasks + rule lead times into month docs; mark missed; update momentum meta |
 | `organizeWorkspaceNote` | Flash: topic, tags, PII redact, link list; write/return sanitized note |
 | `applyWorkspaceAction` | Confirm or discard a pending AI Workspace proposal |
+| `uploadWorkspaceDocument` | Store bytes under `users/{uid}/workspaceDocs/{docId}/…`; upsert Firestore row |
+| `checkWorkspaceDocumentConsistency` | Plus-gated Flash: name/DOB/ID diffs only — never “approved” |
 
 ### Chat / Journey companion tools
 
 | Tool | Behaviour |
 | --- | --- |
-| `list_workspace_summary` | Read-only month events + recent notes |
+| `list_workspace_summary` | Read-only month events + recent notes (+ document readiness counts) |
 | `propose_workspace_action` | Default **propose** (Confirm UI). `userExplicitlyRequested=true` only when the member clearly asked this turn — then apply immediately |
 
 Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner read). Flutter: `WorkspaceActionCard`.
+
+### Journey bridge
+
+`submit_file` still sets `attachedFileUrl` on the Journey task and stores under the Relocation vault path. When the task maps to a checklist item, it also **upserts** `workspaceDocuments` (same download URL). One logical store from the member’s view; two doors (Journey sheet + Documents tab).
 
 ## Reminders
 
 - **Mobile:** `flutter_local_notifications` from month events; honour `notificationsEnabled`
 - **Web:** in-app due chips only (no FCM)
+- Document `expiresAt`: in-app chip only in v1 (no expiry FCM)
+
+## Consistency check (assistive)
+
+- UI label: **Check names and dates** (not “validation”)
+- Save first; check is optional (post-upload offer + primary strip)
+- Plus-gated; human-readable diffs; disclaimer that this does not confirm authenticity or replace official checks
 
 ## Gamification + revenue
 
 - Consistency streak on `workspaceMeta` (Functions): check off calendar tasks on time + weekly notes activity
 - Missed deliverable → event red + streak pause
 - `criticalMissCount >= 2` → falling-behind banner → reset dates and ask the guide to re-plan (advisor path hidden in v1; `PlanScreen` for plans)
+- Document checks included on Plus (see [pricing-and-billing.md](./pricing-and-billing.md))
 
 ## Related
 
@@ -105,3 +177,4 @@ Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner r
 - [`journey-curriculum.md`](./journey-curriculum.md)
 - [`community-trust-gamification.md`](./community-trust-gamification.md)
 - [`iso-document-control.md`](./iso-document-control.md)
+- [`account-deletion.md`](./account-deletion.md)

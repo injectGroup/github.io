@@ -1,5 +1,7 @@
-/// Workspace calendar + notes models (month-keyed Firestore).
+/// Workspace calendar + notes + documents models (month-keyed Firestore).
 library;
+
+import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 
 enum WorkspaceEventSource { journey, aiRule, manual }
 
@@ -216,6 +218,164 @@ class WorkspaceMetaState {
       rescueCopy: data['rescueCopy'] as String?,
     );
   }
+}
+
+enum WorkspaceDocumentStatus { uploaded, needsRecheck }
+
+class WorkspaceDocument {
+  WorkspaceDocument({
+    required this.id,
+    required this.checklistItemId,
+    required this.title,
+    List<String>? sectionTags,
+    this.status = WorkspaceDocumentStatus.uploaded,
+    this.storagePath,
+    this.downloadUrl,
+    this.contentType,
+    this.journeyTaskId,
+    this.profileField,
+    this.holderName,
+    this.dateOfBirth,
+    this.documentNumber,
+    this.expiresAt,
+    this.lastCheckAt,
+    this.lastCheckSummary,
+    this.createdAt,
+    this.updatedAt,
+    this.schemaVersion = 1,
+  }) : sectionTags = sectionTags ?? [];
+
+  final String id;
+  final String checklistItemId;
+  final String title;
+  final List<String> sectionTags;
+  final WorkspaceDocumentStatus status;
+  final String? storagePath;
+  final String? downloadUrl;
+  final String? contentType;
+  final String? journeyTaskId;
+  final String? profileField;
+  final String? holderName;
+  final String? dateOfBirth;
+  final String? documentNumber;
+  final DateTime? expiresAt;
+  final DateTime? lastCheckAt;
+  final String? lastCheckSummary;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final int schemaVersion;
+
+  bool get hasFile =>
+      (downloadUrl != null && downloadUrl!.trim().isNotEmpty) ||
+      (storagePath != null && storagePath!.startsWith('local://'));
+
+  Map<String, dynamic> toFirestore() => {
+        'checklistItemId': checklistItemId,
+        'title': title,
+        'sectionTags': sectionTags,
+        'status': status == WorkspaceDocumentStatus.needsRecheck
+            ? 'needs_recheck'
+            : 'uploaded',
+        if (storagePath != null) 'storagePath': storagePath,
+        if (downloadUrl != null) 'downloadUrl': downloadUrl,
+        if (contentType != null) 'contentType': contentType,
+        if (journeyTaskId != null) 'journeyTaskId': journeyTaskId,
+        if (profileField != null) 'profileField': profileField,
+        if (holderName != null) 'holderName': holderName,
+        if (dateOfBirth != null) 'dateOfBirth': dateOfBirth,
+        if (documentNumber != null) 'documentNumber': documentNumber,
+        if (expiresAt != null) 'expiresAt': expiresAt!.toUtc().toIso8601String(),
+        if (lastCheckAt != null)
+          'lastCheckAt': lastCheckAt!.toUtc().toIso8601String(),
+        if (lastCheckSummary != null) 'lastCheckSummary': lastCheckSummary,
+        'schemaVersion': schemaVersion,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+        'createdAt':
+            (createdAt ?? DateTime.now().toUtc()).toUtc().toIso8601String(),
+      };
+
+  static WorkspaceDocument fromFirestore(String id, Map<String, dynamic> data) {
+    final rawTags = data['sectionTags'];
+    return WorkspaceDocument(
+      id: id,
+      checklistItemId: '${data['checklistItemId'] ?? ''}',
+      title: '${data['title'] ?? ''}',
+      sectionTags:
+          rawTags is List ? rawTags.map((e) => '$e').toList() : const [],
+      status: '${data['status']}' == 'needs_recheck'
+          ? WorkspaceDocumentStatus.needsRecheck
+          : WorkspaceDocumentStatus.uploaded,
+      storagePath: data['storagePath'] as String?,
+      downloadUrl: data['downloadUrl'] as String?,
+      contentType: data['contentType'] as String?,
+      journeyTaskId: data['journeyTaskId'] as String?,
+      profileField: data['profileField'] as String?,
+      holderName: data['holderName'] as String?,
+      dateOfBirth: data['dateOfBirth'] as String?,
+      documentNumber: data['documentNumber'] as String?,
+      expiresAt: _parseTime(data['expiresAt']),
+      lastCheckAt: _parseTime(data['lastCheckAt']),
+      lastCheckSummary: data['lastCheckSummary'] as String?,
+      createdAt: _parseTime(data['createdAt']),
+      updatedAt: _parseTime(data['updatedAt']),
+      schemaVersion: (data['schemaVersion'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+/// Computed checklist row for Documents UI (catalog + vault + Profile link).
+enum WorkspaceChecklistStatus { missing, uploaded, needsRecheck }
+
+class WorkspaceChecklistRow {
+  const WorkspaceChecklistRow({
+    required this.item,
+    required this.status,
+    this.document,
+    this.satisfiedByProfile = false,
+  });
+
+  final WorkspaceDocCatalogItem item;
+  final WorkspaceChecklistStatus status;
+  final WorkspaceDocument? document;
+  final bool satisfiedByProfile;
+}
+
+class WorkspaceDocReadiness {
+  const WorkspaceDocReadiness({
+    required this.total,
+    required this.ready,
+    required this.missing,
+    required this.needsRecheck,
+  });
+
+  final int total;
+  final int ready;
+  final int missing;
+  final int needsRecheck;
+
+  double get progress => total == 0 ? 0 : ready / total;
+}
+
+WorkspaceDocReadiness computeDocReadiness(List<WorkspaceChecklistRow> rows) {
+  var ready = 0;
+  var missing = 0;
+  var needsRecheck = 0;
+  for (final row in rows) {
+    switch (row.status) {
+      case WorkspaceChecklistStatus.uploaded:
+        ready += 1;
+      case WorkspaceChecklistStatus.missing:
+        missing += 1;
+      case WorkspaceChecklistStatus.needsRecheck:
+        needsRecheck += 1;
+    }
+  }
+  return WorkspaceDocReadiness(
+    total: rows.length,
+    ready: ready,
+    missing: missing,
+    needsRecheck: needsRecheck,
+  );
 }
 
 /// Client-side PII mask before any note write (ISO-minded first pass).

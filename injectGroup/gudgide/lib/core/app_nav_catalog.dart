@@ -26,6 +26,9 @@ enum AppNavOpen {
   /// Workspace → Notes.
   notes,
 
+  /// Workspace → Documents.
+  documents,
+
   /// Legal: Terms and Conditions.
   legalTerms,
 
@@ -279,11 +282,11 @@ abstract final class AppNavCatalog {
       menu: 'Workspace',
       title: 'Workspace',
       whyItExists:
-          'Workspace is your accountability calendar and research notes — deadlines '
-          'from Journey and rules, plus a place to capture reading.',
+          'Workspace is your accountability calendar, research notes, and documents '
+          'vault — deadlines from Journey and rules, plus papers you need on the road.',
       howToUse:
-          'Open the Workspace tab. Switch Day / Week / Month, review Coming up, and '
-          'mark items done. Use Refresh timeline after you change your arrival target.',
+          'Open the Workspace tab. Use the bottom bar for Calendar, Notes, or Documents. '
+          'On Calendar, switch Day / Week / Month and mark items done.',
       tabIndex: 3,
     ),
     AppNavEntry(
@@ -306,10 +309,23 @@ abstract final class AppNavCatalog {
           'Notes hold research, links, and scratch thoughts with privacy redaction '
           'and paste-and-organise help.',
       howToUse:
-          'On Workspace, open Notes. Add or paste text into the research scratchpad. '
-          'Personal details are stripped before save where the tool applies.',
+          'On Workspace, open the Notes section. Add or paste text into the research '
+          'scratchpad. Personal details are stripped before save where the tool applies.',
       tabIndex: 3,
       open: AppNavOpen.notes,
+    ),
+    AppNavEntry(
+      id: 'workspace.documents',
+      menu: 'Workspace',
+      title: 'Documents vault',
+      whyItExists:
+          'Keep a digital copy of high-value papers (passport, visa, TB, CAS/CoS) in '
+          'one vault with pathway segments and optional name/date checks.',
+      howToUse:
+          'On Workspace, open Documents. Add a photo, then optionally run Check names '
+          'and dates (Plus). Shared, Student, Work, and Travel filter one store.',
+      tabIndex: 3,
+      open: AppNavOpen.documents,
     ),
     AppNavEntry(
       id: 'workspace.rescue',

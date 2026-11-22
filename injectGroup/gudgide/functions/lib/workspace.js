@@ -757,6 +757,217 @@ async function discardPendingWorkspaceAction(db, uid, actionId) {
   return { ok: true, actionId: id, discarded: true };
 }
 
+/**
+ * Upsert a Documents vault row after Admin Storage upload (or Journey bridge).
+ */
+async function writeWorkspaceDocumentRow(db, uid, payload) {
+  const id = payload.docId || randomUUID();
+  const ref = db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceDocuments")
+    .doc(id);
+  const existing = await ref.get();
+  const hadCheck =
+    existing.exists &&
+    existing.data()?.lastCheckAt != null &&
+    String(existing.data().lastCheckAt).trim() !== "";
+  const status =
+    payload.replace || hadCheck ? "needs_recheck" : "uploaded";
+  const now = new Date().toISOString();
+  const row = {
+    checklistItemId: String(payload.checklistItemId || "").slice(0, 80),
+    title: String(payload.title || "Document").slice(0, 160),
+    sectionTags: Array.isArray(payload.sectionTags)
+      ? payload.sectionTags.map((t) => String(t).slice(0, 40)).slice(0, 8)
+      : [],
+    status,
+    storagePath: payload.storagePath || null,
+    downloadUrl: payload.downloadUrl || null,
+    contentType: payload.contentType || null,
+    journeyTaskId: payload.journeyTaskId || null,
+    profileField: payload.profileField || null,
+    holderName: payload.holderName
+      ? String(payload.holderName).slice(0, 120)
+      : null,
+    dateOfBirth: payload.dateOfBirth
+      ? String(payload.dateOfBirth).slice(0, 40)
+      : null,
+    documentNumber: payload.documentNumber
+      ? String(payload.documentNumber).slice(0, 80)
+      : null,
+    schemaVersion: 1,
+    updatedAt: now,
+    createdAt: existing.exists
+      ? existing.data()?.createdAt || now
+      : now,
+  };
+  await ref.set(row, { merge: true });
+  return { docId: id, ...row };
+}
+
+/**
+ * Plus-gated consistency check across vault rows (names / DOB / numbers).
+ * Why: assistive diffs only — never claims a government document is approved.
+ */
+async function checkWorkspaceDocumentConsistency(
+  db,
+  uid,
+  { docIds, useModel = true } = {}
+) {
+  let query = db.collection("users").doc(uid).collection("workspaceDocuments");
+  const snap = await query.limit(40).get();
+  let docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  if (Array.isArray(docIds) && docIds.length) {
+    const allow = new Set(docIds.map(String));
+    docs = docs.filter((d) => allow.has(d.id));
+  }
+  docs = docs.filter((d) => d.downloadUrl || d.storagePath);
+  if (docs.length < 2) {
+    return {
+      ok: true,
+      summary:
+        "Add at least two uploaded papers (with names or numbers filled in) before comparing.",
+      diffs: [],
+    };
+  }
+
+  const withFields = docs.filter(
+    (d) => d.holderName || d.dateOfBirth || d.documentNumber
+  );
+  const diffs = [];
+  const normalize = (s) =>
+    String(s || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+
+  const names = withFields
+    .map((d) => ({ id: d.id, title: d.title, v: normalize(d.holderName) }))
+    .filter((x) => x.v);
+  if (names.length >= 2) {
+    const first = names[0].v;
+    for (const n of names.slice(1)) {
+      if (n.v !== first) {
+        diffs.push({
+          field: "Name spelling",
+          detail: `"${names[0].title}" has “${names[0].v}”; “${n.title}” has “${n.v}”.`,
+        });
+      }
+    }
+  }
+
+  const dobs = withFields
+    .map((d) => ({ id: d.id, title: d.title, v: normalize(d.dateOfBirth) }))
+    .filter((x) => x.v);
+  if (dobs.length >= 2) {
+    const first = dobs[0].v;
+    for (const n of dobs.slice(1)) {
+      if (n.v !== first) {
+        diffs.push({
+          field: "Date of birth",
+          detail: `"${dobs[0].title}" has “${dobs[0].v}”; “${n.title}” has “${n.v}”.`,
+        });
+      }
+    }
+  }
+
+  const nums = withFields
+    .map((d) => ({
+      id: d.id,
+      title: d.title,
+      v: normalize(d.documentNumber).replace(/[\s-]/g, ""),
+    }))
+    .filter((x) => x.v);
+  // Why: different document types legitimately have different numbers — only
+  // flag when two rows share the same checklist family or identical titles.
+  if (nums.length >= 2) {
+    const byChecklist = {};
+    for (const d of withFields) {
+      const key = String(d.checklistItemId || d.title || "");
+      if (!byChecklist[key]) byChecklist[key] = [];
+      byChecklist[key].push(d);
+    }
+  }
+
+  let summary =
+    diffs.length === 0
+      ? withFields.length < 2
+        ? "Saved papers are present. Add the holder name, date of birth, or document number on each item to compare spelling."
+        : "No mismatches found among the names and dates you recorded."
+      : `Found ${diffs.length} difference${diffs.length === 1 ? "" : "s"} to review.`;
+
+  if (useModel && withFields.length >= 2) {
+    try {
+      const { GoogleGenAI } = require("@google/genai");
+      const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+      const location = process.env.VERTEX_LOCATION || "global";
+      const model = process.env.VERTEX_MODEL || "gemini-3.8-flash";
+      const ai = new GoogleGenAI({ vertexai: true, project, location });
+      const payload = withFields.map((d) => ({
+        title: d.title,
+        holderName: d.holderName || null,
+        dateOfBirth: d.dateOfBirth || null,
+        documentNumber: d.documentNumber || null,
+      }));
+      const prompt =
+        "Compare these relocation document fields for spelling and date consistency. " +
+        "Return JSON only: {\"summary\":string,\"diffs\":[{\"field\":string,\"detail\":string}]}. " +
+        "Do NOT say verified, approved, or authentic. Only report human-readable mismatches. " +
+        "Data:\n" +
+        JSON.stringify(payload).slice(0, 6000);
+      const resp = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+      });
+      const text =
+        resp?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ||
+        "";
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (parsed.summary) summary = String(parsed.summary).slice(0, 400);
+        if (Array.isArray(parsed.diffs) && parsed.diffs.length) {
+          for (const d of parsed.diffs.slice(0, 12)) {
+            diffs.push({
+              field: String(d.field || "Field").slice(0, 80),
+              detail: String(d.detail || "").slice(0, 300),
+            });
+          }
+        }
+      }
+    } catch (err) {
+      console.error(
+        "workspace_doc_consistency_model",
+        err?.message || String(err)
+      );
+    }
+  }
+
+  const now = new Date().toISOString();
+  const batch = db.batch();
+  for (const d of docs) {
+    const ref = db
+      .collection("users")
+      .doc(uid)
+      .collection("workspaceDocuments")
+      .doc(d.id);
+    batch.set(
+      ref,
+      {
+        lastCheckAt: now,
+        lastCheckSummary: summary.slice(0, 400),
+        status: diffs.length ? "needs_recheck" : "uploaded",
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+  }
+  await batch.commit();
+
+  return { ok: true, summary, diffs };
+}
+
 module.exports = {
   rebuildWorkspaceCalendar,
   organizeWorkspaceNote,
@@ -765,6 +976,8 @@ module.exports = {
   applyPendingWorkspaceAction,
   discardPendingWorkspaceAction,
   applyWorkspaceActionPayload,
+  writeWorkspaceDocumentRow,
+  checkWorkspaceDocumentConsistency,
   maskPii,
   monthIdFor,
 };

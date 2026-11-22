@@ -9,13 +9,15 @@ import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_chrome.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_section.dart';
 import 'package:gudgide/features/workspace/workspace_day_chat_pane.dart';
+import 'package:gudgide/features/workspace/workspace_documents_section.dart';
+import 'package:gudgide/features/workspace/workspace_focus.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
-import 'package:gudgide/features/workspace/workspace_notes_screen.dart';
+import 'package:gudgide/features/workspace/workspace_notes_section.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 
-/// Primary shell tab: calendar-first accountability + day AI + notes screen.
+/// Primary shell tab: Calendar · Notes · Documents (Admin-style bottom bar).
 class WorkspaceScreen extends StatefulWidget {
   const WorkspaceScreen({super.key, required this.session});
 
@@ -30,10 +32,21 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   late DateTime _selectedDay;
   late DateTime _month;
   WorkspaceCalendarView _view = WorkspaceCalendarView.day;
+  WorkspaceSection _section = WorkspaceSection.calendar;
   bool _bootstrapped = false;
   bool _refreshing = false;
 
   SessionState get session => widget.session;
+
+  static const _tabs = <({WorkspaceSection section, String label, GudgideIcon icon})>[
+    (section: WorkspaceSection.calendar, label: 'Calendar', icon: GudgideIcon.event),
+    (section: WorkspaceSection.notes, label: 'Notes', icon: GudgideIcon.note),
+    (
+      section: WorkspaceSection.documents,
+      label: 'Documents',
+      icon: GudgideIcon.document,
+    ),
+  ];
 
   @override
   void initState() {
@@ -42,17 +55,28 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     _selectedDay = DateTime(now.year, now.month, now.day);
     _month = DateTime(now.year, now.month);
     session.addListener(_onSession);
+    WorkspaceFocus.pending.addListener(_onFocus);
+    _consumeFocus();
     _bootstrap();
   }
 
   @override
   void dispose() {
     session.removeListener(_onSession);
+    WorkspaceFocus.pending.removeListener(_onFocus);
     super.dispose();
   }
 
   void _onSession() {
     if (mounted) setState(() {});
+  }
+
+  void _onFocus() => _consumeFocus();
+
+  void _consumeFocus() {
+    final next = WorkspaceFocus.take();
+    if (next == null || !mounted) return;
+    setState(() => _section = next);
   }
 
   Future<void> _bootstrap() async {
@@ -193,8 +217,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }).toList();
   }
 
-  /// Agenda list/stats follow the chrome: Day = selected day only, Week =
-  /// that week, Month = full month. Items appear under the matching date.
   List<WorkspaceCalendarEvent> _visibleEvents(
     List<WorkspaceCalendarEvent> all,
   ) {
@@ -205,9 +227,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     };
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _buildCalendar() {
     return StreamBuilder<WorkspaceMetaState>(
       stream: _service.watchMeta(),
       builder: (context, metaSnap) {
@@ -226,6 +246,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     ? 'Paused · ${meta.consistencyStreak}d'
                     : '${meta.consistencyStreak}d')
                 : null;
+            final scheme = Theme.of(context).colorScheme;
 
             return Stack(
               children: [
@@ -240,9 +261,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                       streakPaused: meta.streakPaused,
                       onSelectDay: _selectDay,
                       onViewChanged: (v) => setState(() => _view = v),
-                      onOpenNotes: () => WorkspaceNotesScreen.open(
-                        context,
-                        service: _service,
+                      onOpenNotes: () => setState(
+                        () => _section = WorkspaceSection.notes,
                       ),
                     ),
                     WorkspaceSelectedDaySchedule(
@@ -274,7 +294,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                       Theme.of(context).textTheme.bodyMedium,
                                 ),
                               ),
-                              // Why: the rescue call is an advisor booking, hidden in v1.
                               if (FeatureFlags.advisors) ...[
                                 const SizedBox(height: 10),
                                 FilledButton.icon(
@@ -328,8 +347,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                         ),
                       ),
                     ),
-                    // Why: these buttons would sit as a dead band between the
-                    // day chat input and the keyboard; they return when it closes.
                     if (!isKeyboardOpen(context))
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -339,7 +356,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                           children: [
                             FilledButton.tonalIcon(
                               onPressed: _setTarget,
-                              icon: const AppIcon(GudgideIcon.flag, filled: true, size: 18),
+                              icon: const AppIcon(
+                                GudgideIcon.flag,
+                                filled: true,
+                                size: 18,
+                              ),
                               label: const Text('Arrival target'),
                             ),
                             OutlinedButton.icon(
@@ -364,6 +385,141 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildNotes() {
+    return StreamBuilder(
+      stream: _service.watchNotes(),
+      builder: (context, snap) {
+        final notes = snap.data ?? const [];
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            AppSectionCard(
+              title: 'Research scratchpad',
+              child: WorkspaceNotesSection(
+                notes: notes,
+                service: _service,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final index = _tabs.indexWhere((t) => t.section == _section).clamp(0, 2);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: IndexedStack(
+            index: index,
+            children: [
+              _buildCalendar(),
+              _buildNotes(),
+              WorkspaceDocumentsSection(
+                session: session,
+                service: _service,
+              ),
+            ],
+          ),
+        ),
+        _WorkspaceSectionBottomBar(
+          tabs: _tabs,
+          selectedIndex: index,
+          onSelect: (i) => setState(() => _section = _tabs[i].section),
+        ),
+      ],
+    );
+  }
+}
+
+/// Custom Workspace section bar — Admin / Discover category-bar language.
+class _WorkspaceSectionBottomBar extends StatelessWidget {
+  const _WorkspaceSectionBottomBar({
+    required this.tabs,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  final List<({WorkspaceSection section, String label, GudgideIcon icon})> tabs;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+        ),
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              for (var i = 0; i < tabs.length; i++)
+                Expanded(
+                  child: InkWell(
+                    onTap: () => onSelect(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i == selectedIndex
+                                  ? scheme.primary.withValues(alpha: 0.18)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: AppIcon(
+                              tabs[i].icon,
+                              size: 22,
+                              color: i == selectedIndex
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            tabs[i].label,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: i == selectedIndex
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                  fontWeight: i == selectedIndex
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

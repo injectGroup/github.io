@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
+import 'package:gudgide/features/workspace/workspace_focus.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/features/workspace/workspace_notes_section.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 
-/// Dedicated notes surface opened from the Workspace calendar notes icon.
+/// Notes surface — prefers Workspace Notes tab; falls back to a pushed route.
 class WorkspaceNotesScreen extends StatelessWidget {
   const WorkspaceNotesScreen({
     super.key,
@@ -13,10 +15,17 @@ class WorkspaceNotesScreen extends StatelessWidget {
 
   final WorkspaceService service;
 
+  /// Deep-link helper: switch Workspace to Notes when possible.
   static Future<void> open(
     BuildContext context, {
     required WorkspaceService service,
   }) {
+    WorkspaceFocus.request(WorkspaceSection.notes);
+    final nav = AppNavController.active;
+    if (nav != null) {
+      nav.onSelectTab(3);
+      return Future<void>.value();
+    }
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => WorkspaceNotesScreen(service: service),

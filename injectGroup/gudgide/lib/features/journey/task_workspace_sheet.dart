@@ -18,6 +18,7 @@ import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/composer_draft_store.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
@@ -1436,6 +1437,16 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         contentType: 'image/jpeg',
         fileName: picked.name,
       );
+      // Why: same vault as Workspace Documents — one store, two doors.
+      try {
+        await WorkspaceService().upsertFromJourneyUpload(
+          taskId: widget.task.id,
+          downloadUrl: url,
+          contentType: 'image/jpeg',
+        );
+      } catch (bridgeErr) {
+        debugPrint('workspace_doc_bridge: $bridgeErr');
+      }
       setState(() {
         _fileUrl = url;
         _busy = false;

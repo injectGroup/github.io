@@ -1,14 +1,17 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/workspace_local_notifications.dart';
 import 'package:uuid/uuid.dart';
 
-/// Firestore + Functions access for Workspace calendar and notes.
+/// Firestore + Functions access for Workspace calendar, notes, and documents.
 class WorkspaceService {
   WorkspaceService({
     FirebaseFirestore? firestore,
@@ -35,6 +38,9 @@ class WorkspaceService {
 
   CollectionReference<Map<String, dynamic>> _notesCol(String uid) =>
       _db.collection('users').doc(uid).collection('workspaceNotes');
+
+  CollectionReference<Map<String, dynamic>> _docsCol(String uid) =>
+      _db.collection('users').doc(uid).collection('workspaceDocuments');
 
   DocumentReference<Map<String, dynamic>> _metaRef(String uid) => _db
       .collection('users')
@@ -264,6 +270,163 @@ class WorkspaceService {
     final uid = _uid;
     if (uid == null) return;
     await _notesCol(uid).doc(noteId).delete();
+  }
+
+  Stream<List<WorkspaceDocument>> watchDocuments() {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const []);
+    return _docsCol(uid).snapshots().map((snap) {
+      final docs = snap.docs
+          .map((d) => WorkspaceDocument.fromFirestore(d.id, d.data()))
+          .toList();
+      docs.sort((a, b) => a.title.compareTo(b.title));
+      return docs;
+    });
+  }
+
+  /// Upload bytes into the Documents vault and upsert the checklist row.
+  Future<WorkspaceDocument> uploadDocument({
+    required WorkspaceDocCatalogItem item,
+    required List<int> bytes,
+    required String fileName,
+    required String contentType,
+    String? holderName,
+    String? dateOfBirth,
+    String? documentNumber,
+    String? replaceDocId,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    var docId = replaceDocId;
+    var replacing = replaceDocId != null && replaceDocId!.isNotEmpty;
+    if (docId == null || docId.isEmpty) {
+      final existing = await _docsCol(uid)
+          .where('checklistItemId', isEqualTo: item.id)
+          .limit(1)
+          .get();
+      if (existing.docs.isNotEmpty) {
+        docId = existing.docs.first.id;
+        replacing = true;
+      } else {
+        docId = _uuid.v4();
+      }
+    }
+    if (kDebugMode && uid.startsWith('local')) {
+      final local = WorkspaceDocument(
+        id: docId,
+        checklistItemId: item.id,
+        title: item.title,
+        sectionTags: item.sectionTags.map((e) => e.tag).toList(),
+        status: WorkspaceDocumentStatus.uploaded,
+        storagePath: 'local://workspaceDocs/$docId/$fileName',
+        downloadUrl: 'local://workspaceDocs/$docId/$fileName',
+        contentType: contentType,
+        holderName: holderName,
+        dateOfBirth: dateOfBirth,
+        documentNumber: documentNumber,
+        profileField: item.profileLink?.name,
+        createdAt: DateTime.now().toUtc(),
+        updatedAt: DateTime.now().toUtc(),
+      );
+      await _docsCol(uid).doc(docId).set(local.toFirestore());
+      return local;
+    }
+    final callable = _functions.httpsCallable(
+      'uploadWorkspaceDocument',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+    );
+    final result = await callable.call(<String, dynamic>{
+      'docId': docId,
+      'checklistItemId': item.id,
+      'title': item.title,
+      'sectionTags': item.sectionTags.map((e) => e.tag).toList(),
+      'fileName': fileName,
+      'contentType': contentType,
+      'bytesBase64': base64Encode(bytes),
+      if (holderName != null) 'holderName': holderName,
+      if (dateOfBirth != null) 'dateOfBirth': dateOfBirth,
+      if (documentNumber != null) 'documentNumber': documentNumber,
+      if (item.profileLink != null) 'profileField': item.profileLink!.name,
+      if (replacing) 'replaceDocId': docId,
+    });
+    final data = Map<String, dynamic>.from(result.data as Map? ?? {});
+    final id = '${data['docId'] ?? docId}';
+    final snap = await _docsCol(uid).doc(id).get();
+    if (snap.exists && snap.data() != null) {
+      return WorkspaceDocument.fromFirestore(id, snap.data()!);
+    }
+    return WorkspaceDocument(
+      id: id,
+      checklistItemId: item.id,
+      title: item.title,
+      sectionTags: item.sectionTags.map((e) => e.tag).toList(),
+      downloadUrl: data['downloadUrl'] as String?,
+      storagePath: data['path'] as String?,
+      contentType: contentType,
+      holderName: holderName,
+      dateOfBirth: dateOfBirth,
+      documentNumber: documentNumber,
+    );
+  }
+
+  /// Bridge Journey vault uploads into the same Documents store.
+  Future<void> upsertFromJourneyUpload({
+    required String taskId,
+    required String downloadUrl,
+    String? storagePath,
+    String? contentType,
+  }) async {
+    final uid = _uid;
+    if (uid == null) return;
+    final checklistId = checklistIdForJourneyTask(taskId);
+    if (checklistId == null) return;
+    final item = WorkspaceDocumentCatalog.byId(checklistId);
+    if (item == null) return;
+    final existing = await _docsCol(uid)
+        .where('checklistItemId', isEqualTo: checklistId)
+        .limit(1)
+        .get();
+    final hadCheck = existing.docs.any((d) {
+      final s = d.data()['lastCheckAt'];
+      return s != null && '$s'.trim().isNotEmpty;
+    });
+    final docId =
+        existing.docs.isNotEmpty ? existing.docs.first.id : _uuid.v4();
+    final doc = WorkspaceDocument(
+      id: docId,
+      checklistItemId: item.id,
+      title: item.title,
+      sectionTags: item.sectionTags.map((e) => e.tag).toList(),
+      status: hadCheck
+          ? WorkspaceDocumentStatus.needsRecheck
+          : WorkspaceDocumentStatus.uploaded,
+      downloadUrl: downloadUrl,
+      storagePath: storagePath,
+      contentType: contentType,
+      journeyTaskId: taskId,
+      createdAt: DateTime.now().toUtc(),
+      updatedAt: DateTime.now().toUtc(),
+    );
+    await _docsCol(uid).doc(docId).set(doc.toFirestore(), SetOptions(merge: true));
+  }
+
+  Future<Map<String, dynamic>> checkDocumentConsistency({
+    List<String>? docIds,
+  }) async {
+    final callable = _functions.httpsCallable(
+      'checkWorkspaceDocumentConsistency',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 45)),
+    );
+    final result = await callable.call(<String, dynamic>{
+      if (docIds != null) 'docIds': docIds,
+    });
+    return Map<String, dynamic>.from(result.data as Map? ?? {});
+  }
+
+  Future<void> deleteDocument(String docId) async {
+    final uid = _uid;
+    if (uid == null) return;
+    await _docsCol(uid).doc(docId).delete();
   }
 
   Future<void> markEventDone(String monthId, String eventId) async {

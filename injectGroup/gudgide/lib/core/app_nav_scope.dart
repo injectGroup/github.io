@@ -14,6 +14,7 @@ import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
+import 'package:gudgide/features/workspace/workspace_focus.dart';
 import 'package:gudgide/features/workspace/workspace_notes_screen.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -110,6 +111,9 @@ class AppNavController {
           shellContext,
           service: WorkspaceService(),
         );
+      case AppNavOpen.documents:
+        WorkspaceFocus.request(WorkspaceSection.documents);
+        onSelectTab(3);
       case AppNavOpen.legalTerms:
         await LegalDocumentScreen.open(shellContext, LegalDocKind.terms);
       case AppNavOpen.legalProtection:

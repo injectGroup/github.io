@@ -466,6 +466,7 @@ async function deleteSubcollections(db, uid) {
   for (const sub of [
     "workspaceCalendar",
     "workspaceNotes",
+    "workspaceDocuments",
     "workspacePending",
     "workspaceMeta",
   ]) {
