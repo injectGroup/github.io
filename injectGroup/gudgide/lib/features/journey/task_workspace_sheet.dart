@@ -16,6 +16,7 @@ import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
+import 'package:gudgide/services/composer_draft_store.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/rag_client.dart';
@@ -79,7 +80,8 @@ class TaskWorkspaceSheet extends StatefulWidget {
   State<TaskWorkspaceSheet> createState() => _TaskWorkspaceSheetState();
 }
 
-class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
+class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
+    with WidgetsBindingObserver {
   late final TextEditingController _text;
   late final TextEditingController _companionInput;
   String? _fileUrl;
@@ -110,10 +112,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   _CompanionRevealPhase _revealPhase = _CompanionRevealPhase.text;
   Timer? _revealTimer;
   Timer? _formDraftSyncTimer;
+  Timer? _formPersistTimer;
+  Timer? _companionPersistTimer;
   bool _reduceMotion = false;
 
   /// Last form draft text included in a companion ask (detect member edits).
   String _formDraftSentToCompanion = '';
+
+  /// Last form text written to Firestore as an unsaved draft.
+  String _formDraftPersisted = '';
+
+  String get _companionDraftKey =>
+      ComposerDraftStore.keyJourneyReply(widget.task.id);
 
   JourneyTaskDef get def => widget.task.def;
 
@@ -141,8 +151,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _text = TextEditingController(text: widget.task.submissionText);
     _formDraftSentToCompanion = widget.task.submissionText.trim();
+    _formDraftPersisted = widget.task.submissionText;
     _companionInput = TextEditingController();
     _fileUrl = widget.task.attachedFileUrl.isEmpty
         ? null
@@ -154,9 +166,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         widget.task.attachedFileUrl.trim().isNotEmpty;
     // Why: companion must learn about form edits even when chat is idle.
     _text.addListener(_onFormDraftChanged);
+    _companionInput.addListener(_onCompanionDraftChanged);
     // Why: companion opens immediately; local welcome at most once per Journey.
     _companionOpen = true;
     _restoreCompanionHistory();
+    unawaited(_restoreCompanionComposerDraft());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -170,6 +184,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         unawaited(_bootstrapCompanionHost());
       }
     });
+  }
+
+  Future<void> _restoreCompanionComposerDraft() async {
+    final draft = await ComposerDraftStore.load(_companionDraftKey);
+    if (!mounted || draft.isEmpty) return;
+    if (_companionInput.text.isNotEmpty) return;
+    _companionInput.text = draft;
   }
 
   void _restoreCompanionHistory() {
@@ -319,6 +340,69 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       if (!mounted) return;
       unawaited(_syncFormDraftWithCompanion());
     });
+    _formPersistTimer?.cancel();
+    _formPersistTimer = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      unawaited(_persistFormDraft());
+    });
+  }
+
+  void _onCompanionDraftChanged() {
+    _companionPersistTimer?.cancel();
+    _companionPersistTimer = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+      unawaited(
+        ComposerDraftStore.save(_companionDraftKey, _companionInput.text),
+      );
+    });
+  }
+
+  Future<void> _persistFormDraft({bool force = false}) async {
+    if (!_hasSubmissionForm) return;
+    final text = _text.text;
+    if (!force && text == _formDraftPersisted) return;
+    _formDraftPersisted = text;
+    try {
+      await widget.journeyService.saveSubmissionDraft(
+        session: widget.session,
+        task: widget.task,
+        submissionText: text,
+      );
+    } catch (e) {
+      debugPrint('journey_form_draft_persist_failed: $e');
+    }
+  }
+
+  Future<void> _flushInputDrafts({
+    String? formText,
+    String? companionText,
+  }) async {
+    _formPersistTimer?.cancel();
+    _companionPersistTimer?.cancel();
+    final form = formText ?? _text.text;
+    final reply = companionText ?? _companionInput.text;
+    if (_hasSubmissionForm && form != _formDraftPersisted) {
+      _formDraftPersisted = form;
+      try {
+        await widget.journeyService.saveSubmissionDraft(
+          session: widget.session,
+          task: widget.task,
+          submissionText: form,
+        );
+      } catch (e) {
+        debugPrint('journey_form_draft_persist_failed: $e');
+      }
+    }
+    await ComposerDraftStore.save(_companionDraftKey, reply);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_flushInputDrafts());
+    }
   }
 
   /// Quiet turn so the host notices form edits without waiting for chat Send.
@@ -557,9 +641,17 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
 
   @override
   void dispose() {
+    // Why: snapshot before disposing controllers — async flush must not read them.
+    final formSnap = _text.text;
+    final replySnap = _companionInput.text;
+    unawaited(_flushInputDrafts(formText: formSnap, companionText: replySnap));
+    WidgetsBinding.instance.removeObserver(this);
     _revealTimer?.cancel();
     _formDraftSyncTimer?.cancel();
+    _formPersistTimer?.cancel();
+    _companionPersistTimer?.cancel();
     _text.removeListener(_onFormDraftChanged);
+    _companionInput.removeListener(_onCompanionDraftChanged);
     _text.dispose();
     _companionInput.dispose();
     super.dispose();
@@ -979,6 +1071,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
         _companionInput.clear();
         _error = null;
       });
+      unawaited(ComposerDraftStore.clear(_companionDraftKey));
       unawaited(_persistCompanionHistory());
       return;
     }
@@ -988,6 +1081,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet> {
       _history.add({'role': 'user', 'text': msg});
       _companionInput.clear();
     });
+    unawaited(ComposerDraftStore.clear(_companionDraftKey));
     try {
       final reply = await _rag.ask(
         msg,

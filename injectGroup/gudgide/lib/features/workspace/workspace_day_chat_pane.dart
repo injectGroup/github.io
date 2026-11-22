@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -8,6 +10,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/core/ai_consent.dart';
+import 'package:gudgide/services/composer_draft_store.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
@@ -44,18 +47,23 @@ class WorkspaceDayChatPane extends StatefulWidget {
   State<WorkspaceDayChatPane> createState() => _WorkspaceDayChatPaneState();
 }
 
-class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
+class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane>
+    with WidgetsBindingObserver {
   final _rag = RagClient();
   final _controller = TextEditingController();
   final _scroll = ScrollController();
   final Map<String, List<_DayChatLine>> _byDay = {};
   List<WorkspaceAiAction> _actions = const [];
   bool _busy = false;
+  Timer? _draftTimer;
+  bool _draftReady = false;
 
   String get _dayKey {
     final d = widget.selectedDay;
     return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
+
+  String get _draftKey => ComposerDraftStore.keyWorkspaceDay(_dayKey);
 
   List<_DayChatLine> get _lines => _byDay.putIfAbsent(_dayKey, () {
         final name = widget.session.profile.fullLegalName.trim();
@@ -70,18 +78,86 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
       });
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _controller.addListener(_onDraftChanged);
+    unawaited(_restoreDraft());
+  }
+
+  @override
   void didUpdateWidget(covariant WorkspaceDayChatPane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_sameDay(oldWidget.selectedDay, widget.selectedDay)) {
+      unawaited(_flushDraftForDay(oldWidget.selectedDay));
+      _draftReady = false;
+      _draftTimer?.cancel();
+      _controller.clear();
       setState(() => _actions = const []);
+      unawaited(_restoreDraft());
     }
   }
 
   @override
   void dispose() {
+    final draftSnap = _controller.text;
+    final draftKey = _draftKey;
+    final ready = _draftReady;
+    _draftTimer?.cancel();
+    if (ready) {
+      unawaited(ComposerDraftStore.save(draftKey, draftSnap));
+    }
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_onDraftChanged);
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_flushDraft());
+    }
+  }
+
+  void _onDraftChanged() {
+    if (!_draftReady) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted || !_draftReady) return;
+      unawaited(ComposerDraftStore.save(_draftKey, _controller.text));
+    });
+  }
+
+  Future<void> _restoreDraft() async {
+    _draftReady = false;
+    _draftTimer?.cancel();
+    final draft = await ComposerDraftStore.load(_draftKey);
+    if (!mounted) return;
+    if (draft.isNotEmpty && _controller.text.isEmpty) {
+      _controller.value = TextEditingValue(
+        text: draft,
+        selection: TextSelection.collapsed(offset: draft.length),
+      );
+    }
+    _draftReady = true;
+  }
+
+  Future<void> _flushDraft() async {
+    _draftTimer?.cancel();
+    if (!_draftReady) return;
+    await ComposerDraftStore.save(_draftKey, _controller.text);
+  }
+
+  Future<void> _flushDraftForDay(DateTime day) async {
+    _draftTimer?.cancel();
+    final key = ComposerDraftStore.keyWorkspaceDay(
+      '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}',
+    );
+    await ComposerDraftStore.save(key, _controller.text);
   }
 
   Future<void> _send() async {
@@ -91,6 +167,7 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
     if (!mounted) return;
     if (!allowed) {
       _controller.clear();
+      unawaited(ComposerDraftStore.clear(_draftKey));
       setState(() {
         _lines.add(_DayChatLine(fromAi: false, text: text));
         _lines.add(
@@ -101,6 +178,7 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane> {
       return;
     }
     _controller.clear();
+    unawaited(ComposerDraftStore.clear(_draftKey));
     setState(() {
       _lines.add(_DayChatLine(fromAi: false, text: text));
       _busy = true;

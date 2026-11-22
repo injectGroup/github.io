@@ -28,6 +28,7 @@ import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/composer_draft_store.dart';
 import 'package:gudgide/services/moderation.dart';
 import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
@@ -58,7 +59,7 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final controller = TextEditingController();
   final rag = RagClient();
   final chat = CommunityChatService();
@@ -102,6 +103,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Debounces saving the reading position while the member scrolls.
   Timer? _anchorTimer;
+
+  /// Debounces unfinished composer text so app exit does not lose it.
+  Timer? _composerDraftTimer;
+
+  /// Why: room switches clear then restore; ignore saves until restore finishes.
+  bool _composerDraftReady = false;
 
   /// False while a room loads and its saved position is being restored, so the
   /// jumps made by the restore are never saved as the member's position.
@@ -147,15 +154,23 @@ class _ChatScreenState extends State<ChatScreen> {
       widget.session.canJoinCommunityChat &&
       FirebaseAuth.instance.currentUser != null;
 
+  String get _composerDraftKey {
+    final id = roomId;
+    if (_useRooms && id != null) return ComposerDraftStore.keyChatRoom(id);
+    return ComposerDraftStore.keyAiChat();
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _activeCorridor = widget.session.corridor;
     widget.session.addListener(_onSessionChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _maybeNudgeToProfile();
       _bootstrapRoom();
+      unawaited(_restoreComposerDraft());
     });
     scrollController.addListener(_onScroll);
     controller.addListener(_onComposerChanged);
@@ -164,6 +179,14 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    final draftSnap = controller.text;
+    final draftKey = _composerDraftKey;
+    final ready = _composerDraftReady;
+    _composerDraftTimer?.cancel();
+    if (ready) {
+      unawaited(ComposerDraftStore.save(draftKey, draftSnap));
+    }
+    WidgetsBinding.instance.removeObserver(this);
     widget.session.removeListener(_onSessionChanged);
     scrollController.removeListener(_onScroll);
     ChatFocus.pending.removeListener(_onChatFocusRequested);
@@ -175,6 +198,41 @@ class _ChatScreenState extends State<ChatScreen> {
     composerFocus.dispose();
     scrollController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_flushComposerDraft());
+    }
+  }
+
+  Future<void> _restoreComposerDraft() async {
+    _composerDraftReady = false;
+    _composerDraftTimer?.cancel();
+    final draft = await ComposerDraftStore.load(_composerDraftKey);
+    if (!mounted) return;
+    if (draft.isNotEmpty && controller.text.isEmpty) {
+      controller.value = TextEditingValue(
+        text: draft,
+        selection: TextSelection.collapsed(offset: draft.length),
+      );
+      setState(() => lookingDown = true);
+    }
+    _composerDraftReady = true;
+  }
+
+  Future<void> _flushComposerDraft() async {
+    _composerDraftTimer?.cancel();
+    if (!_composerDraftReady) return;
+    await ComposerDraftStore.save(_composerDraftKey, controller.text);
+  }
+
+  void _clearComposerDraft() {
+    _composerDraftTimer?.cancel();
+    unawaited(ComposerDraftStore.clear(_composerDraftKey));
   }
 
   void _onSessionChanged() {
@@ -214,8 +272,15 @@ class _ChatScreenState extends State<ChatScreen> {
         ? selection.baseOffset
         : controller.text.length;
     final next = activeComposerToken(controller.text, cursor);
-    if (next == _composerToken || !mounted) return;
-    setState(() => _composerToken = next);
+    if (next != _composerToken && mounted) {
+      setState(() => _composerToken = next);
+    }
+    if (!_composerDraftReady) return;
+    _composerDraftTimer?.cancel();
+    _composerDraftTimer = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted || !_composerDraftReady) return;
+      unawaited(ComposerDraftStore.save(_composerDraftKey, controller.text));
+    });
   }
 
   void _applySuggestion(ComposerToken token, String value) {
@@ -542,6 +607,9 @@ class _ChatScreenState extends State<ChatScreen> {
     // replaced, then hold saves until the new room's position is restored.
     _anchorTimer?.cancel();
     _saveReadingPosition();
+    await _flushComposerDraft();
+    _composerDraftReady = false;
+    _composerDraftTimer?.cancel();
     final epoch = ++_restoreEpoch;
     setState(() {
       _positionRestored = false;
@@ -552,7 +620,11 @@ class _ChatScreenState extends State<ChatScreen> {
       _replyingTo = null;
       roomMessages = chat.cachedPage(resolved) ?? [];
       loadingRoom = true;
+      // Why: do not carry an unfinished draft from the previous room.
+      controller.clear();
+      lookingDown = false;
     });
+    unawaited(_restoreComposerDraft());
     // Why: Journey rooms are Plus to read (firestore.rules). Free Lounge loads;
     // a Free member who somehow targets a Journey room sees the Plus notice.
     final resolvedRoom = chatRoomById(resolved);
@@ -661,6 +733,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     if (!allowed) {
       controller.clear();
+      _clearComposerDraft();
       session.addCommunityMessage(
         ChatLine(
           author: 'You',
@@ -702,6 +775,7 @@ class _ChatScreenState extends State<ChatScreen> {
         .toList();
 
     controller.clear();
+    _clearComposerDraft();
     session.addCommunityMessage(
       ChatLine(
         author: 'You',
@@ -824,6 +898,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     if (ModerationService.looksLikeContactExfil(text)) {
       controller.clear();
+      _clearComposerDraft();
       setState(() => lookingDown = false);
       final strike = await moderation.reportViolation(
         text: text,
@@ -869,6 +944,7 @@ class _ChatScreenState extends State<ChatScreen> {
     // Sovereign: paid mentorship language allowed when credibility ready.
     BotPresence.maybeOf(context)?.setMoodFromText(text);
     controller.clear();
+    _clearComposerDraft();
     setState(() => lookingDown = false);
 
     // AI-first community: one room timeline. Peer posts always; guide replies

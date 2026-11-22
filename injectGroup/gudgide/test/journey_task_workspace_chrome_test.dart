@@ -124,6 +124,21 @@ void main() {
       reason: 'Companion asks must send live Your answer / Notes draft',
     );
     expect(
+      source.contains('saveSubmissionDraft'),
+      isTrue,
+      reason: 'Form typing must persist without submit so exit cannot erase it',
+    );
+    expect(
+      source.contains('ComposerDraftStore.keyJourneyReply'),
+      isTrue,
+      reason: 'Reply here composer draft must survive sheet close / app exit',
+    );
+    expect(
+      source.contains('_flushInputDrafts'),
+      isTrue,
+      reason: 'Dispose and lifecycle must flush unfinished form + reply drafts',
+    );
+    expect(
       source.contains('_applyAutofillFromCompanion'),
       isTrue,
       reason: 'Companion autofill must apply even when the form already has text',

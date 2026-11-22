@@ -906,6 +906,30 @@ class JourneyService {
     session.applyJourneyProgress(progress);
   }
 
+  /// Persist unfinished Your answer / Notes without submitting the task.
+  ///
+  /// Why: members lose mid-edit form text when they close the sheet or leave
+  /// the app; companion collaboration already treats this as shared draft
+  /// state, so it must survive process death until they clear or submit.
+  Future<void> saveSubmissionDraft({
+    required SessionState session,
+    required JourneyTaskState task,
+    required String submissionText,
+  }) async {
+    task.submissionText = submissionText;
+    final progress = session.journey;
+    if (progress != null) {
+      session.applyJourneyProgress(progress);
+    }
+
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _tasksRef(uid).doc(task.id).set({
+      'submissionText': submissionText,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   /// Persist the per-task Journey companion thread (capped).
   Future<void> saveCompanionHistory({
     required SessionState session,
