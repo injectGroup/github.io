@@ -3,6 +3,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_goal_models.dart';
+import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -90,33 +91,10 @@ class WorkspaceGoalsSection extends StatelessWidget {
     );
   }
 
-  /// Near-full-height sheet — same language as Documents “Add other”.
-  Future<T?> _showTallSheet<T>(
-    BuildContext context, {
-    required WidgetBuilder builder,
-  }) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (ctx) {
-        final height = MediaQuery.sizeOf(ctx).height;
-        final inset = MediaQuery.viewInsetsOf(ctx).bottom;
-        return Padding(
-          padding: EdgeInsets.only(bottom: inset),
-          child: SizedBox(
-            height: height * 0.92,
-            child: builder(ctx),
-          ),
-        );
-      },
-    );
-  }
-
   Future<void> _createGoal(BuildContext context) async {
-    final draft = await _showTallSheet<_NewGoalDraft>(
-      context,
+    // Why: same nearly full-screen bottom sheet as Documents “Add other”.
+    final draft = await showWorkspaceTallSheet<_NewGoalDraft>(
+      context: context,
       builder: (ctx) => const _NewGoalSheet(),
     );
     if (draft == null || !context.mounted) return;
@@ -255,12 +233,12 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
 
   @override
   Widget build(BuildContext context) {
-    // Why: light horizontal inset so fields feel wide (Documents Add other language).
+    // Why: chrome matches Documents `_CustomDocumentSheet` (title · list · footer).
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
             'New goal',
             style: Theme.of(context).textTheme.titleLarge,
@@ -268,14 +246,14 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
               Text(
                 'Plan a savings or life target with your own numbers. A calendar '
                 'check-in is added when you save — this is not immigration advice.',
                 style: GudGideChromeText.description(context),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               if (_error != null) ...[
                 Text(
                   _error!,
@@ -299,7 +277,7 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
                   if (v != null) setState(() => _type = v);
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextField(
                 controller: _title,
                 autofocus: true,
@@ -314,7 +292,7 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
                   if (_error != null) setState(() => _error = null);
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextField(
                 controller: _amount,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -325,7 +303,7 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
                   hint: 'e.g. 12000',
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextField(
                 controller: _strategy,
                 minLines: 4,
@@ -336,7 +314,7 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
                   label: 'Strategy (your words)',
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextField(
                 controller: _assumptions,
                 minLines: 3,
@@ -345,7 +323,7 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
                 buildCounter: nearLimitCounter,
                 decoration: _fieldDecoration(label: 'Assumptions'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextField(
                 controller: _alts,
                 minLines: 3,
@@ -360,23 +338,10 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _submit,
-                    child: const Text('Save goal'),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: _submit,
+              child: const Text('Save goal'),
             ),
           ),
         ),

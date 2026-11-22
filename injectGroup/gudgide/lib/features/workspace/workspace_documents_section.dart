@@ -15,6 +15,7 @@ import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_refine_screen.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -224,23 +225,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
 
   /// Near-full-height sheet so lists and forms are usable without half-modal scroll.
   Future<T?> _showTallSheet<T>({required WidgetBuilder builder}) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (ctx) {
-        final height = MediaQuery.sizeOf(ctx).height;
-        final inset = MediaQuery.viewInsetsOf(ctx).bottom;
-        return Padding(
-          padding: EdgeInsets.only(bottom: inset),
-          child: SizedBox(
-            height: height * 0.92,
-            child: builder(ctx),
-          ),
-        );
-      },
-    );
+    return showWorkspaceTallSheet<T>(context: context, builder: builder);
   }
 
   WorkspaceDocSection _defaultCustomCategory() {
