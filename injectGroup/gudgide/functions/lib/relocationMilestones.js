@@ -1,0 +1,189 @@
+/**
+ * Path A logistics milestones (TB / VAC / visa interview).
+ * Why: provisional working windows until the member says booked/done —
+ * never invent booked status. Information-only calendar planning, not
+ * immigration advice.
+ */
+
+const MILESTONE_IDS = Object.freeze([
+  "tb_test",
+  "vac_biometrics",
+  "visa_interview",
+]);
+
+const STATUSES = Object.freeze(["provisional", "booked", "done"]);
+
+const STATUS_RANK = Object.freeze({
+  provisional: 1,
+  booked: 2,
+  done: 3,
+});
+
+/**
+ * @param {unknown} raw
+ * @returns {Record<string, { status: string, targetWindow: string, note: string }>}
+ */
+function sanitizeRelocationMilestones(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const id of MILESTONE_IDS) {
+    const item = raw[id];
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const status = String(item.status || "")
+      .trim()
+      .toLowerCase();
+    if (!STATUSES.includes(status)) continue;
+    const targetWindow = String(item.targetWindow || "")
+      .trim()
+      .slice(0, 120);
+    const note = String(item.note || "")
+      .trim()
+      .slice(0, 300);
+    out[id] = { status, targetWindow, note };
+  }
+  return out;
+}
+
+/**
+ * Merge extract patch into existing milestones.
+ * Why: status may only stay or advance (provisional→booked→done). Downgrades
+ * and inventing booked from empty are rejected unless previous was already
+ * at least that rank — callers must only pass member-stated upgrades.
+ *
+ * @param {Record<string, object>} existing
+ * @param {unknown} patchRaw
+ * @param {{ allowInventBooked?: boolean }} [opts]
+ * @returns {Record<string, { status: string, targetWindow: string, note: string }>}
+ */
+function mergeRelocationMilestones(existing, patchRaw, opts = {}) {
+  const allowInventBooked = opts.allowInventBooked === true;
+  const base = sanitizeRelocationMilestones(existing);
+  const patch = sanitizeRelocationMilestones(patchRaw);
+  const out = { ...base };
+
+  for (const [id, next] of Object.entries(patch)) {
+    const prev = base[id];
+    const nextRank = STATUS_RANK[next.status] || 0;
+    const prevRank = prev ? STATUS_RANK[prev.status] || 0 : 0;
+
+    // Why: Path A — model must not invent booked/done without prior state
+    // unless the extract is explicitly trusted as member-stated (caller sets
+    // allowInventBooked after validating member words). Default: only allow
+    // booked/done when advancing from an existing milestone, or provisional.
+    if (!prev) {
+      if (next.status !== "provisional" && !allowInventBooked) {
+        // Soften to provisional so a window is still captured.
+        out[id] = {
+          status: "provisional",
+          targetWindow: next.targetWindow,
+          note: next.note,
+        };
+        continue;
+      }
+      out[id] = { ...next };
+      continue;
+    }
+
+    if (nextRank < prevRank) {
+      // Keep stronger status; refresh window/note if provided.
+      out[id] = {
+        status: prev.status,
+        targetWindow: next.targetWindow || prev.targetWindow,
+        note: next.note || prev.note,
+      };
+      continue;
+    }
+
+    out[id] = {
+      status: next.status,
+      targetWindow: next.targetWindow || prev.targetWindow,
+      note: next.note || prev.note,
+    };
+  }
+
+  return out;
+}
+
+/**
+ * Plain-text block for the Journey companion system prompt.
+ * @param {Record<string, object>|null|undefined} milestones
+ * @param {string} [timelineNote]
+ * @returns {string}
+ */
+function formatLogisticsPlanBlock(milestones, timelineNote) {
+  const clean = sanitizeRelocationMilestones(milestones);
+  const lines = [];
+  for (const id of MILESTONE_IDS) {
+    const m = clean[id];
+    if (!m) continue;
+    const windowBit = m.targetWindow ? ` · window: ${m.targetWindow}` : "";
+    const noteBit = m.note ? ` · ${m.note}` : "";
+    lines.push(`- ${id}: ${m.status}${windowBit}${noteBit}`);
+  }
+  const note = String(timelineNote || "").trim();
+  if (!lines.length && !note) {
+    return "";
+  }
+  const noteLine = note ? `- timelineNote: ${note.slice(0, 240)}` : "";
+  return [
+    "WORKING LOGISTICS PLAN (appointment / calendar planning only — Path A information; NOT immigration advice or route recommendation):",
+    ...(lines.length ? lines : ["- (no structured milestones yet)"]),
+    ...(noteLine ? [noteLine] : []),
+    "- Status meanings: provisional = working window until booked; booked = member confirmed an appointment; done = completed.",
+    "- Never invent booked/done. Upgrade only when the member clearly says they booked or finished.",
+  ].join("\n");
+}
+
+/**
+ * Best-effort provisional milestones from free-text timeline (user digest).
+ * @param {string} digest
+ * @param {Record<string, object>} existing
+ * @returns {Record<string, object>}
+ */
+function heuristicMilestonesFromText(digest, existing = {}) {
+  const base = sanitizeRelocationMilestones(existing);
+  const userBlob = String(digest || "")
+    .split("\n")
+    .filter((l) => /\]\s*user:/i.test(l))
+    .map((l) => l.replace(/^\[.*?\]\s*user:\s*/i, ""))
+    .join("\n");
+  if (!userBlob.trim()) return base;
+
+  const windowMatch =
+    userBlob.match(
+      /\b((?:early|mid|late)?\s*(?:january|february|march|april|may|june|july|august|september|october|november|december)\s*\d{0,4})\b/i
+    ) ||
+    userBlob.match(/\b((?:one|1)\s+month|\d+\s+weeks?)\b/i);
+  const window = windowMatch ? windowMatch[1].trim().slice(0, 120) : "";
+
+  const setProvisional = (id, note) => {
+    if (base[id] && base[id].status !== "provisional") return;
+    if (base[id]?.targetWindow && !window) return;
+    base[id] = {
+      status: "provisional",
+      targetWindow: window || base[id]?.targetWindow || "",
+      note: note || base[id]?.note || "",
+    };
+  };
+
+  if (/\bTB\s*test\b/i.test(userBlob)) {
+    setProvisional("tb_test", "Mentioned in Journey chat");
+  }
+  if (/\b(?:VAC|biometric(?:s)?)\b/i.test(userBlob)) {
+    setProvisional("vac_biometrics", "Mentioned in Journey chat");
+  }
+  if (/\bvisa\s+interview\b|\bcredibility\s+interview\b/i.test(userBlob)) {
+    setProvisional("visa_interview", "Mentioned in Journey chat");
+  }
+
+  return base;
+}
+
+module.exports = {
+  MILESTONE_IDS,
+  STATUSES,
+  sanitizeRelocationMilestones,
+  mergeRelocationMilestones,
+  formatLogisticsPlanBlock,
+  heuristicMilestonesFromText,
+};

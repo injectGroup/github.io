@@ -162,6 +162,53 @@ const RULES = [
     anchor: "arrival",
     critical: true,
   },
+  // Path A logistics ranges — not personalised advice; booking sites decide actual slots.
+  {
+    id: "ng-uk-tb-test-booking-range",
+    country: "NG",
+    topic: "tb_test",
+    ruleKey: "tb_clinic_booking_lead_range",
+    value:
+      "UK visa TB tests for applicants in Nigeria must use an approved clinic; appointment availability varies — often days to several weeks. Book early and check the official clinic list; do not treat a personal one-month window as guaranteed.",
+    summary: "Nigeria TB test booking — availability varies; use approved clinic list",
+    sourceUrl: "https://www.gov.uk/tb-test-visa",
+    sourceDomain: "gov.uk",
+    isoTier: 1,
+    leadTimeDays: 28,
+    anchor: "arrival",
+    critical: true,
+  },
+  {
+    id: "ng-uk-vac-biometrics-booking-range",
+    country: "NG",
+    topic: "biometrics",
+    ruleKey: "vac_biometrics_booking_lead_range",
+    value:
+      "UK visa biometric appointments in Nigeria (VAC) are availability-dependent; slots can open in days or be scarce for weeks. Book via the official VFS/UKVI booking channel for Nigeria; never invent exact wait times.",
+    summary: "Nigeria VAC biometrics — slot availability varies; use official booking",
+    sourceUrl: "https://www.gov.uk/find-a-visa-application-centre",
+    sourceDomain: "gov.uk",
+    isoTier: 1,
+    leadTimeDays: 21,
+    anchor: "arrival",
+    critical: true,
+  },
+  {
+    id: "uk-student-visa-decision-buffer",
+    country: "UK",
+    topic: "student_visa",
+    ruleKey: "student_visa_decision_buffer",
+    value:
+      "After biometrics, published student visa decision times vary by location and season. Build contingency before course start; check current GOV.UK processing times — do not invent a fixed number of weeks.",
+    summary: "Student visa decision buffer — check current GOV.UK processing times",
+    sourceUrl: "https://www.gov.uk/guidance/visa-processing-times-applications-outside-the-uk",
+    sourceDomain: "gov.uk",
+    isoTier: 1,
+    leadTimeDays: 42,
+    anchor: "arrival",
+    critical: true,
+    appliesToPathways: ["students"],
+  },
 ];
 
 async function main() {

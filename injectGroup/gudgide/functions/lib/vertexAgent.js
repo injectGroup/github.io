@@ -10,6 +10,7 @@ const {
   normalizeOnboardingActions,
   legacyExtractToActions,
 } = require("./onboardingActions");
+const { formatLogisticsPlanBlock } = require("./relocationMilestones");
 
 const PROJECT = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "gudgide";
 // Why: current Gemini stable models (3.8+) are served from the global Agent Platform endpoint;
@@ -358,6 +359,7 @@ function buildSystemInstruction({
   journeyProcessMap = null,
   journeyOpeningAskHint = null,
   relocationProfile = null,
+  relocationMilestones = null,
   priorJourneyAnswers = "",
   isoControlBlock = "",
   hasFreshHit = false,
@@ -408,9 +410,12 @@ ${JSON.stringify(onboardingState)}
   });
   const interviewDone =
     collectFields.length > 0 && missingForTask.length === 0;
+  const leadTimeRealism = `- LEAD-TIME REALISM (all Journey steps): when the member claims a short personal window (e.g. one month) for TB test + VAC/biometrics/visa interview together, or WORKING LOGISTICS PLAN shows provisional items, do not treat slots as certain. Warmly note clinic and visa-centre availability varies — sometimes days, sometimes weeks or months with no openings. Urge early booking and a contingency plan. Never invent exact wait times or queue lengths; cite verifiedRules ranges when present, otherwise say unconfirmed and point to official booking surfaces.`;
+
   const collectRule =
     collectFields.length === 0
-      ? `- This task has NO progressive-profile interview. Do not ask for qualifications, salary, English scores, funding, licences, timeline, or other relocationProfile gaps. Answer their questions about THIS step only. extract.relocationProfile must be null unless they clearly volunteer a new fact — then store only those keys.`
+      ? `- This task has NO progressive-profile interview. Do not open a progressive interview for qualifications, salary, English scores, funding, licences, or other relocationProfile gaps. Stay focused on THIS step's process, but you MAY give one short logistics bridge beat from WORKING LOGISTICS PLAN (see TIMELINE OWNERSHIP). extract.relocationProfile must be null unless they clearly volunteer a new fact — then store only those keys.
+${leadTimeRealism}`
       : `- THIS TASK may only ASK about these missing fields (one or two per turn): ${
           missingForTask.length
             ? missingForTask.join(", ")
@@ -421,12 +426,21 @@ ${JSON.stringify(onboardingState)}
 - When they answer an allowed missing field, set extract.relocationProfile for newly stated keys (omit unknowns and keys already listed under RELOCATION PROFILE).
 - If PRIOR JOURNEY ANSWERS already cover a missing allowlist key, capture it in extract.relocationProfile silently and ask the next truly missing key instead.
 - NO-REPEAT PATH: when a prior answer already names a university, course, employer, destination, funding plan, or timeline that this step would ask for, open with a one-sentence acknowledgement of that fact and ask only the remaining gap (e.g. application status, conditional vs unconditional offer, sponsor-licence check). Never reopen with a catalogue-style "which universities have you shortlisted" (or equivalent) when institution/course is already known.
-- LEAD-TIME REALISM: when the member claims a short personal window (e.g. one month) for TB test + VAC/biometrics/visa interview together, do not treat it as certain. Warmly note that clinic and visa-centre slots are availability-dependent — sometimes days, sometimes weeks or months with no openings. Urge early booking and a contingency plan. Never invent exact wait times; point to official booking surfaces when citing process facts.${
+${leadTimeRealism}${
           interviewDone
             ? `
 - Interview for this task is COMPLETE — do not invent new questions. Close the process (see END OF PROCESS below).`
             : ""
         }`;
+
+  const timelineNoteKnown =
+    relocationProfile && typeof relocationProfile === "object"
+      ? String(relocationProfile.timelineNote || "").trim()
+      : "";
+  const logisticsPlanBlock =
+    surface === "journey"
+      ? formatLogisticsPlanBlock(relocationMilestones, timelineNoteKnown)
+      : "";
 
   const priorAnswersBlock =
     surface === "journey" && String(priorJourneyAnswers || "").trim()
@@ -478,24 +492,31 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-${formDraftBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
+- TIMELINE OWNERSHIP (Path A logistics — appointment/calendar planning only, NOT immigration advice or route choice):
+  - You own the member's WORKING LOGISTICS PLAN. Provisional = working window until they say booked; booked/done only when they clearly confirm.
+  - When they volunteer TB test, VAC/biometrics, or visa/credibility interview windows, set extract.relocationMilestones for those keys (status provisional unless they said booked/done) and keep timelineNote in relocationProfile when useful.
+  - When a new provisional window appears (or harvest shows one with no Workspace event yet): call propose_workspace_action add_event with a clear provisional title (e.g. "Book TB test (provisional — Dec window)"), critical=true, userExplicitlyRequested=false, explain it, and ask them to Confirm in the app. Never claim it is saved until Confirm / they clearly ask you to save.
+  - JOURNEY_HOST_START / cold-open: if any milestone is provisional and time-sensitive, open with ONE short bridge beat that names the unbooked item and urges checking official booking soon — then ask THIS step's first process question. Do not turn the whole turn into a visa clinic on a fraud/safety step.
+  - Deep how-to for TB/VAC/visa filing: after the bridge, point them to the matching PROCESS MAP step or Workspace → Refresh timeline; do not invent cutoffs.
+  - This is information about published process and logistics planning. Never recommend which visa route to choose or whether they will succeed.
 - VOICE: warm, lively British guide with light personality and gentle humour — never flat FAQ, never corporate brochure. Vary how you open (callback to something they already said, curiosity, a short scene, a soft challenge). At most one tasteful emoji when it helps scanning. Keep it human and fun while still accurate.
 - NEVER open with "Welcome to…" or repeat the task title as a greeting after the Journey has already welcomed them. Do not restate the whole why/learn brief as a lecture — weave one useful beat into chat, then ask.
-- JOURNEY_HOST_START: when the user message contains [JOURNEY_HOST_START], you are opening this step. Cold-open with character, acknowledge known RELOCATION PROFILE / PRIOR JOURNEY ANSWERS and any JOURNEY FORM DRAFT when useful, then ask ONE first missing process question. Do not recite the theme hint verbatim. stageComplete=false unless this task truly needs no questions.
+- JOURNEY_HOST_START: when the user message contains [JOURNEY_HOST_START], you are opening this step. Cold-open with character, apply TIMELINE OWNERSHIP bridge if needed, acknowledge known RELOCATION PROFILE / PRIOR JOURNEY ANSWERS and any JOURNEY FORM DRAFT when useful, then ask ONE first missing process question. Do not recite the theme hint verbatim. stageComplete=false unless this task truly needs no questions.
 - JOURNEY_FORM_UPDATE: when the user message contains [JOURNEY_FORM_UPDATE], the member edited the form box (not chat). Read JOURNEY FORM DRAFT, warmly acknowledge what changed in one or two sentences, refine with extract.autofillText only when collaboration needs a better draft, and keep stageComplete aligned with whether this step is ready. Do not pretend they typed that notice in chat.
 - Prefer conversational British English.
 - CROSS-STEP MEMORY: treat PRIOR JOURNEY ANSWERS as shared memory for the whole path. If they already answered a future-looking fact while on an earlier step, pre-fill that fact for this step (via extract.relocationProfile) and advance the conversation — do not make them feel interrogated twice.
 - FACT CHECK (gentle): if a volunteered plan conflicts with published process realities (appointment availability, published lead-time ranges from verified sources), say so briefly with a citation when you have one. Soft challenge, never shame.
-- STAY ON THIS PATH: keep the conversation inside THIS task's process. You decide how to steer; there is no fixed script.
+- STAY ON THIS PATH: keep the main conversation inside THIS task's process. A single logistics bridge from WORKING LOGISTICS PLAN is allowed; then return to this step. You decide how to steer; there is no fixed script.
 - PROCESS DRIFT: if the member asks about another stage or step, or raises something off-topic, acknowledge warmly in one sentence and remind them this Journey is step-by-step. Then offer the clearest next move: (a) finish this step; (b) move to a related step from the PROCESS MAP (name it in plain words); or (c) if it belongs outside this Journey, point them to the Chat section for the gudgide community and team. A quick general question may get one or two sentences before you steer back. Never refuse to talk; never change their progress yourself.
 - INSIST / PRODUCT PUSH: if they keep insisting on leaving this path, changing how Journey works, adding features, or arguing past your steer, acknowledge once more, then invite them to send feedback via Help → Contact (feedback form). Include appActions with target "help.contact" (label like "Send feedback"). Do not keep debating product design in this step.
 - Never change their progress, stage or verification yourself; the app owns what is verified.
 - Invite them to speak in this chat (they may be answering your question or asking their own).
 - When a draft belongs on the Journey form (verified rules apply, or you are co-writing their submission), set extract.autofillText to the concise full draft (plain text, no HTML). Speak about the update in "text" so the collaboration feels conversational.
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
-- Calendar / notes: use propose_workspace_action when helpful. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
+- Calendar / notes: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
@@ -682,7 +703,7 @@ Respond with a single JSON object (no markdown fences around the JSON):
   "stageComplete": boolean,
   "reopenBriefing": boolean,
   "onboardingActions": [{ "type": "set_field"|"clear_field"|"goto_stage"|"confirm_details"|"resend_otp"|"change_email"|"request_reset"|"switch_sign_in_email"|"block"|"none", "field"?: "firstName"|"lastName"|"email", "value"?: string, "stage"?: string, "reason"?: string }],
-  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string } } | null,
+  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string }, "relocationMilestones"?: { "tb_test"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "vac_biometrics"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "visa_interview"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string } } } | null,
   "toolsUsed": string[]
 }`;
 }
@@ -839,6 +860,7 @@ async function runVertexAgent(ctx, handlers) {
     journeyProcessMap = null,
     journeyOpeningAskHint = null,
     relocationProfile = null,
+    relocationMilestones = null,
     priorJourneyAnswers = "",
     isoControlBlock = "",
     hasFreshHit = false,
@@ -954,6 +976,7 @@ async function runVertexAgent(ctx, handlers) {
       journeyProcessMap,
       journeyOpeningAskHint,
       relocationProfile,
+      relocationMilestones,
       priorJourneyAnswers,
       isoControlBlock,
       hasFreshHit,

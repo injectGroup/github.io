@@ -1,0 +1,137 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  sanitizeRelocationMilestones,
+  mergeRelocationMilestones,
+  formatLogisticsPlanBlock,
+  heuristicMilestonesFromText,
+} = require("../lib/relocationMilestones");
+const { buildSystemInstruction } = require("../lib/vertexAgent");
+
+test("sanitize keeps only known milestone ids and statuses", () => {
+  const clean = sanitizeRelocationMilestones({
+    tb_test: { status: "provisional", targetWindow: "December 2026", note: "x" },
+    fake: { status: "booked", targetWindow: "now" },
+    vac_biometrics: { status: "BOOKED", targetWindow: "Jan" },
+    visa_interview: { status: "nope", targetWindow: "x" },
+  });
+  assert.equal(clean.tb_test.status, "provisional");
+  assert.equal(clean.vac_biometrics.status, "booked");
+  assert.equal(clean.fake, undefined);
+  assert.equal(clean.visa_interview, undefined);
+});
+
+test("merge softens invented booked to provisional when no prior milestone", () => {
+  const merged = mergeRelocationMilestones(
+    {},
+    {
+      tb_test: {
+        status: "booked",
+        targetWindow: "December",
+        note: "model invented",
+      },
+    },
+    { allowInventBooked: false }
+  );
+  assert.equal(merged.tb_test.status, "provisional");
+  assert.match(merged.tb_test.targetWindow, /December/i);
+});
+
+test("merge allows booked when allowInventBooked is true", () => {
+  const merged = mergeRelocationMilestones(
+    {},
+    {
+      tb_test: { status: "booked", targetWindow: "12 Dec", note: "" },
+    },
+    { allowInventBooked: true }
+  );
+  assert.equal(merged.tb_test.status, "booked");
+});
+
+test("merge advances provisional to booked and rejects downgrade", () => {
+  const existing = {
+    visa_interview: {
+      status: "booked",
+      targetWindow: "December",
+      note: "VAC done",
+    },
+  };
+  const merged = mergeRelocationMilestones(
+    existing,
+    {
+      visa_interview: {
+        status: "provisional",
+        targetWindow: "January",
+        note: "oops",
+      },
+    },
+    { allowInventBooked: false }
+  );
+  assert.equal(merged.visa_interview.status, "booked");
+  assert.match(merged.visa_interview.targetWindow, /January/i);
+});
+
+test("formatLogisticsPlanBlock includes Path A framing and milestones", () => {
+  const block = formatLogisticsPlanBlock(
+    {
+      tb_test: {
+        status: "provisional",
+        targetWindow: "December 2026",
+        note: "before January move",
+      },
+    },
+    "one month for visa interview and TB test"
+  );
+  assert.match(block, /WORKING LOGISTICS PLAN/);
+  assert.match(block, /NOT immigration advice/i);
+  assert.match(block, /tb_test: provisional/);
+  assert.match(block, /timelineNote/);
+});
+
+test("heuristicMilestonesFromText extracts TB and visa interview windows", () => {
+  const digest =
+    "[s1-learn-overview] user: Doing a top up at Middlesex. One month for visa interview and TB test in December.";
+  const m = heuristicMilestonesFromText(digest, {});
+  assert.equal(m.tb_test.status, "provisional");
+  assert.equal(m.visa_interview.status, "provisional");
+  assert.match(m.tb_test.targetWindow || "", /December|one month/i);
+});
+
+test("Journey prompt includes logistics plan and lead-time on empty collectFields", () => {
+  const prompt = buildSystemInstruction({
+    surface: "journey",
+    companionHint: "agency",
+    corridor: "NG",
+    pathway: "students",
+    journeyTaskId: "s1-scam-visa-fraud",
+    journeyTaskTitle: "Spot visa and document fraud",
+    journeyTaskWhy: "Fake documents risk a ban.",
+    journeyTaskLearnBody: "Know the warning signs.",
+    journeyTaskKind: "learn",
+    journeyCollectFields: [],
+    relocationProfile: {
+      institution: "Middlesex University",
+      timelineNote: "one month for visa interview and TB test",
+    },
+    relocationMilestones: {
+      tb_test: {
+        status: "provisional",
+        targetWindow: "December",
+        note: "Mentioned in Journey chat",
+      },
+      visa_interview: {
+        status: "provisional",
+        targetWindow: "December",
+        note: "Mentioned in Journey chat",
+      },
+    },
+    priorJourneyAnswers: "",
+  });
+  assert.match(prompt, /WORKING LOGISTICS PLAN/);
+  assert.match(prompt, /TIMELINE OWNERSHIP/);
+  assert.match(prompt, /LEAD-TIME REALISM/);
+  assert.match(prompt, /tb_test: provisional/);
+  assert.match(prompt, /propose_workspace_action/);
+  assert.match(prompt, /bridge beat/i);
+  assert.match(prompt, /NOT immigration advice/i);
+});

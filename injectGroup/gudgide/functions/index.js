@@ -67,6 +67,11 @@ const {
   loadPriorJourneyAnswersDigest,
   heuristicRelocationHints,
 } = require("./lib/journeyProfileHarvest");
+const {
+  sanitizeRelocationMilestones,
+  mergeRelocationMilestones,
+  heuristicMilestonesFromText,
+} = require("./lib/relocationMilestones");
 const { runCorpusWatcher } = require("./lib/corpusWatcher");
 const {
   COLLECTION: TOPIC_RESEARCH_COLLECTION,
@@ -944,12 +949,14 @@ exports.ragChat = onCall(
     const uid = request.auth?.uid;
 
     let relocationProfile = null;
+    let relocationMilestones = null;
     let priorJourneyAnswers = "";
     // Why: Journey + community + workspace all need known gaps so they never re-interview.
     if (uid && (surface === "journey" || surface === "community" || surface === "workspace")) {
       try {
         const userSnap = await db.collection("users").doc(uid).get();
-        const raw = userSnap.exists ? userSnap.data()?.relocationProfile : null;
+        const userData = userSnap.exists ? userSnap.data() : null;
+        const raw = userData?.relocationProfile || null;
         relocationProfile = {};
         if (raw && typeof raw === "object") {
           for (const [k, v] of Object.entries(raw)) {
@@ -958,6 +965,9 @@ exports.ragChat = onCall(
             if (s) relocationProfile[k] = s;
           }
         }
+        relocationMilestones = sanitizeRelocationMilestones(
+          userData?.relocationMilestones
+        );
         if (surface === "journey") {
           priorJourneyAnswers = await loadPriorJourneyAnswersDigest(
             db,
@@ -978,19 +988,44 @@ exports.ragChat = onCall(
             const s = String(v ?? "").trim().slice(0, 500);
             if (s) backfillMap[k] = s;
           }
+          // Why: provisional TB/VAC/interview windows from prior chat — Path A logistics only.
+          const harvestedMilestones = heuristicMilestonesFromText(
+            priorJourneyAnswers,
+            relocationMilestones
+          );
+          const milestoneBackfill = {};
+          for (const [id, item] of Object.entries(harvestedMilestones)) {
+            if (relocationMilestones[id]) continue;
+            milestoneBackfill[id] = item;
+          }
+          const userPatch = {};
           if (Object.keys(backfillMap).length) {
-            await db.collection("users").doc(uid).set(
-              {
-                relocationProfile: {
-                  ...backfillMap,
-                  updatedAt: FieldValue.serverTimestamp(),
-                },
-              },
-              { merge: true }
-            );
+            userPatch.relocationProfile = {
+              ...backfillMap,
+              updatedAt: FieldValue.serverTimestamp(),
+            };
+          }
+          if (Object.keys(milestoneBackfill).length) {
+            userPatch.relocationMilestones = {
+              ...milestoneBackfill,
+              updatedAt: FieldValue.serverTimestamp(),
+            };
+            relocationMilestones = {
+              ...relocationMilestones,
+              ...milestoneBackfill,
+            };
+          }
+          if (Object.keys(userPatch).length) {
+            await db.collection("users").doc(uid).set(userPatch, { merge: true });
           }
         }
         if (!Object.keys(relocationProfile).length) relocationProfile = null;
+        if (
+          !relocationMilestones ||
+          !Object.keys(relocationMilestones).length
+        ) {
+          relocationMilestones = null;
+        }
       } catch (err) {
         console.error(
           "relocationProfile_read_failed",
@@ -1283,6 +1318,7 @@ exports.ragChat = onCall(
           journeyProcessMap,
           journeyOpeningAskHint,
           relocationProfile,
+          relocationMilestones,
           priorJourneyAnswers,
           enableGoogleSearch,
           isoControlBlock: retrieved.isoControlBlock || "",
@@ -1411,10 +1447,14 @@ exports.ragChat = onCall(
     if (
       agent.extract &&
       typeof agent.extract === "object" &&
-      agent.extract.relocationProfile &&
       (surface === "community" || surface === "workspace")
     ) {
-      agent.extract = { ...agent.extract, relocationProfile: null };
+      if (agent.extract.relocationProfile) {
+        agent.extract = { ...agent.extract, relocationProfile: null };
+      }
+      if (agent.extract.relocationMilestones) {
+        agent.extract = { ...agent.extract, relocationMilestones: null };
+      }
     }
 
     // Why: Journey may persist any global gap key (volunteered early still carries forward).
@@ -1453,6 +1493,48 @@ exports.ragChat = onCall(
       } catch (err) {
         console.error(
           "relocationProfile_merge_failed",
+          String(err?.message || err).slice(0, 300)
+        );
+      }
+    }
+
+    // Why: Path A logistics milestones — merge never invents booked; downgrade softens to provisional.
+    if (
+      uid &&
+      surface === "journey" &&
+      agent.extract &&
+      typeof agent.extract === "object" &&
+      agent.extract.relocationMilestones &&
+      typeof agent.extract.relocationMilestones === "object"
+    ) {
+      try {
+        const existing = sanitizeRelocationMilestones(relocationMilestones);
+        const merged = mergeRelocationMilestones(
+          existing,
+          agent.extract.relocationMilestones,
+          { allowInventBooked: false }
+        );
+        const changed = JSON.stringify(existing) !== JSON.stringify(merged);
+        if (changed && Object.keys(merged).length) {
+          await db.collection("users").doc(uid).set(
+            {
+              relocationMilestones: {
+                ...merged,
+                updatedAt: FieldValue.serverTimestamp(),
+              },
+            },
+            { merge: true }
+          );
+        } else if (
+          agent.extract.relocationMilestones &&
+          Object.keys(agent.extract.relocationMilestones).length &&
+          !changed
+        ) {
+          // Keep extract for client visibility even when no write.
+        }
+      } catch (err) {
+        console.error(
+          "relocationMilestones_merge_failed",
           String(err?.message || err).slice(0, 300)
         );
       }
