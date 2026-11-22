@@ -14,8 +14,8 @@ const double _kPerspective = 0.0012;
 /// CSS-book-style 3D passport flipper.
 ///
 /// Leaves open **outward** around the spine (`rotateY` 0 → −π).
-/// - **Portrait (vertical):** open two-page spread.
-/// - **Landscape (horizontal):** single page (chrome can hide for space).
+/// - **Portrait (vertical):** one full-height page.
+/// - **Landscape (horizontal):** two-page open spread (chrome can hide).
 /// Foldables with a vertical hinge keep the two-page passport spread.
 class DigitalPassportFlipBook extends StatefulWidget {
   const DigitalPassportFlipBook({
@@ -29,7 +29,7 @@ class DigitalPassportFlipBook extends StatefulWidget {
   final int initialIndex;
   final ValueChanged<int>? onPageChanged;
 
-  /// Portrait / book-style foldable → two pages. Landscape → one page.
+  /// Landscape / book-style foldable → two pages. Portrait → one full-height page.
   static bool useTwoPageSpread(BuildContext context) {
     for (final feature in MediaQuery.displayFeaturesOf(context)) {
       final isFoldOrHinge = feature.type == DisplayFeatureType.hinge ||
@@ -41,18 +41,12 @@ class DigitalPassportFlipBook extends StatefulWidget {
     }
     final size = MediaQuery.sizeOf(context);
     final orientation = MediaQuery.orientationOf(context);
-    // Vertical phone → two pages; horizontal phone → one page.
-    if (orientation == Orientation.portrait && size.height >= size.width) {
-      return true;
-    }
-    return false;
+    // Horizontal phone → two pages; vertical phone → one full-height page.
+    return orientation == Orientation.landscape || size.width > size.height;
   }
 
-  /// Hide Pages|Flip menu in landscape so the single page can use the width.
-  static bool hideFlipChrome(BuildContext context) {
-    return MediaQuery.orientationOf(context) == Orientation.landscape ||
-        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-  }
+  /// Hide Pages|Flip menu in landscape so the open two-page book can use space.
+  static bool hideFlipChrome(BuildContext context) => useTwoPageSpread(context);
 
   @override
   State<DigitalPassportFlipBook> createState() =>
@@ -256,7 +250,7 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final pad = twoPage ? 12.0 : 8.0;
+              final pad = twoPage ? 8.0 : 12.0;
               final maxW = constraints.maxWidth - pad * 2;
               final maxH = constraints.maxHeight - pad;
 
@@ -266,14 +260,15 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
               late final double spineX;
 
               if (twoPage) {
+                // Landscape: fit two passport faces side-by-side.
                 pageH = math.min(maxH, maxW / (2 * _kPassportAspect));
                 pageW = pageH * _kPassportAspect;
                 bookW = pageW * 2;
                 spineX = pageW;
               } else {
-                // Horizontal: one page fills the short axis.
-                pageH = math.min(maxH, maxW / _kPassportAspect);
-                pageW = pageH * _kPassportAspect;
+                // Portrait: one page sized to fill height (legacy full-height feel).
+                pageW = math.min(maxW, maxH * _kPassportAspect);
+                pageH = pageW / _kPassportAspect;
                 bookW = pageW;
                 spineX = 0;
               }
@@ -396,16 +391,14 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
 
   String _spreadLabel({required bool twoPage}) {
     if (_flipped <= 0) {
-      return twoPage
-          ? 'Cover · swipe left or tap right to open'
-          : 'Cover · swipe to turn';
+      return 'Cover · swipe left or tap right to open';
     }
     if (_flipped >= _leaves.length) {
       final back = _leaves.last.back ?? _leaves.last.front;
       return 'Back cover · ${back.title}';
     }
     if (!twoPage) {
-      // Single-page: show the face currently on the right stack.
+      // Portrait single page: face currently on the stack.
       return _leaves[_flipped].front.title;
     }
     final left = _leaves[_flipped - 1].back;

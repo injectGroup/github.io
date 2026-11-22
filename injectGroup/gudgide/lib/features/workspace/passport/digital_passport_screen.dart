@@ -202,7 +202,7 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
           );
         }
 
-        // Landscape flip: hide Pages|Flip menu so the single page can use space.
+        // Landscape / two-page flip: hide Pages|Flip menu for open-book space.
         final immersiveFlip = _mode == _PassportViewMode.flipBook &&
             DigitalPassportFlipBook.hideFlipChrome(context);
 
