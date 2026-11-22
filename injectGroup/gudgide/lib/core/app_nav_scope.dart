@@ -114,6 +114,9 @@ class AppNavController {
       case AppNavOpen.documents:
         WorkspaceFocus.request(WorkspaceSection.documents);
         onSelectTab(3);
+      case AppNavOpen.goals:
+        WorkspaceFocus.request(WorkspaceSection.goals);
+        onSelectTab(3);
       case AppNavOpen.legalTerms:
         await LegalDocumentScreen.open(shellContext, LegalDocKind.terms);
       case AppNavOpen.legalProtection:

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// Workspace peer section for bottom bar + deep links.
-enum WorkspaceSection { calendar, notes, documents }
+enum WorkspaceSection { calendar, notes, documents, goals }
 
 /// Pending deep-link into a Workspace section (AdminFocus pattern).
 abstract final class WorkspaceFocus {

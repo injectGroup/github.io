@@ -11,13 +11,14 @@ import 'package:gudgide/features/workspace/workspace_calendar_section.dart';
 import 'package:gudgide/features/workspace/workspace_day_chat_pane.dart';
 import 'package:gudgide/features/workspace/workspace_documents_section.dart';
 import 'package:gudgide/features/workspace/workspace_focus.dart';
+import 'package:gudgide/features/workspace/workspace_goals_section.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/features/workspace/workspace_notes_section.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 
-/// Primary shell tab: Calendar · Notes · Documents (Admin-style bottom bar).
+/// Primary shell tab: Calendar · Notes · Documents · Goals (Admin-style bottom bar).
 class WorkspaceScreen extends StatefulWidget {
   const WorkspaceScreen({super.key, required this.session});
 
@@ -46,6 +47,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       label: 'Documents',
       icon: GudgideIcon.document,
     ),
+    (section: WorkspaceSection.goals, label: 'Goals', icon: GudgideIcon.flag),
   ];
 
   @override
@@ -524,7 +526,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final index = _tabs.indexWhere((t) => t.section == _section).clamp(0, 2);
+    final index =
+        _tabs.indexWhere((t) => t.section == _section).clamp(0, _tabs.length - 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -535,6 +538,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               _buildCalendar(),
               _buildNotes(),
               WorkspaceDocumentsSection(
+                session: session,
+                service: _service,
+              ),
+              WorkspaceGoalsSection(
                 session: session,
                 service: _service,
               ),

@@ -170,6 +170,15 @@ const SECTIONS = [
     howToUse: "Select a day and use the day AI pane; confirm proposed changes.",
   },
   {
+    id: "workspace.goals",
+    menu: "Workspace",
+    title: "Goals and check-ins",
+    whyItExists:
+      "Durable savings and life targets with check-ins — planning only, not immigration advice.",
+    howToUse:
+      "Open Workspace → Goals. Create a goal with your own strategy. For peer logistics use Chat; for your own immigration case use an IAA-registered adviser.",
+  },
+  {
     id: "profile.home",
     menu: "Profile",
     title: "Profile home",

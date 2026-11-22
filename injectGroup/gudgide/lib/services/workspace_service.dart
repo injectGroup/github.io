@@ -8,6 +8,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_goal_models.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/workspace_local_notifications.dart';
@@ -52,6 +53,186 @@ class WorkspaceService {
       .doc(uid)
       .collection('workspaceMeta')
       .doc('state');
+
+  CollectionReference<Map<String, dynamic>> _goalsCol(String uid) =>
+      _db.collection('users').doc(uid).collection('workspaceGoals');
+
+  CollectionReference<Map<String, dynamic>> _plansCol(String uid) =>
+      _db.collection('users').doc(uid).collection('workspacePlans');
+
+  CollectionReference<Map<String, dynamic>> _checkinsCol(String uid) =>
+      _db.collection('users').doc(uid).collection('workspaceCheckins');
+
+  Stream<List<WorkspaceGoal>> watchGoals() {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const []);
+    return _goalsCol(uid).snapshots().map((snap) {
+      final list = [
+        for (final d in snap.docs) WorkspaceGoal.fromMap(d.id, d.data()),
+      ];
+      list.sort((a, b) {
+        final at = a.updatedAt ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bt = b.updatedAt ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bt.compareTo(at);
+      });
+      return list;
+    });
+  }
+
+  Stream<List<WorkspacePlan>> watchPlansForGoal(String goalId) {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const []);
+    return _plansCol(uid)
+        .where('goalId', isEqualTo: goalId)
+        .snapshots()
+        .map((snap) => [
+              for (final d in snap.docs) WorkspacePlan.fromMap(d.id, d.data()),
+            ]);
+  }
+
+  Stream<List<WorkspaceCheckin>> watchCheckinsForGoal(String goalId) {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const []);
+    return _checkinsCol(uid)
+        .where('goalId', isEqualTo: goalId)
+        .snapshots()
+        .map((snap) {
+          final list = [
+            for (final d in snap.docs) WorkspaceCheckin.fromMap(d.id, d.data()),
+          ];
+          list.sort((a, b) => b.at.compareTo(a.at));
+          return list;
+        });
+  }
+
+  /// Creates a goal + active plan. Optionally schedules a calendar check-in.
+  Future<({WorkspaceGoal goal, WorkspacePlan plan})> createGoalWithPlan({
+    required SessionState session,
+    required WorkspaceGoalType type,
+    required String title,
+    double? targetAmount,
+    String currency = 'GBP',
+    DateTime? targetDate,
+    required String strategySummary,
+    List<String> assumptions = const [],
+    String contingencyNotes = '',
+    List<String> alternativePaths = const [],
+    String reviewCadence = 'monthly',
+    bool addCalendarCheckin = true,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final now = DateTime.now().toUtc();
+    final goalId = _uuid.v4();
+    final planId = _uuid.v4();
+    final goal = WorkspaceGoal(
+      id: goalId,
+      type: type,
+      title: title.trim().isEmpty ? type.name : title.trim(),
+      targetAmount: targetAmount,
+      currency: currency,
+      targetDate: targetDate?.toUtc(),
+      status: WorkspaceGoalStatus.active,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final plan = WorkspacePlan(
+      id: planId,
+      goalId: goalId,
+      strategySummary: strategySummary.trim(),
+      assumptions: assumptions,
+      reviewCadence: reviewCadence,
+      lastReviewedAt: now,
+      status: WorkspacePlanStatus.active,
+      contingencyNotes: contingencyNotes.trim(),
+      alternativePaths: alternativePaths,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _goalsCol(uid).doc(goalId).set(goal.toFirestore());
+    await _plansCol(uid).doc(planId).set(plan.toFirestore());
+    if (addCalendarCheckin) {
+      final next = _nextCheckinDue(now, reviewCadence);
+      try {
+        await addManualEvent(
+          session: session,
+          title: 'Goal check-in · ${goal.title}',
+          dueAt: next,
+        );
+      } catch (e) {
+        debugPrint('goal_checkin_calendar: $e');
+      }
+    }
+    return (goal: goal, plan: plan);
+  }
+
+  Future<WorkspaceCheckin> addGoalCheckin({
+    required SessionState session,
+    required String goalId,
+    required String planId,
+    double? actualValue,
+    required bool onTrack,
+    String memberNote = '',
+    String adjustment = '',
+    bool scheduleNext = true,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final now = DateTime.now().toUtc();
+    final id = _uuid.v4();
+    final checkin = WorkspaceCheckin(
+      id: id,
+      planId: planId,
+      goalId: goalId,
+      at: now,
+      actualValue: actualValue,
+      onTrack: onTrack,
+      memberNote: memberNote.trim(),
+      adjustment: adjustment.trim(),
+    );
+    await _checkinsCol(uid).doc(id).set(checkin.toFirestore());
+    await _plansCol(uid).doc(planId).set({
+      'lastReviewedAt': now.toIso8601String(),
+      'updatedAt': now.toIso8601String(),
+    }, SetOptions(merge: true));
+    await _goalsCol(uid).doc(goalId).set({
+      'updatedAt': now.toIso8601String(),
+    }, SetOptions(merge: true));
+    if (scheduleNext) {
+      try {
+        final planSnap = await _plansCol(uid).doc(planId).get();
+        final cadence = '${planSnap.data()?['reviewCadence'] ?? 'monthly'}';
+        final goalSnap = await _goalsCol(uid).doc(goalId).get();
+        final title = '${goalSnap.data()?['title'] ?? 'Goal'}';
+        await addManualEvent(
+          session: session,
+          title: 'Goal check-in · $title',
+          dueAt: _nextCheckinDue(now, cadence),
+        );
+      } catch (e) {
+        debugPrint('goal_next_checkin_calendar: $e');
+      }
+    }
+    return checkin;
+  }
+
+  Future<void> setGoalStatus(String goalId, WorkspaceGoalStatus status) async {
+    final uid = _uid;
+    if (uid == null) return;
+    await _goalsCol(uid).doc(goalId).set({
+      'status': status.name,
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    }, SetOptions(merge: true));
+  }
+
+  DateTime _nextCheckinDue(DateTime from, String cadence) {
+    final days = switch (cadence.toLowerCase()) {
+      'weekly' => 7,
+      'fortnightly' => 14,
+      _ => 30,
+    };
+    return from.add(Duration(days: days));
+  }
 
   Stream<WorkspaceMonthDoc> watchMonth(DateTime month) {
     final uid = _uid;

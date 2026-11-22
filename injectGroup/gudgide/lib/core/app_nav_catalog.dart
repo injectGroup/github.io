@@ -29,6 +29,9 @@ enum AppNavOpen {
   /// Workspace → Documents.
   documents,
 
+  /// Workspace → Goals.
+  goals,
+
   /// Legal: Terms and Conditions.
   legalTerms,
 
@@ -285,8 +288,8 @@ abstract final class AppNavCatalog {
           'Workspace is your accountability calendar, research notes, and documents '
           'vault — deadlines from Journey and rules, plus papers you need on the road.',
       howToUse:
-          'Open the Workspace tab. Use the bottom bar for Calendar, Notes, or Documents. '
-          'On Calendar, switch Day / Week / Month and mark items done.',
+          'Open the Workspace tab. Use the bottom bar for Calendar, Notes, Documents, '
+          'or Goals. On Calendar, switch Day / Week / Month and mark items done.',
       tabIndex: 3,
     ),
     AppNavEntry(
@@ -326,6 +329,20 @@ abstract final class AppNavCatalog {
           'and dates (Plus). Shared, Student, Work, and Travel filter one store.',
       tabIndex: 3,
       open: AppNavOpen.documents,
+    ),
+    AppNavEntry(
+      id: 'workspace.goals',
+      menu: 'Workspace',
+      title: 'Goals and check-ins',
+      whyItExists:
+          'Durable savings and life targets (relocation fund, house, car, holiday) '
+          'with monthly check-ins — planning only, not immigration advice.',
+      howToUse:
+          'On Workspace, open Goals. Create a goal with your own strategy and '
+          'assumptions, then log check-ins. For peer logistics use Chat; for your '
+          'own immigration case use an IAA-registered adviser.',
+      tabIndex: 3,
+      open: AppNavOpen.goals,
     ),
     AppNavEntry(
       id: 'workspace.rescue',

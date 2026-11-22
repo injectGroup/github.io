@@ -61,6 +61,13 @@ test("refusal payload includes Chat Feedback Discover actions", () => {
   );
   assert.equal(body.hitl, true);
   assert.match(body.text, /community Chat/i);
-  assert.equal(body.appActions.length, 3);
+  assert.match(body.text, /not available in this version/i);
+  assert.ok(body.appActions.some((a) => a.target === "chat.home"));
+  assert.ok(body.appActions.some((a) => a.target === "workspace.goals"));
+  assert.ok(
+    body.citations.some((c) =>
+      String(c.url || "").includes("immigrationadviceauthority")
+    )
+  );
   assert.ok(body.toolsUsed.includes("path_a_intent_gate"));
 });

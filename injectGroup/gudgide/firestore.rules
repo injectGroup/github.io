@@ -284,6 +284,17 @@ service cloud.firestore {
         allow read, write: if signedIn() && uid() == userId;
       }
 
+      // Path A planning goals / plans / check-ins — owner CRUD (not immigration advice).
+      match /workspaceGoals/{goalId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+      match /workspacePlans/{planId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+      match /workspaceCheckins/{checkinId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
       // Documents vault — owner CRUD (bytes via Admin upload callable).
       match /workspaceDocuments/{docId} {
         allow read, write: if signedIn() && uid() == userId;

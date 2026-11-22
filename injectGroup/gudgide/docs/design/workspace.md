@@ -28,7 +28,7 @@ Give members a dedicated **Workspace** tab with three peer sections under one pr
 
 Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin when present).
 
-**Workspace bottom bar** (Admin / Discover category-bar language): **Calendar** (default landing) · **Notes** · **Documents**.
+**Workspace bottom bar** (Admin / Discover category-bar language): **Calendar** (default landing) · **Notes** · **Documents** · **Goals**.
 
 | Section | Widget | Content |
 | --- | --- | --- |
@@ -38,6 +38,9 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 | Day AI | `WorkspaceDayChatPane` | Short day-scoped conversation (`surface: workspace`) |
 | Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Stat chips, Coming up, event tiles; red = missed |
 | Calendar actions | `WorkspaceScreen` bottom wrap | **Arrival target** (schedule anchor) · **Add task** (manual event) · Refresh timeline |
+| Goals | `WorkspaceGoalsSection` | Path A planning: relocation savings / house / car / holiday — strategy + assumptions + check-ins; not immigration advice |
+
+**Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.
 
 **Add task:** member writes `source: manual` events (`manual_{id}`). `rebuildWorkspaceCalendar` merges journey + `ai_rule` rows and **preserves** existing manual events so Refresh / arrival-target rebuild does not wipe them.
 | Notes | Embedded Notes body (peer section) | List, editor, Paste & Organize |

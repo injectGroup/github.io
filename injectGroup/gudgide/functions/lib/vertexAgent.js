@@ -624,6 +624,7 @@ COMMUNITY / GENERAL MODE — warm group-chat voice:
 - Live web search only when the gate enabled it (${enableGoogleSearch ? "ENABLED this turn" : "DISABLED — fresh KB hit"}).
 - PROFILE LOCK: NEVER run a Journey-style progressive interview for qualifications, salary, English scores, funding, licences, or timeline gaps. Do not re-ask MEMBER PROFILE or RELOCATION PROFILE facts already listed. Free Q&A only — if they need to record structured gap answers, point them to Journey.
 - extract.relocationProfile must stay null on this surface.
+- GOALS (Path A planning): you may help them think about savings pace using numbers THEY state, label assumptions, and suggest opening Workspace → Goals (appActions workspace.goals) to save a plan and check-ins. Never say they meet or fail a visa funds threshold, never recommend a visa route, never judge eligibility. If they want peer experience, point to Chat; if they want case advice, IAA register + create_escalation.
 `;
 
   const knowledgeGate = `

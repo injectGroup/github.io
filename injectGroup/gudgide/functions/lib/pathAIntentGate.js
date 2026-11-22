@@ -41,19 +41,39 @@ function buildPathAGateResponse(handoff, opts) {
   const baseText = String(handoff.adviceText || "").trim();
   const extra =
     reason === "personalised_advice"
-      ? " I can share published criteria and logistics only. For lived experience (not eligibility), ask in community Chat. If something in the app is stuck, send Feedback."
+      ? " I can share published criteria and logistics only. For lived experience (not eligibility), ask in community Chat. Personalised immigration advice is not available in this version — use an Immigration Advice Authority–registered adviser for your own case. If something in the app is stuck, send Feedback. You can still use Workspace → Goals for your own savings plans."
       : "";
+  const checklist = Array.isArray(handoff.adviceChecklist)
+    ? [
+        ...handoff.adviceChecklist,
+        "Ask community Chat for lived logistics (not eligibility)",
+        "For your own case: Immigration Advice Authority register",
+      ]
+    : [
+        "Ask community Chat for lived logistics (not eligibility)",
+        "For your own case: Immigration Advice Authority register",
+      ];
+  const citations = Array.isArray(opts.citations) ? [...opts.citations] : [];
+  // Why: always offer the IAA register when refusing personalised advice.
+  if (reason === "personalised_advice") {
+    citations.push({
+      title: "Immigration Advice Authority — find an adviser",
+      url: "https://portal.immigrationadviceauthority.gov.uk/find-an-adviser",
+      stale: false,
+    });
+  }
   return {
     mode: "hitl",
     companion: "agency",
     hitl: true,
     escalationId: opts.escalationId || null,
     text: `${baseText}${extra}`.trim(),
-    citations: Array.isArray(opts.citations) ? opts.citations : [],
-    checklist: Array.isArray(handoff.adviceChecklist)
-      ? handoff.adviceChecklist
-      : [],
-    appActions: pathARefusalAppActions(),
+    citations,
+    checklist,
+    appActions: [
+      ...pathARefusalAppActions(),
+      { target: "workspace.goals", label: "Open Goals" },
+    ],
     extract: null,
     toolsUsed: ["create_escalation", "path_a_intent_gate"],
   };

@@ -33,6 +33,7 @@ Not legal advice. Status columns must be confirmed by counsel/DPO before product
 - **Pre-LLM gate:** `functions/lib/pathAIntentGate.js` classifies advice-seeking / distress before Vertex; refusal includes Chat (lived logistics), Feedback (`help.contact`), and Discover essentials — not a route recommendation.
 - High-stakes facts ground only on **active** `verifiedRules` / corpus; unsure → official page + community logistics check (not eligibility polling).
 - Apple 1.2: **Report this reply** on Chat, Journey companion, and Workspace day AI.
+- **Goals** (Workspace): savings/life planning with member-stated numbers only — never eligibility or route advice. Path B personalised advice remains deferred; advice-seeking continues to refuse and signpost community Chat + IAA register.
 - “Verified” member-facing label reframed to **Checked against [source] · [date]**.
 - Human adviser sessions and partner advice listings stay behind `FeatureFlags.advisors` / `companyListings`.
 - Persistent disclaimer: gudgide provides information about published rules; it does not provide immigration advice.
