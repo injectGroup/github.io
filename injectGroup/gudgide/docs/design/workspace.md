@@ -28,7 +28,7 @@ Give members a dedicated **Workspace** tab with three peer sections under one pr
 
 Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin when present).
 
-**Workspace bottom bar** (Admin / Discover category-bar language): **Calendar** (default landing) · **Goals** · **Documents** · **Notes**.
+**Workspace bottom bar** (Admin / Discover category-bar language): **Calendar** (default landing) · **Goals** · **Notes** · **Documents**.
 
 | Section | Widget | Content |
 | --- | --- | --- |
@@ -43,8 +43,8 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 **Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.
 
 **Add task:** member writes `source: manual` events (`manual_{id}`). `rebuildWorkspaceCalendar` merges journey + `ai_rule` rows and **preserves** existing manual events so Refresh / arrival-target rebuild does not wipe them.
-| Notes | Embedded Notes body (peer section) | Intro + Scratchpad title on scaffold; **full-bleed note rows** (no outer card); sticky Paste · Save; tap opens tall sheet (view/edit + interactive `- [ ]` checklists); Journey companion auto-adds research notes (deduped by topic/body) |
-| Documents | `WorkspaceDocumentsSection` | Focus band · KPI tiles · primary actions · segment filter · full-bleed checklist rows |
+| Notes | Embedded Notes body (peer section) | Intro + Scratchpad title on scaffold; **full-bleed note rows** (no outer card); sticky Paste · Save; tap opens tall sheet (view/edit + interactive `- [ ]` checklists); Journey companion auto-adds research notes (deduped by topic/body) — not savings/life goals |
+| Documents | `WorkspaceDocumentsSection` | Focus band · KPI tiles · primary actions · segment filter · full-bleed checklist rows (last in bottom bar) |
 
 ### Documents UI (not a card pile)
 
@@ -154,7 +154,7 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 | Tool | Behaviour |
 | --- | --- |
 | `list_workspace_summary` | Read-only month events + recent notes (+ document readiness counts) |
-| `propose_workspace_action` | Default **propose** (Confirm UI). `userExplicitlyRequested=true` only when the member clearly asked this turn — then apply immediately |
+| `propose_workspace_action` | Default **propose** (Confirm UI). Ops: calendar events, `add_note` / `update_note` / `delete_note`, and `add_goal` (Path A savings/life targets → `workspaceGoals` + plan). `userExplicitlyRequested=true` when the member clearly asked this turn, or on Journey for durable research notes / co-created goals — then apply immediately. Never route savings goals through `add_note` |
 
 Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner read). Flutter: `WorkspaceActionCard`.
 

@@ -221,14 +221,14 @@ const toolDeclarations = [
   {
     name: "propose_workspace_action",
     description:
-      "Add/update/delete a Workspace calendar event or note. Calendar: default propose only (needsConfirmation) unless the user clearly asked this turn (userExplicitlyRequested=true). Research notes (add_note): on Journey, save immediately with userExplicitlyRequested=true when you share durable research; do not wait for Confirm.",
+      "Add/update/delete a Workspace calendar event, research note, or Path A planning goal. Calendar: default propose only (needsConfirmation) unless the user clearly asked this turn (userExplicitlyRequested=true). Research notes (add_note) and savings/life goals (add_goal): on Journey, save immediately with userExplicitlyRequested=true when you share durable content; do not wait for Confirm. Never put savings/life targets into add_note — use add_goal.",
     parameters: {
       type: Type.OBJECT,
       properties: {
         op: {
           type: Type.STRING,
           description:
-            "add_event | update_event | delete_event | add_note | update_note | delete_note",
+            "add_event | update_event | delete_event | add_note | update_note | delete_note | add_goal",
         },
         summary: {
           type: Type.STRING,
@@ -254,6 +254,42 @@ const toolDeclarations = [
           type: Type.STRING,
           description:
             'external | user — use external when rescheduling for delays outside the member’s control',
+        },
+        goalType: {
+          type: Type.STRING,
+          description:
+            "add_goal only: relocateSelfFund | houseDeposit | car | holiday | other",
+        },
+        targetAmount: {
+          type: Type.NUMBER,
+          description: "add_goal only: numeric target the member stated",
+        },
+        currency: {
+          type: Type.STRING,
+          description: "add_goal only: ISO currency (default GBP)",
+        },
+        targetDate: {
+          type: Type.STRING,
+          description: "add_goal only: optional ISO target date",
+        },
+        strategySummary: {
+          type: Type.STRING,
+          description:
+            "add_goal only: how they plan to reach the target (numbers they stated + labelled assumptions)",
+        },
+        assumptions: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "add_goal only: labelled assumptions (not eligibility judgements)",
+        },
+        contingencyNotes: { type: Type.STRING },
+        alternativePaths: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+        reviewCadence: {
+          type: Type.STRING,
+          description: "add_goal only: e.g. monthly | weekly (default monthly)",
         },
       },
       required: ["op", "summary"],
@@ -516,7 +552,10 @@ ${priorAnswersBlock}${collectRule}
 - Invite them to speak in this chat (they may be answering your question or asking their own).
 - When a draft belongs on the Journey form (verified rules apply, or you are co-writing their submission), set extract.autofillText to the concise full draft (plain text, no HTML). Speak about the update in "text" so the collaboration feels conversational.
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
-- RESEARCH SCRATCHPAD (Workspace → Notes): when you share durable research the member should keep (official links, housing/course/bank tips, checklists of facts — not chat filler or interview questions), call propose_workspace_action with op=add_note, a short topic, body=the tidy note, and userExplicitlyRequested=true so it saves immediately. Notes are private — personal details they shared for their own records may stay. One note per discrete research packet — do not dump the whole chat. Never call add_note twice for the same topic in one conversation; if you already saved it, use update_note or skip. For checklists / packing / step lists, format body as lines like "- [ ] Item" / "- [x] Done" (no ## or ** markdown). Briefly tell them it is in their scratchpad. Skip add_note for ephemeral acknowledgements.
+- GOALS vs NOTES (strict routing — never mix):
+  - Workspace → Goals (op=add_goal): Path A planning targets the member owns — relocation/visa-fee savings, house deposit, car, holiday/other life fund — when they state a target amount, savings pace, or ask to track a money/life goal. Pass title, goalType, strategySummary (from numbers THEY stated + labelled assumptions), optional targetAmount/currency/targetDate. Call with userExplicitlyRequested=true on Journey when you co-create the plan; briefly tell them it is under Workspace → Goals. Never invent eligibility thresholds. Never use add_note for a savings/life target.
+  - Workspace → Notes (op=add_note): durable research only — official links, housing/course/bank tips, packing lists, process step checklists, interview prep bullets. Not money goals. Call with userExplicitlyRequested=true when you share durable research; one note per research packet; do not re-add the same topic (prefer update_note). For packing / process / to-do lists, format body as "- [ ] Item" / "- [x] Done" lines (no ## or ** markdown). Briefly tell them it is in their scratchpad. Skip add_note for ephemeral acknowledgements.
+  - Call list_workspace_summary first when unsure whether a goal already exists.
 - Calendar: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). Calendar changes still need Confirm unless they clearly asked you to save this turn. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 - HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
@@ -598,8 +637,9 @@ ${authEventBlock}`
         ? ""
         : surface === "workspace"
           ? `
-WORKSPACE MODE — calendar and notes companion:
-- Help with Workspace deadlines, notes, and researched next steps. Warm, concise British English.
+WORKSPACE MODE — calendar, notes, and goals companion:
+- Help with Workspace deadlines, Notes research/checklists, and Path A Goals (savings/life targets). Warm, concise British English.
+- Route savings/life targets with add_goal; research and - [ ] lists with add_note — never swap them.
 - PROFILE LOCK: NEVER open a progressive relocationProfile interview. Do not re-ask MEMBER PROFILE or RELOCATION PROFILE facts already on file. For structured Journey answers, point them to the matching Journey task.
 - extract.relocationProfile must stay null on this surface.
 `
@@ -625,7 +665,7 @@ COMMUNITY / GENERAL MODE — warm group-chat voice:
 - Live web search only when the gate enabled it (${enableGoogleSearch ? "ENABLED this turn" : "DISABLED — fresh KB hit"}).
 - PROFILE LOCK: NEVER run a Journey-style progressive interview for qualifications, salary, English scores, funding, licences, or timeline gaps. Do not re-ask MEMBER PROFILE or RELOCATION PROFILE facts already listed. Free Q&A only — if they need to record structured gap answers, point them to Journey.
 - extract.relocationProfile must stay null on this surface.
-- GOALS (Path A planning): you may help them think about savings pace using numbers THEY state, label assumptions, and suggest opening Workspace → Goals (appActions workspace.goals) to save a plan and check-ins. Never say they meet or fail a visa funds threshold, never recommend a visa route, never judge eligibility. If they want peer experience, point to Chat; if they want case advice, IAA register + create_escalation.
+- GOALS (Path A planning): help with savings pace using numbers THEY state, label assumptions, then call propose_workspace_action op=add_goal (userExplicitlyRequested=true when they asked to save / you co-created the plan this turn) OR offer appActions workspace.goals. Never put savings/life targets into add_note. Never say they meet or fail a visa funds threshold, never recommend a visa route, never judge eligibility. If they want peer experience, point to Chat; if they want case advice, IAA register + create_escalation.
 `;
 
   const knowledgeGate = `
@@ -673,11 +713,12 @@ ${knowledgeGate}
 ${onboarding}
 ${journeyCompanion}
 
-WORKSPACE CALENDAR + NOTES (community, journey, and workspace surfaces):
-- You may call list_workspace_summary and propose_workspace_action to help the member keep deadlines and research current.
+WORKSPACE CALENDAR + NOTES + GOALS (community, journey, and workspace surfaces):
+- You may call list_workspace_summary and propose_workspace_action to help the member keep deadlines, research, and Path A goals current.
 - Calendar: if YOU decide a calendar change would help: call propose_workspace_action with userExplicitlyRequested=false, explain, and ask them to Confirm. Never claim a calendar change is saved until Confirm / they clearly asked.
-- Research notes (add_note): on Journey (and Workspace day chat), when you share durable research the member should keep, call propose_workspace_action op=add_note with userExplicitlyRequested=true so it saves immediately to Workspace → Notes; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community chat still prefers Confirm unless they clearly asked to save.
-- If the USER clearly asked you to add/edit/delete a calendar item or note this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
+- Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
+- Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community chat still prefers Confirm unless they clearly asked to save.
+- If the USER clearly asked you to add/edit/delete a calendar item, note, or goal this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
 - Do not use workspace tools during onboarding.

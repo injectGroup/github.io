@@ -510,16 +510,65 @@ async function listWorkspaceSummary(db, uid) {
     .doc("state")
     .get();
   const meta = metaSnap.data() || {};
+  // Why: companion must see Path A goals so it routes savings targets to Goals
+  // (not Notes) and avoids duplicate add_goal calls.
+  const goalsSnap = await db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceGoals")
+    .limit(20)
+    .get();
+  const goals = goalsSnap.docs
+    .map((d) => {
+      const g = d.data() || {};
+      return {
+        id: d.id,
+        title: g.title || null,
+        type: g.type || null,
+        status: g.status || null,
+        targetAmount:
+          typeof g.targetAmount === "number" ? g.targetAmount : null,
+        currency: g.currency || "GBP",
+      };
+    })
+    .filter((g) => g.status !== "cancelled")
+    .slice(0, 12);
   return {
     ok: true,
     monthId: mid,
     eventCount: events.length,
     events,
     notes,
+    goals,
     targetArrivalAt: meta.targetArrivalAt || null,
     targetRelocationLabel: meta.targetRelocationLabel || null,
     criticalMissCount: Number(meta.criticalMissCount || 0),
   };
+}
+
+const GOAL_TYPES = new Set([
+  "relocateSelfFund",
+  "houseDeposit",
+  "car",
+  "holiday",
+  "other",
+]);
+
+function normalizeGoalType(raw) {
+  const t = String(raw || "").trim();
+  if (GOAL_TYPES.has(t)) return t;
+  const lower = t.toLowerCase().replace(/[\s-]+/g, "");
+  if (lower.includes("relocat") || lower.includes("selffund") || lower.includes("visafee") || lower.includes("saving")) {
+    return "relocateSelfFund";
+  }
+  if (lower.includes("house") || lower.includes("deposit") || lower.includes("mortgage")) {
+    return "houseDeposit";
+  }
+  if (lower.includes("car") || lower.includes("vehicle")) return "car";
+  if (lower.includes("holiday") || lower.includes("travel") || lower.includes("vacation")) {
+    return "holiday";
+  }
+  return "other";
 }
 
 function normalizeWorkspaceOp(raw) {
@@ -531,6 +580,7 @@ function normalizeWorkspaceOp(raw) {
     "add_note",
     "update_note",
     "delete_note",
+    "add_goal",
   ]);
   return allowed.has(op) ? op : null;
 }
@@ -554,6 +604,14 @@ async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
     delayCauseRaw === "external" || delayCauseRaw === "user"
       ? delayCauseRaw
       : undefined;
+  const assumptions = Array.isArray(args.assumptions)
+    ? args.assumptions.map((a) => String(a).slice(0, 200)).slice(0, 8)
+    : undefined;
+  const alternativePaths = Array.isArray(args.alternativePaths)
+    ? args.alternativePaths.map((a) => String(a).slice(0, 200)).slice(0, 6)
+    : undefined;
+  const targetAmountRaw =
+    args.targetAmount != null ? Number(args.targetAmount) : NaN;
   const payload = {
     title: args.title != null ? String(args.title).slice(0, 200) : undefined,
     // Why: note body stays unmasked — private scratchpad; public chat still redacts.
@@ -572,6 +630,33 @@ async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
       ? args.tags.map((t) => String(t).slice(0, 40)).slice(0, 8)
       : undefined,
     delayCause,
+    goalType:
+      args.goalType != null || args.type != null
+        ? normalizeGoalType(args.goalType || args.type)
+        : undefined,
+    targetAmount: Number.isFinite(targetAmountRaw) ? targetAmountRaw : undefined,
+    currency:
+      args.currency != null
+        ? String(args.currency).trim().toUpperCase().slice(0, 8) || "GBP"
+        : undefined,
+    targetDate:
+      args.targetDate != null ? String(args.targetDate).slice(0, 40) : undefined,
+    strategySummary:
+      args.strategySummary != null
+        ? String(args.strategySummary).slice(0, 2000)
+        : undefined,
+    assumptions,
+    contingencyNotes:
+      args.contingencyNotes != null
+        ? String(args.contingencyNotes).slice(0, 2000)
+        : undefined,
+    alternativePaths,
+    reviewCadence:
+      args.reviewCadence != null
+        ? String(args.reviewCadence).slice(0, 40)
+        : undefined,
+    addCalendarCheckin:
+      args.addCalendarCheckin === false ? false : undefined,
   };
 
   const actionId = randomUUID();
@@ -768,6 +853,121 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
       if (payload.tags != null) patch.tags = payload.tags;
       await notes.doc(noteId).set(patch, { merge: true });
       return { ok: true, noteId };
+    }
+
+    if (op === "add_goal") {
+      const title = String(payload.title || "").trim();
+      if (!title) return { ok: false, error: "title_required" };
+      const strategySummary = String(
+        payload.strategySummary || payload.body || ""
+      ).trim();
+      if (!strategySummary) {
+        return { ok: false, error: "strategySummary_required" };
+      }
+      const goalType = normalizeGoalType(payload.goalType || "other");
+      const goalsCol = db
+        .collection("users")
+        .doc(uid)
+        .collection("workspaceGoals");
+      // Why: same savings target should not spawn duplicate Goals rows.
+      const existing = await goalsCol.limit(40).get();
+      const titleKey = title.toLowerCase();
+      const dup = existing.docs.find((d) => {
+        const g = d.data() || {};
+        if (g.status === "cancelled") return false;
+        const existingTitle = String(g.title || "")
+          .trim()
+          .toLowerCase();
+        return existingTitle === titleKey || (g.type === goalType && existingTitle.includes(titleKey.slice(0, 24)));
+      });
+      if (dup) {
+        return {
+          ok: true,
+          goalId: dup.id,
+          duplicate: true,
+          type: goalType,
+        };
+      }
+      const now = new Date();
+      const goalId = randomUUID();
+      const planId = randomUUID();
+      const currency = payload.currency || "GBP";
+      const reviewCadence = payload.reviewCadence || "monthly";
+      const targetDate = parseDate(payload.targetDate);
+      await goalsCol.doc(goalId).set({
+        id: goalId,
+        type: goalType,
+        title,
+        ...(typeof payload.targetAmount === "number"
+          ? { targetAmount: payload.targetAmount }
+          : {}),
+        currency,
+        ...(targetDate ? { targetDate: targetDate.toISOString() } : {}),
+        status: "active",
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      });
+      await db
+        .collection("users")
+        .doc(uid)
+        .collection("workspacePlans")
+        .doc(planId)
+        .set({
+          id: planId,
+          goalId,
+          strategySummary,
+          assumptions: Array.isArray(payload.assumptions)
+            ? payload.assumptions
+            : [],
+          reviewCadence,
+          lastReviewedAt: now.toISOString(),
+          status: "active",
+          contingencyNotes: payload.contingencyNotes || "",
+          alternativePaths: Array.isArray(payload.alternativePaths)
+            ? payload.alternativePaths
+            : [],
+          createdAt: now.toISOString(),
+          updatedAt: now.toISOString(),
+        });
+      let checkinEventId = null;
+      if (payload.addCalendarCheckin !== false) {
+        const due = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        const monthId = monthIdFor(due);
+        const ref = db
+          .collection("users")
+          .doc(uid)
+          .collection("workspaceCalendar")
+          .doc(monthId);
+        const snap = await ref.get();
+        const events = Array.isArray(snap.data()?.events)
+          ? [...snap.data().events]
+          : [];
+        checkinEventId = `manual_${randomUUID().slice(0, 8)}`;
+        events.push({
+          id: checkinEventId,
+          title: `Goal check-in · ${title}`,
+          dueAt: due.toISOString(),
+          source: "manual",
+          status: "pending",
+          critical: false,
+          colorState: "normal",
+        });
+        await ref.set(
+          {
+            events,
+            schemaVersion: 1,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+      return {
+        ok: true,
+        goalId,
+        planId,
+        type: goalType,
+        checkinEventId,
+      };
     }
 
     return { ok: false, error: "unsupported_op" };
