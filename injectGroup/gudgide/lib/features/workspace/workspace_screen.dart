@@ -2,6 +2,7 @@ import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -14,6 +15,7 @@ import 'package:gudgide/features/workspace/workspace_focus.dart';
 import 'package:gudgide/features/workspace/workspace_goals_section.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/features/workspace/workspace_notes_section.dart';
+import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
@@ -133,96 +135,29 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   Future<void> _addTask() async {
-    final titleCtrl = TextEditingController();
-    var due = DateTime(
-      _selectedDay.year,
-      _selectedDay.month,
-      _selectedDay.day,
-      12,
-    );
-    final saved = await showDialog<bool>(
+    // Why: same near-full-height edge-to-edge sheet as Documents “Add other”.
+    final draft = await showWorkspaceTallSheet<_AddTaskDraft>(
       context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setLocal) {
-            return AlertDialog(
-              title: const Text('Add task'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleCtrl,
-                    maxLength: 120,
-                    buildCounter: nearLimitCounter,
-                    decoration: const InputDecoration(
-                      labelText: 'Title',
-                      hintText: 'e.g. Book TB test',
-                    ),
-                    autofocus: true,
-                  ),
-                  const SizedBox(height: 12),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Date and time'),
-                    subtitle: Text(
-                      '${due.year}-${due.month.toString().padLeft(2, '0')}-${due.day.toString().padLeft(2, '0')} '
-                      '${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
-                    ),
-                    trailing: const AppIcon(GudgideIcon.event),
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: ctx,
-                        initialDate: due,
-                        firstDate: DateTime(DateTime.now().year - 1),
-                        lastDate: DateTime(DateTime.now().year + 5),
-                      );
-                      if (date == null || !ctx.mounted) return;
-                      final time = await showTimePicker(
-                        context: ctx,
-                        initialTime: TimeOfDay.fromDateTime(due),
-                      );
-                      if (!ctx.mounted) return;
-                      setLocal(() {
-                        due = DateTime(
-                          date.year,
-                          date.month,
-                          date.day,
-                          time?.hour ?? 12,
-                          time?.minute ?? 0,
-                        );
-                      });
-                    },
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (ctx) => _AddTaskSheet(
+        initialDue: DateTime(
+          _selectedDay.year,
+          _selectedDay.month,
+          _selectedDay.day,
+          12,
+        ),
+      ),
     );
-    final title = titleCtrl.text.trim();
-    titleCtrl.dispose();
-    if (saved != true || title.isEmpty || !mounted) return;
+    if (draft == null || !mounted) return;
     try {
       await _service.addManualEvent(
         session: session,
-        title: title,
-        dueAt: due,
+        title: draft.title,
+        dueAt: draft.due,
       );
       if (!mounted) return;
       setState(() {
-        _selectedDay = DateTime(due.year, due.month, due.day);
-        _month = DateTime(due.year, due.month);
+        _selectedDay = DateTime(draft.due.year, draft.due.month, draft.due.day);
+        _month = DateTime(draft.due.year, draft.due.month);
       });
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Task added to your calendar.')),
@@ -238,50 +173,26 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   Future<void> _setTarget() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final draft = await showWorkspaceTallSheet<_RelocationTargetDraft>(
       context: context,
-      initialDate: session.journey?.targetArrivalAt ??
-          DateTime(now.year, now.month + 6, 1),
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: DateTime(now.year + 5),
-      helpText: 'Target arrival / intake date',
-    );
-    if (picked == null || !mounted) return;
-    final labelCtrl = TextEditingController(
-      text: session.journey?.targetRelocationLabel ?? 'September intake',
-    );
-    final label = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Relocation target'),
-        content: TextField(
-          controller: labelCtrl,
-          maxLength: 60,
-          buildCounter: nearLimitCounter,
-          decoration: const InputDecoration(
-            labelText: 'Label',
-            hintText: 'e.g. UK September intake',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, labelCtrl.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (ctx) => _RelocationTargetSheet(
+        initialArrival: session.journey?.targetArrivalAt ??
+            DateTime(now.year, now.month + 6, 1),
+        initialLabel:
+            session.journey?.targetRelocationLabel ?? 'September intake',
       ),
     );
-    labelCtrl.dispose();
-    if (label == null || !mounted) return;
+    if (draft == null || !mounted) return;
     try {
       await _service.setTargetArrival(
         session: session,
-        arrivalAt: DateTime.utc(picked.year, picked.month, picked.day, 12),
-        label: label.isEmpty ? null : label,
+        arrivalAt: DateTime.utc(
+          draft.arrival.year,
+          draft.arrival.month,
+          draft.arrival.day,
+          12,
+        ),
+        label: draft.label.isEmpty ? null : draft.label,
       );
       await _service.ensureMonthAndMirrorJourney(session, month: _month);
       if (!mounted) return;
@@ -744,6 +655,290 @@ class _WorkspaceSectionBottomBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AddTaskDraft {
+  const _AddTaskDraft({required this.title, required this.due});
+
+  final String title;
+  final DateTime due;
+}
+
+/// Calendar + form — chrome matches Documents “Add other” / Goals create.
+class _AddTaskSheet extends StatefulWidget {
+  const _AddTaskSheet({required this.initialDue});
+
+  final DateTime initialDue;
+
+  @override
+  State<_AddTaskSheet> createState() => _AddTaskSheetState();
+}
+
+class _AddTaskSheetState extends State<_AddTaskSheet> {
+  late final TextEditingController _title;
+  late DateTime _due;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = TextEditingController();
+    _due = widget.initialDue;
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  String _formatDue(DateTime due) {
+    final y = due.year.toString().padLeft(4, '0');
+    final m = due.month.toString().padLeft(2, '0');
+    final d = due.day.toString().padLeft(2, '0');
+    final h = due.hour.toString().padLeft(2, '0');
+    final min = due.minute.toString().padLeft(2, '0');
+    return '$y-$m-$d $h:$min';
+  }
+
+  Future<void> _pickDue() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _due,
+      firstDate: DateTime(DateTime.now().year - 1),
+      lastDate: DateTime(DateTime.now().year + 5),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_due),
+    );
+    if (!mounted) return;
+    setState(() {
+      _due = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time?.hour ?? 12,
+        time?.minute ?? 0,
+      );
+    });
+  }
+
+  void _submit() {
+    final title = _title.text.trim();
+    if (title.isEmpty) {
+      setState(() => _error = 'Enter a title for this task.');
+      return;
+    }
+    Navigator.pop(context, _AddTaskDraft(title: title, due: _due));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            'Add task',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              Text(
+                'Add a personal reminder to your Workspace calendar. It stays '
+                'even when you refresh Journey deadlines.',
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 20),
+              if (_error != null) ...[
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextField(
+                controller: _title,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: 120,
+                buildCounter: nearLimitCounter,
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  hintText: 'e.g. Book TB test',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Date and time'),
+                subtitle: Text(_formatDue(_due)),
+                trailing: const AppIcon(GudgideIcon.event),
+                onTap: _pickDue,
+              ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: _submit,
+              child: const Text('Save task'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RelocationTargetDraft {
+  const _RelocationTargetDraft({
+    required this.arrival,
+    required this.label,
+  });
+
+  final DateTime arrival;
+  final String label;
+}
+
+/// Arrival flag form — same tall-sheet chrome as Add task / Add other.
+class _RelocationTargetSheet extends StatefulWidget {
+  const _RelocationTargetSheet({
+    required this.initialArrival,
+    required this.initialLabel,
+  });
+
+  final DateTime initialArrival;
+  final String initialLabel;
+
+  @override
+  State<_RelocationTargetSheet> createState() => _RelocationTargetSheetState();
+}
+
+class _RelocationTargetSheetState extends State<_RelocationTargetSheet> {
+  late final TextEditingController _label;
+  late DateTime _arrival;
+
+  @override
+  void initState() {
+    super.initState();
+    _label = TextEditingController(text: widget.initialLabel);
+    final a = widget.initialArrival;
+    _arrival = DateTime(a.year, a.month, a.day);
+  }
+
+  @override
+  void dispose() {
+    _label.dispose();
+    super.dispose();
+  }
+
+  String _formatArrival(DateTime day) {
+    final y = day.year.toString().padLeft(4, '0');
+    final m = day.month.toString().padLeft(2, '0');
+    final d = day.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  Future<void> _pickArrival() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _arrival.isBefore(DateTime(now.year, now.month, now.day))
+          ? DateTime(now.year, now.month, now.day)
+          : _arrival,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 5),
+      helpText: 'Target arrival / intake date',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _arrival = DateTime(picked.year, picked.month, picked.day);
+    });
+  }
+
+  void _submit() {
+    Navigator.pop(
+      context,
+      _RelocationTargetDraft(
+        arrival: _arrival,
+        label: _label.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            'Relocation target',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              Text(
+                'Set the arrival or intake date your Workspace calendar plans '
+                'toward. Changing it rebuilds rule-based deadlines.',
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Target date'),
+                subtitle: Text(_formatArrival(_arrival)),
+                trailing: const AppIcon(GudgideIcon.flag),
+                onTap: _pickArrival,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _label,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: 60,
+                buildCounter: nearLimitCounter,
+                decoration: const InputDecoration(
+                  labelText: 'Label',
+                  hintText: 'e.g. UK September intake',
+                  border: OutlineInputBorder(),
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: _submit,
+              child: const Text('Save target'),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
