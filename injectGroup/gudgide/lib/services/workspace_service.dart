@@ -406,13 +406,14 @@ class WorkspaceService {
   Future<WorkspaceNote> createNote(String rawBody) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
-    final masked = maskWorkspacePii(rawBody.trim());
-    if (masked.isEmpty) throw ArgumentError('Note body is empty');
+    // Why: Notes is a private owner-only space — keep personal details (unlike public chat).
+    final body = rawBody.trim();
+    if (body.isEmpty) throw ArgumentError('Note body is empty');
     final id = _uuid.v4();
     final note = WorkspaceNote(
       id: id,
-      body: masked,
-      piiRedacted: masked != rawBody.trim(),
+      body: body,
+      piiRedacted: false,
       createdAt: DateTime.now().toUtc(),
       updatedAt: DateTime.now().toUtc(),
     );
@@ -431,10 +432,10 @@ class WorkspaceService {
   }) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
-    final masked = maskWorkspacePii(draftText.trim());
+    final body = draftText.trim();
     final callable = _functions.httpsCallable('organizeWorkspaceNote');
     final result = await callable.call(<String, dynamic>{
-      'draftText': masked,
+      'draftText': body,
       'noteId': ?noteId,
     });
     final data = Map<String, dynamic>.from(result.data as Map? ?? {});
@@ -445,10 +446,10 @@ class WorkspaceService {
     }
     return WorkspaceNote(
       id: id,
-      body: '${data['body'] ?? masked}',
+      body: '${data['body'] ?? body}',
       topic: data['topic'] as String?,
       tags: (data['tags'] as List?)?.map((e) => '$e').toList() ?? const [],
-      piiRedacted: true,
+      piiRedacted: false,
     );
   }
 

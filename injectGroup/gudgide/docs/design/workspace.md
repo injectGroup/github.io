@@ -133,8 +133,8 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 
 ## Security / ISO
 
-1. Client regex-masks obvious CC / passport patterns before any note write.
-2. Callable `organizeWorkspaceNote` (Gemini Flash) re-redacts, tags, extracts URLs; durable body is sanitized.
+1. **Workspace Notes are private (owner-only).** Personal details are kept — PII stripping belongs to **public community chat**, not the scratchpad.
+2. Callable `organizeWorkspaceNote` (Gemini Flash) tags topics and extracts URLs; it must **not** redact personal details from private notes.
 3. Clients may update `workspaceMeta` target fields only; **cannot** write `consistencyStreak`, `streakPaused`, `criticalMissCount`, `fallingBehindAt`.
 4. Document uploads go through Admin callable `uploadWorkspaceDocument` (EXIF strip / size discipline); owner-only Firestore on `workspaceDocuments`.
 5. Offline: Firestore persistence (already enabled in `main.dart`).
@@ -144,7 +144,7 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 | Callable | Role |
 | --- | --- |
 | `rebuildWorkspaceCalendar` | Merge Journey tasks + rule lead times into month docs; mark missed; update momentum meta |
-| `organizeWorkspaceNote` | Flash: topic, tags, PII redact, link list; write/return sanitized note |
+| `organizeWorkspaceNote` | Flash: topic, tags, link list; keep personal details (private notes) |
 | `applyWorkspaceAction` | Confirm or discard a pending AI Workspace proposal |
 | `uploadWorkspaceDocument` | Store bytes under `users/{uid}/workspaceDocs/{docId}/…`; upsert Firestore row |
 | `checkWorkspaceDocumentConsistency` | Plus-gated Flash: name/DOB/ID diffs only — never “approved” |

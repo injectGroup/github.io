@@ -307,23 +307,24 @@ function hashCode(str) {
 }
 
 /**
- * Organize note with Gemini Flash: topic, tags, PII redact, links.
+ * Organize private note with Gemini Flash: topic, tags, links.
+ * Why: Workspace Notes is owner-only — keep personal details (public chat redacts).
  */
 async function organizeWorkspaceNote(
   db,
   uid,
   { draftText, noteId, useModel = true }
 ) {
-  const masked = maskPii(draftText);
+  const original = String(draftText || "").trim();
   let topic = null;
   let tags = [];
-  let body = masked;
+  let body = original;
   let usedModel = false;
 
-  // Why: members without AI allowance still get PII redaction and links;
-  // only the Gemini tidy-up is skipped.
+  // Why: without AI allowance still get topic heuristic + link extract.
   const applyHeuristic = () => {
-    const firstLine = masked.split("\n").find((l) => l.trim()) || "Research note";
+    const firstLine =
+      original.split("\n").find((l) => l.trim()) || "Research note";
     topic = firstLine.slice(0, 80);
     tags = ["research"];
   };
@@ -337,12 +338,11 @@ async function organizeWorkspaceNote(
     const model = process.env.VERTEX_MODEL || "gemini-3.8-flash";
     const ai = new GoogleGenAI({ vertexai: true, project, location });
     const prompt =
-      "Organize this relocation research note. Return JSON only: " +
+      "Organize this private relocation research note. Return JSON only: " +
       '{"topic":string,"tags":string[],"body":string}. ' +
-      "Remove any remaining personal details (passport, card, phone, email, national ID) " +
-      "using plain placeholders like [personal detail removed]. " +
-      "Keep useful facts. Text:\n" +
-      masked.slice(0, 4000);
+      "Keep the member's personal details exactly (phone, email, passport, names, IDs) — " +
+      "this is their private scratchpad, not public chat. Tidy structure only; keep useful facts. Text:\n" +
+      original.slice(0, 4000);
     const resp = await ai.models.generateContent({
       model,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -357,7 +357,7 @@ async function organizeWorkspaceNote(
       tags = Array.isArray(parsed.tags)
         ? parsed.tags.map((t) => String(t).slice(0, 40)).slice(0, 8)
         : [];
-      body = maskPii(String(parsed.body || masked));
+      body = String(parsed.body || original);
       usedModel = true;
     }
   } catch (err) {
@@ -385,7 +385,7 @@ async function organizeWorkspaceNote(
     topic,
     tags,
     links,
-    piiRedacted: true,
+    piiRedacted: false,
     organizedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     createdAt: new Date().toISOString(),
@@ -513,8 +513,9 @@ async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
       : undefined;
   const payload = {
     title: args.title != null ? String(args.title).slice(0, 200) : undefined,
+    // Why: note body stays unmasked — private scratchpad; public chat still redacts.
     body:
-      args.body != null ? maskPii(String(args.body).slice(0, 8000)) : undefined,
+      args.body != null ? String(args.body).slice(0, 8000) : undefined,
     dueAt: args.dueAt != null ? String(args.dueAt).slice(0, 40) : undefined,
     eventId: args.eventId != null ? String(args.eventId).slice(0, 80) : undefined,
     noteId: args.noteId != null ? String(args.noteId).slice(0, 80) : undefined,
@@ -676,9 +677,9 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
         return { ok: true, noteId, deleted: true };
       }
       if (op === "add_note") {
-        const body = maskPii(String(payload.body || "").trim());
+        const body = String(payload.body || "").trim();
         if (!body) return { ok: false, error: "body_required" };
-        // Why: every AI/Journey note runs Organize (topic, tags, links, re-redact).
+        // Why: Organize tags/links only — private notes keep personal details.
         const organized = await organizeWorkspaceNote(db, uid, {
           draftText: body,
           noteId: payload.noteId || undefined,
@@ -699,8 +700,8 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
         updatedAt: new Date().toISOString(),
       };
       if (payload.body != null) {
-        patch.body = maskPii(String(payload.body));
-        patch.piiRedacted = true;
+        patch.body = String(payload.body);
+        patch.piiRedacted = false;
       }
       if (payload.topic != null) patch.topic = payload.topic;
       if (payload.tags != null) patch.tags = payload.tags;

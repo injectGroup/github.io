@@ -152,7 +152,7 @@ const SECTIONS = [
     id: "workspace.notes",
     menu: "Workspace",
     title: "Smart Notes",
-    whyItExists: "Research scratchpad — Journey chat saves durable research here; paste/save also auto-tags and redacts PII.",
+    whyItExists: "Private research scratchpad — Journey chat can save durable research here; paste/save auto-tags topics. Personal details stay (unlike public chat).",
     howToUse: "On Workspace, open Notes. Journey discussion adds research automatically; or paste text and Save.",
   },
   {

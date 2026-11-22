@@ -309,11 +309,11 @@ abstract final class AppNavCatalog {
       menu: 'Workspace',
       title: 'Smart Notes',
       whyItExists:
-          'Notes hold research, links, and scratch thoughts with privacy redaction '
-          'and paste-and-organise help.',
+          'Private research scratchpad for links and scratch thoughts — personal '
+          'details stay (unlike public chat). Journey can save notes here automatically.',
       howToUse:
-          'On Workspace, open the Notes section. Add or paste text into the research '
-          'scratchpad. Personal details are stripped before save where the tool applies.',
+          'On Workspace, open the Notes section. Paste or Save into the scratchpad '
+          '(topics are tagged on save). Public community chat still strips personal details.',
       tabIndex: 3,
       open: AppNavOpen.notes,
     ),

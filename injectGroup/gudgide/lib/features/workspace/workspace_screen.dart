@@ -405,9 +405,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             const AppSectionIntro(
               title: 'Notes',
               child: Text(
-                'Research from Journey chat lands here automatically. '
-                'Paste or Save anytime — topics are tagged and personal '
-                'details removed on save.',
+                'Your private research space — personal details stay here. '
+                'Journey chat saves useful notes automatically; Paste or Save '
+                'anytime (topics are tagged on save). Public chat still strips '
+                'personal details.',
               ),
             ),
             const SizedBox(height: 8),

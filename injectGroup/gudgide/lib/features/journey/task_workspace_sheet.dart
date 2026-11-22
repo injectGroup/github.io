@@ -1586,7 +1586,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Saved to Workspace → Notes (tagged, personal details removed).',
+            'Saved to Workspace → Notes (private — your details stay).',
           ),
         ),
       );

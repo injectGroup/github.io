@@ -20,7 +20,7 @@
 | AI opens the site and fills it in for the member | **Not at launch.** Build a guided co-pilot; gate autonomous filling per service | Terms of service, security, legal, and platform limits — see section 4 |
 | Store the site username **and password** on the profile, visible to admin | **No** | Account-takeover and insider risk; see section 6 |
 | Store what was done, reference numbers, receipts | **Yes** | Safe, useful, auditable |
-| Help the member write a note of what was done | **Yes**, reuse Workspace notes | Already built, already PII-masked |
+| Help the member write a note of what was done | **Yes**, reuse Workspace notes | Already built; notes are private (personal details kept) |
 
 ## 1. Saved for later (the pause)
 
@@ -125,7 +125,7 @@ Reuse `users/{uid}/workspaceNotes` (see workspace.md).
 
 - At the end of each application, the AI drafts a "What we did" note from the activity log: service, dates, steps done, reference number if recorded, what is still to do.
 - Default to **propose then confirm** (the existing `propose_workspace_action` behaviour). The member edits and saves.
-- Existing PII masking applies (client regex plus `organizeWorkspaceNote` re-redaction). Passwords and full ID numbers must never reach a note.
+- Workspace Notes are private — personal details may stay. Prefer not to store passwords in notes; public community chat still strips personal details.
 
 ## 8. Physical steps
 

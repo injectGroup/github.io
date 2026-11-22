@@ -67,9 +67,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
       _body.clear();
       messenger.showSnackBar(
         const SnackBar(
-          content: Text(
-            'Note saved. Topics tagged and personal details removed.',
-          ),
+          content: Text('Note saved. Topics tagged for your private scratchpad.'),
         ),
       );
     } catch (e) {
@@ -186,7 +184,7 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
             Expanded(
               child: IconButton.filledTonal(
                 onPressed: _busy ? null : _save,
-                tooltip: 'Save (auto-tags and removes personal details)',
+                tooltip: 'Save (auto-tags topics)',
                 style: IconButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -244,8 +242,8 @@ class _EmptyNotes extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Journey discussion saves useful research here automatically. '
-            'You can also paste below — Save tags topics and strips personal details.',
+            'This is your private scratchpad — personal details stay. '
+            'Journey discussion saves useful research here; paste below to add more.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
