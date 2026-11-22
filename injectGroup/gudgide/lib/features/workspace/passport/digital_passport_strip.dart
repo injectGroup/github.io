@@ -44,16 +44,26 @@ class DigitalPassportStrip extends StatelessWidget {
                 style: GudGideChromeText.description(context),
               ),
               const SizedBox(height: 12),
-              _NationalityRow(
-                nationality: DigitalPassportNationality.gb,
-                books: gb,
-                service: service,
-              ),
-              const SizedBox(height: 14),
-              _NationalityRow(
-                nationality: DigitalPassportNationality.ng,
-                books: ng,
-                service: service,
+              // Why: UK and Nigeria should read as one peer band, not stacked sections.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _NationalityColumn(
+                      nationality: DigitalPassportNationality.gb,
+                      books: gb,
+                      service: service,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _NationalityColumn(
+                      nationality: DigitalPassportNationality.ng,
+                      books: ng,
+                      service: service,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -63,8 +73,8 @@ class DigitalPassportStrip extends StatelessWidget {
   }
 }
 
-class _NationalityRow extends StatelessWidget {
-  const _NationalityRow({
+class _NationalityColumn extends StatelessWidget {
+  const _NationalityColumn({
     required this.nationality,
     required this.books,
     required this.service,
@@ -112,7 +122,9 @@ class _NationalityRow extends StatelessWidget {
                 DigitalPassportCoverThumb(
                   nationality: book.nationality,
                   label: book.label.isEmpty
-                      ? (book.isFullySample ? 'Sample' : '${book.uploadedPageCount}p')
+                      ? (book.isFullySample
+                          ? 'Sample'
+                          : '${book.uploadedPageCount}p')
                       : book.label,
                   onTap: () => DigitalPassportScreen.open(
                     context,
@@ -120,7 +132,7 @@ class _NationalityRow extends StatelessWidget {
                     passportId: book.id,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
               ],
               _AddPassportChip(
                 nationality: nationality,

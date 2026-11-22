@@ -27,17 +27,15 @@ Until the member uploads images, each book is a **framework sample** that mirror
 
 ```
 Workspace → Documents → Travel segment
-  ├── Passports (top of Travel list)
-  │     ├── United Kingdom
-  │     │     ├── [passport cover thumb] … [+ Add passport]
-  │     └── Nigeria
-  │           ├── [passport cover thumb] … [+ Add passport]
+  ├── Passports (top of Travel list) — UK | Nigeria side by side
+  │     ├── United Kingdom · [covers…] [+ Add]
+  │     └── Nigeria · [covers…] [+ Add]
   └── Existing Travel checklist rows (itinerary, visas, …)
 ```
 
 | Surface | Behaviour |
 | --- | --- |
-| Travel strip | Passport-shaped covers (~ICAO booklet proportion). Tap → passport own page. |
+| Travel strip | UK and Nigeria columns **side by side**; passport-shaped covers (~ICAO booklet proportion). Tap → passport own page. |
 | Passport page | Title = nationality + optional label; mode switch **Pages \| Flip book**; upload guidance card |
 | Pages mode | Ordered page slots; sample art until `downloadUrl` set; tap → full-screen view / Replace |
 | Flip book | Gesture flip through slots; orientation toggle Horizontal / Vertical (device landscape may prefer horizontal open-book) |
