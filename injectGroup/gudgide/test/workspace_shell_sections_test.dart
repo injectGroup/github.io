@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/app_nav_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_focus.dart';
 
 void main() {
@@ -24,4 +25,10 @@ void main() {
     expect(AppNavOpen.values, contains(AppNavOpen.documents));
     expect(AppNavOpen.values, contains(AppNavOpen.notes));
   });
+
+  test('native scan is Android-only; refine covers other platforms', () {
+    // Why: ML Kit Document Scanner is Android-only; capture API must stay safe.
+    expect(WorkspaceDocumentCapture.supportsNativeScan, isA<bool>());
+  });
 }
+

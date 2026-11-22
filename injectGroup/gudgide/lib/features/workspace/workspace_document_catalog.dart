@@ -75,22 +75,18 @@ WorkspaceDocSection defaultSegmentForPathway(MigrationPathway? pathway) {
   };
 }
 
-/// Segments visible for this pathway (always includes All + Shared + Travel).
+/// Segments always available — views over one vault (not separate stores).
+///
+/// Why: members keep Student/Work papers even when pathway shifts; filtering
+/// is by tag, not by upload origin.
 List<WorkspaceDocSection> visibleSegmentsForPathway(MigrationPathway? pathway) {
-  final out = <WorkspaceDocSection>[
+  return const [
     WorkspaceDocSection.all,
     WorkspaceDocSection.shared,
+    WorkspaceDocSection.student,
+    WorkspaceDocSection.work,
+    WorkspaceDocSection.travel,
   ];
-  if (pathway == MigrationPathway.students) {
-    out.add(WorkspaceDocSection.student);
-  }
-  if (pathway == MigrationPathway.workers ||
-      pathway == MigrationPathway.innovator ||
-      pathway == MigrationPathway.temporaryReligious) {
-    out.add(WorkspaceDocSection.work);
-  }
-  out.add(WorkspaceDocSection.travel);
-  return out;
 }
 
 /// Map Journey `submit_file` task ids → checklist item ids (same vault, two doors).
@@ -260,14 +256,14 @@ abstract final class WorkspaceDocumentCatalog {
     ),
   ];
 
+  /// Checklist for the member. Corridor still filters locality (NIN vs UK ID);
+  /// pathway no longer hides Student/Work tags — those stay reachable as vault views.
   static List<WorkspaceDocCatalogItem> forMember({
     MigrationPathway? pathway,
     Corridor? corridor,
   }) {
     return all
-        .where(
-          (i) => i.matchesPathway(pathway) && i.matchesCorridor(corridor),
-        )
+        .where((i) => i.matchesCorridor(corridor))
         .toList(growable: false);
   }
 

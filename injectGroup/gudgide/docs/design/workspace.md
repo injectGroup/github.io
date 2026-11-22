@@ -56,11 +56,11 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 | --- | --- |
 | All | Always |
 | Shared | Always (identity / status papers) |
-| Student | Pathway `students` |
-| Work | Pathway `workers` \| `innovator` \| `temporaryReligious` |
-| Travel | Relocating / visiting pathways (incl. visitors, ancestryYms, britishCitizen, family, asylum, other) |
+| Student | Always (view over one vault) |
+| Work | Always (view over one vault) |
+| Travel | Always |
 
-Default segment = Student or Work when that is the member’s pathway; else Shared.
+Default segment = Student or Work when that is the member’s pathway; else Shared. Uploads from Journey, Profile, or Documents stay in the same vault and appear in Ready (list or grid) with full-screen view + system share.
 
 A passport may appear under Student, Work, and Travel via **tags** — never duplicate uploads.
 

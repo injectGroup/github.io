@@ -32,6 +32,9 @@ dependencies:
   qr_flutter: ^4.1.0
   web: ^1.1.1
   in_app_purchase: ^3.3.1
+  share_plus: ^13.3.1
+  google_mlkit_document_scanner: ^0.7.2
+  http: ^1.6.0
 
 # Why: ios_liquid_glass also depends on liquid_glass_easy — pin the same
 # vendored build so selection glass does not fade after travel.

@@ -8,11 +8,11 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>gudgide uses your location only while you use the app — for sign-up guidance, Discover near-me results, and Find me on the address form. We do not track you in the background. You can decline and set your country or address yourself.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>gudgide uses the camera so you can photograph identity documents to unlock community chat, and attach photos to your profile and journey workspace tasks.</string>
+	<string>gudgide uses the camera so you can photograph identity documents, scan papers into your Workspace Documents vault, and attach photos to your profile and journey tasks.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>gudgide needs photo library access so you can choose identity document images to unlock community chat, and images for your profile and journey workspace evidence.</string>
+	<string>gudgide needs photo library access so you can choose identity document images, add papers to your Workspace Documents vault, and attach images for profile and journey evidence.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>gudgide may save images you capture for identity checks or journey workspace tasks back to your photo library when you choose.</string>
+	<string>gudgide may save images you capture for identity checks, your Documents vault, or journey workspace tasks back to your photo library when you choose.</string>
 	<!-- Why: wireless Flutter debug discovers the Dart VM Service via mDNS; without these
 	     keys iOS may never prompt for Local Network and `flutter run` stalls after install. -->
 	<key>NSLocalNetworkUsageDescription</key>

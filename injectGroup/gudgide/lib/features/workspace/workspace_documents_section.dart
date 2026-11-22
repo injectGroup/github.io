@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -7,7 +9,10 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_document_refine_screen.dart';
+import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -37,6 +42,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   Map<String, dynamic>? _checkResult;
   bool _checking = false;
   bool _uploading = false;
+  bool _readyGrid = true;
   final _needsAttentionKey = GlobalKey();
 
   SessionState get session => widget.session;
@@ -74,7 +80,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         byChecklist[d.checklistItemId] = d;
       }
     }
-    return catalog.map((item) {
+    final rows = catalog.map((item) {
       final doc = byChecklist[item.id];
       final viaProfile = _profileSatisfies(item, session.profile);
       if (doc != null) {
@@ -99,6 +105,69 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         status: WorkspaceChecklistStatus.missing,
       );
     }).toList();
+
+    // Why: Journey / other uploads may land with unknown checklist ids — still
+    // show them in Ready so one vault connects every upload origin.
+    final known = rows.map((r) => r.item.id).toSet();
+    for (final d in docs) {
+      if (d.checklistItemId.isNotEmpty && known.contains(d.checklistItemId)) {
+        continue;
+      }
+      if (!d.hasFile) continue;
+      rows.add(
+        WorkspaceChecklistRow(
+          item: WorkspaceDocCatalogItem(
+            id: d.checklistItemId.isEmpty ? d.id : d.checklistItemId,
+            title: d.title.isEmpty ? 'Uploaded document' : d.title,
+            sectionTags: d.sectionTags
+                .map(
+                  (t) => WorkspaceDocSection.values.firstWhere(
+                    (s) => s.tag == t,
+                    orElse: () => WorkspaceDocSection.shared,
+                  ),
+                )
+                .toList(),
+            hint: 'Saved from another part of the app into this vault.',
+          ),
+          status: d.status == WorkspaceDocumentStatus.needsRecheck
+              ? WorkspaceChecklistStatus.needsRecheck
+              : WorkspaceChecklistStatus.uploaded,
+          document: d,
+        ),
+      );
+    }
+    return rows;
+  }
+
+  String? _profileUrl(WorkspaceDocProfileLink link) {
+    final p = session.profile;
+    return switch (link) {
+      WorkspaceDocProfileLink.passport => p.passportImageUrl,
+      WorkspaceDocProfileLink.nin => p.ninImageUrl,
+      WorkspaceDocProfileLink.ukId => p.ukIdImageUrl,
+    };
+  }
+
+  String? _previewUrl(WorkspaceChecklistRow row) =>
+      WorkspaceDocumentViewerScreen.previewUrlFor(
+        row: row,
+        profileUrl: _profileUrl,
+      );
+
+  Future<void> _openReady(WorkspaceChecklistRow row) async {
+    final url = _previewUrl(row);
+    if (url == null) {
+      await _addDocument(preferred: row.item);
+      return;
+    }
+    if (!mounted) return;
+    await WorkspaceDocumentViewerScreen.open(
+      context,
+      title: row.item.title,
+      imageUrl: url,
+      subtitle: row.item.sectionTags.map((e) => e.label).join(' · '),
+      onReplace: () => _addDocument(preferred: row.item),
+    );
   }
 
   List<WorkspaceChecklistRow> _filtered(List<WorkspaceChecklistRow> rows) {
@@ -175,50 +244,89 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     }
     if (!mounted) return;
 
-    final source = await showModalBottomSheet<ImageSource>(
+    final captureKind = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const ListTile(
+              title: Text('Upload document'),
+              subtitle: Text(
+                'Scan with edge detection when available, or refine a photo.',
+              ),
+            ),
+            if (WorkspaceDocumentCapture.supportsNativeScan)
+              ListTile(
+                leading: const AppIcon(GudgideIcon.camera, size: 22),
+                title: const Text('Scan document'),
+                subtitle: const Text(
+                  'Google edge detect, crop, and filters',
+                ),
+                onTap: () => Navigator.pop(ctx, 'scan'),
+              ),
             ListTile(
-              leading: const AppIcon(GudgideIcon.upload, size: 22),
+              leading: const AppIcon(GudgideIcon.camera, size: 22),
               title: const Text('Take photo'),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              subtitle: const Text('Then trim, rotate, and enhance'),
+              onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
-              leading: const AppIcon(GudgideIcon.uploadFile, size: 22),
+              leading: const AppIcon(GudgideIcon.image, size: 22),
               title: const Text('Choose from gallery'),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              subtitle: const Text('Then trim, rotate, and enhance'),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
             ),
           ],
         ),
       ),
     );
-    if (source == null || !mounted) return;
+    if (captureKind == null || !mounted) return;
 
     setState(() => _uploading = true);
     final messenger = TopNoticeMessenger.of(context);
     try {
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 2000,
-        imageQuality: 85,
-      );
-      if (picked == null) {
+      WorkspaceDocCaptureResult? captured;
+      if (captureKind == 'scan') {
+        captured = await WorkspaceDocumentCapture.scanDocument();
+        // Why: if Play Services scan is cancelled, fall back to camera+refine.
+        captured ??= await WorkspaceDocumentCapture.pickImage(
+          ImageSource.camera,
+        );
+      } else if (captureKind == 'camera') {
+        captured = await WorkspaceDocumentCapture.pickImage(ImageSource.camera);
+      } else {
+        captured = await WorkspaceDocumentCapture.pickImage(
+          ImageSource.gallery,
+        );
+      }
+      if (captured == null) {
         if (mounted) setState(() => _uploading = false);
         return;
       }
-      final bytes = await picked.readAsBytes();
-      if (bytes.isEmpty) throw StateError('empty_file');
-      final existing = await _findExistingDoc(item.id);
+
+      Uint8List bytes = captured.bytes;
+      var fileName = captured.fileName;
+      // Native scan already refined; camera/gallery open the refine sheet.
+      if (captured.kind != WorkspaceDocCaptureKind.scan && mounted) {
+        setState(() => _uploading = false);
+        final refined = await WorkspaceDocumentRefineScreen.open(
+          context,
+          bytes: bytes,
+          title: 'Refine ${item.title}',
+        );
+        if (refined == null || !mounted) return;
+        bytes = refined;
+        fileName = '${item.id}_refined.png';
+        setState(() => _uploading = true);
+      }
+
       await service.uploadDocument(
         item: item,
         bytes: bytes,
-        fileName: picked.name,
-        contentType: 'image/jpeg',
-        replaceDocId: existing?.id,
+        fileName: fileName,
+        contentType: fileName.endsWith('.png') ? 'image/png' : 'image/jpeg',
       );
       if (!mounted) return;
       setState(() => _uploading = false);
@@ -252,12 +360,6 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         );
       }
     }
-  }
-
-  Future<WorkspaceDocument?> _findExistingDoc(String checklistItemId) async {
-    // Best-effort from latest stream snapshot via a one-shot watch is heavy;
-    // upload callable merges by checklist when replaceDocId is set from UI.
-    return null;
   }
 
   Future<void> _runConsistencyCheck() async {
@@ -572,30 +674,80 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                   for (final row in needsAttention)
                     _DocumentRow(
                       row: row,
+                      onOpen: row.status == WorkspaceChecklistStatus.missing
+                          ? () => _addDocument(preferred: row.item)
+                          : () => _openReady(row),
                       onAdd: () => _addDocument(preferred: row.item),
-                      onOpenProfile: row.satisfiedByProfile
-                          ? () => AppNavController.active
-                              ?.open(context, 'profile.home')
-                          : null,
                     ),
                 ],
                 if (ready.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                    child: Text(
-                      'Ready',
-                      style: GudGideChromeText.sectionTitle(context),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Ready',
+                            style: GudGideChromeText.sectionTitle(context),
+                          ),
+                        ),
+                        SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment<bool>(
+                              value: true,
+                              icon: Icon(Icons.grid_view_rounded, size: 18),
+                              tooltip: 'Grid',
+                            ),
+                            ButtonSegment<bool>(
+                              value: false,
+                              icon: Icon(Icons.view_list_rounded, size: 18),
+                              tooltip: 'List',
+                            ),
+                          ],
+                          selected: {_readyGrid},
+                          onSelectionChanged: (s) =>
+                              setState(() => _readyGrid = s.first),
+                          style: const ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  for (final row in ready)
-                    _DocumentRow(
-                      row: row,
-                      onAdd: () => _addDocument(preferred: row.item),
-                      onOpenProfile: row.satisfiedByProfile
-                          ? () => AppNavController.active
-                              ?.open(context, 'profile.home')
-                          : null,
-                    ),
+                  if (_readyGrid)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: ready.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 0.78,
+                        ),
+                        itemBuilder: (context, i) {
+                          final row = ready[i];
+                          return _ReadyGridTile(
+                            row: row,
+                            previewUrl: _previewUrl(row),
+                            onOpen: () => _openReady(row),
+                            onReplace: () =>
+                                _addDocument(preferred: row.item),
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    for (final row in ready)
+                      _DocumentRow(
+                        row: row,
+                        onOpen: () => _openReady(row),
+                        onAdd: () => _addDocument(preferred: row.item),
+                      ),
                 ],
                 if (filtered.isEmpty)
                   Padding(
@@ -614,10 +766,10 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                   child: AppSectionCard(
                     title: 'How this vault works',
                     child: Text(
-                      'One store for your papers — Shared, Student, Work, and Travel '
-                      'are views, not separate folders. Journey file steps save into '
-                      'the same vault. Consistency checks compare names and dates you '
-                      'record; they never approve a government document.',
+                      'One store for your papers — All, Shared, Student, Work, and Travel '
+                      'are views over the same vault. Journey, Profile, and Documents '
+                      'uploads connect here. Open Ready items full screen to share. '
+                      'Consistency checks never approve a government document.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ),
@@ -638,16 +790,95 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   }
 }
 
+class _ReadyGridTile extends StatelessWidget {
+  const _ReadyGridTile({
+    required this.row,
+    required this.previewUrl,
+    required this.onOpen,
+    required this.onReplace,
+  });
+
+  final WorkspaceChecklistRow row;
+  final String? previewUrl;
+  final VoidCallback onOpen;
+  final VoidCallback onReplace;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: previewUrl == null
+                  ? ColoredBox(
+                      color: scheme.surfaceContainerHighest,
+                      child: const Center(
+                        child: AppIcon(GudgideIcon.document, size: 36),
+                      ),
+                    )
+                  : Image.network(
+                      previewUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => ColoredBox(
+                        color: scheme.surfaceContainerHighest,
+                        child: const Center(
+                          child: AppIcon(GudgideIcon.document, size: 36),
+                        ),
+                      ),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 4, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      row.item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Replace',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onReplace,
+                    icon: const AppIcon(GudgideIcon.upload, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _DocumentRow extends StatelessWidget {
   const _DocumentRow({
     required this.row,
     required this.onAdd,
-    this.onOpenProfile,
+    required this.onOpen,
   });
 
   final WorkspaceChecklistRow row;
   final VoidCallback onAdd;
-  final VoidCallback? onOpenProfile;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -666,9 +897,7 @@ class _DocumentRow extends StatelessWidget {
     return Material(
       color: scheme.surfaceContainerLowest,
       child: InkWell(
-        onTap: row.status == WorkspaceChecklistStatus.missing
-            ? onAdd
-            : (onOpenProfile ?? onAdd),
+        onTap: onOpen,
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
@@ -703,9 +932,7 @@ class _DocumentRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      row.item.sectionTags
-                          .map((e) => e.label)
-                          .join(' · '),
+                      row.item.sectionTags.map((e) => e.label).join(' · '),
                       style: GudGideChromeText.description(context),
                     ),
                     const SizedBox(height: 4),
