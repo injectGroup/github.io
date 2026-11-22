@@ -36,7 +36,10 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 | Day schedule | `WorkspaceSelectedDaySchedule` | Selected-day event chips under date numbers |
 | Falling behind | `AppSectionCard` (conditional) | Rescue CTA → `PlanScreen` |
 | Day AI | `WorkspaceDayChatPane` | Short day-scoped conversation (`surface: workspace`) |
-| Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Stat chips, Arrival target, Coming up, event tiles; red = missed |
+| Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Stat chips, Coming up, event tiles; red = missed |
+| Calendar actions | `WorkspaceScreen` bottom wrap | **Arrival target** (schedule anchor) · **Add task** (manual event) · Refresh timeline |
+
+**Add task:** member writes `source: manual` events (`manual_{id}`). `rebuildWorkspaceCalendar` merges journey + `ai_rule` rows and **preserves** existing manual events so Refresh / arrival-target rebuild does not wipe them.
 | Notes | Embedded Notes body (peer section) | List, editor, Paste & Organize |
 | Documents | `WorkspaceDocumentsSection` | Focus band · KPI tiles · primary actions · segment filter · full-bleed checklist rows |
 

@@ -7,16 +7,19 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/composer_draft_store.dart';
+import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 class _DayChatLine {
   const _DayChatLine({
@@ -50,6 +53,7 @@ class WorkspaceDayChatPane extends StatefulWidget {
 class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane>
     with WidgetsBindingObserver {
   final _rag = RagClient();
+  final _memberReports = MemberReportService();
   final _controller = TextEditingController();
   final _scroll = ScrollController();
   final Map<String, List<_DayChatLine>> _byDay = {};
@@ -158,6 +162,20 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane>
       '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}',
     );
     await ComposerDraftStore.save(key, _controller.text);
+  }
+
+  Future<void> _openAiReport(String replyText) async {
+    final sent = await AiReplyReportSheet.open(
+      context,
+      replyText: replyText,
+      reports: _memberReports,
+    );
+    if (!mounted || sent != true) return;
+    TopNoticeMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Thank you. The team will review this report.'),
+      ),
+    );
   }
 
   Future<void> _send() async {
@@ -399,6 +417,16 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane>
                                           color: chat.onAiBubble,
                                         ),
                                       ],
+                                      // Why: Apple 1.2 — Workspace AI must be reportable too.
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            _openAiReport(line.text),
+                                        icon: const AppIcon(
+                                          GudgideIcon.flag,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Report this reply'),
+                                      ),
                                     ],
                                   )
                                 : Text(

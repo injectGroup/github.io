@@ -166,6 +166,33 @@ async function rebuildWorkspaceCalendar(db, uid) {
     eventsByMonth.set(currentMonth, []);
   }
 
+  // Why: Refresh / setTargetArrival must not wipe member Add-task rows
+  // (source manual) or AI-proposed manuals already confirmed.
+  const monthIds = new Set(eventsByMonth.keys());
+  for (const mid of monthIds) {
+    const existingSnap = await db
+      .collection("users")
+      .doc(uid)
+      .collection("workspaceCalendar")
+      .doc(mid)
+      .get();
+    if (!existingSnap.exists) continue;
+    const prevEvents = Array.isArray(existingSnap.data()?.events)
+      ? existingSnap.data().events
+      : [];
+    const rebuilt = eventsByMonth.get(mid) || [];
+    const rebuiltIds = new Set(rebuilt.map((e) => e.id));
+    for (const ev of prevEvents) {
+      if (!ev || typeof ev !== "object") continue;
+      const source = String(ev.source || "");
+      const id = String(ev.id || "");
+      if (source !== "manual" || !id || rebuiltIds.has(id)) continue;
+      rebuilt.push(ev);
+      rebuiltIds.add(id);
+    }
+    eventsByMonth.set(mid, rebuilt);
+  }
+
   const batch = db.batch();
   let written = 0;
   for (const [mid, events] of eventsByMonth.entries()) {

@@ -434,6 +434,56 @@ class WorkspaceService {
     await _docsCol(uid).doc(docId).delete();
   }
 
+  /// Member-owned calendar row (Add task). Survives rebuild via server merge.
+  Future<WorkspaceCalendarEvent> addManualEvent({
+    required SessionState session,
+    required String title,
+    required DateTime dueAt,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) throw ArgumentError('Title is empty');
+    final due = dueAt.toUtc();
+    final monthId = WorkspaceMonthDoc.monthIdFor(due);
+    final ref = _monthRef(uid, monthId);
+    final event = WorkspaceCalendarEvent(
+      id: 'manual_${_uuid.v4().replaceAll('-', '').substring(0, 12)}',
+      title: trimmed,
+      dueAt: due,
+      source: WorkspaceEventSource.manual,
+      status: WorkspaceEventStatus.pending,
+      critical: false,
+      colorState: 'normal',
+    );
+    final snap = await ref.get();
+    final existing = <WorkspaceCalendarEvent>[];
+    if (snap.exists && snap.data() != null) {
+      final raw = snap.data()!['events'];
+      if (raw is List) {
+        for (final item in raw) {
+          if (item is Map) {
+            existing.add(
+              WorkspaceCalendarEvent.fromMap(Map<String, dynamic>.from(item)),
+            );
+          }
+        }
+      }
+    }
+    existing.add(event);
+    existing.sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    await ref.set({
+      'events': existing.map((e) => e.toFirestore()).toList(),
+      'schemaVersion': 1,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    await _localNotifs.syncMonthEvents(
+      existing,
+      notificationsEnabled: session.profile.notificationsEnabled,
+    );
+    return event;
+  }
+
   Future<void> markEventDone(String monthId, String eventId) async {
     final uid = _uid;
     if (uid == null) return;

@@ -325,9 +325,10 @@ const GOVUK_SOURCES = FALLBACK_SOURCES.map((s) => ({
 
 const CONTACT_LEAK =
   /\b(\+?\d{10,}|\w+@\w+\.\w+|whatsapp|telegram|dm me)\b/i;
-const ADVICE_TRIGGER =
-  /\b(my case|should i apply|will i get|refusal|asylum claim|legal advice)\b/i;
-const DISTRESS = /\b(suicid|kill myself|hopeless|self[- ]?harm)\b/i;
+const {
+  classifyPathAIntent,
+  buildPathAGateResponse,
+} = require("./lib/pathAIntentGate");
 
 async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) {
   const safeExtra =
@@ -1101,8 +1102,9 @@ exports.ragChat = onCall(
       );
     }
 
-    if (DISTRESS.test(message) || ADVICE_TRIGGER.test(message)) {
-      const reason = DISTRESS.test(message) ? "distress" : "personalised_advice";
+    const pathA = classifyPathAIntent(message);
+    if (pathA.kind) {
+      const reason = pathA.kind;
       const escalationId = await writeEscalation(
         uid,
         reason,
@@ -1111,17 +1113,11 @@ exports.ragChat = onCall(
       );
       return withOptionalRoomPublish(
         roomId,
-        {
-          mode: "hitl",
-          companion: "agency",
-          hitl: true,
+        buildPathAGateResponse(HUMAN_HANDOFF, {
+          reason,
           escalationId,
-          text: HUMAN_HANDOFF.adviceText,
           citations: GOVUK_SOURCES.slice(0, 2),
-          checklist: HUMAN_HANDOFF.adviceChecklist,
-          extract: null,
-          toolsUsed: ["create_escalation"],
-        },
+        }),
         roomPublishOpts
       );
     }

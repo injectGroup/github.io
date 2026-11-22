@@ -165,7 +165,9 @@ async function retrieveSources(db, opts = {}) {
     const rulesSnap = await db.collection("verifiedRules").limit(40).get();
     for (const r of rulesSnap.docs) {
       const data = r.data() || {};
-      if (data.status === "quarantined") continue;
+      // Why: only active rules may enter the retrieve pool (pending_review /
+      // quarantined must never ground high-stakes answers even before isGroundable).
+      if (data.status && data.status !== "active") continue;
       docs.push({
         id: r.id,
         documentId: data.documentId || r.id,

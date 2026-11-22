@@ -21,6 +21,8 @@ import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
+import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
@@ -31,6 +33,7 @@ import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:image_picker/image_picker.dart';
 
 enum _CompanionRevealPhase { typing, text }
@@ -110,6 +113,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   List<Map<String, String>> _companionAppActions = const [];
   List<WorkspaceAiAction> _workspaceActions = const [];
   final _rag = RagClient();
+  final _memberReports = MemberReportService();
   final _history = <Map<String, String>>[];
 
   /// Index in [_history] currently revealing (typing → text), like onboarding.
@@ -1048,6 +1052,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         index == _revealingIndex &&
         _revealPhase == _CompanionRevealPhase.typing;
     final animateAvatar = index == _history.length - 1 && !_companionBusy;
+    final replyText = turn['text'] ?? '';
+    final onBubble = chat.onBubbleFor(agency: agency);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -1055,7 +1061,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           shape: _kJourneyBotShape,
           size: 36,
           animate: animateAvatar,
-          mood: BotSentiment.fromText(turn['text'] ?? ''),
+          mood: BotSentiment.fromText(replyText),
           trackGaze: animateAvatar,
         ),
         const SizedBox(width: 10),
@@ -1064,31 +1070,55 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
             alignment: Alignment.centerLeft,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: chat.bubbleFor(agency: agency),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: chat.bubbleFor(agency: agency),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: revealing
+                          ? _CompanionTypingDots(color: onBubble)
+                          : AiMessageText(
+                              replyText,
+                              color: onBubble,
+                              baseStyle: theme.textTheme.bodyMedium,
+                            ),
+                    ),
                   ),
-                  child: revealing
-                      ? _CompanionTypingDots(
-                          color: chat.onBubbleFor(agency: agency),
-                        )
-                      : AiMessageText(
-                          turn['text'] ?? '',
-                          color: chat.onBubbleFor(agency: agency),
-                          baseStyle: theme.textTheme.bodyMedium,
-                        ),
-                ),
+                  // Why: Apple 1.2 — AI output must be reportable on every surface.
+                  if (!revealing && replyText.trim().isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => _openAiReport(replyText),
+                      icon: const AppIcon(GudgideIcon.flag, size: 16),
+                      label: const Text('Report this reply'),
+                    ),
+                ],
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _openAiReport(String replyText) async {
+    final sent = await AiReplyReportSheet.open(
+      context,
+      replyText: replyText,
+      reports: _memberReports,
+    );
+    if (!mounted || sent != true) return;
+    TopNoticeMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Thank you. The team will review this report.'),
+      ),
     );
   }
 

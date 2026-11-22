@@ -129,6 +129,110 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
+  Future<void> _addTask() async {
+    final titleCtrl = TextEditingController();
+    var due = DateTime(
+      _selectedDay.year,
+      _selectedDay.month,
+      _selectedDay.day,
+      12,
+    );
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return AlertDialog(
+              title: const Text('Add task'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleCtrl,
+                    maxLength: 120,
+                    buildCounter: nearLimitCounter,
+                    decoration: const InputDecoration(
+                      labelText: 'Title',
+                      hintText: 'e.g. Book TB test',
+                    ),
+                    autofocus: true,
+                  ),
+                  const SizedBox(height: 12),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Date and time'),
+                    subtitle: Text(
+                      '${due.year}-${due.month.toString().padLeft(2, '0')}-${due.day.toString().padLeft(2, '0')} '
+                      '${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
+                    ),
+                    trailing: const AppIcon(GudgideIcon.event),
+                    onTap: () async {
+                      final date = await showDatePicker(
+                        context: ctx,
+                        initialDate: due,
+                        firstDate: DateTime(DateTime.now().year - 1),
+                        lastDate: DateTime(DateTime.now().year + 5),
+                      );
+                      if (date == null || !ctx.mounted) return;
+                      final time = await showTimePicker(
+                        context: ctx,
+                        initialTime: TimeOfDay.fromDateTime(due),
+                      );
+                      if (!ctx.mounted) return;
+                      setLocal(() {
+                        due = DateTime(
+                          date.year,
+                          date.month,
+                          date.day,
+                          time?.hour ?? 12,
+                          time?.minute ?? 0,
+                        );
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    final title = titleCtrl.text.trim();
+    titleCtrl.dispose();
+    if (saved != true || title.isEmpty || !mounted) return;
+    try {
+      await _service.addManualEvent(
+        session: session,
+        title: title,
+        dueAt: due,
+      );
+      if (!mounted) return;
+      setState(() {
+        _selectedDay = DateTime(due.year, due.month, due.day);
+        _month = DateTime(due.year, due.month);
+      });
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Task added to your calendar.')),
+      );
+    } catch (e) {
+      debugPrint('workspace_add_task: $e');
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not add task.')),
+      );
+    }
+  }
+
   Future<void> _setTarget() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -362,6 +466,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                 size: 18,
                               ),
                               label: const Text('Arrival target'),
+                            ),
+                            FilledButton.tonalIcon(
+                              onPressed: _addTask,
+                              icon: const AppIcon(
+                                GudgideIcon.add,
+                                filled: true,
+                                size: 18,
+                              ),
+                              label: const Text('Add task'),
                             ),
                             OutlinedButton.icon(
                               onPressed: _refreshTimeline,

@@ -518,6 +518,8 @@ ${priorAnswersBlock}${collectRule}
 - Write "text" as plain sentences — no markdown markers (**bold**, ## headings, bullet asterisks). The Journey sheet shows your words as-is.
 - Calendar / notes: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
+- HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
+- APPLY-WITH-YOU LOOP (Stage 3 action steps — TB, VAC, filing packs, landing plan): prepare briefly, share the official link from citations, say what to expect, then invite them to apply on the official site and return here when stuck or done. Stuck → Chat for peer logistics or help.contact Feedback. Never file, pay, or book for them. Tone warm but flat on high-stakes; save playful celebration for completion only.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
 - NEVER tell them to tap Mark as read, Finish briefing, Submit for a check, or any other sheet button.
@@ -627,7 +629,7 @@ COMMUNITY / GENERAL MODE — warm group-chat voice:
   const knowledgeGate = `
 ISO KNOWLEDGE GATE:
 - Fresh internal hit: ${hasFreshHit ? "YES — prefer these docs; do not invent conflicting numbers" : "NO — do not guess regulatory fees/thresholds"}.
-- If you lack a verified internal or allowlisted official source for a high-stakes fact: call create_escalation, set hitl=true, tell the user you could not verify it and point them to the official source — never invent.
+- If you lack a verified internal or allowlisted official source for a high-stakes fact: call create_escalation, set hitl=true, say you do not have a verified answer, point them to the official page to check themselves, invite community Chat for lived logistics (not eligibility), and offer appActions help.contact for Feedback if the product is stuck — never invent.
 ${isoControlBlock || ""}
 `;
 
