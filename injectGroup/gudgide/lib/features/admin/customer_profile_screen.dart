@@ -18,17 +18,22 @@ class CustomerProfileScreen extends StatefulWidget {
     required this.uid,
     required this.canViewPersonalDetails,
     this.service,
+    this.auditReason,
   });
 
   final String uid;
   final bool canViewPersonalDetails;
   final CustomerDirectoryService? service;
 
+  /// Optional reason stamped on `getCustomerSafe` PII audit rows.
+  final String? auditReason;
+
   static Future<void> open(
     BuildContext context, {
     required String uid,
     required bool canViewPersonalDetails,
     CustomerDirectoryService? service,
+    String? auditReason,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -36,6 +41,7 @@ class CustomerProfileScreen extends StatefulWidget {
           uid: uid,
           canViewPersonalDetails: canViewPersonalDetails,
           service: service,
+          auditReason: auditReason,
         ),
       ),
     );
@@ -53,11 +59,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _future = _service.loadServiceStats(widget.uid);
+    _future = _service.loadServiceStats(
+      widget.uid,
+      reason: widget.auditReason,
+    );
   }
 
   Future<void> _refresh() async {
-    setState(() => _future = _service.loadServiceStats(widget.uid));
+    setState(
+      () => _future = _service.loadServiceStats(
+        widget.uid,
+        reason: widget.auditReason,
+      ),
+    );
     await _future;
   }
 
@@ -320,14 +334,58 @@ class _CustomerProfileBody extends StatelessWidget {
               _kv('Member code', customerOpaqueCode(row.uid)),
               _kv('Corridor', corridorLabel),
               _kv('Pathway', row.pathway.isEmpty ? '—' : row.pathway),
+              _kv(
+                'Readiness',
+                stats.journeyReadiness.isEmpty
+                    ? (stats.readinessStage.isEmpty
+                        ? '—'
+                        : stats.readinessStage)
+                    : stats.journeyReadiness,
+              ),
               _kv('Account status', statusLabel),
               _kv('Banned', row.banned ? 'Yes' : 'No'),
               _kv('Registered', registered),
+              _kv(
+                'Open queues',
+                '${stats.openFlags} flags · ${stats.openEscalations} esc · '
+                    '${stats.openFeedback} feedback',
+              ),
             ],
           ),
         ),
+        if (stats.relocationProfile.isNotEmpty)
+          AppSectionCard(
+            title: 'Relocation briefing (Journey gaps)',
+            child: Column(
+              children: [
+                for (final e in stats.relocationProfile.entries)
+                  _kv(_relocationLabel(e.key), e.value),
+              ],
+            ),
+          ),
       ],
     );
+  }
+
+  static String _relocationLabel(String key) {
+    const labels = <String, String>{
+      'highestQualification': 'Highest qualification',
+      'institution': 'Institution',
+      'course': 'Course',
+      'grade': 'Grade',
+      'jobTitle': 'Job title',
+      'yearsExperience': 'Years experience',
+      'salaryAmount': 'Salary amount',
+      'salaryCurrency': 'Salary currency',
+      'targetJob': 'Target job',
+      'englishScore': 'English score',
+      'professionalBody': 'Professional body',
+      'fundingSource': 'Funding source',
+      'openToOtherDestinations': 'Open to other destinations',
+      'timelineNote': 'Timeline note',
+      'otherNote': 'Other note',
+    };
+    return labels[key] ?? key;
   }
 
   Widget _kv(String label, String value) {
@@ -400,7 +458,13 @@ class _CustomerHeroCard extends StatelessWidget {
                     children: [
                       Text(
                         'Customer overview',
-                        style: GudGideChromeText.description(context),
+                        // Why: chrome description blends into scaffold; on this
+                        // tonal card use onSurfaceVariant so dark mode stays legible.
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.35,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
