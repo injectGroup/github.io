@@ -7,19 +7,25 @@
 /**
  * Fields to merge onto `chatRooms/{roomId}` when a message is created.
  * @param {object} message message document data
- * @returns {{ lastMessageAt: FirebaseFirestore.FieldValue|Date|object, lastMessageAuthorId: string }|null}
+ * @param {{ serverTimestamp: Function, increment?: Function }} deps
+ * @returns {object|null}
  */
-function roomActivityFromMessage(message, { serverTimestamp }) {
+function roomActivityFromMessage(message, { serverTimestamp, increment }) {
   if (!message || typeof message !== "object") return null;
   const authorId = String(message.authorId || "").trim();
   if (!authorId) return null;
   // Why: soft-deleted / moderated rows should not keep the room "hot".
   const status = String(message.status || "active").trim() || "active";
   if (status !== "active") return null;
-  return {
+  const patch = {
     lastMessageAt: serverTimestamp(),
     lastMessageAuthorId: authorId.slice(0, 128),
   };
+  // Why: per-room red pills need a counter, not only a boolean unread flag.
+  if (typeof increment === "function") {
+    patch.messageCount = increment(1);
+  }
+  return patch;
 }
 
 /**
@@ -52,7 +58,39 @@ function roomIsUnread({
   return true;
 }
 
+/**
+ * Unread message count for a room pill (capped at 99). Returns 0 when not unread.
+ * Falls back to 1 when the room is unread but messageCount is not backfilled yet.
+ */
+function roomUnreadCount({
+  lastMessageAt,
+  lastMessageAuthorId,
+  lastReadAt,
+  viewerUid,
+  messageCount,
+  lastReadMessageCount,
+}) {
+  if (
+    !roomIsUnread({
+      lastMessageAt,
+      lastMessageAuthorId,
+      lastReadAt,
+      viewerUid,
+    })
+  ) {
+    return 0;
+  }
+  const total = Number(messageCount);
+  const readThrough = Number(lastReadMessageCount);
+  if (Number.isFinite(total) && Number.isFinite(readThrough)) {
+    const delta = Math.floor(total) - Math.floor(readThrough);
+    if (delta > 0) return Math.min(99, delta);
+  }
+  return 1;
+}
+
 module.exports = {
   roomActivityFromMessage,
   roomIsUnread,
+  roomUnreadCount,
 };

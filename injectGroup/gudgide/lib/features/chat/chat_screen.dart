@@ -1453,17 +1453,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   // header stays one row and the message list gets the height.
                   Expanded(
                     child: _useRooms
-                        ? _RoomPickerBar(
-                            rooms: rooms,
-                            selectedId: roomId,
-                            userStage: _userStageNumber,
-                            isPlus: _isPlus,
-                            homeRoomId: chat.defaultRoomIdFor(
-                              session.corridor,
-                              stageNumber: _userStageNumber,
+                        ? StreamBuilder<Map<String, int>>(
+                            stream: _chatUnread.watchUnreadByRoom(
+                              corridor: session.corridor,
                               isPlus: _isPlus,
                             ),
-                            onSelect: (id) => _switchRoom(id),
+                            initialData: const {},
+                            builder: (context, unreadSnap) {
+                              return _RoomPickerBar(
+                                rooms: rooms,
+                                selectedId: roomId,
+                                userStage: _userStageNumber,
+                                isPlus: _isPlus,
+                                homeRoomId: chat.defaultRoomIdFor(
+                                  session.corridor,
+                                  stageNumber: _userStageNumber,
+                                  isPlus: _isPlus,
+                                ),
+                                unreadByRoom: unreadSnap.data ?? const {},
+                                onSelect: (id) => _switchRoom(id),
+                              );
+                            },
                           )
                         : verifying
                         ? Text(
@@ -2581,7 +2591,53 @@ class _PlusRoomNotice extends StatelessWidget {
   }
 }
 
-/// Tappable room title → sheet listing macro-phase rooms with access badges.
+/// Compact red pill for per-room (and header) unread counts.
+class _ChatUnreadPill extends StatelessWidget {
+  const _ChatUnreadPill({required this.count, this.compact = false});
+
+  final int count;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 0) return const SizedBox.shrink();
+    final label = formatChatUnreadLabel(count);
+    final scheme = Theme.of(context).colorScheme;
+    final minSize = compact ? 18.0 : 22.0;
+    final fontSize = compact ? 10.0 : 11.0;
+    return Semantics(
+      label: count == 1 ? '1 unread message' : '$count unread messages',
+      child: Container(
+        constraints: BoxConstraints(minWidth: minSize, minHeight: minSize),
+        padding: EdgeInsets.symmetric(horizontal: label.length > 1 ? 6 : 0),
+        decoration: BoxDecoration(
+          color: scheme.error,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: scheme.error.withValues(alpha: 0.28),
+              blurRadius: 6,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: scheme.onError,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+            height: 1,
+            letterSpacing: 0.1,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable room title → sheet listing Lounge + Journey rooms with unread pills.
 class _RoomPickerBar extends StatelessWidget {
   const _RoomPickerBar({
     required this.rooms,
@@ -2589,6 +2645,7 @@ class _RoomPickerBar extends StatelessWidget {
     required this.userStage,
     required this.isPlus,
     required this.homeRoomId,
+    required this.unreadByRoom,
     required this.onSelect,
   });
 
@@ -2599,6 +2656,7 @@ class _RoomPickerBar extends StatelessWidget {
 
   /// Soft-default when [selectedId] is not yet resolved (Journey pin home).
   final String homeRoomId;
+  final Map<String, int> unreadByRoom;
   final ValueChanged<String> onSelect;
 
   ChatRoomInfo? get _selected {
@@ -2612,6 +2670,16 @@ class _RoomPickerBar extends StatelessWidget {
     return null;
   }
 
+  int _unreadFor(String roomId) => unreadByRoom[roomId] ?? 0;
+
+  int get _headerUnreadTotal {
+    var total = 0;
+    for (final count in unreadByRoom.values) {
+      total += count;
+    }
+    return total > 99 ? 99 : total;
+  }
+
   Future<void> _openPicker(BuildContext context) async {
     final loungeRooms = rooms.where((r) => r.isLounge).toList();
     final journeyRooms = rooms.where((r) => r.isJourney).toList();
@@ -2619,10 +2687,20 @@ class _RoomPickerBar extends StatelessWidget {
       context: context,
       showDragHandle: true,
       builder: (ctx) {
-        Widget sectionHeader(String title) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(title, style: Theme.of(ctx).textTheme.titleSmall),
-        );
+        Widget sectionHeader(String title, {required int sectionUnread}) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(title, style: Theme.of(ctx).textTheme.titleSmall),
+                ),
+                if (sectionUnread > 0)
+                  _ChatUnreadPill(count: sectionUnread, compact: true),
+              ],
+            ),
+          );
+        }
 
         Widget roomTile(ChatRoomInfo r) {
           final subtitle = r.isLounge
@@ -2630,23 +2708,43 @@ class _RoomPickerBar extends StatelessWidget {
               : r.educationOnly
               ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
               : 'Stages ${r.stageMin}–${r.stageMax}';
+          final unread = _unreadFor(r.id);
+          final access = roomAccessBadge(
+            roomAccessForStage(
+              userStage: userStage,
+              room: r,
+              isPlus: isPlus,
+            ),
+          );
           return ListTile(
             title: Text(r.title),
             subtitle: Text(subtitle),
-            trailing: Text(
-              roomAccessBadge(
-                roomAccessForStage(
-                  userStage: userStage,
-                  room: r,
-                  isPlus: isPlus,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  access,
+                  style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(ctx).colorScheme.primary,
+                      ),
                 ),
-              ),
-              style: Theme.of(ctx).textTheme.labelLarge
-                  ?.copyWith(color: Theme.of(ctx).colorScheme.primary),
+                if (unread > 0) ...[
+                  const SizedBox(width: 10),
+                  _ChatUnreadPill(count: unread),
+                ],
+              ],
             ),
             selected: r.id == (selectedId ?? homeRoomId),
             onTap: () => Navigator.pop(ctx, r.id),
           );
+        }
+
+        int sectionUnread(Iterable<ChatRoomInfo> list) {
+          var total = 0;
+          for (final r in list) {
+            total += _unreadFor(r.id);
+          }
+          return total > 99 ? 99 : total;
         }
 
         return SafeArea(
@@ -2668,16 +2766,25 @@ class _RoomPickerBar extends StatelessWidget {
                         style: Theme.of(ctx).textTheme.titleMedium,
                       ),
                     ),
+                    if (_headerUnreadTotal > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _ChatUnreadPill(count: _headerUnreadTotal),
+                      ),
                   ],
                 ),
               ),
               if (loungeRooms.isNotEmpty) ...[
-                sectionHeader('Community Lounge'),
+                sectionHeader(
+                  'Community Lounge',
+                  sectionUnread: sectionUnread(loungeRooms),
+                ),
                 for (final r in loungeRooms) roomTile(r),
               ],
               if (journeyRooms.isNotEmpty) ...[
                 sectionHeader(
                   isPlus ? 'Journey chat rooms' : 'Journey chat rooms (Plus)',
+                  sectionUnread: sectionUnread(journeyRooms),
                 ),
                 for (final r in journeyRooms) roomTile(r),
               ],
@@ -2699,6 +2806,7 @@ class _RoomPickerBar extends StatelessWidget {
             room: selected,
             isPlus: isPlus,
           );
+    final headerUnread = _headerUnreadTotal;
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainerHighest
           .withValues(alpha: 0.55),
@@ -2730,6 +2838,10 @@ class _RoomPickerBar extends StatelessWidget {
                   ],
                 ),
               ),
+              if (headerUnread > 0) ...[
+                _ChatUnreadPill(count: headerUnread, compact: true),
+                const SizedBox(width: 8),
+              ],
               AppIcon(
                 GudgideIcon.expand,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

@@ -4065,6 +4065,7 @@ exports.onChatRoomActivity = onDocumentCreated(
     const { roomActivityFromMessage } = require("./lib/chatRoomActivity");
     const patch = roomActivityFromMessage(message, {
       serverTimestamp: () => FieldValue.serverTimestamp(),
+      increment: (n) => FieldValue.increment(n),
     });
     if (!patch) return;
     const { roomId } = event.params;

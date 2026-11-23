@@ -20,11 +20,14 @@
 | --- | --- |
 | `chatRooms/{roomId}.lastMessageAt` | Functions-maintained on message create |
 | `chatRooms/{roomId}.lastMessageAuthorId` | Same trigger — skip self-posts for the badge |
-| `users/{uid}/chatReadState/{roomId}` | Owner `{ lastReadAt }` — client write |
+| `chatRooms/{roomId}.messageCount` | Functions `increment(1)` on each active message — powers per-room red pills |
+| `users/{uid}/chatReadState/{roomId}` | Owner `{ lastReadAt, lastReadMessageCount? }` — client write |
 
 A room is unread when `lastMessageAt > lastReadAt`, the author is not the viewer, and a read watermark exists. Missing watermark: baseline to current `lastMessageAt` (or now) on first sync so history does not badge.
 
-Mark read when the Chat tab is visible and the member is at the newest messages (or jumps there / sends).
+**Per-room red pills** (Lounge + Launchpad / Arrival / Wealth in the room picker): show `min(99, messageCount − lastReadMessageCount)` when the room is unread; fall back to `1` until `messageCount` is backfilled. Section headers and the closed room dropdown also show a summed pill when any category has unread.
+
+Mark read when the Chat tab is visible and the member is at the newest messages (or jumps there / sends) — also stamps `lastReadMessageCount` from the room seq.
 
 ## Pull-to-refresh
 

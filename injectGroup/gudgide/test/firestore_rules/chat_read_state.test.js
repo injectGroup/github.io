@@ -38,8 +38,20 @@ test("owner may write lastReadAt only on chatReadState", async () => {
   await assertSucceeds(
     setDoc(ref, { lastReadAt: Timestamp.now() }),
   );
+  await assertSucceeds(
+    setDoc(ref, {
+      lastReadAt: Timestamp.now(),
+      lastReadMessageCount: 12,
+    }),
+  );
   await assertFails(
     setDoc(ref, { lastReadAt: Timestamp.now(), extra: true }),
+  );
+  await assertFails(
+    setDoc(ref, {
+      lastReadAt: Timestamp.now(),
+      lastReadMessageCount: -1,
+    }),
   );
 });
 

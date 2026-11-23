@@ -22,6 +22,51 @@ bool chatRoomIsUnread({
   return true;
 }
 
+/// Unread message count for a room pill (capped at 99).
+///
+/// Falls back to `1` when the room is unread but `messageCount` is not
+/// backfilled yet (rooms that existed before the seq field shipped).
+@visibleForTesting
+int chatRoomUnreadCount({
+  DateTime? lastMessageAt,
+  String? lastMessageAuthorId,
+  DateTime? lastReadAt,
+  String? viewerUid,
+  int? messageCount,
+  int? lastReadMessageCount,
+}) {
+  if (!chatRoomIsUnread(
+    lastMessageAt: lastMessageAt,
+    lastMessageAuthorId: lastMessageAuthorId,
+    lastReadAt: lastReadAt,
+    viewerUid: viewerUid,
+  )) {
+    return 0;
+  }
+  final total = messageCount;
+  final readThrough = lastReadMessageCount;
+  if (total != null && readThrough != null) {
+    final delta = total - readThrough;
+    if (delta > 0) return delta > 99 ? 99 : delta;
+  }
+  return 1;
+}
+
+/// Format a room unread count for badge labels (`99+` when capped).
+@visibleForTesting
+String formatChatUnreadLabel(int count) {
+  if (count <= 0) return '';
+  if (count > 99) return '99+';
+  return '$count';
+}
+
+class _ReadWatermark {
+  const _ReadWatermark({this.lastReadAt, this.lastReadMessageCount});
+
+  final DateTime? lastReadAt;
+  final int? lastReadMessageCount;
+}
+
 /// Chat-tab unread: room activity vs per-room read watermarks.
 ///
 /// Why: Lounge traffic stays off the Profile notification inbox
@@ -44,44 +89,44 @@ class ChatUnreadService {
   DocumentReference<Map<String, dynamic>> _readRef(String uid, String roomId) =>
       _readCol(uid).doc(roomId);
 
-  /// Count of accessible rooms with newer foreign activity than the watermark.
-  Stream<int> watchUnreadRoomCount({
+  /// Per-room unread message counts for accessible Lounge + Journey rooms.
+  Stream<Map<String, int>> watchUnreadByRoom({
     required Corridor corridor,
     required bool isPlus,
   }) {
     final uid = _uid;
-    if (uid == null) return Stream.value(0);
+    if (uid == null) return Stream.value(const {});
 
     final rooms = CommunityChatService().roomsFor(corridor, isPlus: isPlus);
     final roomIds = rooms.map((r) => r.id).toList(growable: false);
-    if (roomIds.isEmpty) return Stream.value(0);
+    if (roomIds.isEmpty) return Stream.value(const {});
 
-    late StreamController<int> controller;
-    final roomSubs = <StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>[];
+    late StreamController<Map<String, int>> controller;
+    final roomSubs =
+        <StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>[];
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? readSub;
     var roomSnap = <String, Map<String, dynamic>>{};
-    var readSnap = <String, DateTime?>{};
+    var readSnap = <String, _ReadWatermark>{};
     var baselined = false;
 
     void emit() {
       if (controller.isClosed) return;
-      var count = 0;
+      final out = <String, int>{};
       for (final id in roomIds) {
         final data = roomSnap[id];
         if (data == null) continue;
-        final lastAt = _asDate(data['lastMessageAt']);
-        final author = data['lastMessageAuthorId']?.toString();
-        final lastRead = readSnap[id];
-        if (chatRoomIsUnread(
-          lastMessageAt: lastAt,
-          lastMessageAuthorId: author,
-          lastReadAt: lastRead,
+        final watermark = readSnap[id];
+        final count = chatRoomUnreadCount(
+          lastMessageAt: _asDate(data['lastMessageAt']),
+          lastMessageAuthorId: data['lastMessageAuthorId']?.toString(),
+          lastReadAt: watermark?.lastReadAt,
           viewerUid: uid,
-        )) {
-          count++;
-        }
+          messageCount: _asInt(data['messageCount']),
+          lastReadMessageCount: watermark?.lastReadMessageCount,
+        );
+        if (count > 0) out[id] = count;
       }
-      controller.add(count);
+      controller.add(Map<String, int>.unmodifiable(out));
     }
 
     Future<void> baselineMissing() async {
@@ -93,13 +138,19 @@ class ChatUnreadService {
       final batch = _db.batch();
       var writes = 0;
       for (final id in roomIds) {
-        if (readSnap[id] != null) continue;
+        if (readSnap[id]?.lastReadAt != null) continue;
+        final room = roomSnap[id];
         final lastAt =
-            _asDate(roomSnap[id]?['lastMessageAt']) ?? DateTime.now().toUtc();
+            _asDate(room?['lastMessageAt']) ?? DateTime.now().toUtc();
+        final seq = _asInt(room?['messageCount']) ?? 0;
         batch.set(_readRef(uid, id), {
           'lastReadAt': Timestamp.fromDate(lastAt.toUtc()),
+          'lastReadMessageCount': seq,
         });
-        readSnap[id] = lastAt;
+        readSnap[id] = _ReadWatermark(
+          lastReadAt: lastAt,
+          lastReadMessageCount: seq,
+        );
         writes++;
       }
       if (writes == 0) {
@@ -114,7 +165,7 @@ class ChatUnreadService {
       emit();
     }
 
-    controller = StreamController<int>.broadcast(
+    controller = StreamController<Map<String, int>>.broadcast(
       onListen: () {
         for (final id in roomIds) {
           roomSubs.add(
@@ -135,13 +186,17 @@ class ChatUnreadService {
         }
         readSub = _readCol(uid).snapshots().listen((snap) {
           readSnap = {
-            for (final d in snap.docs) d.id: _asDate(d.data()['lastReadAt']),
+            for (final d in snap.docs)
+              d.id: _ReadWatermark(
+                lastReadAt: _asDate(d.data()['lastReadAt']),
+                lastReadMessageCount: _asInt(d.data()['lastReadMessageCount']),
+              ),
           };
           unawaited(baselineMissing());
           emit();
         }, onError: (Object e) {
           debugPrint('chat_unread_reads_failed: ${e.runtimeType}');
-          if (!controller.isClosed) controller.add(0);
+          if (!controller.isClosed) controller.add(const {});
         });
       },
       onCancel: () async {
@@ -156,15 +211,39 @@ class ChatUnreadService {
     return controller.stream;
   }
 
-  /// Advances the watermark so the Chat badge clears for [roomId].
-  Future<void> markRoomRead(String roomId, {DateTime? at}) async {
+  /// Count of accessible rooms with newer foreign activity than the watermark.
+  Stream<int> watchUnreadRoomCount({
+    required Corridor corridor,
+    required bool isPlus,
+  }) {
+    return watchUnreadByRoom(corridor: corridor, isPlus: isPlus)
+        .map((byRoom) => byRoom.length);
+  }
+
+  /// Advances the watermark so Chat badges clear for [roomId].
+  Future<void> markRoomRead(
+    String roomId, {
+    DateTime? at,
+    int? messageCount,
+  }) async {
     final uid = _uid;
     final id = roomId.trim();
     if (uid == null || id.isEmpty) return;
     final when = (at ?? DateTime.now()).toUtc();
+    var seq = messageCount;
+    if (seq == null) {
+      try {
+        final snap = await _db.collection('chatRooms').doc(id).get();
+        seq = _asInt(snap.data()?['messageCount']) ?? 0;
+      } catch (e) {
+        debugPrint('chat_mark_read_seq_failed room=$id: ${e.runtimeType}');
+        seq = 0;
+      }
+    }
     try {
       await _readRef(uid, id).set({
         'lastReadAt': Timestamp.fromDate(when),
+        'lastReadMessageCount': seq,
       });
     } catch (e) {
       debugPrint('chat_mark_read_failed room=$id: ${e.runtimeType}');
@@ -174,6 +253,12 @@ class ChatUnreadService {
   static DateTime? _asDate(Object? value) {
     if (value is Timestamp) return value.toDate();
     if (value is DateTime) return value;
+    return null;
+  }
+
+  static int? _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
     return null;
   }
 }

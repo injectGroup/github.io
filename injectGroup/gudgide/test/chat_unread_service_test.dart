@@ -42,4 +42,77 @@ void main() {
       );
     });
   });
+
+  group('chatRoomUnreadCount', () {
+    final t0 = DateTime.utc(2026, 1, 1);
+    final t1 = DateTime.utc(2026, 1, 1, 1);
+
+    test('uses messageCount delta when unread', () {
+      expect(
+        chatRoomUnreadCount(
+          lastMessageAt: t1,
+          lastMessageAuthorId: 'peer',
+          lastReadAt: t0,
+          viewerUid: 'me',
+          messageCount: 15,
+          lastReadMessageCount: 12,
+        ),
+        3,
+      );
+    });
+
+    test('falls back to 1 when seq is missing', () {
+      expect(
+        chatRoomUnreadCount(
+          lastMessageAt: t1,
+          lastMessageAuthorId: 'peer',
+          lastReadAt: t0,
+          viewerUid: 'me',
+        ),
+        1,
+      );
+    });
+
+    test('returns 0 when not unread', () {
+      expect(
+        chatRoomUnreadCount(
+          lastMessageAt: t1,
+          lastMessageAuthorId: 'me',
+          lastReadAt: t0,
+          viewerUid: 'me',
+          messageCount: 15,
+          lastReadMessageCount: 12,
+        ),
+        0,
+      );
+    });
+
+    test('caps at 99', () {
+      expect(
+        chatRoomUnreadCount(
+          lastMessageAt: t1,
+          lastMessageAuthorId: 'peer',
+          lastReadAt: t0,
+          viewerUid: 'me',
+          messageCount: 200,
+          lastReadMessageCount: 50,
+        ),
+        99,
+      );
+    });
+  });
+
+  group('formatChatUnreadLabel', () {
+    test('empty for zero', () {
+      expect(formatChatUnreadLabel(0), '');
+    });
+
+    test('plain number under 100', () {
+      expect(formatChatUnreadLabel(7), '7');
+    });
+
+    test('99+ when over cap', () {
+      expect(formatChatUnreadLabel(100), '99+');
+    });
+  });
 }
