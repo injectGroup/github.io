@@ -337,9 +337,9 @@ class _StaffOpsEmailNotificationsCardState
         children: [
           Text(
             'Choose which Admin attention events appear in your Alerts '
-            'inbox and email your account. Categories start off until you '
-            'enable them (super admin is seeded all-on once if prefs were '
-            'never saved).',
+            'inbox and email your account. Staff categories start off until '
+            'you enable them. Super admin is seeded all-on once if prefs '
+            'were never saved (Alerts stay visible until then).',
             style: GudGideChromeText.description(context),
           ),
           const SizedBox(height: 8),

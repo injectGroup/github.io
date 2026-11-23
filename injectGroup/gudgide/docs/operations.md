@@ -32,7 +32,7 @@
 
 ## Support path
 - In-app feedback / Email operators → callable `submitFeedback` → Firestore `feedback` + Admin staff inbox
-- **Admin Alerts (Dashboard bell):** every ops event writes `adminNotifications`. Super admin and staff each choose categories under **Staff settings → Notifications** (`users/{uid}.opsEmailAlerts`; missing = off). Same toggles gate in-app Alerts and personal ops email.
+- **Admin Alerts (Dashboard bell):** every ops event writes `adminNotifications`. Staff choose categories under **Staff settings → Notifications** (`users/{uid}.opsEmailAlerts`; missing = off). Super admin with no saved prefs map sees every alert (seeded all-on once); after prefs exist, the same toggles gate in-app Alerts and personal ops email.
 - Ops email fan-out: opted-in super admin + staff personal inboxes; bootstrap email then **`team@gudgide.com`** when nobody opted in
 - Each feedback submission also emails a branded ops report (super admin / opted-in staff) with the user's full details (name, email, phones, addresses, corridor/pathway, identity level, ID numbers when present, message)
 - Moderation flags → `moderationFlags` (three-strike ban; strike 2 and 3 email `[alert:moderation]` and need staff review — **Admin → Safety**; runbook in [design/moderation-strikes.md](./design/moderation-strikes.md))

@@ -1,21 +1,29 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/ops_email_alert_prefs.dart';
+import 'package:gudgide/services/ops_email_prefs_service.dart';
 
 /// Staff-wide Admin activity inbox (`adminNotifications`).
 ///
-/// Every admin (super or staff) only sees categories they enabled under
-/// Staff settings → Notifications (`users/{uid}.opsEmailAlerts`).
+/// Staff only see categories they enabled under Staff settings → Notifications.
+/// Super admin with **no saved** `opsEmailAlerts` sees every row (and is
+/// seeded all-on once); once prefs exist, the same toggles apply.
 class AdminNotificationService {
   AdminNotificationService({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    OpsEmailPrefsService? opsEmailPrefs,
   })  : _db = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _opsEmailPrefs = opsEmailPrefs ?? OpsEmailPrefsService();
 
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
+  final OpsEmailPrefsService _opsEmailPrefs;
+  bool _seedAttempted = false;
 
   Stream<QuerySnapshot<Map<String, dynamic>>> _noticeSnapshots({int limit = 40}) {
     return _db
@@ -39,6 +47,15 @@ class AdminNotificationService {
     return _db.collection('users').doc(uid).snapshots().asyncExpand((userSnap) {
       final data = userSnap.data();
       final readAt = _readAtFromUser(data);
+      final roles = _rolesFromUser(data);
+      final isSuperAdmin = roles.contains('superAdmin');
+      final prefsSaved = hasSavedOpsEmailPrefs(data);
+      // Why: seed from the Alerts path — Staff Settings is easy to miss, and
+      // missing prefs previously emptied the super-admin bell overnight.
+      if (isSuperAdmin && !prefsSaved && !_seedAttempted) {
+        _seedAttempted = true;
+        unawaited(_opsEmailPrefs.seedAllOnIfSuperAdminMissingPrefs());
+      }
       final prefs = opsEmailPrefsWithDefaults(
         data?['opsEmailAlerts'] is Map
             ? Map<String, dynamic>.from(data!['opsEmailAlerts'] as Map)
@@ -49,6 +66,7 @@ class AdminNotificationService {
           final all = snap.docs
               .map((d) => AdminActivityNotice.fromDoc(d, readAt: readAt))
               .toList(growable: false);
+          if (isSuperAdmin && !prefsSaved) return all;
           return all
               .where(
                 (n) => staffMaySeeAdminNoticeCategory(
@@ -96,6 +114,11 @@ class AdminNotificationService {
     return DateTime.fromMillisecondsSinceEpoch(0);
   }
 
+  static List<String> _rolesFromUser(Map<String, dynamic>? data) {
+    final raw = data?['roles'];
+    if (raw is! List) return const [];
+    return raw.map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList();
+  }
 }
 
 class AdminActivityNotice {

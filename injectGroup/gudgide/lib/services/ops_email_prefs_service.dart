@@ -58,9 +58,11 @@ class OpsEmailPrefsService {
     if (ref == null) {
       throw StateError('Sign in required to update notification preferences.');
     }
+    // Why: nested map + merge keeps `opsEmailAlerts` a real map (Functions
+    // and Alerts filter read `data['opsEmailAlerts'][id]`), not dotted keys.
     await ref.set(
       {
-        'opsEmailAlerts.$key': enabled,
+        'opsEmailAlerts': {key: enabled},
         'updatedAt': FieldValue.serverTimestamp(),
       },
       SetOptions(merge: true),
@@ -79,13 +81,14 @@ class OpsEmailPrefsService {
       final roles = data['roles'];
       final isSuper = roles is List && roles.map((e) => '$e').contains('superAdmin');
       if (!isSuper) return;
-      final raw = data['opsEmailAlerts'];
-      if (raw is Map && raw.isNotEmpty) return;
-      final patch = <String, dynamic>{
-        for (final c in kOpsEmailAlertCategories) 'opsEmailAlerts.${c.id}': true,
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
-      await ref.set(patch, SetOptions(merge: true));
+      if (hasSavedOpsEmailPrefs(data)) return;
+      await ref.set(
+        {
+          'opsEmailAlerts': opsEmailPrefsAllOn(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
     } catch (e) {
       if (kDebugMode) {
         debugPrint('opsEmailPrefs seedAllOnIfSuperAdminMissingPrefs failed: $e');

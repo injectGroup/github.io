@@ -1,8 +1,10 @@
 /// Categories of Admin attention events for ops email + Admin Alerts.
 ///
 /// Why: every admin (super or staff) opts in per category on Staff settings
-/// (`users/{uid}.opsEmailAlerts`). Missing keys mean OFF for both email and
-/// in-app Alerts.
+/// (`users/{uid}.opsEmailAlerts`). Missing keys mean OFF for staff. Super
+/// admin with **no saved prefs map** is treated as all-on for Alerts (legacy
+/// always-on behaviour) until they save toggles; email routing uses the same
+/// seed so unlocking toggles does not mute overnight.
 class OpsEmailAlertCategory {
   const OpsEmailAlertCategory({
     required this.id,
@@ -69,10 +71,22 @@ Map<String, bool> opsEmailPrefsWithDefaults(Map<String, dynamic>? raw) {
   return out;
 }
 
+/// True when the user has ever saved an `opsEmailAlerts` map (non-empty).
+bool hasSavedOpsEmailPrefs(Map<String, dynamic>? userData) {
+  final raw = userData?['opsEmailAlerts'];
+  return raw is Map && raw.isNotEmpty;
+}
+
+/// All categories enabled — used for super-admin missing-prefs fallback/seed.
+Map<String, bool> opsEmailPrefsAllOn() => {
+      for (final c in kOpsEmailAlertCategories) c.id: true,
+    };
+
 /// Map an Admin Alerts `type` (or stored `category`) to an ops-prefs id.
 ///
-/// Why: staff Alerts filter uses the same keys as ops email toggles; super
-/// admin ignores this and always sees every row.
+/// Why: Alerts filter uses the same keys as ops email toggles. Super admin
+/// with no saved prefs map skips the filter (all-on); once prefs exist, the
+/// same `staffMaySeeAdminNoticeCategory` gate applies.
 String adminNoticeCategoryForType(String typeOrCategory) {
   final kind = typeOrCategory.trim().toLowerCase();
   if (kind.isEmpty) return 'escalation';
@@ -116,7 +130,7 @@ String adminNoticeCategoryForType(String typeOrCategory) {
   return 'escalation';
 }
 
-/// Whether a staff member (not super admin) may see this Admin Alerts category.
+/// Whether this ops-prefs map allows the Admin Alerts category (explicit true).
 bool staffMaySeeAdminNoticeCategory({
   required Map<String, bool> prefs,
   required String category,

@@ -1,7 +1,7 @@
 /**
  * Broadcast Admin activity notices for the staff console inbox.
  * Why: one collection for all staff — deepLink routes into Admin tab/module.
- * Super admin always sees every row; other staff filter by opsEmailAlerts.
+ * Clients filter by opsEmailAlerts; super admin with no saved prefs sees all.
  */
 
 const { FieldValue } = require("firebase-admin/firestore");

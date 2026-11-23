@@ -47,4 +47,24 @@ void main() {
       isFalse,
     );
   });
+
+  test('hasSavedOpsEmailPrefs requires a non-empty map', () {
+    expect(hasSavedOpsEmailPrefs(null), isFalse);
+    expect(hasSavedOpsEmailPrefs({}), isFalse);
+    expect(hasSavedOpsEmailPrefs({'opsEmailAlerts': null}), isFalse);
+    expect(hasSavedOpsEmailPrefs({'opsEmailAlerts': <String, dynamic>{}}), isFalse);
+    expect(
+      hasSavedOpsEmailPrefs({
+        'opsEmailAlerts': {'signup': true},
+      }),
+      isTrue,
+    );
+  });
+
+  test('opsEmailPrefsAllOn enables every catalog category', () {
+    final prefs = opsEmailPrefsAllOn();
+    for (final c in kOpsEmailAlertCategories) {
+      expect(prefs[c.id], isTrue, reason: c.id);
+    }
+  });
 }
