@@ -13,9 +13,9 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 ///
 /// On Flutter web / Skia (`ImageFilter.isShaderFilterSupported == false`),
 /// Impeller refraction is unavailable — [withImpeller] would fall back to a
-/// flat tint that blends into the bar. This widget instead paints a frosted
-/// [BackdropFilter] selection capsule that fills the active tab cell inside
-/// the stadium bar (same silhouette as the Impeller path).
+/// flat tint that blends into the bar. This widget instead paints a tall
+/// frosted [BackdropFilter] selection capsule so the active tab still reads
+/// like the iOS glass droplet.
 class GudgideLiquidBottomNav extends StatelessWidget {
   const GudgideLiquidBottomNav({
     required this.items,
@@ -24,9 +24,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     required this.theme,
     this.visibility = true,
     this.chromaticAberration = 0,
-    // Why: grow > 0 makes the morph glass taller than the stadium — Chat
-    // reads as a broken vertical squircle past the rim. Keep at 0.
-    this.pillGrowHeight = 0,
+    this.pillGrowHeight = 22,
     this.hideLabels = false,
     /// Must stay `1.0` with the sharp Overlay — higher zoom peeks past it.
     this.magnification = 1.0,
@@ -34,6 +32,9 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     this.distortionWidth = 18,
     super.key,
   });
+
+  /// Web frosted selection pill — used by widget tests.
+  static const Key webSelectionPillKey = ValueKey('web-nav-selection-pill');
 
   final List<LiquidGlassNavItem> items;
   final int currentIndex;
@@ -51,7 +52,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
   static double contentBottomClearance(
     BuildContext context, {
     required LiquidGlassTheme theme,
-    double pillGrowHeight = 0,
+    double pillGrowHeight = 22,
   }) {
     return theme.barHeight +
         pillGrowHeight +
@@ -60,7 +61,6 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom;
   }
 
-  /// Stadium / oval capsule for the long bar (radius ≈ half the short side).
   static easy.LiquidGlassShape _barShape(double cornerRadius) {
     return easy.LiquidGlassShape.continuousRoundedRectangle(
       cornerRadius: cornerRadius,
@@ -71,6 +71,21 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         borderSaturation: 1.05,
         ambientIntensity: 0.8,
         borderSolidity: 0.3,
+      ),
+    );
+  }
+
+  static easy.LiquidGlassShape _dropletShape(double cornerRadius) {
+    return easy.LiquidGlassShape.squircle(
+      cornerRadius: cornerRadius,
+      clipQuality: easy.LiquidGlassClipQuality.exact,
+      borderWidth: 1.2,
+      lightIntensity: 1.4,
+      lightDirection: 115,
+      borderType: const easy.OpticalBorder(
+        borderSaturation: 1.8,
+        ambientIntensity: 1.25,
+        borderSolidity: 0.5,
       ),
     );
   }
@@ -97,22 +112,14 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     final barWidth =
         MediaQuery.sizeOf(context).width - (theme.barHorizontalMargin * 2);
 
-    // Why: radius = half bar height → true stadium oval (iOS dock).
-    final stadiumRadius = theme.barHeight / 2;
-    final barShape = _barShape(
-      math.max(theme.liquidBarBorderRadius, stadiumRadius),
-    );
+    final barShape = _barShape(theme.liquidBarBorderRadius);
+    final dropletShape = _dropletShape(40);
     final white = theme.glassSurfaceColor;
 
     return easy.LiquidGlassBottomNavBar.withImpeller(
       width: barWidth,
       height: theme.barHeight,
       visibility: visibility,
-      // Why: bottomCenter + equal side margins keeps the capsule horizontally
-      // centered as one floating oval, matching iOS system tab chrome.
-      alignment: Alignment.bottomCenter,
-      // Tight inset so the selection cell nearly fills the stadium height.
-      itemPadding: 4,
       margin: EdgeInsets.only(
         left: theme.barHorizontalMargin,
         right: theme.barHorizontalMargin,
@@ -136,13 +143,12 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         animated: true,
         show: true,
         growHeight: pillGrowHeight,
-        // Why: omit shape — package height-tracks an Apple capsule
-        // (cornerRadius = pillH/2) so the glass fills the tab cell as an
-        // oval stadium instead of a fixed squircle blob.
+        shape: dropletShape,
         color: isDark
             ? const Color(0x33FFFFFF)
             : white.withValues(alpha: 0.38),
         glassStyle: easy.LiquidGlassStyle(
+          shape: dropletShape,
           appearance: easy.LiquidGlassAppearance(
             color: isDark
                 ? const Color(0x1AFFFFFF)
@@ -161,6 +167,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         // Rest style unused while glass stays mounted; keep a strong fill
         // as fallback if a future package rebuild re-enables cross-fade.
         rest: easy.LiquidGlassStyle(
+          shape: dropletShape,
           appearance: easy.LiquidGlassAppearance(
             color: isDark
                 ? const Color(0x44FFFFFF)
@@ -170,18 +177,16 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         ),
         travelStiffness: 220,
         travelDamping: 26,
-        // Why: vertical jelly squash grew the Chat glass past the bar rim
-        // into a tall squarish oval. Stretch horizontally only.
         jelly: const easy.LiquidGlassJellyConfig(
           style: easy.LiquidGlassJellyStyle.squashStretch,
           stiffness: 200,
-          damping: 14,
+          damping: 11,
           maxVelocity: 8,
           velocityClamp: 75,
-          stretchWidth: 12,
-          squashHeight: 0,
+          stretchWidth: 24,
+          squashHeight: 14,
           anchorBias: -1.0,
-          recoilScale: 1.2,
+          recoilScale: 3.6,
           recoilAnchor: 1.0,
           directionTau: 0.38,
         ),
@@ -239,8 +244,11 @@ class GudgideLiquidBottomNav extends StatelessWidget {
   }
 }
 
-/// Web / Skia menubar: frosted stadium bar + selection glass that fills the
-/// active tab cell (inside the bar — never taller than the capsule).
+/// Web / Skia menubar — Impeller path is untouched above.
+///
+/// Selection glass fills the active tab as a stadium oval **inside** the
+/// clipped capsule. Prior web sizing forced a tall brick (`width ≤ 0.78×height`
+/// + soft corners) and `Clip.none` let blur/glow bleed past the bar.
 class _WebFrostedBottomNav extends StatelessWidget {
   const _WebFrostedBottomNav({
     required this.items,
@@ -268,8 +276,11 @@ class _WebFrostedBottomNav extends StatelessWidget {
     final safeIndex = currentIndex.clamp(0, items.length - 1);
     final barWidth =
         MediaQuery.sizeOf(context).width - (theme.barHorizontalMargin * 2);
-    final totalHeight = theme.barHeight + math.max(0.0, pillGrowHeight);
-    final stadiumRadius = theme.barHeight / 2;
+    // Why: web does not morph-grow past the bar; keep the overlay height to
+    // the stadium so layout matches the clipped capsule (pillGrowHeight is
+    // Impeller-only clearance from AppShell).
+    final barHeight = theme.barHeight;
+    final stadiumRadius = barHeight / 2;
     final barShape = GudgideLiquidBottomNav._barShape(
       math.max(theme.liquidBarBorderRadius, stadiumRadius),
     );
@@ -287,19 +298,19 @@ class _WebFrostedBottomNav extends StatelessWidget {
               left: theme.barHorizontalMargin,
               right: theme.barHorizontalMargin,
               bottom: theme.barOuterPaddingBottom,
-              height: totalHeight,
-              child: SizedBox(
-                width: barWidth,
-                height: totalHeight,
-                child: Stack(
-                  alignment: Alignment.bottomCenter,
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    // Frosted bar capsule (same lens fallback as Impeller path).
-                    SizedBox(
-                      width: barWidth,
-                      height: theme.barHeight,
-                      child: easy.LiquidGlassLens(
+              height: barHeight,
+              child: ClipRRect(
+                // Why: hard stadium clip — selection blur must never paint
+                // outside the oval menu (Journey overflow bug).
+                borderRadius: BorderRadius.circular(stadiumRadius),
+                clipBehavior: Clip.antiAlias,
+                child: SizedBox(
+                  width: barWidth,
+                  height: barHeight,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      easy.LiquidGlassLens(
                         style: easy.LiquidGlassStyle(
                           shape: barShape,
                           appearance: easy.LiquidGlassAppearance(
@@ -315,44 +326,35 @@ class _WebFrostedBottomNav extends StatelessWidget {
                         ),
                         child: const SizedBox.expand(),
                       ),
-                    ),
-                    // Selection fills the active tab cell inside the bar.
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: theme.barHeight,
-                      child: Padding(
+                      Padding(
                         padding: const EdgeInsets.all(4),
                         child: LayoutBuilder(
                           builder: (context, constraints) {
                             final cellWidth =
                                 constraints.maxWidth / items.length;
-                            // Why: fill the Chat (etc.) slot as a horizontal
-                            // stadium oval inside the bar — width ≈ cell,
-                            // height ≈ bar content, corners = half short side.
                             final pillHeight = constraints.maxHeight;
-                            final pillWidth = (cellWidth - 4).clamp(
-                              36.0,
-                              cellWidth,
-                            );
+                            // Fill the active tab slot (iOS cell-width pill).
+                            final pillWidth =
+                                (cellWidth - 4).clamp(32.0, cellWidth);
+                            // True stadium oval (half short side).
                             final cornerRadius =
                                 math.min(pillWidth, pillHeight) / 2;
+                            final pillLeft = safeIndex * cellWidth +
+                                (cellWidth - pillWidth) / 2;
 
                             return Stack(
-                              alignment: Alignment.center,
+                              clipBehavior: Clip.hardEdge,
                               children: [
-                                AnimatedAlign(
-                                  duration: theme.liquidBarAnimationDuration,
+                                AnimatedPositioned(
+                                  duration:
+                                      theme.liquidBarAnimationDuration,
                                   curve: theme.liquidBarAnimationCurve,
-                                  alignment: Alignment(
-                                    theme.tabAlignment(
-                                      safeIndex,
-                                      items.length,
-                                    ),
-                                    0,
-                                  ),
+                                  left: pillLeft,
+                                  top: 0,
+                                  width: pillWidth,
+                                  height: pillHeight,
                                   child: _FrostedSelectionPill(
+                                    key: GudgideLiquidBottomNav.webSelectionPillKey,
                                     width: pillWidth,
                                     height: pillHeight,
                                     cornerRadius: cornerRadius,
@@ -382,8 +384,8 @@ class _WebFrostedBottomNav extends StatelessWidget {
                           },
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -394,7 +396,7 @@ class _WebFrostedBottomNav extends StatelessWidget {
   }
 }
 
-/// Frosted stadium capsule behind the active tab (web stand-in for Impeller).
+/// Frosted stadium oval behind the active web tab (stand-in for Impeller).
 class _FrostedSelectionPill extends StatelessWidget {
   const _FrostedSelectionPill({
     required this.width,
@@ -402,6 +404,7 @@ class _FrostedSelectionPill extends StatelessWidget {
     required this.cornerRadius,
     required this.theme,
     required this.brightness,
+    super.key,
   });
 
   final double width;
@@ -419,46 +422,32 @@ class _FrostedSelectionPill extends StatelessWidget {
     final borderWidth =
         theme.liquidIndicatorBorderWidth.clamp(1.0, 2.0);
 
-    // Why: clip only the blur/tint; soft lift shadow sits outside the clip
-    // so the selected capsule reads lifted like the Impeller droplet.
+    // Why: no outer boxShadow — shadow painted outside ClipRRect and looked
+    // like a second glow past the menu (Journey overflow).
     return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: ClipRRect(
           borderRadius: radius,
-          // Why: keep the lift subtle — a large radial glow turns the
-          // rounded-rect silhouette into a soft circle.
-          boxShadow: [
-            BoxShadow(
-              color: theme.shadowColor.withValues(alpha: 0.10),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: ClipRRect(
-            borderRadius: radius,
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: ColoredBox(
-                color: tint.withValues(
-                  alpha: (tint.a * 1.15).clamp(0.28, 0.62),
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: radius,
-                    border: Border.all(color: border, width: borderWidth),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        highlight,
-                        highlight.withValues(alpha: 0),
-                      ],
-                      stops: const [0, 0.5],
-                    ),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: ColoredBox(
+              color: tint.withValues(
+                alpha: (tint.a * 1.15).clamp(0.28, 0.62),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: border, width: borderWidth),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      highlight,
+                      highlight.withValues(alpha: 0),
+                    ],
+                    stops: const [0, 0.55],
                   ),
                 ),
               ),
@@ -514,6 +503,9 @@ class _WebNavTab extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
+        // Why: Material splash looked like a second selection glow on web.
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         borderRadius: BorderRadius.circular(theme.activeIndicatorBorderRadius),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
