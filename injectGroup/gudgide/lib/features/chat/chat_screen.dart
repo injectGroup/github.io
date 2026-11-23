@@ -26,6 +26,7 @@ import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/chat_unread_service.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/composer_draft_store.dart';
@@ -51,9 +52,17 @@ import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key, required this.session});
+  const ChatScreen({
+    super.key,
+    required this.session,
+    this.tabActive = true,
+  });
 
   final SessionState session;
+
+  /// Why: IndexedStack keeps Chat mounted — only clear unread when this tab
+  /// is actually showing.
+  final bool tabActive;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -63,6 +72,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final controller = TextEditingController();
   final rag = RagClient();
   final chat = CommunityChatService();
+  final ChatUnreadService _chatUnread = ChatUnreadService();
   final ModerationClient moderation = CallableModerationClient();
   final scrollController = ScrollController();
   final composerFocus = FocusNode();
@@ -73,6 +83,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool lookingDown = false;
   bool guideThinking = false;
   bool loadingRoom = false;
+
+  /// Live tail advanced while the member is scrolled up on the Chat tab.
+  bool _newMessagesBelow = false;
   String? roomId;
 
   /// Why: soft-default home room only until the member picks another this session.
@@ -175,6 +188,45 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     scrollController.addListener(_onScroll);
     controller.addListener(_onComposerChanged);
     ChatFocus.pending.addListener(_onChatFocusRequested);
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.tabActive && widget.tabActive) {
+      _maybeMarkCurrentRoomRead();
+    }
+  }
+
+  bool _isAtNewest() {
+    if (!scrollController.hasClients) return true;
+    final position = scrollController.position;
+    return position.pixels >= position.maxScrollExtent - 48;
+  }
+
+  void _maybeMarkCurrentRoomRead() {
+    final id = roomId;
+    if (!widget.tabActive || id == null || !_useRooms) return;
+    if (!_positionRestored || loadingRoom) return;
+    if (!_isAtNewest()) return;
+    if (_newMessagesBelow && mounted) {
+      setState(() => _newMessagesBelow = false);
+    } else {
+      _newMessagesBelow = false;
+    }
+    unawaited(_chatUnread.markRoomRead(id));
+  }
+
+  Future<void> _refreshCurrentRoom() async {
+    final id = roomId;
+    if (id == null) return;
+    await _switchRoom(id, userInitiated: false);
+  }
+
+  void _jumpToNewMessages() {
+    setState(() => _newMessagesBelow = false);
+    _scrollToBottom();
+    _maybeMarkCurrentRoomRead();
   }
 
   @override
@@ -373,6 +425,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     unawaited(
       ChatScrollAnchor.save(room, atNewest ? null : _topVisibleMessageId()),
     );
+    if (atNewest) {
+      _maybeMarkCurrentRoomRead();
+    }
   }
 
   /// Puts the list back where the member left [room], or at the newest
@@ -620,6 +675,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _replyingTo = null;
       roomMessages = chat.cachedPage(resolved) ?? [];
       loadingRoom = true;
+      _newMessagesBelow = false;
       // Why: do not carry an unfinished draft from the previous room.
       controller.clear();
       lookingDown = false;
@@ -658,13 +714,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.scheduleFrame();
     _liveSub = chat.watchNew(resolved, since: newest).listen((fresh) {
       if (!mounted) return;
+      final beforeIds = roomMessages.map((m) => m.id).toSet();
+      var addedForeign = false;
+      final self = FirebaseAuth.instance.currentUser?.uid;
       setState(() {
         var next = List<RoomMessage>.from(roomMessages);
         for (final m in fresh) {
+          if (!beforeIds.contains(m.id) &&
+              self != null &&
+              m.authorId != self &&
+              !m.fromAi &&
+              !m.isSystem) {
+            addedForeign = true;
+          }
           next = mergeMessagesById(next, m);
         }
         roomMessages = sortRoomMessages(next);
       });
+      if (!addedForeign) return;
+      if (widget.tabActive && _isAtNewest()) {
+        _maybeMarkCurrentRoomRead();
+      } else if (widget.tabActive && mounted) {
+        setState(() => _newMessagesBelow = true);
+      }
     });
   }
 
@@ -979,6 +1051,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           roomMessages = sortRoomMessages(byId.values.toList());
         });
         _scrollToBottom();
+        _maybeMarkCurrentRoomRead();
 
         // Why: Lounge AI is explicit @gudgide only (starter credits); Journey
         // rooms keep AI-first question replies. Exhausted Free stays peer-only.
@@ -1597,24 +1670,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     if (roomMessages.isEmpty) {
       final loungeEmpty = current?.isLounge == true;
-      return ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          ..._introBubbles(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: Text(
-              loungeEmpty
-                  ? 'No messages yet — share with the community, or ask '
-                        '@gudgide (uses your starter AI credits). For stage-by-stage '
-                        'help, continue in a Journey room with Plus.'
-                  : 'No messages yet — ask @gudgide a question or share something '
-                        'helpful. The AI guide stays active in this room.',
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
+      return RefreshIndicator(
+        onRefresh: _refreshCurrentRoom,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          children: [
+            ..._introBubbles(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              child: Text(
+                loungeEmpty
+                    ? 'No messages yet — share with the community, or ask '
+                          '@gudgide (uses your starter AI credits). For stage-by-stage '
+                          'help, continue in a Journey room with Plus.'
+                    : 'No messages yet — ask @gudgide a question or share something '
+                          'helpful. The AI guide stays active in this room.',
+                style: Theme.of(context).textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
     final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -1622,61 +1699,81 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final highlightColor = Theme.of(context).colorScheme.primary
         .withValues(alpha: 0.12);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return ListView.builder(
-      controller: scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      // Why: the first items are the pinned AI welcome and rules, so the room
-      // opens with them.
-      itemCount: visible.length + _intros.length,
-      itemBuilder: (context, i) {
-        if (i < _intros.length) return _introBubble(_intros[i]);
-        final m = visible[i - _intros.length];
-        final canReport =
-            uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
-        final bubble = _RoomBubble(
-          message: m,
-          isMine: m.authorId == uid,
-          sessionPhotoUrl: widget.session.profile.profilePhotoUrl,
-          sessionPhotoBytes: widget.session.profilePhotoBytes,
-          onReactHelpful: () => _react(m, 'helpful'),
-          onReactVerified: () => _react(m, 'verified'),
-          helpfulCount: _shownReactionCount(m, 'helpful'),
-          verifiedCount: _shownReactionCount(m, 'verified'),
-          helpfulGiven: _givenReactions.containsKey('${m.id}:helpful'),
-          verifiedGiven: _givenReactions.containsKey('${m.id}:verified'),
-          onReport: canReport ? () => _openReport(m, uid) : null,
-          onReply: canReport && _canWriteCurrentRoom
-              ? () => _startReply(m)
-              : null,
-          onReportReply: uid != null && m.fromAi && !m.isSystem
-              ? () => _openAiReport(m.text)
-              : null,
-          onOpenCard: _cardOpener(m, uid),
-        );
-        // Why: long-press is a shortcut to the same sheet as the visible Report button.
-        final content = canReport
-            ? GestureDetector(
-                onLongPress: () => _openReport(m, uid),
-                child: bubble,
-              )
-            : bubble;
-        // Why: the key lets a reply alert scroll here; the highlight fades out.
-        return KeyedSubtree(
-          key: _messageKeys.putIfAbsent(m.id, () => GlobalKey()),
-          child: AnimatedContainer(
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 250),
-            decoration: BoxDecoration(
-              color: m.id == _highlightedMessageId
-                  ? highlightColor
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: content,
+    return Stack(
+      children: [
+        RefreshIndicator(
+          onRefresh: _refreshCurrentRoom,
+          child: ListView.builder(
+            controller: scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            // Why: the first items are the pinned AI welcome and rules, so the room
+            // opens with them.
+            itemCount: visible.length + _intros.length,
+            itemBuilder: (context, i) {
+              if (i < _intros.length) return _introBubble(_intros[i]);
+              final m = visible[i - _intros.length];
+              final canReport =
+                  uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
+              final bubble = _RoomBubble(
+                message: m,
+                isMine: m.authorId == uid,
+                sessionPhotoUrl: widget.session.profile.profilePhotoUrl,
+                sessionPhotoBytes: widget.session.profilePhotoBytes,
+                onReactHelpful: () => _react(m, 'helpful'),
+                onReactVerified: () => _react(m, 'verified'),
+                helpfulCount: _shownReactionCount(m, 'helpful'),
+                verifiedCount: _shownReactionCount(m, 'verified'),
+                helpfulGiven: _givenReactions.containsKey('${m.id}:helpful'),
+                verifiedGiven: _givenReactions.containsKey('${m.id}:verified'),
+                onReport: canReport ? () => _openReport(m, uid) : null,
+                onReply: canReport && _canWriteCurrentRoom
+                    ? () => _startReply(m)
+                    : null,
+                onReportReply: uid != null && m.fromAi && !m.isSystem
+                    ? () => _openAiReport(m.text)
+                    : null,
+                onOpenCard: _cardOpener(m, uid),
+              );
+              // Why: long-press is a shortcut to the same sheet as the visible Report button.
+              final content = canReport
+                  ? GestureDetector(
+                      onLongPress: () => _openReport(m, uid),
+                      child: bubble,
+                    )
+                  : bubble;
+              // Why: the key lets a reply alert scroll here; the highlight fades out.
+              return KeyedSubtree(
+                key: _messageKeys.putIfAbsent(m.id, () => GlobalKey()),
+                child: AnimatedContainer(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 250),
+                  decoration: BoxDecoration(
+                    color: m.id == _highlightedMessageId
+                        ? highlightColor
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: content,
+                ),
+              );
+            },
           ),
-        );
-      },
+        ),
+        if (_newMessagesBelow)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 8,
+            child: Center(
+              child: FilledButton.tonal(
+                onPressed: _jumpToNewMessages,
+                child: const Text('New messages ↓'),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

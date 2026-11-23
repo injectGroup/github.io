@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
+import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -13,10 +14,12 @@ import 'package:gudgide/features/journey/journey_screen.dart';
 import 'package:gudgide/features/launch/ai_launch_screen.dart';
 import 'package:gudgide/features/launch/brand_cold_start_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/chat_unread_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/rag_client.dart';
@@ -55,6 +58,30 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int index = 0;
+
+  final ChatUnreadService _chatUnread = ChatUnreadService();
+  Stream<int>? _chatUnreadStream;
+  Corridor? _chatUnreadCorridor;
+  bool? _chatUnreadPlus;
+
+  /// Stable stream so StreamBuilder does not re-baseline on every rebuild.
+  Stream<int> _watchChatUnread({
+    required Corridor corridor,
+    required bool isPlus,
+  }) {
+    if (_chatUnreadStream != null &&
+        _chatUnreadCorridor == corridor &&
+        _chatUnreadPlus == isPlus) {
+      return _chatUnreadStream!;
+    }
+    _chatUnreadCorridor = corridor;
+    _chatUnreadPlus = isPlus;
+    _chatUnreadStream = _chatUnread.watchUnreadRoomCount(
+      corridor: corridor,
+      isPlus: isPlus,
+    );
+    return _chatUnreadStream!;
+  }
 
   /// Session-only: every cold start before onboarding shows the AI launch.
   bool _aiLaunchSeen = false;
@@ -227,8 +254,35 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
+        final chatPlus = isPlusMember(session.profile);
         final navItems = <LiquidGlassNavItem>[
-          clayTab('Chat', GudgideIcon.navChat),
+          // Why: room activity badges Chat — not the Profile notification inbox.
+          clayTab(
+            'Chat',
+            GudgideIcon.navChat,
+            iconBuilder: (context, glyph) {
+              return StreamBuilder<int>(
+                stream: _watchChatUnread(
+                  corridor: session.corridor,
+                  isPlus: chatPlus,
+                ),
+                builder: (context, snap) {
+                  final unread = snap.data ?? 0;
+                  return Badge(
+                    isLabelVisible: unread > 0,
+                    label: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: const TextStyle(fontSize: 10),
+                    ),
+                    child: AppIcon(
+                      GudgideIcon.navChat,
+                      size: glyph.size,
+                    ),
+                  );
+                },
+              );
+            },
+          ),
           clayTab('Discover', GudgideIcon.navDiscover),
           clayTab('Journey', GudgideIcon.navJourney),
           clayTab('Workspace', GudgideIcon.navWorkspace),
@@ -259,8 +313,13 @@ class _AppShellState extends State<AppShell> {
           if (session.isAdmin) clayTab('Admin', GudgideIcon.navAdmin),
         ];
 
+        final pageCount = session.isAdmin ? 6 : 5;
+        final safeIndex = index.clamp(0, pageCount - 1);
         final pages = <Widget>[
-          ChatScreen(session: session),
+          ChatScreen(
+            session: session,
+            tabActive: safeIndex == 0,
+          ),
           DiscoverScreen(session: session),
           JourneyScreen(
             session: session,
@@ -273,8 +332,6 @@ class _AppShellState extends State<AppShell> {
           ),
           if (session.isAdmin) AdminScreen(session: session),
         ];
-
-        final safeIndex = index.clamp(0, pages.length - 1);
         // Why: Impeller nav would add MediaQuery.padding.bottom on top of
         // barOuterPaddingBottom; we zero padding for the overlay and keep a
         // tight intentional gap instead of the full home-indicator band.

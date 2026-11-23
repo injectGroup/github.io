@@ -348,6 +348,15 @@ service cloud.firestore {
         allow read: if signedIn() && (uid() == userId || isStaff());
         allow write: if false;
       }
+
+      // Chat-tab unread watermarks — owner sets lastReadAt only.
+      match /chatReadState/{roomId} {
+        allow read: if signedIn() && uid() == userId;
+        allow create, update: if signedIn() && uid() == userId
+          && request.resource.data.keys().hasOnly(['lastReadAt'])
+          && request.resource.data.lastReadAt is timestamp;
+        allow delete: if signedIn() && uid() == userId;
+      }
     }
 
     // Append-only reputation ledger — Cloud Functions (Admin SDK) only.

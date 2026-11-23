@@ -106,6 +106,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  Future<void> _onRefresh() async {
+    final svc = _service;
+    if (svc is NotificationService) {
+      try {
+        await svc.loadInboxOnce();
+      } catch (_) {
+        if (mounted) {
+          TopNoticeMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not refresh notifications.')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -129,13 +144,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         stream: _service.watchInbox(),
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Could not load notifications.',
-                  style: TextStyle(color: scheme.error),
-                ),
+            return RefreshIndicator(
+              onRefresh: _onRefresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  SizedBox(
+                    height: MediaQuery.sizeOf(context).height * 0.4,
+                    child: Center(
+                      child: Text(
+                        'Could not load notifications.',
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             );
           }
@@ -146,53 +169,63 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           // Why: unread (red) rows leave the section once marked read or deleted.
           final items = all.where((e) => e.isUnread).toList();
           if (items.isEmpty) {
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-              children: [
-                AppSectionIntro(
-                  title: 'Inbox',
-                  child: Text(
-                    'You are all caught up. Journey, Workspace, dossier, and trust '
-                    'updates will appear here.',
-                    style: Theme.of(context).textTheme.bodyMedium,
+            return RefreshIndicator(
+              onRefresh: _onRefresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                children: [
+                  AppSectionIntro(
+                    title: 'Inbox',
+                    // Why: empty-state status must stay visible every visit.
+                    hideAfterFirstOpen: false,
+                    child: Text(
+                      'You are all caught up. Journey, Workspace, dossier, and trust '
+                      'updates will appear here.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-            children: [
-              AppSectionCard(
-                title: 'Inbox',
-                child: Column(
-                  children: [
-                    for (var i = 0; i < items.length; i++) ...[
-                      if (i > 0) const Divider(height: 1),
-                      _NotificationTile(
-                        item: items[i],
-                        onTap: () => _onTap(items[i]),
-                        onConfirmSwipe: (direction) async {
-                          final item = items[i];
-                          if (direction == DismissDirection.startToEnd) {
-                            return _onSwipeMarkRead(item);
-                          }
-                          return _onSwipeDelete(item);
-                        },
-                      ),
+          return RefreshIndicator(
+            onRefresh: _onRefresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              children: [
+                AppSectionCard(
+                  title: 'Inbox',
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < items.length; i++) ...[
+                        if (i > 0) const Divider(height: 1),
+                        _NotificationTile(
+                          item: items[i],
+                          onTap: () => _onTap(items[i]),
+                          onConfirmSwipe: (direction) async {
+                            final item = items[i];
+                            if (direction == DismissDirection.startToEnd) {
+                              return _onSwipeMarkRead(item);
+                            }
+                            return _onSwipeDelete(item);
+                          },
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Swipe right to mark read · swipe left to delete',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  'Swipe right to mark read · swipe left to delete',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
+            ),
           );
         },
       ),

@@ -65,6 +65,19 @@ class NotificationService implements NotificationInboxClient {
     });
   }
 
+  /// One-shot inbox load for pull-to-refresh (stream already stays live).
+  Future<List<AppNotification>> loadInboxOnce({int limit = 50}) async {
+    final uid = _uid;
+    if (uid == null) return const [];
+    final snap = await _col(uid)
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .get();
+    return snap.docs
+        .map((d) => AppNotification.fromFirestore(d.id, d.data()))
+        .toList();
+  }
+
   @override
   Future<void> markRead(String id) async {
     await markReadIds([id]);

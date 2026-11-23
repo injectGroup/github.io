@@ -3975,6 +3975,30 @@ exports.requestContributorHitl = onCall(
 );
 
 /**
+ * Stamp room lastMessageAt for Chat-tab unread (docs/design/chat-unread-and-refresh.md).
+ * Why a dedicated trigger: onChatMessageCreated returns early for short chatter.
+ */
+exports.onChatRoomActivity = onDocumentCreated(
+  "chatRooms/{roomId}/messages/{messageId}",
+  async (event) => {
+    const message = event.data?.data();
+    const { roomActivityFromMessage } = require("./lib/chatRoomActivity");
+    const patch = roomActivityFromMessage(message, {
+      serverTimestamp: () => FieldValue.serverTimestamp(),
+    });
+    if (!patch) return;
+    const { roomId } = event.params;
+    await db
+      .collection("chatRooms")
+      .doc(roomId)
+      .set(patch, { merge: true })
+      .catch((err) =>
+        console.warn("chat_room_activity_failed", err?.message || String(err)),
+      );
+  },
+);
+
+/**
  * Direct reply → in-app alert for the member who wrote the replied-to message.
  * Why separate from onChatMessageCreated: that trigger returns early for short
  * or non-visa chatter, which is exactly what most replies are.

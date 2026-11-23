@@ -35,7 +35,9 @@ Owner-scoped under `users/{uid}`:
 
 ### Notification types (v1)
 
-`journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation` · `country_launch`
+`journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation` · `country_launch` · `chat_reply`
+
+Room activity (Lounge / Journey posts) is **not** an inbox type — see [chat-unread-and-refresh.md](./chat-unread-and-refresh.md) (Chat tab badge).
 
 ## Security
 
