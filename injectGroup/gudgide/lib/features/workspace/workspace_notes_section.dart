@@ -115,28 +115,31 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              0,
-              widget.showIntro ? 8 : 0,
-              0,
-              12,
-            ),
-            children: [
-              if (widget.showIntro)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: AppSectionIntro(
-                    title: 'Notes',
-                    child: Text(
-                      'Your private research space — personal details stay here. '
-                      'Journey chat saves useful notes automatically; Paste or Save '
-                      'anytime (topics are tagged on save). Public chat still strips '
-                      'personal details.',
+          child: RefreshIndicator(
+            onRefresh: widget.service.refreshNotes,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                0,
+                widget.showIntro ? 8 : 0,
+                0,
+                12,
+              ),
+              children: [
+                if (widget.showIntro)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: AppSectionIntro(
+                      title: 'Notes',
+                      child: Text(
+                        'Your private research space — personal details stay here. '
+                        'Journey chat saves useful notes automatically; Paste or Save '
+                        'anytime (topics are tagged on save). Public chat still strips '
+                        'personal details.',
+                      ),
                     ),
                   ),
-                ),
-              if (widget.showIntro) const SizedBox(height: 8),
+                if (widget.showIntro) const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
@@ -175,7 +178,8 @@ class _WorkspaceNotesSectionState extends State<WorkspaceNotesSection> {
                     ),
                   );
                 }),
-            ],
+              ],
+            ),
           ),
         ),
         Material(

@@ -455,23 +455,26 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
 
         return Stack(
           children: [
-            ListView(
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: AppSectionIntro(
-                    title: 'Your documents',
-                    child: const Text(
-                      'Member-owned backup for journey papers. Used for your '
-                      'checklist and checks you request. Removable with account erasure.',
+            RefreshIndicator(
+              onRefresh: service.refreshDocuments,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AppSectionIntro(
+                      title: 'Your documents',
+                      child: const Text(
+                        'Member-owned backup for journey papers. Used for your '
+                        'checklist and checks you request. Removable with account erasure.',
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: KnowledgeFocusCard(
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: KnowledgeFocusCard(
                     title: 'Vault readiness',
                     detail: globalReadiness.needsRecheck > 0
                         ? '${globalReadiness.needsRecheck} need a name/date re-check'
@@ -836,6 +839,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                         ),
                 ),
               ],
+              ),
             ),
             if (_uploading || _checking)
               const Positioned(

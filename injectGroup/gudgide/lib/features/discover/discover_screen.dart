@@ -116,6 +116,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     return (_directory ??= DirectoryService()).loadForCorridor(corridor);
   }
 
+  Future<void> _refreshListings() async {
+    final future = _loadFor(_loadedCorridor);
+    setState(() => _listings = future);
+    await future;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -304,49 +310,52 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            uk ? 'Discover' : 'Discover (Nigeria)',
-                            style: GudGideChromeText.pageTitle(context),
+              child: RefreshIndicator(
+                onRefresh: _refreshListings,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              uk ? 'Discover' : 'Discover (Nigeria)',
+                              style: GudGideChromeText.pageTitle(context),
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'Feedback',
-                          onPressed: () =>
-                              showMenuFeedback(context, session, 'Discover'),
-                          icon: const AppIcon(GudgideIcon.feedback),
-                        ),
-                      ],
+                          IconButton(
+                            tooltip: 'Feedback',
+                            onPressed: () =>
+                                showMenuFeedback(context, session, 'Discover'),
+                            icon: const AppIcon(GudgideIcon.feedback),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: SegmentedButton<_DiscoverSegment>(
-                      segments: const [
-                        ButtonSegment(
-                          value: _DiscoverSegment.nearMe,
-                          label: Text('Near Me'),
-                          icon: Icon(Icons.near_me_outlined, size: 18),
-                        ),
-                        ButtonSegment(
-                          value: _DiscoverSegment.essentials,
-                          label: Text('Essentials'),
-                          icon: Icon(Icons.shield_outlined, size: 18),
-                        ),
-                      ],
-                      selected: {_segment},
-                      onSelectionChanged: (next) {
-                        if (next.isEmpty) return;
-                        setState(() => _segment = next.first);
-                      },
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: SegmentedButton<_DiscoverSegment>(
+                        segments: const [
+                          ButtonSegment(
+                            value: _DiscoverSegment.nearMe,
+                            label: Text('Near Me'),
+                            icon: Icon(Icons.near_me_outlined, size: 18),
+                          ),
+                          ButtonSegment(
+                            value: _DiscoverSegment.essentials,
+                            label: Text('Essentials'),
+                            icon: Icon(Icons.shield_outlined, size: 18),
+                          ),
+                        ],
+                        selected: {_segment},
+                        onSelectionChanged: (next) {
+                          if (next.isEmpty) return;
+                          setState(() => _segment = next.first);
+                        },
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -548,6 +557,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         ),
                   ],
                 ],
+                ),
               ),
             ),
             if (_segment == _DiscoverSegment.nearMe)

@@ -330,21 +330,26 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     Expanded(
                       child: !_bootstrapped && !monthSnap.hasData
                           ? const Center(child: CircularProgressIndicator())
-                          : ListView(
-                              padding: const EdgeInsets.fromLTRB(
-                                16,
-                                12,
-                                16,
-                                12,
-                              ),
-                              children: [
-                                WorkspaceCalendarSection(
-                                  session: session,
-                                  doc: doc,
-                                  visibleEvents: visible,
-                                  service: _service,
+                          : RefreshIndicator(
+                              onRefresh: _refreshTimeline,
+                              child: ListView(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  12,
+                                  16,
+                                  12,
                                 ),
-                              ],
+                                children: [
+                                  WorkspaceCalendarSection(
+                                    session: session,
+                                    doc: doc,
+                                    visibleEvents: visible,
+                                    service: _service,
+                                  ),
+                                ],
+                              ),
                             ),
                     ),
                     // Why: keep pane mounted (maintainState) so day threads survive collapse.

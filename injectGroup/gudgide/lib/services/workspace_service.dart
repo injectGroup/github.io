@@ -79,6 +79,13 @@ class WorkspaceService {
     });
   }
 
+  /// Force a server read so pull-to-refresh can confirm connectivity.
+  Future<void> refreshGoals() async {
+    final uid = _uid;
+    if (uid == null) return;
+    await _goalsCol(uid).get(const GetOptions(source: Source.server));
+  }
+
   Stream<List<WorkspacePlan>> watchPlansForGoal(String goalId) {
     final uid = _uid;
     if (uid == null) return Stream.value(const []);
@@ -285,6 +292,15 @@ class WorkspaceService {
           .map((d) => WorkspaceNote.fromFirestore(d.id, d.data()))
           .toList();
     });
+  }
+
+  Future<void> refreshNotes() async {
+    final uid = _uid;
+    if (uid == null) return;
+    await _notesCol(uid)
+        .orderBy('updatedAt', descending: true)
+        .limit(50)
+        .get(const GetOptions(source: Source.server));
   }
 
   Stream<WorkspaceMetaState> watchMeta() {
@@ -516,6 +532,12 @@ class WorkspaceService {
       docs.sort((a, b) => a.title.compareTo(b.title));
       return docs;
     });
+  }
+
+  Future<void> refreshDocuments() async {
+    final uid = _uid;
+    if (uid == null) return;
+    await _docsCol(uid).get(const GetOptions(source: Source.server));
   }
 
   /// Upload bytes into the Documents vault and upsert the checklist row.

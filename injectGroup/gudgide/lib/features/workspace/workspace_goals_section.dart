@@ -27,18 +27,21 @@ class WorkspaceGoalsSection extends StatelessWidget {
       stream: service.watchGoals(),
       builder: (context, snap) {
         final goals = snap.data ?? const [];
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          children: [
-            const AppSectionIntro(
-              title: 'Goals',
-              child: Text(
-                'Plan savings and life targets with check-ins. This is planning '
-                'from numbers you provide — not personalised immigration advice. '
-                'For peer logistics, use community Chat; for your own case, use an '
-                'IAA-registered adviser.',
+        return RefreshIndicator(
+          onRefresh: service.refreshGoals,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            children: [
+              const AppSectionIntro(
+                title: 'Goals',
+                child: Text(
+                  'Plan savings and life targets with check-ins. This is planning '
+                  'from numbers you provide — not personalised immigration advice. '
+                  'For peer logistics, use community Chat; for your own case, use an '
+                  'IAA-registered adviser.',
+                ),
               ),
-            ),
             const SizedBox(height: 8),
             AppSectionCard(
               title: 'Your goals',
@@ -86,6 +89,7 @@ class WorkspaceGoalsSection extends StatelessWidget {
               ),
             ),
           ],
+          ),
         );
       },
     );

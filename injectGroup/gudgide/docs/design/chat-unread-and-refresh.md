@@ -32,6 +32,8 @@ Mark read when the Chat tab is visible and the member is at the newest messages 
 | --- | --- |
 | Chat message list | Reload recent page + reattach live tail |
 | Notifications inbox | One-shot reload of the inbox query |
-| Discover / Workspace | Existing list patterns only — out of scope here |
+| Discover | Reload corridor directory listings |
+| Workspace Calendar | Same as timeline rebuild (`rebuildCalendar` + Journey mirror) |
+| Workspace Goals / Notes / Documents | Server-source Firestore get (streams stay live) |
 
-Older history still loads by scrolling near the top (`_loadOlder`); pull-to-refresh is a deliberate overscroll resync.
+Older Chat history still loads by scrolling near the top (`_loadOlder`); pull-to-refresh is a deliberate overscroll resync.
