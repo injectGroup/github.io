@@ -113,10 +113,16 @@ test("staffCategoryEnabled requires explicit true", () => {
   );
 });
 
-test("super admin always receives signup ops mail", async () => {
+test("super admin receives signup only when category enabled", async () => {
   const recipients = await resolveOpsEmailRecipients(
     fakeDb({
-      supers: [{ email: "boss@gudgide.com", roles: ["superAdmin"] }],
+      supers: [
+        {
+          email: "boss@gudgide.com",
+          roles: ["superAdmin"],
+          opsEmailAlerts: { signup: true },
+        },
+      ],
       staff: [
         {
           email: "ops@gudgide.com",
@@ -130,10 +136,34 @@ test("super admin always receives signup ops mail", async () => {
   assert.deepEqual(recipients, ["boss@gudgide.com"]);
 });
 
-test("opted-in staff are copied alongside super admin", async () => {
+test("super admin with category off is skipped", async () => {
   const recipients = await resolveOpsEmailRecipients(
     fakeDb({
-      supers: [{ email: "boss@gudgide.com", roles: ["superAdmin"] }],
+      supers: [
+        {
+          email: "boss@gudgide.com",
+          roles: ["superAdmin"],
+          opsEmailAlerts: { signup: false },
+        },
+      ],
+      staff: [],
+      bootstrapEmail: null,
+    }),
+    "signup"
+  );
+  assert.deepEqual(recipients, [FALLBACK_REPORTING_EMAIL]);
+});
+
+test("opted-in staff are copied alongside opted-in super admin", async () => {
+  const recipients = await resolveOpsEmailRecipients(
+    fakeDb({
+      supers: [
+        {
+          email: "boss@gudgide.com",
+          roles: ["superAdmin"],
+          opsEmailAlerts: { payment: true },
+        },
+      ],
       staff: [
         {
           email: "ops@gudgide.com",
@@ -152,7 +182,7 @@ test("opted-in staff are copied alongside super admin", async () => {
   assert.deepEqual(recipients.sort(), ["boss@gudgide.com", "ops@gudgide.com"]);
 });
 
-test("falls back to team@ when no super admin email exists", async () => {
+test("falls back to team@ when nobody opted in", async () => {
   const recipients = await resolveOpsEmailRecipients(
     fakeDb({ supers: [], staff: [], bootstrapEmail: null }),
     "signup"
@@ -160,7 +190,7 @@ test("falls back to team@ when no super admin email exists", async () => {
   assert.deepEqual(recipients, [FALLBACK_REPORTING_EMAIL]);
 });
 
-test("bootstrap superAdminEmail used when users query is empty", async () => {
+test("bootstrap superAdminEmail used when nobody opted in", async () => {
   const recipients = await resolveOpsEmailRecipients(
     fakeDb({
       supers: [],
@@ -176,7 +206,13 @@ test("shouldSendOpsEmail is true when recipients resolve", async () => {
   assert.equal(
     await shouldSendOpsEmail(
       fakeDb({
-        supers: [{ email: "boss@gudgide.com", roles: ["superAdmin"] }],
+        supers: [
+          {
+            email: "boss@gudgide.com",
+            roles: ["superAdmin"],
+            opsEmailAlerts: { escalation: true },
+          },
+        ],
       }),
       "escalation"
     ),

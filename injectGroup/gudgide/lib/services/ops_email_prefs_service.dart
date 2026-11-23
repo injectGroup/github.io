@@ -3,10 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/ops_email_alert_prefs.dart';
 
-/// Per-user ops email category prefs (`users/{uid}.opsEmailAlerts`).
+/// Per-user ops notification prefs (`users/{uid}.opsEmailAlerts`).
 ///
-/// Why: super admin always gets ops mail from Functions; staff only when a
-/// category is explicitly enabled on their profile. Missing keys mean OFF.
+/// Why: super admin and staff both opt in per category for Admin Alerts and
+/// ops email. Missing keys mean OFF.
 class OpsEmailPrefsService {
   OpsEmailPrefsService({
     FirebaseFirestore? firestore,
@@ -31,7 +31,7 @@ class OpsEmailPrefsService {
     return ref.snapshots().map((snap) {
       final raw = snap.data()?['opsEmailAlerts'];
       return opsEmailPrefsWithDefaults(
-        raw is Map<String, dynamic> ? raw : null,
+        raw is Map ? Map<String, dynamic>.from(raw) : null,
       );
     });
   }
@@ -43,7 +43,7 @@ class OpsEmailPrefsService {
       final snap = await ref.get();
       final raw = snap.data()?['opsEmailAlerts'];
       return opsEmailPrefsWithDefaults(
-        raw is Map<String, dynamic> ? raw : null,
+        raw is Map ? Map<String, dynamic>.from(raw) : null,
       );
     } catch (e) {
       if (kDebugMode) debugPrint('opsEmailPrefs load failed: $e');
@@ -56,7 +56,7 @@ class OpsEmailPrefsService {
     if (key.isEmpty) return;
     final ref = _userRef;
     if (ref == null) {
-      throw StateError('Sign in required to update ops email preferences.');
+      throw StateError('Sign in required to update notification preferences.');
     }
     await ref.set(
       {
@@ -65,5 +65,31 @@ class OpsEmailPrefsService {
       },
       SetOptions(merge: true),
     );
+  }
+
+  /// One-shot: if this user is super admin and has never saved prefs, enable
+  /// every category so unlocking the toggles does not mute them overnight.
+  Future<void> seedAllOnIfSuperAdminMissingPrefs() async {
+    final ref = _userRef;
+    if (ref == null) return;
+    try {
+      final snap = await ref.get();
+      final data = snap.data();
+      if (data == null) return;
+      final roles = data['roles'];
+      final isSuper = roles is List && roles.map((e) => '$e').contains('superAdmin');
+      if (!isSuper) return;
+      final raw = data['opsEmailAlerts'];
+      if (raw is Map && raw.isNotEmpty) return;
+      final patch = <String, dynamic>{
+        for (final c in kOpsEmailAlertCategories) 'opsEmailAlerts.${c.id}': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      await ref.set(patch, SetOptions(merge: true));
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('opsEmailPrefs seedAllOnIfSuperAdminMissingPrefs failed: $e');
+      }
+    }
   }
 }

@@ -252,8 +252,8 @@ async function safeSendMail(mailPassValue, payload) {
 }
 
 /**
- * Fan-out an ops report to the super admin (always) and opted-in staff.
- * Why: team@ is the SMTP/reporting identity — personal inboxes are the To list.
+ * Fan-out an ops report to admins who enabled that category on Staff settings.
+ * Why: personal inboxes are the To list; team@ is SMTP identity + empty fallback.
  *
  * @returns {Promise<{ sent: boolean, recipients: string[] }>}
  */

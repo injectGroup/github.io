@@ -1,10 +1,10 @@
 /**
  * Ops-inbox email routing for staff / super admin.
  *
- * Why: ops reports must always reach the super admin’s account email. Other
- * staff only receive a category when they explicitly enable it on their
- * profile (`users/{uid}.opsEmailAlerts.<category> === true`). Missing staff
- * prefs mean OFF. Shared `config/opsEmailAlerts` is no longer the gate.
+ * Why: each admin chooses categories on Staff settings
+ * (`users/{uid}.opsEmailAlerts.<category> === true`). Missing keys mean OFF
+ * for every role — including super admin. Shared `config/opsEmailAlerts` is
+ * no longer the gate. Falls back to team@ only when nobody opted in.
  */
 
 const CATEGORIES = Object.freeze([
@@ -18,7 +18,7 @@ const CATEGORIES = Object.freeze([
   "deletion",
 ]);
 
-/** Shared mailbox fallback when no super admin email can be resolved. */
+/** Shared mailbox fallback when no opted-in personal inbox resolves. */
 const FALLBACK_REPORTING_EMAIL = "team@gudgide.com";
 
 /**
@@ -87,7 +87,7 @@ function normalizeOpsEmail(raw) {
 }
 
 /**
- * Staff opt-in only — explicit true. Missing map / key = off.
+ * Opt-in only — explicit true. Missing map / key = off (all roles).
  * @param {Record<string, unknown> | null | undefined} userData
  * @param {string} category
  */
@@ -113,8 +113,8 @@ function collectEmails(snap, include, into) {
 
 /**
  * Resolve personal inboxes for an ops category.
- * Super admins always; staff only when the category is enabled on their profile.
- * Falls back to team@ only when no super admin email is found.
+ * Super admin and staff both need the category enabled on their profile.
+ * Falls back to bootstrap email, then team@, when nobody opted in.
  *
  * @param {FirebaseFirestore.Firestore} db
  * @param {{ kind?: string, reason?: string } | string} opts
@@ -129,10 +129,37 @@ async function resolveOpsEmailRecipients(db, opts) {
       .collection("users")
       .where("roles", "array-contains", "superAdmin")
       .get();
-    collectEmails(supers, () => true, emails);
+    collectEmails(
+      supers,
+      (data) => staffCategoryEnabled(data, category),
+      emails
+    );
   } catch (err) {
     console.warn(
       "ops_email_super_query_failed",
+      err?.message || String(err),
+      category
+    );
+  }
+
+  try {
+    const staff = await db
+      .collection("users")
+      .where("roles", "array-contains", "staff")
+      .get();
+    collectEmails(
+      staff,
+      (data) => {
+        const roles = Array.isArray(data.roles) ? data.roles : [];
+        // Why: dual-role users already considered in the superAdmin query.
+        if (roles.includes("superAdmin")) return false;
+        return staffCategoryEnabled(data, category);
+      },
+      emails
+    );
+  } catch (err) {
+    console.warn(
+      "ops_email_staff_query_failed",
       err?.message || String(err),
       category
     );
@@ -150,29 +177,6 @@ async function resolveOpsEmailRecipients(db, opts) {
         category
       );
     }
-  }
-
-  try {
-    const staff = await db
-      .collection("users")
-      .where("roles", "array-contains", "staff")
-      .get();
-    collectEmails(
-      staff,
-      (data) => {
-        const roles = Array.isArray(data.roles) ? data.roles : [];
-        // Why: super admins are already included unconditionally above.
-        if (roles.includes("superAdmin")) return false;
-        return staffCategoryEnabled(data, category);
-      },
-      emails
-    );
-  } catch (err) {
-    console.warn(
-      "ops_email_staff_query_failed",
-      err?.message || String(err),
-      category
-    );
   }
 
   if (emails.size === 0) {

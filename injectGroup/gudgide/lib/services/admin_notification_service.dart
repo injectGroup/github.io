@@ -5,8 +5,8 @@ import 'package:gudgide/core/ops_email_alert_prefs.dart';
 
 /// Staff-wide Admin activity inbox (`adminNotifications`).
 ///
-/// Super admin sees every row. Other staff only see categories they enabled
-/// under Staff settings → Notifications (`users/{uid}.opsEmailAlerts`).
+/// Every admin (super or staff) only sees categories they enabled under
+/// Staff settings → Notifications (`users/{uid}.opsEmailAlerts`).
 class AdminNotificationService {
   AdminNotificationService({
     FirebaseFirestore? firestore,
@@ -39,8 +39,6 @@ class AdminNotificationService {
     return _db.collection('users').doc(uid).snapshots().asyncExpand((userSnap) {
       final data = userSnap.data();
       final readAt = _readAtFromUser(data);
-      final roles = _rolesFromUser(data);
-      final isSuperAdmin = roles.contains('superAdmin');
       final prefs = opsEmailPrefsWithDefaults(
         data?['opsEmailAlerts'] is Map
             ? Map<String, dynamic>.from(data!['opsEmailAlerts'] as Map)
@@ -51,7 +49,6 @@ class AdminNotificationService {
           final all = snap.docs
               .map((d) => AdminActivityNotice.fromDoc(d, readAt: readAt))
               .toList(growable: false);
-          if (isSuperAdmin) return all;
           return all
               .where(
                 (n) => staffMaySeeAdminNoticeCategory(
@@ -99,11 +96,6 @@ class AdminNotificationService {
     return DateTime.fromMillisecondsSinceEpoch(0);
   }
 
-  static List<String> _rolesFromUser(Map<String, dynamic>? data) {
-    final raw = data?['roles'];
-    if (raw is! List) return const [];
-    return raw.map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList();
-  }
 }
 
 class AdminActivityNotice {

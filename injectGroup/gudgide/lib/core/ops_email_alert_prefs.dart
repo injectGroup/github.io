@@ -1,8 +1,8 @@
-/// Categories of Admin attention events for ops email + staff Admin Alerts.
+/// Categories of Admin attention events for ops email + Admin Alerts.
 ///
-/// Why: super admin always receives every category (email + dashboard). Other
-/// staff opt in per category on their profile (`users/{uid}.opsEmailAlerts`).
-/// Missing staff keys mean OFF for both email and Alerts.
+/// Why: every admin (super or staff) opts in per category on Staff settings
+/// (`users/{uid}.opsEmailAlerts`). Missing keys mean OFF for both email and
+/// in-app Alerts.
 class OpsEmailAlertCategory {
   const OpsEmailAlertCategory({
     required this.id,

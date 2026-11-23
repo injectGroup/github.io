@@ -269,20 +269,14 @@ class StaffSettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              _StaffOpsEmailNotificationsCard(
-                isSuperAdmin: session.roles.contains('superAdmin'),
-              ),
+              const _StaffOpsEmailNotificationsCard(),
               AppSectionCard(
-                title: 'About ops prefs',
+                title: 'About notification prefs',
                 child: Text(
-                  session.roles.contains('superAdmin')
-                      ? 'As super admin you always see every Admin Alerts '
-                          'row on the Dashboard and receive every ops email '
-                          'category at your account address. Staff only see '
-                          'and receive a category when they enable it below.'
-                      : 'Turn on a category to show it in your Admin Alerts '
-                          'inbox and email your account. Super admin always '
-                          'sees every category; yours start off.',
+                  'Turn a category on to show it in your Admin Alerts inbox '
+                  'and email your account. Off means you will not get that '
+                  'category in-app or by email. Each admin chooses for '
+                  'themselves on this screen.',
                   style: GudGideChromeText.description(context),
                 ),
               ),
@@ -294,11 +288,9 @@ class StaffSettingsScreen extends StatelessWidget {
   }
 }
 
-/// Personal ops-email toggles — staff opt in; super admin always receives.
+/// Personal notification toggles — in-app Alerts + ops email (all admin roles).
 class _StaffOpsEmailNotificationsCard extends StatefulWidget {
-  const _StaffOpsEmailNotificationsCard({required this.isSuperAdmin});
-
-  final bool isSuperAdmin;
+  const _StaffOpsEmailNotificationsCard();
 
   @override
   State<_StaffOpsEmailNotificationsCard> createState() =>
@@ -310,8 +302,15 @@ class _StaffOpsEmailNotificationsCardState
   final OpsEmailPrefsService _service = OpsEmailPrefsService();
   final Set<String> _saving = {};
 
+  @override
+  void initState() {
+    super.initState();
+    // Why: unlock toggles for super admin without muting them — seed all-on
+    // once when prefs were never saved under the old always-on behaviour.
+    _service.seedAllOnIfSuperAdminMissingPrefs();
+  }
+
   Future<void> _onToggle(String id, bool next) async {
-    if (widget.isSuperAdmin) return;
     if (_saving.contains(id)) return;
     setState(() => _saving.add(id));
     try {
@@ -320,7 +319,7 @@ class _StaffOpsEmailNotificationsCardState
       if (mounted) {
         TopNoticeMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not update ops email preference.'),
+            content: Text('Could not update notification preference.'),
           ),
         );
       }
@@ -331,78 +330,52 @@ class _StaffOpsEmailNotificationsCardState
 
   @override
   Widget build(BuildContext context) {
-    final isSuper = widget.isSuperAdmin;
     return AppSectionCard(
-      title: isSuper
-          ? 'Notifications · ops email (always on)'
-          : 'Notifications · ops email',
+      title: 'Notifications · in-app & email',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            isSuper
-                ? 'As super admin you always receive every ops email '
-                    'category and see every Admin Alerts row. Staff opt in '
-                    'from their own settings.'
-                : 'Choose which Admin attention events appear in your '
-                    'Alerts inbox and email your account. Super admin '
-                    'always receives these; yours start off until you '
-                    'enable them.',
+            'Choose which Admin attention events appear in your Alerts '
+            'inbox and email your account. Categories start off until you '
+            'enable them (super admin is seeded all-on once if prefs were '
+            'never saved).',
             style: GudGideChromeText.description(context),
           ),
           const SizedBox(height: 8),
-          if (isSuper)
-            Column(
-              children: [
-                for (final category in kOpsEmailAlertCategories)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: AppIcon(
-                      GudgideIcon.notifications,
-                      size: 22,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: Text(category.title),
-                    subtitle: Text(category.subtitle),
-                    value: true,
-                    onChanged: null,
+          StreamBuilder<Map<String, bool>>(
+            stream: _service.watchPrefs(),
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Text(
+                  'Could not load notification preferences.',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
                   ),
-              ],
-            )
-          else
-            StreamBuilder<Map<String, bool>>(
-              stream: _service.watchPrefs(),
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return Text(
-                    'Could not load email preferences.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  );
-                }
-                final prefs = snap.data ?? opsEmailPrefsWithDefaults(null);
-                return Column(
-                  children: [
-                    for (final category in kOpsEmailAlertCategories)
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        secondary: AppIcon(
-                          GudgideIcon.notifications,
-                          size: 22,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        title: Text(category.title),
-                        subtitle: Text(category.subtitle),
-                        value: prefs[category.id] ?? false,
-                        onChanged: _saving.contains(category.id)
-                            ? null
-                            : (on) => _onToggle(category.id, on),
-                      ),
-                  ],
                 );
-              },
-            ),
+              }
+              final prefs = snap.data ?? opsEmailPrefsWithDefaults(null);
+              return Column(
+                children: [
+                  for (final category in kOpsEmailAlertCategories)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: AppIcon(
+                        GudgideIcon.notifications,
+                        size: 22,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: Text(category.title),
+                      subtitle: Text(category.subtitle),
+                      value: prefs[category.id] ?? false,
+                      onChanged: _saving.contains(category.id)
+                          ? null
+                          : (on) => _onToggle(category.id, on),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
