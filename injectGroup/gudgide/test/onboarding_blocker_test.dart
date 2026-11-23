@@ -60,4 +60,18 @@ void main() {
       expect(session.onboardingComplete, isFalse);
     });
   });
+
+  group('canFinishOnboardingHandoff', () {
+    test('stays false when only email is verified', () {
+      final session = SessionState();
+      session.patchProfile((p) => p.copyWith(emailVerified: true));
+      expect(session.canFinishOnboardingHandoff, isFalse);
+      expect(session.onboardingBlocker, OnboardingBlocker.location);
+    });
+
+    test('is true only when gate + email are done', () {
+      final session = _sessionMeetingAllRequirements();
+      expect(session.canFinishOnboardingHandoff, isTrue);
+    });
+  });
 }

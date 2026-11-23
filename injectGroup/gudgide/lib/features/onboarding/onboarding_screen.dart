@@ -47,6 +47,9 @@ enum _RevealPhase { typing, text, image }
 /// Order: AI permission → location → age → VPN → nationality → residence →
 /// destination → corridor → pathway → readiness → journey pin → household →
 /// account → OTP.
+///
+/// Login may collect email/password first; after auth succeeds, any open
+/// access-gate steps (location / 18+ / VPN) run before Start exploring.
 enum _AccessGateStage {
   /// Asked once right after the welcome, before any guide turn. Why: the first
   /// guide turn used to be the location clarification, so the permission prompt
@@ -625,14 +628,156 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _onboardingBlockerMessage(OnboardingBlocker blocker) {
     return switch (blocker) {
       OnboardingBlocker.location =>
-        'Almost there. Finish the location step first, or choose your country, then tap Start exploring again.',
+        'Almost there. Share your location or choose your country below.',
       OnboardingBlocker.legalAge =>
-        'Almost there. Confirm you are 18 or older, then tap Start exploring again.',
+        'Almost there. Confirm you are 18 or older below.',
       OnboardingBlocker.vpnCheck =>
-        'We could not finish the network check. Turn off any VPN, proxy or private relay, then tap Start exploring again.',
+        'We could not finish the network check. Turn off any VPN, proxy or private relay, then confirm below.',
       OnboardingBlocker.emailVerification =>
-        'Almost there. Enter the code we emailed you to confirm your email, then tap Start exploring again.',
+        'Almost there. Enter the code we emailed you to confirm your email.',
     };
+  }
+
+  /// First open access-gate stage, or null when location / 18+ / VPN are done.
+  _AccessGateStage? get _pendingAccessGateStage {
+    if (!widget.session.locationGranted) return _AccessGateStage.location;
+    if (!widget.session.legalAgeConfirmed) return _AccessGateStage.age;
+    if (!widget.session.vpnAttestedClear || widget.session.vpnLocked) {
+      return _AccessGateStage.vpn;
+    }
+    return null;
+  }
+
+  /// Opens the matching gate controls (step 0) so the user is not stuck on a
+  /// Start exploring message with no way to finish the missing step.
+  void _enterAccessGateStage(_AccessGateStage stage, {required String lead}) {
+    setState(() {
+      step = 0;
+      _applyGateStage(stage);
+      _chatMode = false;
+    });
+    final prompt = switch (stage) {
+      _AccessGateStage.location => _accessGatePrompt,
+      _AccessGateStage.age =>
+        'Confirm you’re 18 or older. We can’t continue without that.',
+      _AccessGateStage.vpn => widget.session.vpnLocked
+          ? 'We spotted a VPN — turn it off, then confirm below.'
+          : 'Confirm you’re not on a VPN so we can trust your connection.',
+      _ => _accessGatePrompt,
+    };
+    final text = lead.trim().isEmpty ? prompt : '$lead $prompt';
+    _pushAi(text);
+  }
+
+  /// After sign-in or email confirm: finish the access gate before handoff.
+  ///
+  /// Why: login and login→register used to jump straight to Start exploring
+  /// while location / 18+ / VPN were still open, which trapped people in a
+  /// “finish the location step” loop with no gate buttons on screen.
+  void _resumeAfterAuth({required String lead}) {
+    final gate = _pendingAccessGateStage;
+    if (gate != null) {
+      _enterAccessGateStage(gate, lead: lead);
+      return;
+    }
+    _continueAfterAccessGate(lead: lead);
+  }
+
+  /// Next step once location / 18+ / VPN are satisfied.
+  void _continueAfterAccessGate({String? lead}) {
+    final prefix = (lead ?? '').trim();
+
+    void say(String body) {
+      _pushAi(prefix.isEmpty ? body : '$prefix $body');
+    }
+
+    final needsNationalities = widget.session.nationalities.isEmpty;
+    final needsTravelPassport = widget.session.travelPassports.isEmpty;
+    if (needsNationalities || needsTravelPassport) {
+      setState(() {
+        step = 0;
+        _selectedNationalities
+          ..clear()
+          ..addAll(widget.session.nationalities);
+        _selectedTravelPassports
+          ..clear()
+          ..addAll(widget.session.travelPassports);
+        _gateStage = needsNationalities
+            ? _AccessGateStage.nationalities
+            : _AccessGateStage.travelPassport;
+      });
+      say(
+        needsNationalities
+            ? 'Got it. What nationalities do you currently hold? '
+                'Select all that apply — dual citizens included.'
+            : 'Thanks. Which passports will you use to travel for this journey? '
+                'Select all that apply.',
+      );
+      return;
+    }
+
+    if (widget.session.currentResidenceCountry == null ||
+        widget.session.currentResidenceCountry!.trim().isEmpty) {
+      setState(() {
+        step = 0;
+        _gateStage = _AccessGateStage.currentResidence;
+      });
+      say('Which country are you currently living in?');
+      return;
+    }
+
+    if (widget.session.destinationCountry == null ||
+        widget.session.destinationCountry!.trim().isEmpty) {
+      setState(() {
+        step = 0;
+        _gateStage = _AccessGateStage.destinationConfirm;
+      });
+      say('Where are you heading — Nigeria or the United Kingdom?');
+      return;
+    }
+
+    final localPathway = pathway ?? widget.session.pathway;
+    final localReadiness = readiness ?? widget.session.readinessStage;
+    if (localPathway != null) pathway = localPathway;
+    if (localReadiness != null) readiness = localReadiness;
+
+    if (pathway != null && readiness != null) {
+      _enterHandoff(lead: prefix);
+      return;
+    }
+
+    setState(() {
+      step = pathway == null ? 1 : 2;
+      _gateStage = _AccessGateStage.corridor;
+    });
+    say(_aiPromptForStep);
+  }
+
+  /// Final “Start exploring” step once intake + email are ready.
+  void _enterHandoff({String? lead}) {
+    setState(() {
+      step = 3;
+      _gateStage = _AccessGateStage.corridor;
+    });
+    final handoff = _aiPromptForStep;
+    final prefix = (lead ?? '').trim();
+    _pushAi(prefix.isEmpty ? handoff : '$prefix $handoff');
+  }
+
+  /// Show the missing step’s controls without another AI prompt (message already
+  /// posted by the Start exploring handler).
+  void _recoverFromOnboardingBlocker(OnboardingBlocker blocker) {
+    final stage = switch (blocker) {
+      OnboardingBlocker.location => _AccessGateStage.location,
+      OnboardingBlocker.legalAge => _AccessGateStage.age,
+      OnboardingBlocker.vpnCheck => _AccessGateStage.vpn,
+      OnboardingBlocker.emailVerification => _AccessGateStage.awaitOtp,
+    };
+    setState(() {
+      step = 0;
+      _applyGateStage(stage);
+      _chatMode = false;
+    });
   }
 
   void _after(Duration delay, VoidCallback action) {
@@ -1620,6 +1765,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Continue to whichever account step is still missing (e.g. after the
   /// household answer, including when the user reopened an earlier step).
   void _continueToAccount(String lead) {
+    // Why: post-auth intake (login→register finished email first) already has
+    // Auth — skip create-password and go to pathway / Start exploring.
+    if (_accountCreated && widget.session.profile.emailVerified) {
+      _continueAfterAccessGate(lead: lead);
+      return;
+    }
     final next = _AccessGateStage.values.byName(
       OnboardingPolicy.nextAccountStage(
         firstName: _firstName,
@@ -1937,11 +2088,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // Why: sign-in already restored a completed account, so AppShell is
     // replacing this screen with the app; nothing more to say here.
     if (widget.session.onboardingComplete) return;
-    if (widget.session.profile.emailVerified) {
-      widget.session.restoreCompletedOnboarding();
-      return;
-    }
-    // Unverified account: same confirmation-code step as a fresh sign-up.
+    // Why: email verified ≠ access gate + intake done. Incomplete accounts
+    // must finish location / 18+ / VPN (and any missing intake) here.
     await _afterSignedInExistingAccount();
   }
 
@@ -2003,7 +2151,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Escape from a chat-started sign-in back to creating a new account.
   void _backToSignUp() {
     _pushUser('I’m new here');
-    setState(() => _resetRequestedFor = null);
+    setState(() {
+      _resetRequestedFor = null;
+      // Why: launch Login skipped location; switching to sign-up must not keep
+      // that skip or Start exploring will block with no gate controls.
+      _loginPath = false;
+    });
+    final gate = _pendingAccessGateStage;
+    if (gate != null) {
+      _enterAccessGateStage(
+        gate,
+        lead:
+            'No problem — let’s set up your new account. First, a quick check.',
+      );
+      return;
+    }
     _reopenStage(
       OnboardingStageIds.email,
       'No problem. What email should we use for your new account?',
@@ -2190,11 +2352,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!mounted) return;
 
     if (verified) {
-      setState(() {
-        step = 3;
-        _gateStage = _AccessGateStage.corridor;
-      });
-      _pushAi('$text $_aiPromptForStep');
+      _resumeAfterAuth(lead: text);
       return;
     }
 
@@ -2262,12 +2420,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Email confirmed — that code matched. You’re verified.',
     );
     if (!mounted) return;
-    // Why: pathway already chosen — finish onboarding handoff after email confirm.
-    setState(() {
-      step = 3;
-      _gateStage = _AccessGateStage.corridor;
-    });
-    _pushAi('$text $_aiPromptForStep');
+    // Why: login / login→register may still owe location / 18+ / VPN even after
+    // the email code succeeds — never jump to Start exploring while gated.
+    _resumeAfterAuth(lead: text);
   }
 
   bool _looksLikeEmail(String value) => InputValidators.looksLikeEmail(value);
@@ -2396,17 +2551,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }) {
     widget.session.setVpnLocked(false);
     widget.session.markVpnAttestedClear();
-    if (clearMessage != null) {
-      _pushAi(clearMessage);
-    }
-    setState(() {
-      _selectedNationalities.clear();
-      _gateStage = _AccessGateStage.nationalities;
-    });
-    _pushAi(
-      'Got it. What nationalities do you currently hold? '
-      'Select all that apply — dual citizens included.',
-    );
+    _continueAfterAccessGate(lead: clearMessage);
   }
 
   /// Why: Apple Review often uses iCloud Private Relay / corporate proxies that
@@ -4021,8 +4166,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onPressed: () async {
           final blocker = widget.session.onboardingBlocker;
           if (blocker != null) {
-            // Why: say what is missing in the chat instead of doing nothing.
+            // Why: name the missing step and put its controls back on screen
+            // so the user is not stuck tapping Start exploring in a loop.
             _pushAi(_onboardingBlockerMessage(blocker));
+            _recoverFromOnboardingBlocker(blocker);
+            return;
+          }
+          if (pathway == null || readiness == null) {
+            _pushAi(
+              'Almost there. Choose your path and readiness below, then tap '
+              'Start exploring again.',
+            );
+            setState(() {
+              step = pathway == null ? 1 : 2;
+              _gateStage = _AccessGateStage.corridor;
+            });
             return;
           }
           widget.session.completeOnboarding(

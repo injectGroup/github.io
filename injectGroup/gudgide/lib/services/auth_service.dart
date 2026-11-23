@@ -948,9 +948,15 @@ class AuthService implements AccountAuthClient {
         .refreshAccess(session);
 
     final storedComplete = data['onboardingComplete'] == true;
-    // Why: legacy users may lack the flag but already finished account intake.
-    final legacyComplete = user.emailVerified || session.profile.emailVerified;
-    if (storedComplete || legacyComplete) {
+    // Why: email verified alone is not enough — login→register can verify
+    // before location / 18+ / VPN. Only treat legacy verified users as done
+    // when pathway + readiness were already saved from a finished intake.
+    final legacyIntakeComplete = (user.emailVerified ||
+            session.profile.emailVerified) &&
+        pathway != null &&
+        readiness != null &&
+        readiness.isNotEmpty;
+    if (storedComplete || legacyIntakeComplete) {
       session.restoreCompletedOnboarding(
         corridor: corridor,
         pathway: pathway,

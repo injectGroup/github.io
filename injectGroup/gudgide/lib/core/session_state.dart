@@ -145,6 +145,13 @@ class SessionState extends ChangeNotifier {
   bool get accessGateComplete =>
       locationGranted && legalAgeConfirmed && vpnAttestedClear && !vpnLocked;
 
+  /// True when Start exploring can finish (gate + verified email).
+  ///
+  /// Why: email verification alone must not skip the access gate — login and
+  /// login→register used to show Start exploring while location was still open.
+  bool get canFinishOnboardingHandoff =>
+      accessGateComplete && profile.emailVerified;
+
   /// First requirement still missing before [completeOnboarding] can finish,
   /// or null when it can.
   ///
