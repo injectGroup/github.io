@@ -4,9 +4,9 @@ import 'package:gudgide/widgets/brand_mark.dart';
 
 /// Full-screen gold brand beat that handoffs from the native splash.
 ///
-/// Why: iOS/Android launch screens are static. This is the first Flutter paint
-/// that continues the brand story (hands meet → medium **gudgide**) while auth
-/// restore can finish in parallel — replacing an unbranded spinner.
+/// Why: iOS/Android/web launch plates are static (open hands). This is the
+/// first Flutter paint that continues the brand story (hands approach → clasp
+/// → medium **gudgide**) while auth restore can finish in parallel.
 class BrandColdStartScreen extends StatelessWidget {
   const BrandColdStartScreen({
     super.key,

@@ -24,12 +24,12 @@ bool _composerSoftMasked(TextField field) {
   return field.obscureText;
 }
 
-/// Cold-start brand splash (~1400ms) before AI launch / shell.
+/// Cold-start brand splash (~1600ms) before AI launch / shell.
 Future<void> _passColdStart(WidgetTester tester) async {
   await tester.pump();
   // Why: BrandColdStartScreen holds until the hands + wordmark controller
   // completes; advance past duration so AppShell can route onward.
-  await tester.pump(const Duration(milliseconds: 1500));
+  await tester.pump(const Duration(milliseconds: 1700));
   await tester.pump();
 }
 

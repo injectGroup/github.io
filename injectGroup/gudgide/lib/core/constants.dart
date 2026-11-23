@@ -19,6 +19,15 @@ class GudGideLegal {
   /// Filled black mark for light surfaces (no ColorFilter needed).
   static const logoAssetBlack = 'assets/brand/gudgide_logo_black.png';
 
+  /// Cold-start: open left hand (white outline, transparent plate).
+  static const launchHandLeft = 'assets/brand/launch/hand_left.png';
+
+  /// Cold-start: open right hand (white outline, transparent plate).
+  static const launchHandRight = 'assets/brand/launch/hand_right.png';
+
+  /// Cold-start settle: clasped handshake logo (white outline, transparent plate).
+  static const launchHandsClasped = 'assets/brand/launch/hands_clasped.png';
+
   /// Header caption under the wordmark — AI-first without renaming the brand.
   /// Kept for Settings / docs; launch + onboarding chat no longer show it.
   static const brandCaption = 'Your AI companion in the diaspora';

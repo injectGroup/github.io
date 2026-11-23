@@ -126,12 +126,13 @@ class GudGideBrandMark extends StatelessWidget {
   }
 }
 
-/// Brand beat: left/right hands slide into the clasp, then **gudgide** fades
-/// in at medium weight.
+/// Brand beat: open hands slide into a clasp, then **gudgide** fades in at
+/// medium weight.
 ///
-/// Why: cold start should read as companionship forming — not a static drop-in.
-/// Halves are clipped from the same filled logo so the settle frame matches
-/// [GudGideBrandMark] exactly (no separate hand art).
+/// Why: cold start should read as companionship forming — not a cut logo
+/// sliding shut. Separate left/right hand art approaches on a diagonal, then
+/// crossfades to the clasped handshake mark so the settle frame matches the
+/// brand logo.
 class GudGideAnimatedLaunchBrandMark extends StatefulWidget {
   const GudGideAnimatedLaunchBrandMark({
     super.key,
@@ -145,7 +146,7 @@ class GudGideAnimatedLaunchBrandMark extends StatefulWidget {
 
   final double logoSize;
 
-  /// Why: black cold-start field needs the white fill regardless of theme.
+  /// Why: gold cold-start field needs the white outline regardless of theme.
   final bool forceWhite;
 
   /// Stack the mark and wordmark on the horizontal center (boot splash).
@@ -172,12 +173,15 @@ class _GudGideAnimatedLaunchBrandMarkState
   bool _motionBound = false;
   bool _completedNotified = false;
 
+  /// Slightly longer than the old split-slide so the clasp beat can read.
+  static const _duration = Duration(milliseconds: 1600);
+
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: _duration,
     )..addStatusListener(_onStatus);
   }
 
@@ -220,65 +224,92 @@ class _GudGideAnimatedLaunchBrandMarkState
     super.dispose();
   }
 
+  Widget _strokeMark(String asset, double size) {
+    // Why: launch PNGs are white-on-transparent; tint black on light fields.
+    final image = Image.asset(
+      asset,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      excludeFromSemantics: true,
+    );
+    if (widget.forceWhite) return image;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (isDark) return image;
+    return ColorFiltered(
+      colorFilter: const ColorFilter.mode(Colors.black, BlendMode.srcIn),
+      child: image,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final logoPath = widget.forceWhite
-        ? GudGideLegal.logoAssetWhite
-        : (isDark
-            ? GudGideLegal.logoAssetWhite
-            : GudGideLegal.logoAssetBlack);
     final size = widget.logoSize;
     final wordmarkColor = widget.wordmarkColor ?? scheme.onSurface;
 
-    // Why: arms enter from the top corners in the art — approach on a slight
-    // diagonal so the clasp feels intentional, then hold while the name lands.
-    final handsCurve = CurvedAnimation(
+    // Approach → clasp crossfade → wordmark.
+    final approachCurve = CurvedAnimation(
       parent: _controller,
       curve: reduceMotion
           ? Curves.linear
-          : const Interval(0, 0.58, curve: Curves.easeOutCubic),
+          : const Interval(0, 0.52, curve: Curves.easeOutCubic),
+    );
+    final claspCurve = CurvedAnimation(
+      parent: _controller,
+      curve: reduceMotion
+          ? Curves.linear
+          : const Interval(0.38, 0.62, curve: Curves.easeInOutCubic),
     );
     final wordmarkCurve = CurvedAnimation(
       parent: _controller,
       curve: reduceMotion
           ? Curves.linear
-          : const Interval(0.55, 1, curve: Curves.easeOutCubic),
+          : const Interval(0.58, 1, curve: Curves.easeOutCubic),
     );
 
+    // Why: arms live in top corners of the art — start further out on that
+    // diagonal so the motion reads as hands reaching in, not a logo split.
     final leftSlide = Tween<Offset>(
-      begin: reduceMotion ? Offset.zero : const Offset(-0.72, -0.28),
+      begin: reduceMotion ? Offset.zero : const Offset(-0.34, -0.18),
       end: Offset.zero,
-    ).animate(handsCurve);
+    ).animate(approachCurve);
     final rightSlide = Tween<Offset>(
-      begin: reduceMotion ? Offset.zero : const Offset(0.72, -0.28),
+      begin: reduceMotion ? Offset.zero : const Offset(0.34, -0.18),
       end: Offset.zero,
-    ).animate(handsCurve);
+    ).animate(approachCurve);
+    // Why: RotationTransition uses turns (1 = 360°) — a few hundredths reads
+    // as a natural wrist settle without looking spinny.
+    final leftTilt = Tween<double>(
+      begin: reduceMotion ? 0 : -0.035,
+      end: 0,
+    ).animate(approachCurve);
+    final rightTilt = Tween<double>(
+      begin: reduceMotion ? 0 : 0.035,
+      end: 0,
+    ).animate(approachCurve);
 
-    Widget handHalf({
-      required Alignment alignment,
+    // Open hands fade out as the clasped logo fades in (finger interlock).
+    final openOpacity = Tween<double>(begin: 1, end: 0).animate(claspCurve);
+    final claspedOpacity = Tween<double>(
+      begin: reduceMotion ? 1 : 0,
+      end: 1,
+    ).animate(claspCurve);
+
+    Widget openHand({
+      required String asset,
       required Animation<Offset> slide,
+      required Animation<double> tilt,
     }) {
-      return SlideTransition(
-        position: slide,
-        child: ClipRect(
-          child: Align(
-            alignment: alignment,
-            widthFactor: 0.5,
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Image.asset(
-                logoPath,
-                width: size,
-                height: size,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-                excludeFromSemantics: true,
-              ),
-            ),
+      return FadeTransition(
+        opacity: openOpacity,
+        child: SlideTransition(
+          position: slide,
+          child: RotationTransition(
+            turns: tilt,
+            child: _strokeMark(asset, size),
           ),
         ),
       );
@@ -296,19 +327,26 @@ class _GudGideAnimatedLaunchBrandMarkState
             width: size,
             height: size,
             child: OverflowBox(
-              maxWidth: size * 2.2,
-              maxHeight: size * 1.6,
+              maxWidth: size * 2.1,
+              maxHeight: size * 1.8,
               alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
                 children: [
-                  handHalf(
-                    alignment: Alignment.centerLeft,
+                  openHand(
+                    asset: GudGideLegal.launchHandLeft,
                     slide: leftSlide,
+                    tilt: leftTilt,
                   ),
-                  handHalf(
-                    alignment: Alignment.centerRight,
+                  openHand(
+                    asset: GudGideLegal.launchHandRight,
                     slide: rightSlide,
+                    tilt: rightTilt,
+                  ),
+                  FadeTransition(
+                    opacity: claspedOpacity,
+                    child: _strokeMark(GudGideLegal.launchHandsClasped, size),
                   ),
                 ],
               ),
