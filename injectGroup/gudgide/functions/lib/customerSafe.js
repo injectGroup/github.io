@@ -156,16 +156,28 @@ async function writeAdminAudit(db, entry) {
 
 async function checkPiiRateLimit(db, actorUid) {
   const since = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000);
-  const snap = await db
-    .collection("adminAudit")
-    .where("actorUid", "==", actorUid)
-    .where("action", "in", [
-      "viewCustomerContactPii",
-      "viewCustomerIdentityPii",
-    ])
-    .where("at", ">=", since)
-    .limit(PII_VIEW_HOURLY_LIMIT + 1)
-    .get();
+  let snap;
+  try {
+    // Why: needs composite index adminAudit(action, actorUid, at) — see firestore.indexes.json.
+    snap = await db
+      .collection("adminAudit")
+      .where("actorUid", "==", actorUid)
+      .where("action", "in", [
+        "viewCustomerContactPii",
+        "viewCustomerIdentityPii",
+      ])
+      .where("at", ">=", since)
+      .limit(PII_VIEW_HOURLY_LIMIT + 1)
+      .get();
+  } catch (err) {
+    // Why: missing/building index must not 500 the CRM dossier; audit writes still record views.
+    console.warn(
+      "checkPiiRateLimit skipped",
+      err?.code || "",
+      err?.details || err?.message || err
+    );
+    return;
+  }
   if (snap.size > PII_VIEW_HOURLY_LIMIT) {
     await writeAdminAudit(db, {
       actorUid,
