@@ -12,8 +12,8 @@ class DestinationLaunchService {
   FirebaseFunctions get _functions =>
       _functionsOrNull ?? FirebaseFunctions.instance;
 
-  /// Cached launched ISO codes (defaults to GB when offline).
-  List<String> _cachedCodes = const ['GB'];
+  /// Cached launched ISO codes (defaults to GB+NG when offline).
+  List<String> _cachedCodes = const ['GB', 'NG'];
   DateTime? _cachedAt;
 
   List<String> get cachedCodes => _cachedCodes;

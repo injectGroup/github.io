@@ -305,14 +305,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 title: const Text('Pathway'),
-                subtitle: Text(session.pathway?.label ?? 'Not set'),
+                subtitle: Text(
+                  session.pathway?.labelForDestination(
+                        session.destinationCountry,
+                      ) ??
+                      'Not set',
+                ),
                 trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickPathway(context),
               ),
               ListTile(
                 title: const Text('Journey pin'),
                 subtitle: Text(
-                  GuideOptions.labelForJourneyPin(session.journeyEntryStageId),
+                  GuideOptions.labelForJourneyPin(
+                    session.journeyEntryStageId,
+                    destinationCountry: session.destinationCountry,
+                  ),
                 ),
                 trailing: const AppIcon(GudgideIcon.edit),
                 onTap: () => _pickJourneyPin(context),
@@ -718,8 +726,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (chosen == null) return;
     final code = chosen.trim().toUpperCase();
+    final previous = session.destinationCountry;
     session.updateStructuredProfile(destinationCountry: code);
+    final pathwayCleared = _clearIncompatiblePathwayForDestination(code);
     await _persistGuide();
+    if (pathwayCleared) {
+      await JourneyService().reseedForPathwayChange(session);
+    }
     if (!context.mounted) return;
     if (!_destinationLaunch.isLaunched(code)) {
       final email = session.profile.email.trim();
@@ -735,17 +748,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Text(
             '${IsoCountries.labelFor(code)} is not live yet. '
-            'We will notify you when it launches.',
+            'We will notify you when it launches.'
+            '${pathwayCleared ? ' Choose a pathway that fits this destination.' : ''}',
           ),
         ),
       );
       return;
     }
+    final flipped = previous != null &&
+        previous.toUpperCase() != code &&
+        pathwayCleared;
     TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Destination set to ${IsoCountries.labelFor(code)}'),
+        content: Text(
+          flipped
+              ? 'Destination set to ${IsoCountries.labelFor(code)}. '
+                  'Your previous pathway did not fit — pick a new pathway.'
+              : 'Destination set to ${IsoCountries.labelFor(code)}',
+        ),
       ),
     );
+  }
+
+  /// Clears pathway/readiness when the destination no longer allows them.
+  bool _clearIncompatiblePathwayForDestination(String destinationIso) {
+    final pathway = session.pathway;
+    if (pathway == null) return false;
+    final allowed = pathwayAllowedForProfile(
+      pathway: pathway,
+      nationalities: session.nationalities,
+      destinationCountry: destinationIso,
+    );
+    if (allowed) {
+      final options = GuideOptions.readinessFor(
+        pathway,
+        destinationCountry: destinationIso,
+      );
+      if (session.readinessStage != null &&
+          !options.contains(session.readinessStage)) {
+        session.clearReadinessStage();
+      }
+      return false;
+    }
+    session.clearPathwaySelection();
+    return true;
   }
 
   Future<void> _pickHousehold(BuildContext context) async {
@@ -780,18 +826,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickPathway(BuildContext context) async {
-    final pathways = pathwaysForNationalities(session.nationalities);
+    final pathways = pathwaysForProfile(
+      nationalities: session.nationalities,
+      destinationCountry: session.destinationCountry,
+    );
     final chosen = await OptionPickerScreen.open<MigrationPathway>(
       context,
       title: 'Choose your pathway',
       selected: session.pathway,
       options: pathways
-          .map((p) => PickerOption(value: p, label: p.label))
+          .map(
+            (p) => PickerOption(
+              value: p,
+              label: p.labelForDestination(session.destinationCountry),
+            ),
+          )
           .toList(),
     );
     if (chosen == null) return;
     session.updateGuide(pathway: chosen);
-    final options = GuideOptions.readinessFor(chosen);
+    final options = GuideOptions.readinessFor(
+      chosen,
+      destinationCountry: session.destinationCountry,
+    );
     if (session.readinessStage != null &&
         !options.contains(session.readinessStage)) {
       session.clearReadinessStage();
@@ -806,7 +863,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       title: 'Where are you in Journey?',
       selected: session.journeyEntryStageId,
-      options: GuideOptions.journeyPins
+      options: GuideOptions.journeyPinsFor(session.destinationCountry)
           .map((p) => PickerOption(value: p.id, label: p.label))
           .toList(),
     );
@@ -818,7 +875,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickReadiness(BuildContext context) async {
-    final options = GuideOptions.readinessFor(session.pathway);
+    final options = GuideOptions.readinessFor(
+      session.pathway,
+      destinationCountry: session.destinationCountry,
+    );
     final chosen = await OptionPickerScreen.open<String>(
       context,
       title: 'Readiness stage',

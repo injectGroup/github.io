@@ -142,6 +142,42 @@ void main() {
     expect(students, isNot(contains('s1-workers-dbs')));
   });
 
+  test('destination NG gets thin foundation pack and hides UKVI tasks', () {
+    final ngWorkers = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.workers,
+      destinationCountry: 'NG',
+    ).map((t) => t.id).toSet();
+    expect(ngWorkers, contains('s1-ng-dest-overview'));
+    expect(ngWorkers, contains('s4-ng-dest-first-90'));
+    expect(ngWorkers, isNot(contains('s3-workers-cos')));
+    expect(ngWorkers, isNot(contains('s1-learn-overview')));
+
+    final gbWorkers = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.workers,
+      destinationCountry: 'GB',
+    ).map((t) => t.id).toSet();
+    expect(gbWorkers, contains('s1-learn-overview'));
+    expect(gbWorkers, contains('s3-workers-cos'));
+    expect(gbWorkers, isNot(contains('s1-ng-dest-overview')));
+
+    final ngCitizen = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.nigerianCitizen,
+      destinationCountry: 'NG',
+    ).map((t) => t.id).toSet();
+    expect(ngCitizen, contains('s1-ng-citizen-return'));
+    expect(ngCitizen, contains('s4-ng-citizen-admin'));
+    expect(ngCitizen, isNot(contains('s3-ng-dest-entry-prep')));
+  });
+
+  test('null destinationCountry keeps GB catalogue behaviour', () {
+    final legacy = JourneyCatalog.tasksFor(pathway: MigrationPathway.workers)
+        .map((t) => t.id)
+        .toSet();
+    expect(legacy, contains('s1-learn-overview'));
+    expect(legacy, contains('s3-workers-cos'));
+    expect(legacy, isNot(contains('s1-ng-dest-overview')));
+  });
+
   test('every submit_text and submit_file task has a collectFields contract', () {
     for (final task in JourneyCatalog.allTasks) {
       final fields = resolveJourneyCollectFields(task);

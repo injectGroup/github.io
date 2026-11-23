@@ -147,6 +147,9 @@ class JourneyTaskDef {
     required this.kind,
     this.pathwayScope = 'all',
     this.corridorScope = 'all',
+    /// Default GB so the legacy UKVI catalog stays UK-bound without tagging
+    /// every row; set `all` for destination-neutral steps, `NG` for Nigeria.
+    this.destinationScope = 'GB',
     this.excludedPathways = const [],
     this.trackId,
     this.trackKey,
@@ -173,6 +176,11 @@ class JourneyTaskDef {
   /// Why: origin-country steps (NIN, certificates, visa appointment) only apply
   /// to members whose corridor is Nigeria; pathway alone cannot express that.
   final String corridorScope;
+
+  /// `all`, `GB`, or `NG` — relocation destination filter.
+  ///
+  /// Null [destinationCountry] on the member is treated as GB (legacy).
+  final String destinationScope;
 
   /// Pathway names that never see this task (e.g. visa-only shared briefs).
   final List<String> excludedPathways;
@@ -216,6 +224,14 @@ class JourneyTaskDef {
   bool matchesCorridor(Corridor? corridor) {
     if (corridorScope == 'all' || corridor == null) return true;
     return corridorScope == corridor.name;
+  }
+
+  /// [destinationCountry] null/empty → GB (existing members without a field).
+  bool matchesDestination(String? destinationCountry) {
+    if (destinationScope == 'all') return true;
+    final dest = (destinationCountry ?? '').trim().toUpperCase();
+    final effective = dest.length == 2 ? dest : 'GB';
+    return destinationScope == effective;
   }
 
   bool matchesTracks(Map<String, String> selectedTracks) {

@@ -45,8 +45,19 @@ extension FutureFamilySponsorshipLabel on FutureFamilySponsorship {
       };
 }
 
-/// Gudgide relocation destination for this product (NG↔UK).
+/// Gudgide relocation destinations for this product (NG↔UK).
 const kUkDestinationCountryCode = 'GB';
+const kNgDestinationCountryCode = 'NG';
+
+/// Normalise destination ISO; null/empty → GB (legacy members).
+String effectiveDestinationCountry(String? code) {
+  final c = (code ?? '').trim().toUpperCase();
+  if (c.length == 2) return c;
+  return kUkDestinationCountryCode;
+}
+
+bool isNgDestination(String? code) =>
+    effectiveDestinationCountry(code) == kNgDestinationCountryCode;
 
 class IsoCountries {
   IsoCountries._();

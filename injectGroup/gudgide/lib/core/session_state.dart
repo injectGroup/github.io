@@ -53,6 +53,9 @@ class SessionState extends ChangeNotifier {
   bool get holdsBritishCitizenship =>
       nationalities.map((c) => c.toUpperCase()).contains('GB');
 
+  bool get holdsNigerianCitizenship =>
+      nationalities.map((c) => c.toUpperCase()).contains('NG');
+
   /// ISO alpha-2 destination — Gudgide MVP confirms United Kingdom (`GB`).
   String? destinationCountry;
 

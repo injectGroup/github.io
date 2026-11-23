@@ -15,7 +15,11 @@ test("normalizeCountry uppercases ISO", () => {
 test("isDestinationLaunched only matches listed ISO", () => {
   assert.equal(isDestinationLaunched(DEFAULT_LAUNCHED, "GB"), true);
   assert.equal(isDestinationLaunched(DEFAULT_LAUNCHED, "gb"), true);
+  assert.equal(isDestinationLaunched(DEFAULT_LAUNCHED, "NG"), true);
+  assert.equal(isDestinationLaunched(DEFAULT_LAUNCHED, "ng"), true);
   assert.equal(isDestinationLaunched(DEFAULT_LAUNCHED, "CA"), false);
+  assert.ok(DEFAULT_LAUNCHED.includes("GB"));
+  assert.ok(DEFAULT_LAUNCHED.includes("NG"));
 });
 
 test("interestDocId is stable for email+country", () => {

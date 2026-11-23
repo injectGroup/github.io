@@ -107,41 +107,114 @@ enum MigrationPathway {
   temporaryReligious,
   innovator,
   ancestryYms,
-  /// British citizen relocating / returning — not a visa route.
+  /// British citizen relocating / returning — not a visa route (destination GB).
   britishCitizen,
+  /// Nigerian citizen relocating / returning — not a visa route (destination NG).
+  nigerianCitizen,
   other,
 }
 
+/// UK-only visa-style routes — hidden when destination is Nigeria.
+const kUkOnlyMigrationPathways = <MigrationPathway>{
+  MigrationPathway.asylum,
+  MigrationPathway.innovator,
+  MigrationPathway.ancestryYms,
+  MigrationPathway.britishCitizen,
+};
+
 extension MigrationPathwayLabel on MigrationPathway {
   /// Individual-facing labels (who I am), not plural group categories.
-  String get label => switch (this) {
-        MigrationPathway.students => 'Student',
-        MigrationPathway.workers => 'Worker',
-        MigrationPathway.asylum => 'Asylum / Humanitarian applicant',
-        MigrationPathway.family => 'Family / Dependant',
-        MigrationPathway.visitors => 'Short-term / Business visitor',
-        MigrationPathway.temporaryReligious => 'Temporary / Religious worker',
-        MigrationPathway.innovator => 'Innovator Founder / Scale-up',
-        MigrationPathway.ancestryYms => 'UK Ancestry / Youth Mobility',
-        MigrationPathway.britishCitizen =>
-          'British citizen — relocating / returning',
-        MigrationPathway.other => 'Other / Unsure',
-      };
+  ///
+  /// Prefer [labelForDestination] when destination is known so NG never shows
+  /// UKVI-shaped wording (CAS/CoS/Ancestry).
+  String get label => labelForDestination(null);
+
+  String labelForDestination(String? destinationCountry) {
+    final ng = (destinationCountry ?? '').trim().toUpperCase() == 'NG';
+    return switch (this) {
+      MigrationPathway.students => ng ? 'Student (Nigeria)' : 'Student',
+      MigrationPathway.workers => ng ? 'Worker (Nigeria)' : 'Worker',
+      MigrationPathway.asylum => 'Asylum / Humanitarian applicant',
+      MigrationPathway.family =>
+        ng ? 'Family / Dependant (Nigeria)' : 'Family / Dependant',
+      MigrationPathway.visitors => ng
+          ? 'Short-term / Business visitor (Nigeria)'
+          : 'Short-term / Business visitor',
+      MigrationPathway.temporaryReligious => ng
+          ? 'Temporary / Religious worker (Nigeria)'
+          : 'Temporary / Religious worker',
+      MigrationPathway.innovator => 'Innovator Founder / Scale-up',
+      MigrationPathway.ancestryYms => 'UK Ancestry / Youth Mobility',
+      MigrationPathway.britishCitizen =>
+        'British citizen — relocating / returning',
+      MigrationPathway.nigerianCitizen =>
+        'Nigerian citizen — relocating / returning',
+      MigrationPathway.other => 'Other / Unsure',
+    };
+  }
 }
 
-/// Pathway chips ordered for the user's declared nationalities.
+/// Pathway chips for nationality + destination (destination-correct).
+///
+/// Prefer [pathwaysForProfile]. Kept for older call sites / tests.
 List<MigrationPathway> pathwaysForNationalities(Iterable<String> nationalities) {
+  return pathwaysForProfile(
+    nationalities: nationalities,
+    destinationCountry: 'GB',
+  );
+}
+
+/// Pathway chips ordered for declared nationalities and destination country.
+List<MigrationPathway> pathwaysForProfile({
+  required Iterable<String> nationalities,
+  String? destinationCountry,
+}) {
   final codes = nationalities.map((c) => c.trim().toUpperCase()).toSet();
+  final dest = (destinationCountry ?? '').trim().toUpperCase();
+  final toNg = dest == 'NG';
+
+  if (toNg) {
+    final shared = MigrationPathway.values.where(
+      (p) =>
+          p != MigrationPathway.britishCitizen &&
+          !kUkOnlyMigrationPathways.contains(p) &&
+          p != MigrationPathway.nigerianCitizen,
+    );
+    final hasNg = codes.contains('NG');
+    if (!hasNg) {
+      return [...shared];
+    }
+    return [
+      MigrationPathway.nigerianCitizen,
+      ...shared,
+    ];
+  }
+
   final hasGb = codes.contains('GB');
+  final withoutCitizen = MigrationPathway.values.where(
+    (p) =>
+        p != MigrationPathway.britishCitizen &&
+        p != MigrationPathway.nigerianCitizen,
+  );
   if (!hasGb) {
-    return MigrationPathway.values
-        .where((p) => p != MigrationPathway.britishCitizen)
-        .toList(growable: false);
+    return withoutCitizen.toList(growable: false);
   }
   // Why: British dual nationals usually need citizen relocation, not visa routes —
   // but keep visa pathways available for edge cases (helping someone else, etc.).
   return [
     MigrationPathway.britishCitizen,
-    ...MigrationPathway.values.where((p) => p != MigrationPathway.britishCitizen),
+    ...withoutCitizen,
   ];
+}
+
+/// Whether [pathway] is valid for [destinationCountry] given [nationalities].
+bool pathwayAllowedForProfile({
+  required MigrationPathway pathway,
+  required Iterable<String> nationalities,
+  String? destinationCountry,
+}) {
+  return pathwaysForProfile(
+    nationalities: nationalities,
+    destinationCountry: destinationCountry,
+  ).contains(pathway);
 }

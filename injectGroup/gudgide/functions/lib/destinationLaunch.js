@@ -1,6 +1,6 @@
 /**
  * Destination-country soft gate + launch campaigns.
- * Why: product availability is gated on destinationCountry (GB today). Members
+ * Why: product availability is gated on destinationCountry (GB + NG live). Members
  * and pre-reg waitlist emails get in-app/email when admin launches a country.
  */
 
@@ -13,7 +13,7 @@ const { buildCountryLaunchEmail } = require("./brandedEmail");
 const CONFIG_DOC = "launchedDestinations";
 const INTEREST_COL = "destinationLaunchInterest";
 const CAMPAIGN_COL = "countryLaunchCampaigns";
-const DEFAULT_LAUNCHED = ["GB"];
+const DEFAULT_LAUNCHED = ["GB", "NG"];
 const FANOUT_MEMBER_LIMIT = 500;
 const FANOUT_WAITLIST_LIMIT = 500;
 const ISO_RE = /^[A-Z]{2}$/;
@@ -77,7 +77,9 @@ async function requireCustomersAdmin(db, uid) {
 }
 
 /**
- * Read launched destination codes; seed GB when missing.
+ * Read launched destination codes; seed GB+NG when missing.
+ * Merges DEFAULT_LAUNCHED into existing docs so production picks up NG
+ * without wiping any extra admin-launched codes.
  */
 async function getLaunchedDestinations(db, { ensureSeed = true } = {}) {
   const ref = db.collection("config").doc(CONFIG_DOC);
@@ -97,16 +99,27 @@ async function getLaunchedDestinations(db, { ensureSeed = true } = {}) {
     return { codes: [...DEFAULT_LAUNCHED] };
   }
   const raw = snap.data()?.codes;
-  const codes = Array.isArray(raw)
-    ? [
-        ...new Set(
-          raw
-            .map((c) => normalizeCountry(c))
-            .filter((c) => ISO_RE.test(c))
-        ),
-      ]
-    : [...DEFAULT_LAUNCHED];
-  if (!codes.length) codes.push("GB");
+  const existing = Array.isArray(raw)
+    ? raw
+        .map((c) => normalizeCountry(c))
+        .filter((c) => ISO_RE.test(c))
+    : [];
+  const codes = [
+    ...new Set([...DEFAULT_LAUNCHED, ...existing]),
+  ];
+  if (!codes.length) codes.push("GB", "NG");
+  const missingDefaults = DEFAULT_LAUNCHED.some((c) => !existing.includes(c));
+  if (ensureSeed && missingDefaults) {
+    await ref.set(
+      {
+        codes,
+        updatedAt: FieldValue.serverTimestamp(),
+        seeded: true,
+        schemaVersion: 1,
+      },
+      { merge: true }
+    );
+  }
   return { codes };
 }
 

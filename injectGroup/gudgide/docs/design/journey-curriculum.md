@@ -54,9 +54,11 @@ Stages 6–7 are interactive learn/submit education after Stage 5. Live remittan
 
 Tracks are stored on `journeys/{uid}.selectedTracks` and filter which catalog tasks appear.
 
-## Corridor scope
+## Corridor + destination scope
 
-`JourneyTaskDef.corridorScope` is `all` (default) or a `Corridor` name (`nigeria`, `uk`). `JourneyCatalog.tasksFor(pathway:, corridor:, selectedTracks:)` drops tasks whose scope does not match the member's corridor. Nigeria-only steps (NIN–passport link, certificates, visa-centre appointment) therefore never reach UK-corridor members. A `null` corridor keeps every task (tests, anonymous previews).
+`JourneyTaskDef.corridorScope` is `all` (default) or a `Corridor` name (`nigeria`, `uk`). Origin-country steps (NIN–passport link, certificates, visa-centre appointment) therefore never reach UK-corridor members. A `null` corridor keeps every corridor-scoped task (tests, anonymous previews).
+
+`JourneyTaskDef.destinationScope` is `GB` (default for the legacy UKVI catalog), `NG`, or `all`. `JourneyCatalog.tasksFor(pathway:, corridor:, destinationCountry:, selectedTracks:)` drops tasks that do not match. A null/empty destination is treated as **GB** so existing members keep UK Journey behaviour. Foundation ships a thin NG Stage 1–4 learn pack (`s*-ng-dest-*` / `s*-ng-citizen-*`); Stages 5–7 for destination NG are follow-up.
 
 ## Gap tasks (31 learn / submit steps)
 

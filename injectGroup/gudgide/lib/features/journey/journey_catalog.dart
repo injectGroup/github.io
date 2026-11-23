@@ -78,6 +78,7 @@ class JourneyCatalog {
     'innovator',
     'ancestryYms',
     'britishCitizen',
+    'nigerianCitizen',
     'other',
   ];
 
@@ -93,11 +94,13 @@ class JourneyCatalog {
     ..._stage5,
     ..._stage6Education,
     ..._stage7Education,
+    ..._ngDestinationFoundation,
   ];
 
   static List<JourneyTaskDef> tasksFor({
     required MigrationPathway? pathway,
     Corridor? corridor,
+    String? destinationCountry,
     Map<String, String> selectedTracks = const {},
   }) {
     return allTasks
@@ -107,6 +110,7 @@ class JourneyCatalog {
                   t.kind != JourneyTaskKind.advisorCheckpoint) &&
               t.matchesPathway(pathway) &&
               t.matchesCorridor(corridor) &&
+              t.matchesDestination(destinationCountry) &&
               t.matchesTracks(selectedTracks),
         )
         .toList();
@@ -117,8 +121,13 @@ class JourneyCatalog {
   static String processMapForCompanion({
     MigrationPathway? pathway,
     Corridor? corridor,
+    String? destinationCountry,
   }) {
-    final tasks = tasksFor(pathway: pathway, corridor: corridor);
+    final tasks = tasksFor(
+      pathway: pathway,
+      corridor: corridor,
+      destinationCountry: destinationCountry,
+    );
     final lines = <String>[];
     for (final stage in stages) {
       final titles = [
@@ -1657,6 +1666,191 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Citizen wealth plan drafted',
       learnBody: 'Cover ISA, pension, and home-country assets.',
+    ),
+  ];
+
+  /// Thin Nigeria-destination Stage 1–4 (foundation). Education only — no
+  /// invented fees or thresholds; point members to official sources to verify.
+  /// Stages 5–7 NG packs are follow-up work.
+  static final _ngDestinationFoundation = <JourneyTaskDef>[
+    const JourneyTaskDef(
+      id: 's1-ng-dest-overview',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      title: 'Relocating to Nigeria — first steps',
+      openingWelcome:
+          'Welcome to your Nigeria relocation Journey. We’ll cover documents, '
+          'entry prep, and your first weeks — always check current rules on '
+          'official Nigerian government sites.',
+      whyItMatters:
+          'A clear first picture of entry category, documents, and timeline '
+          'stops expensive false starts.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Confirm your intended entry category (study, work, visit, family, '
+          'or citizen return). Note what is still unclear. Do not invent fees — '
+          'verify current requirements on official sources.',
+      openingAsk:
+          'Which entry category fits you best right now, and how firm is your timeline?',
+      collectFields: ['timelineNote', 'openToOtherDestinations'],
+      badgeOnVerify: 'Nigeria journey started',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's1-ng-dest-docs-scams',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      title: 'Documents and scam awareness',
+      whyItMatters:
+          'Fake agents and document fraud are common on relocation journeys.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'List the core identity and supporting documents you already have. '
+          'Never pay an unlicensed intermediary for “guaranteed” entry. Prefer '
+          'official portals and keep receipts.',
+      openingAsk:
+          'Which core documents do you already have, and who are you trusting for advice?',
+      badgeOnVerify: 'Docs & scam check',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's1-ng-citizen-return',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      pathwayScope: 'nigerianCitizen',
+      title: 'Returning as a Nigerian citizen',
+      whyItMatters:
+          'Citizen return still needs valid travel docs, arrival plans, and '
+          'local admin — citizenship alone is not a finished plan.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Confirm passport validity, any dual-nationality travel plans, and '
+          'where you will stay in the first weeks. Verify current entry '
+          'formalities for citizens on official sources.',
+      openingAsk:
+          'Is your Nigerian passport ready for travel, and where will you stay first?',
+      badgeOnVerify: 'Citizen return brief',
+    ),
+    const JourneyTaskDef(
+      id: 's2-ng-dest-funding',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      title: 'Funding and credentials for Nigeria',
+      whyItMatters:
+          'Cash runway and recognised credentials decide whether the move is '
+          'sustainable in the first months.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Sketch a simple funding plan (savings, salary, family support) and '
+          'note any certificates that may need attestation or translation. '
+          'Verify current rules — do not rely on remembered fee amounts.',
+      openingAsk:
+          'How will you fund the first three months, and which credentials matter most?',
+      collectFields: ['fundingSource', 'highestQualification'],
+      badgeOnVerify: 'Funding sketch',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's2-ng-citizen-logistics',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      pathwayScope: 'nigerianCitizen',
+      title: 'Returnee logistics and shipping',
+      whyItMatters:
+          'Shipping, temporary housing, and school timing often dominate '
+          'returnee stress more than paperwork.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Decide what to ship vs buy locally, and sketch temporary housing. '
+          'If moving with family, note school calendars. Prefer licensed movers.',
+      openingAsk:
+          'What will you ship, and where will you stay for the first month?',
+      badgeOnVerify: 'Returnee logistics',
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-entry-prep',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'Entry / permit preparation',
+      whyItMatters:
+          'Submitting incomplete or outdated applications wastes fees and time.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Confirm the official channel for your entry category and gather the '
+          'checklist from that source. Book appointments only through published '
+          'channels. This is information about published process — not '
+          'personalised immigration advice.',
+      openingAsk:
+          'Have you opened the official checklist for your entry category yet?',
+      badgeOnVerify: 'Entry prep',
+      excludedPathways: ['britishCitizen', 'nigerianCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-citizen-travel',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      pathwayScope: 'nigerianCitizen',
+      title: 'Citizen travel and arrival plan',
+      whyItMatters:
+          'Flights, airport pickup, and first-night housing still need a plan '
+          'even without a visa route.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Confirm travel dates, who meets you, and first-night housing. Keep '
+          'digital and paper copies of identity documents separately.',
+      openingAsk:
+          'What is your intended arrival city, and who meets you at the airport?',
+      badgeOnVerify: 'Citizen travel plan',
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-first-90',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'First 90 days in Nigeria',
+      whyItMatters:
+          'Banking, housing, power/internet, and local safety routines decide '
+          'whether the first quarter feels stable.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Prioritise a local SIM, bank account options, housing contract '
+          'checks, and reliable power/internet. Learn neighbourhood safety '
+          'basics from trusted local contacts — not social-media rumours.',
+      openingAsk:
+          'What is your top priority in the first two weeks — banking, housing, or connectivity?',
+      badgeOnVerify: 'First 90 plan',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-banking-housing',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Banking and housing basics',
+      whyItMatters:
+          'Rushed tenancy or informal cash deals create avoidable loss.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Compare bank account requirements on official bank pages. For '
+          'housing, prefer written agreements and avoid large cash deposits '
+          'without receipts. Verify any agent claims independently.',
+      openingAsk:
+          'Will you open a local account first, or lock housing first?',
+      badgeOnVerify: 'Banking & housing brief',
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-citizen-admin',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      pathwayScope: 'nigerianCitizen',
+      title: 'Returnee local admin',
+      whyItMatters:
+          'NIN, tax, and local registrations often need updating after years abroad.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check whether your NIN and other registrations need updating. Prefer '
+          'official portals. Keep a checklist of appointments for the first month.',
+      openingAsk:
+          'Which local registrations do you already know need updating?',
+      badgeOnVerify: 'Returnee admin',
     ),
   ];
 }

@@ -385,6 +385,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       journeyProcessMap: JourneyCatalog.processMapForCompanion(
         pathway: widget.session.pathway,
         corridor: widget.session.corridor,
+        destinationCountry: widget.session.destinationCountry,
       ),
       journeyOpeningAskHint: def.openingAsk,
     );

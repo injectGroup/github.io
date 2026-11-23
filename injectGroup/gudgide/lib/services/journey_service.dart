@@ -629,6 +629,7 @@ class JourneyService {
     final defs = JourneyCatalog.tasksFor(
       pathway: session.pathway,
       corridor: session.corridor,
+      destinationCountry: session.destinationCountry,
     );
     final isPlus = isPlusMember(session.profile);
     final entryId = session.journeyEntryStageId ?? 'stage-1';
@@ -769,6 +770,7 @@ class JourneyService {
     final defs = JourneyCatalog.tasksFor(
       pathway: session.pathway,
       corridor: session.corridor,
+      destinationCountry: session.destinationCountry,
       selectedTracks: progress.selectedTracks,
     );
     final isPlus = isPlusMember(session.profile);
@@ -856,6 +858,7 @@ class JourneyService {
     final defs = JourneyCatalog.tasksFor(
       pathway: session.pathway,
       corridor: session.corridor,
+      destinationCountry: session.destinationCountry,
       selectedTracks: progress.selectedTracks,
     );
     final existing = {for (final t in progress.tasks) t.id};

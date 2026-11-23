@@ -342,7 +342,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String? get _gpsIso =>
       OnboardingConflicts.isoFromCorridor(_locationFix?.inferredCorridor);
 
-  List<String> get readinessOptions => GuideOptions.readinessFor(pathway);
+  List<String> get readinessOptions => GuideOptions.readinessFor(
+        pathway,
+        destinationCountry: widget.session.destinationCountry,
+      );
+
+  bool get _destinationIsNg =>
+      isNgDestination(widget.session.destinationCountry);
+
+  /// Citizen/returnee help when destination matches a held citizenship.
+  bool get _needsCitizenHelp => _destinationIsNg
+      ? widget.session.holdsNigerianCitizenship
+      : widget.session.holdsBritishCitizenship;
+
+  String get _citizenHelpPrimaryPrompt => _destinationIsNg
+      ? 'Holding Nigerian citizenship (or dual nationality) doesn’t mean you’re sorted — '
+          'you might still need a job, a home, or help settling in Nigeria. '
+          'What do you most need help with first?'
+      : 'Holding British citizenship (or dual nationality) doesn’t mean you’re sorted — '
+          'you might still need a job, a home, or help settling. What do you most need help with first?';
+
+  static const _citizenHelpSecondaryPrompt =
+      'Got it. Is there a second priority we should keep in mind, or is that your main focus for now?';
 
   bool get _inWelcome => step < 0;
 
@@ -713,17 +734,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _scrollToEnd();
   }
 
-  static const _citizenHelpPrimaryPrompt =
-      'Holding British citizenship (or dual nationality) doesn’t mean you’re sorted — '
-      'you might still need a job, a home, or help settling. What do you most need help with first?';
-
-  static const _citizenHelpSecondaryPrompt =
-      'Got it. Is there a second priority we should keep in mind, or is that your main focus for now?';
-
   String get _aiPromptForStep => switch (step) {
-        1 => widget.session.holdsBritishCitizenship
-            ? 'Nice. You hold British citizenship — citizen relocation is often the fit, but pick a visa route if that still applies. Either way, we’ll ask what you need help with next.'
-            : 'Nice. I’m your gudgide AI companion. Which UK path are you aiming for?',
+        1 => _destinationIsNg
+            ? (widget.session.holdsNigerianCitizenship
+                ? 'Nice. You hold Nigerian citizenship — returning or relocating home is often the fit, but pick another route if that still applies. Either way, we’ll ask what you need help with next.'
+                : 'Nice. I’m your gudgide AI companion. Which path into Nigeria are you aiming for?')
+            : (widget.session.holdsBritishCitizenship
+                ? 'Nice. You hold British citizenship — citizen relocation is often the fit, but pick a visa route if that still applies. Either way, we’ll ask what you need help with next.'
+                : 'Nice. I’m your gudgide AI companion. Which UK path are you aiming for?'),
         2 => _selectingCitizenHelpPrimary
             ? _citizenHelpPrimaryPrompt
             : _selectingCitizenHelpSecondary
@@ -732,7 +750,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ? 'Where are you in your student journey right now?'
                     : pathway == MigrationPathway.workers
                         ? 'Where are you in your work journey right now?'
-                        : pathway == MigrationPathway.britishCitizen
+                        : pathway == MigrationPathway.britishCitizen ||
+                                pathway == MigrationPathway.nigerianCitizen
                             ? 'Where are you in this move right now?'
                             : 'What’s your main next step?',
         3 =>
@@ -2573,8 +2592,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => _gateStage = _AccessGateStage.destinationConfirm);
     _destinationLaunch.fetchLaunchedDestinations();
     _pushAi(
-      'Which country are you relocating to? United Kingdom is live today — '
-      'pick another destination if you want us to notify you when we launch there.',
+      'Which country are you relocating to? United Kingdom and Nigeria are live '
+      'today — pick another destination if you want us to notify you when we launch there.',
     );
   }
 
@@ -2603,6 +2622,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _confirmUkDestination() {
     if (_gateStage != _AccessGateStage.destinationConfirm) return;
     _applyDestination(kUkDestinationCountryCode);
+  }
+
+  void _confirmNgDestination() {
+    if (_gateStage != _AccessGateStage.destinationConfirm) return;
+    _applyDestination(kNgDestinationCountryCode);
   }
 
   Future<void> _pickDestinationCountry() async {
@@ -2758,10 +2782,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _choosePathway(MigrationPathway value) {
-    _pushUser(value.label);
+    _pushUser(
+      value.labelForDestination(widget.session.destinationCountry),
+    );
     widget.session.updateGuide(corridor: corridor, pathway: value);
-    // Why: GB / dual holders still need job/housing help — branch before readiness.
-    final needsCitizenHelp = widget.session.holdsBritishCitizenship;
+    // Why: matching citizen / dual holders still need job/housing help.
+    final needsCitizenHelp = _needsCitizenHelp;
     setState(() {
       pathway = value;
       step = 2;
@@ -3775,6 +3801,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: const Text('United Kingdom (live)'),
             ),
             const SizedBox(height: 8),
+            FilledButton(
+              onPressed: _confirmNgDestination,
+              child: const Text('Nigeria (live)'),
+            ),
+            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: _pickDestinationCountry,
               child: const Text('Search all destinations'),
@@ -3862,11 +3893,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
     }
     if (step == 1) {
-      final pathways = pathwaysForNationalities(widget.session.nationalities);
+      final pathways = pathwaysForProfile(
+        nationalities: widget.session.nationalities,
+        destinationCountry: widget.session.destinationCountry,
+      );
       return [
         ...pathways.map(
           (p) => _optionButton(
-            label: p.label,
+            label: p.labelForDestination(widget.session.destinationCountry),
             onPressed: () => _choosePathway(p),
           ),
         ),
@@ -3875,7 +3909,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     if (step == 2 && _selectingCitizenHelpPrimary) {
       return [
-        ...GuideOptions.citizenHelpPrimary.map(
+        ...GuideOptions.citizenHelpPrimaryFor(widget.session.destinationCountry)
+            .map(
           (label) => _optionButton(
             label: label,
             onPressed: () => _chooseCitizenHelpPrimary(label),
@@ -3887,7 +3922,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (step == 2 && _selectingCitizenHelpSecondary) {
       final primary = widget.session.citizenHelpFocus;
       return [
-        ...GuideOptions.citizenHelpSecondary
+        ...GuideOptions.citizenHelpSecondaryFor(
+                widget.session.destinationCountry)
             .where(
               (label) =>
                   label == 'That’s my main focus for now' || label != primary,
@@ -3917,7 +3953,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     if (step == 2 && _selectingJourneyPin) {
       return [
-        ...GuideOptions.journeyPins.map(
+        ...GuideOptions.journeyPinsFor(widget.session.destinationCountry).map(
           (o) => _optionButton(
             label: o.label,
             onPressed: () => _chooseJourneyPin(o.id, o.label),
@@ -3964,7 +4000,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         _optionButton(
           label: 'Go back',
-          onPressed: widget.session.holdsBritishCitizenship
+          onPressed: _needsCitizenHelp
               ? () {
                   _pushUser('Go back');
                   setState(() {

@@ -196,9 +196,11 @@ Future<void> _completeAccessGate(WidgetTester tester) async {
   await tester.ensureVisible(residenceNg);
   await tester.tap(residenceNg);
   await tester.pump();
-  // Why: destination confirm labels UK as live after the residence pick.
+  // Why: destination confirm offers UK and Nigeria as live after residence.
   final ukLive = find.widgetWithText(FilledButton, 'United Kingdom (live)');
+  final ngLive = find.widgetWithText(FilledButton, 'Nigeria (live)');
   expect(ukLive, findsOneWidget);
+  expect(ngLive, findsOneWidget);
   await tester.tap(ukLive);
   await tester.pump();
   expect(find.text('Guide me for Nigeria'), findsOneWidget);
