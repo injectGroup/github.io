@@ -66,4 +66,4 @@ Beyond ops row + gated PII:
 | `workspace` | Streak, falling behind, notes / documents / goals counts |
 | `profile` | Identity %, plan, corridor, verification, bans, open feedback, anonymised “on file” booleans |
 
-Flutter: dossier shows **inline menu stats** with key sub-stats; tap opens a **full screen** (`CustomerMenuDetailScreen`) for summaries and details — not a popup. Contact/ID **values** only when `canViewContact` / `canViewIdentity`; otherwise phone/address/ID show as Yes/No on file.
+Flutter: dossier uses a **2-column Admin KPI grid** (Staff/Home language) for the five menus, with up to three horizontal mini sub-stats inside each tile. Tap opens a **full screen** (`CustomerMenuDetailScreen`) with a horizontal summary strip then 2-column section grids — not a popup and not a vertical list of menu rows. Contact/ID **values** only when `canViewContact` / `canViewIdentity`; otherwise phone/address/ID show as Yes/No on file.

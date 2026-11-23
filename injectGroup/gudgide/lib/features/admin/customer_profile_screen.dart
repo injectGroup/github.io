@@ -9,10 +9,10 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
-/// Staff-facing customer dossier — five menu stats with inline sub-stats.
+/// Staff-facing customer dossier — horizontal menu KPI grid + full-screen detail.
 ///
-/// Why: Ops scan Chat · Discover · Journey · Workspace · Profile stats on one
-/// screen, then open a **full screen** for key details (not a popup).
+/// Why: Same Admin stats language as Home / Staff profile (2-column tiles).
+/// Vertical full-width menu rows waste width; tap opens a pushed screen.
 class CustomerProfileScreen extends StatefulWidget {
   const CustomerProfileScreen({
     super.key,
@@ -143,27 +143,21 @@ class _CustomerProfileBody extends StatelessWidget {
   final CustomerServiceStats stats;
   final bool canViewPersonalDetails;
 
-  GudgideIcon _iconFor(String id) => switch (id) {
-        'chat' => GudgideIcon.navChat,
-        'discover' => GudgideIcon.navDiscover,
-        'journey' => GudgideIcon.navJourney,
-        'workspace' => GudgideIcon.navWorkspace,
-        'profile' => GudgideIcon.navProfile,
-        _ => GudgideIcon.groups,
-      };
-
-  void _openMenu(BuildContext context, CustomerMenuStats menu) {
-    CustomerMenuDetailScreen.open(
-      context,
-      menu: menu,
-      stats: stats,
-      canViewPersonalDetails: canViewPersonalDetails,
-    );
+  static (GudgideIcon, Color) _chromeFor(String id, ColorScheme scheme) {
+    return switch (id) {
+      'chat' => (GudgideIcon.navChat, scheme.primary),
+      'discover' => (GudgideIcon.navDiscover, GudGideColors.info),
+      'journey' => (GudgideIcon.navJourney, GudGideColors.goldBright),
+      'workspace' => (GudgideIcon.navWorkspace, scheme.tertiary),
+      'profile' => (GudgideIcon.navProfile, GudGideColors.success),
+      _ => (GudgideIcon.groups, scheme.primary),
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final row = stats.row;
+    final scheme = Theme.of(context).colorScheme;
     final title = CustomerDisplay.title(
       canViewPersonalDetails: canViewPersonalDetails,
       uid: row.uid,
@@ -214,8 +208,8 @@ class _CustomerProfileBody extends StatelessWidget {
               ? 'Full registration access'
               : 'Ops-safe view (App Store privacy)',
           child: Text(
-            'Menu stats below show key sub-stats. Tap a menu to open its '
-            'detail screen for summaries and key fields'
+            'Menu stats use the Admin KPI grid. Tap a tile for the full '
+            'detail screen'
             '${canViewPersonalDetails ? '.' : ' (anonymised where needed).'}',
             style: GudGideChromeText.description(context),
           ),
@@ -233,137 +227,155 @@ class _CustomerProfileBody extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Text(
-          'Menu stats',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          'MENU STATS',
+          style: GudGideChromeText.sectionTitle(context),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Chat · Discover · Journey · Workspace · Profile',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 12.0;
+            final half = (constraints.maxWidth - gap) / 2;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final menu in menus)
+                  SizedBox(
+                    width: half,
+                    child: Builder(
+                      builder: (context) {
+                        final chrome = _chromeFor(menu.id, scheme);
+                        return _MenuKpiTile(
+                          icon: chrome.$1,
+                          accent: chrome.$2,
+                          label: menu.title,
+                          value: menu.headline,
+                          detail: menu.detail,
+                          subStats: menu.subStats.take(3).toList(),
+                          onTap: () => CustomerMenuDetailScreen.open(
+                            context,
+                            menu: menu,
+                            stats: stats,
+                            canViewPersonalDetails: canViewPersonalDetails,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 12),
-        for (final menu in menus) ...[
-          _MenuStatBlock(
-            icon: _iconFor(menu.id),
-            menu: menu,
-            onOpen: () => _openMenu(context, menu),
-          ),
-          const SizedBox(height: 10),
-        ],
       ],
     );
   }
 }
 
-/// One menu: headline + visible sub-stats; tap opens a full detail screen.
-class _MenuStatBlock extends StatelessWidget {
-  const _MenuStatBlock({
+/// Half-width KPI tile — mirrors Staff / Dashboard stats (not a vertical list row).
+class _MenuKpiTile extends StatelessWidget {
+  const _MenuKpiTile({
     required this.icon,
-    required this.menu,
-    required this.onOpen,
+    required this.accent,
+    required this.label,
+    required this.value,
+    required this.detail,
+    required this.subStats,
+    required this.onTap,
   });
 
   final GudgideIcon icon;
-  final CustomerMenuStats menu;
-  final VoidCallback onOpen;
-
-  /// Key sub-stats shown on the dossier (full list lives on the detail screen).
-  List<CustomerMenuSubStat> get _preview {
-    if (menu.subStats.length <= 6) return menu.subStats;
-    // Prefer one from each section first, then fill.
-    final seen = <String>{};
-    final picked = <CustomerMenuSubStat>[];
-    for (final s in menu.subStats) {
-      final sec = s.section.isEmpty ? '_' : s.section;
-      if (seen.add(sec)) picked.add(s);
-      if (picked.length >= 6) break;
-    }
-    for (final s in menu.subStats) {
-      if (picked.length >= 6) break;
-      if (!picked.contains(s)) picked.add(s);
-    }
-    return picked;
-  }
+  final Color accent;
+  final String label;
+  final String value;
+  final String detail;
+  final List<CustomerMenuSubStat> subStats;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final preview = _preview;
-
     return Material(
-      color: scheme.surface,
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onOpen,
-        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  AppIcon(icon, size: 22, color: scheme.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      menu.title,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
                     ),
+                    alignment: Alignment.center,
+                    child: AppIcon(icon, size: 18, color: accent),
                   ),
-                  Text(
-                    menu.headline,
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
+                  const Spacer(),
                   AppIcon(
                     GudgideIcon.chevronRight,
-                    size: 18,
+                    size: 16,
                     color: scheme.onSurfaceVariant,
                   ),
                 ],
               ),
-              if (menu.detail.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(left: 32),
-                  child: Text(
-                    menu.detail,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.3,
-                    ),
-                  ),
+              const SizedBox(height: 10),
+              Text(
+                label,
+                style: textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
-              if (preview.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.only(left: 32),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final s in preview)
-                        _SubStatChip(label: s.label, value: s.value),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              Divider(
-                height: 1,
-                color: scheme.outlineVariant.withValues(alpha: 0.6),
               ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.25,
+                ),
+              ),
+              if (subStats.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                // Why: key sub-stats sit in a horizontal row inside the tile.
+                Row(
+                  children: [
+                    for (var i = 0; i < subStats.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: _MiniSubStat(
+                          label: subStats[i].label,
+                          value: subStats[i].value,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -372,8 +384,8 @@ class _MenuStatBlock extends StatelessWidget {
   }
 }
 
-class _SubStatChip extends StatelessWidget {
-  const _SubStatChip({required this.label, required this.value});
+class _MiniSubStat extends StatelessWidget {
+  const _MiniSubStat({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -383,25 +395,28 @@ class _SubStatChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(10),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: textTheme.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant,
+              fontSize: 10,
             ),
           ),
-          const SizedBox(height: 2),
           Text(
             value,
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
         ],
       ),
@@ -510,6 +525,7 @@ class _CustomerHeroCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            // Why: status chips sit in a horizontal wrap — not a vertical stack.
             Wrap(
               spacing: 8,
               runSpacing: 8,
