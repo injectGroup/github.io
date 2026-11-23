@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,6 +14,7 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/remembered_account_store.dart';
 
 /// Pull a 6-digit confirmation code from free-text (paste / spaces / punctuation).
@@ -297,6 +300,13 @@ class AuthService implements AccountAuthClient {
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
   final RememberedAccountStore _remembered;
+
+  /// Why: callers construct `AuthService()` per call; the watch must be static
+  /// so we do not stack duplicate `users/{uid}` listeners.
+  static StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+      _userDocSub;
+  static String? _watchingUid;
+  static SessionState? _watchingSession;
 
   User? get currentUser => _auth.currentUser;
 
@@ -877,7 +887,10 @@ class AuthService implements AccountAuthClient {
 
   Future<void> loadProfileInto(SessionState session) async {
     final user = _auth.currentUser;
-    if (user == null) return;
+    if (user == null) {
+      _stopWatchingUserDoc();
+      return;
+    }
     final snap = await _db.collection('users').doc(user.uid).get();
     if (!snap.exists || snap.data() == null) {
       // Why: Auth user exists but profile doc missing — still skip onboarding;
@@ -892,9 +905,29 @@ class AuthService implements AccountAuthClient {
               : (user.displayName ?? ''),
         ),
       );
+      _startWatchingUserDoc(session, user.uid);
       return;
     }
-    final data = snap.data()!;
+    await _applyUserDoc(
+      session,
+      user: user,
+      data: snap.data()!,
+      heavySideEffects: true,
+    );
+    _startWatchingUserDoc(session, user.uid);
+  }
+
+  /// Applies a `users/{uid}` document into [session].
+  ///
+  /// [heavySideEffects] runs email sync, admin access refresh, and journey
+  /// seed — used on cold load / pull-to-refresh, not on every live snapshot.
+  Future<void> _applyUserDoc(
+    SessionState session, {
+    required User user,
+    required Map<String, dynamic> data,
+    required bool heavySideEffects,
+  }) async {
+    final previousPhotoUrl = session.profile.profilePhotoUrl.trim();
     session.accountStatus = data['accountStatus'] as String?;
     session.applyModerationState(
       strikes: (data['banStrikes'] as num?)?.toInt() ?? 0,
@@ -914,13 +947,22 @@ class AuthService implements AccountAuthClient {
         session.profile.copyWith(emailVerified: true),
       );
     }
-    try {
-      // Why: a verified email change happens outside the app (link in inbox).
-      await syncEmailFromAuth(session);
-    } catch (e) {
-      debugPrint('sync_email_on_load_failed: $e');
+    if (heavySideEffects) {
+      try {
+        // Why: a verified email change happens outside the app (link in inbox).
+        await syncEmailFromAuth(session);
+      } catch (e) {
+        debugPrint('sync_email_on_load_failed: $e');
+      }
     }
-    await _hydrateProfilePhotoBytes(session);
+    final nextPhotoUrl = session.profile.profilePhotoUrl.trim();
+    final photoChanged = previousPhotoUrl != nextPhotoUrl;
+    if (photoChanged) {
+      // Why: drop bytes tied to the old URL so NetworkImage / MemoryImage match.
+      session.setProfilePhotoBytes(null);
+      PublicProfileService.invalidate(user.uid);
+    }
+    await _hydrateProfilePhotoBytes(session, force: photoChanged);
     final corridorName = data['corridor'] as String?;
     Corridor? corridor;
     if (corridorName == 'uk') {
@@ -988,9 +1030,6 @@ class AuthService implements AccountAuthClient {
             roles.contains('partner'),
       );
     }
-    // Why: re-evaluate first-claimer lock + invite visibility after profile load.
-    await AdminAccessService(auth: _auth, firestore: _db)
-        .refreshAccess(session);
 
     final storedComplete = data['onboardingComplete'] == true;
     // Why: Cynthia-class accounts can have verified email + pathway + readiness
@@ -1011,12 +1050,61 @@ class AuthService implements AccountAuthClient {
         vpnAttestedClear: data['vpnAttestedClear'] == true,
       );
     }
+
+    if (!heavySideEffects) return;
+
+    // Why: re-evaluate first-claimer lock + invite visibility after profile load.
+    await AdminAccessService(auth: _auth, firestore: _db)
+        .refreshAccess(session);
+
     // Why: Journey progress lives under journeys/{uid}; seed after profile restore.
     try {
       await JourneyService(auth: _auth, firestore: _db).ensureSeeded(session);
     } catch (e) {
       debugPrint('journey_seed_on_restore_failed: $e');
     }
+  }
+
+  void _stopWatchingUserDoc() {
+    _userDocSub?.cancel();
+    _userDocSub = null;
+    _watchingUid = null;
+    _watchingSession = null;
+  }
+
+  void _startWatchingUserDoc(SessionState session, String uid) {
+    if (_watchingUid == uid &&
+        _userDocSub != null &&
+        identical(_watchingSession, session)) {
+      return;
+    }
+    _stopWatchingUserDoc();
+    _watchingUid = uid;
+    _watchingSession = session;
+    // Why: use this instance's `_db` / `_auth` for the listen; static fields
+    // only hold the subscription so later `AuthService()` calls share it.
+    _userDocSub = _db.collection('users').doc(uid).snapshots().listen(
+      (snap) {
+        final liveSession = _watchingSession;
+        if (liveSession == null) return;
+        final user = FirebaseAuth.instance.currentUser;
+        if (user == null || user.uid != uid) return;
+        if (!snap.exists || snap.data() == null) return;
+        // Why: metadata-only events still carry full data; apply is cheap vs
+        // missing a photo/name write from another device or Cloud Function.
+        unawaited(
+          AuthService()._applyUserDoc(
+            liveSession,
+            user: user,
+            data: snap.data()!,
+            heavySideEffects: false,
+          ),
+        );
+      },
+      onError: (Object e, StackTrace st) {
+        debugPrint('user_doc_watch_failed: $e\n$st');
+      },
+    );
   }
 
   MigrationPathway? _pathwayFromName(String? name) {
@@ -1049,10 +1137,14 @@ class AuthService implements AccountAuthClient {
   }
 
   /// Prefer MemoryImage after restart — web NetworkImage can still fail on CORS.
-  Future<void> _hydrateProfilePhotoBytes(SessionState session) async {
+  Future<void> _hydrateProfilePhotoBytes(
+    SessionState session, {
+    bool force = false,
+  }) async {
     final url = session.profile.profilePhotoUrl.trim();
     if (!_isHttpPhotoUrl(url)) return;
-    if (session.profilePhotoBytes != null &&
+    if (!force &&
+        session.profilePhotoBytes != null &&
         session.profilePhotoBytes!.isNotEmpty) {
       return;
     }
@@ -1141,6 +1233,7 @@ class AuthService implements AccountAuthClient {
   Future<void> forgetRememberedAccount() => _remembered.forget();
 
   Future<void> signOut(SessionState session) async {
+    _stopWatchingUserDoc();
     await _auth.signOut();
     session.setProfilePhotoBytes(null);
     session.applyProfile(UserProfile());

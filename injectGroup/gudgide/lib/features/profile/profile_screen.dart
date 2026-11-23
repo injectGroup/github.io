@@ -29,6 +29,7 @@ import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/payments.dart';
+import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/widgets/address_finder_screen.dart';
 import 'package:gudgide/widgets/digit_code_edit_screen.dart';
@@ -86,9 +87,18 @@ class ProfileScreen extends StatelessWidget {
           readinessLabel,
         ];
 
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 28),
-          children: [
+        return RefreshIndicator(
+          onRefresh: () async {
+            await AuthService().loadProfileInto(session);
+            final uid = session.profile.uid;
+            if (uid != null && uid.isNotEmpty) {
+              PublicProfileService.invalidate(uid);
+            }
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 28),
+            children: [
             _ProfileHero(
               name: name,
               tagline: '$pathwayLabel · $corridorLabel',
@@ -385,6 +395,7 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ],
+          ),
         );
       },
     );

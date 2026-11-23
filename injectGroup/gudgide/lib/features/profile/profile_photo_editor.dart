@@ -5,6 +5,7 @@ import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
+import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:gudgide/widgets/profile_photo_cropper_screen.dart';
 import 'package:image_picker/image_picker.dart';
@@ -79,6 +80,10 @@ abstract final class ProfilePhotoEditor {
       }
       session.patchProfile((cur) => cur.copyWith(profilePhotoUrl: url));
       await AuthService().persistProfile(session);
+      final uid = session.profile.uid;
+      if (uid != null && uid.isNotEmpty) {
+        PublicProfileService.invalidate(uid);
+      }
       notices.success(noticeSlotId, 'Photo uploaded and saved');
     } catch (e) {
       // Why: drop optimistic preview so a failed upload does not look saved.

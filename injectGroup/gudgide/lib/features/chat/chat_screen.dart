@@ -111,6 +111,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   StreamSubscription<Set<String>>? _blockedSub;
   Set<String> _blockedAuthorIds = const {};
 
+  /// Live `publicProfiles` photo URLs by author — prefer over send-time nametag.
+  final Map<String, String> _liveAuthorPhotos = {};
+  int _authorPhotoSyncEpoch = 0;
+
   /// Messages this member reported or blocked, hidden for them at once.
   final Set<String> _hiddenByReport = {};
 
@@ -220,7 +224,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<void> _refreshCurrentRoom() async {
     final id = roomId;
     if (id == null) return;
+    PublicProfileService.invalidate();
+    _liveAuthorPhotos.clear();
     await _switchRoom(id, userInitiated: false);
+    if (mounted) unawaited(_syncLiveAuthorPhotos());
+  }
+
+  /// Prefers current `publicProfiles/{uid}.photoUrl` over stale message nametags.
+  Future<void> _syncLiveAuthorPhotos() async {
+    final authors = <String>{};
+    for (final m in roomMessages) {
+      if (m.fromAi || m.isSystem) continue;
+      final id = m.authorId.trim();
+      if (id.isEmpty) continue;
+      authors.add(id);
+    }
+    final missing =
+        authors.where((id) => !_liveAuthorPhotos.containsKey(id)).toList();
+    if (missing.isEmpty) return;
+    final epoch = ++_authorPhotoSyncEpoch;
+    var changed = false;
+    for (final id in missing) {
+      final card = await _publicProfiles.fetch(id);
+      if (!mounted || epoch != _authorPhotoSyncEpoch) return;
+      final url = ProfilePhotoAvatar.httpUrl(card?.photoUrl ?? '') ?? '';
+      _liveAuthorPhotos[id] = url;
+      changed = true;
+    }
+    if (changed && mounted) setState(() {});
   }
 
   void _jumpToNewMessages() {
@@ -707,6 +738,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       roomMessages = chrono;
       loadingRoom = false;
     });
+    unawaited(_syncLiveAuthorPhotos());
     // Why: wait one frame so the list exists before it is scrolled.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_restoreReadingPosition(resolved, epoch));
@@ -731,6 +763,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         }
         roomMessages = sortRoomMessages(next);
       });
+      unawaited(_syncLiveAuthorPhotos());
       if (!addedForeign) return;
       if (widget.tabActive && _isAtNewest()) {
         _maybeMarkCurrentRoomRead();
@@ -759,6 +792,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         roomMessages = sortRoomMessages(all);
         if (addedNothing) _reachedRoomStart = true;
       });
+      unawaited(_syncLiveAuthorPhotos());
       if (keepInView != null && !addedNothing) {
         // Why: the re-anchoring jumps must not trigger another page load.
         _positionRestored = false;
@@ -1720,6 +1754,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 isMine: m.authorId == uid,
                 sessionPhotoUrl: widget.session.profile.profilePhotoUrl,
                 sessionPhotoBytes: widget.session.profilePhotoBytes,
+                liveAuthorPhotoUrl: _liveAuthorPhotos[m.authorId] ?? '',
                 onReactHelpful: () => _react(m, 'helpful'),
                 onReactVerified: () => _react(m, 'verified'),
                 helpfulCount: _shownReactionCount(m, 'helpful'),
@@ -1918,6 +1953,7 @@ class _RoomBubble extends StatelessWidget {
     this.verifiedGiven = false,
     this.sessionPhotoUrl = '',
     this.sessionPhotoBytes,
+    this.liveAuthorPhotoUrl = '',
     this.onOpenCard,
     this.onReport,
     this.onReply,
@@ -1928,6 +1964,9 @@ class _RoomBubble extends StatelessWidget {
   final bool isMine;
   final String sessionPhotoUrl;
   final Uint8List? sessionPhotoBytes;
+
+  /// Current public-profile photo for another member (empty until fetched).
+  final String liveAuthorPhotoUrl;
   final VoidCallback onReactHelpful;
   final VoidCallback onReactVerified;
 
@@ -1980,10 +2019,12 @@ class _RoomBubble extends StatelessWidget {
         ? chatColors.onUserBubble
         : scheme.onSurface;
 
-    // Why: mine messages prefer live session photo over stale nametag snapshot.
+    // Why: mine → live session photo; others → live publicProfiles over nametag.
     final avatarUrl = mine
         ? (ProfilePhotoAvatar.httpUrl(sessionPhotoUrl) ?? tag?.photoUrl ?? '')
-        : (tag?.photoUrl ?? '');
+        : (ProfilePhotoAvatar.httpUrl(liveAuthorPhotoUrl) ??
+            tag?.photoUrl ??
+            '');
     final avatarBytes = mine ? sessionPhotoBytes : null;
 
     final avatar = InkWell(

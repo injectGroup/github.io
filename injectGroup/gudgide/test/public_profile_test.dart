@@ -101,5 +101,26 @@ void main() {
       expect((await service.fetch('u1'))!.displayName, 'Ada');
       expect(reads, 2);
     });
+
+    test('invalidate busts cache across instances', () async {
+      var reads = 0;
+      final a = PublicProfileService(
+        readDoc: (_) async {
+          reads += 1;
+          return {'displayName': 'Ada $reads'};
+        },
+      );
+      final b = PublicProfileService(
+        readDoc: (_) async {
+          reads += 1;
+          return {'displayName': 'Ada $reads'};
+        },
+      );
+      expect((await a.fetch('shared'))!.displayName, 'Ada 1');
+      expect((await a.fetch('shared'))!.displayName, 'Ada 1');
+      PublicProfileService.invalidate('shared');
+      expect((await b.fetch('shared'))!.displayName, 'Ada 2');
+      expect(reads, 2);
+    });
   });
 }
