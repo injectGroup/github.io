@@ -3,17 +3,16 @@ import 'package:gudgide/core/customer_menu_stats.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/customer_menu_detail_screen.dart';
 import 'package:gudgide/services/customer_directory_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
-import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
-/// Staff-facing customer dossier — five shell-menu scorecards with drill-in.
+/// Staff-facing customer dossier — five menu stats with inline sub-stats.
 ///
-/// Why: Ops need scannable Chat · Discover · Journey · Workspace · Profile
-/// context before HITL calls. PII stays privilege-gated; anonymised “on file”
-/// flags cover identity presence without leaking values.
+/// Why: Ops scan Chat · Discover · Journey · Workspace · Profile stats on one
+/// screen, then open a **full screen** for key details (not a popup).
 class CustomerProfileScreen extends StatefulWidget {
   const CustomerProfileScreen({
     super.key,
@@ -153,19 +152,12 @@ class _CustomerProfileBody extends StatelessWidget {
         _ => GudgideIcon.groups,
       };
 
-  void _openMenu(
-    BuildContext context,
-    CustomerMenuStats menu,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (ctx) => _MenuDetailSheet(
-        menu: menu,
-        stats: stats,
-        canViewPersonalDetails: canViewPersonalDetails,
-      ),
+  void _openMenu(BuildContext context, CustomerMenuStats menu) {
+    CustomerMenuDetailScreen.open(
+      context,
+      menu: menu,
+      stats: stats,
+      canViewPersonalDetails: canViewPersonalDetails,
     );
   }
 
@@ -222,12 +214,9 @@ class _CustomerProfileBody extends StatelessWidget {
               ? 'Full registration access'
               : 'Ops-safe view (App Store privacy)',
           child: Text(
-            canViewPersonalDetails
-                ? 'Tap a menu card for submenu stats. Personal registration '
-                    'fields are visible — treat them as confidential.'
-                : 'Five menu scorecards summarise product usage. Tap for '
-                    'anonymised detail. Contact and ID values stay hidden '
-                    'without PII privilege.',
+            'Menu stats below show key sub-stats. Tap a menu to open its '
+            'detail screen for summaries and key fields'
+            '${canViewPersonalDetails ? '.' : ' (anonymised where needed).'}',
             style: GudGideChromeText.description(context),
           ),
         ),
@@ -242,9 +231,9 @@ class _CustomerProfileBody extends StatelessWidget {
           photoUrl: row.profilePhotoUrl,
           identityPercent: row.identityLevel.clamp(0, 100),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         Text(
-          'Menus',
+          'Menu stats',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -257,110 +246,123 @@ class _CustomerProfileBody extends StatelessWidget {
               ),
         ),
         const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final gap = 10.0;
-            final half = (constraints.maxWidth - gap) / 2;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final menu in menus)
-                  SizedBox(
-                    width: menu.id == 'journey' || menu.id == 'profile'
-                        ? constraints.maxWidth
-                        : half,
-                    child: _MenuScorecard(
-                      icon: _iconFor(menu.id),
-                      menu: menu,
-                      onTap: () => _openMenu(context, menu),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+        for (final menu in menus) ...[
+          _MenuStatBlock(
+            icon: _iconFor(menu.id),
+            menu: menu,
+            onOpen: () => _openMenu(context, menu),
+          ),
+          const SizedBox(height: 10),
+        ],
       ],
     );
   }
 }
 
-class _MenuScorecard extends StatelessWidget {
-  const _MenuScorecard({
+/// One menu: headline + visible sub-stats; tap opens a full detail screen.
+class _MenuStatBlock extends StatelessWidget {
+  const _MenuStatBlock({
     required this.icon,
     required this.menu,
-    required this.onTap,
+    required this.onOpen,
   });
 
   final GudgideIcon icon;
   final CustomerMenuStats menu;
-  final VoidCallback onTap;
+  final VoidCallback onOpen;
+
+  /// Key sub-stats shown on the dossier (full list lives on the detail screen).
+  List<CustomerMenuSubStat> get _preview {
+    if (menu.subStats.length <= 6) return menu.subStats;
+    // Prefer one from each section first, then fill.
+    final seen = <String>{};
+    final picked = <CustomerMenuSubStat>[];
+    for (final s in menu.subStats) {
+      final sec = s.section.isEmpty ? '_' : s.section;
+      if (seen.add(sec)) picked.add(s);
+      if (picked.length >= 6) break;
+    }
+    for (final s in menu.subStats) {
+      if (picked.length >= 6) break;
+      if (!picked.contains(s)) picked.add(s);
+    }
+    return picked;
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final preview = _preview;
+
     return Material(
-      color: scheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: 0.55),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
+      color: scheme.surface,
       child: InkWell(
-        onTap: onTap,
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-          child: Row(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: scheme.secondaryContainer,
-                child: AppIcon(
-                  icon,
-                  size: 22,
-                  color: scheme.onSecondaryContainer,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                children: [
+                  AppIcon(icon, size: 22, color: scheme.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
                       menu.title,
-                      style: textTheme.labelLarge?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      menu.headline,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(
+                      style: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    Text(
-                      menu.detail,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        height: 1.3,
-                      ),
+                  ),
+                  Text(
+                    menu.headline,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  AppIcon(
+                    GudgideIcon.chevronRight,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
               ),
-              AppIcon(
-                GudgideIcon.chevronRight,
-                size: 18,
-                color: scheme.onSurfaceVariant,
+              if (menu.detail.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 32),
+                  child: Text(
+                    menu.detail,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
+              if (preview.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(left: 32),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final s in preview)
+                        _SubStatChip(label: s.label, value: s.value),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Divider(
+                height: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
               ),
             ],
           ),
@@ -370,167 +372,39 @@ class _MenuScorecard extends StatelessWidget {
   }
 }
 
-class _MenuDetailSheet extends StatelessWidget {
-  const _MenuDetailSheet({
-    required this.menu,
-    required this.stats,
-    required this.canViewPersonalDetails,
-  });
+class _SubStatChip extends StatelessWidget {
+  const _SubStatChip({required this.label, required this.value});
 
-  final CustomerMenuStats menu;
-  final CustomerServiceStats stats;
-  final bool canViewPersonalDetails;
-
-  static const _relocLabels = <String, String>{
-    'highestQualification': 'Highest qualification',
-    'institution': 'Institution',
-    'course': 'Course',
-    'grade': 'Grade',
-    'jobTitle': 'Job title',
-    'yearsExperience': 'Years experience',
-    'salaryAmount': 'Salary amount',
-    'salaryCurrency': 'Salary currency',
-    'targetJob': 'Target job',
-    'englishScore': 'English score',
-    'professionalBody': 'Professional body',
-    'fundingSource': 'Funding source',
-    'openToOtherDestinations': 'Open to other destinations',
-    'timelineNote': 'Timeline note',
-    'otherNote': 'Other note',
-  };
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final sections = <String, List<CustomerMenuSubStat>>{};
-    for (final s in menu.subStats) {
-      final key = s.section.isEmpty ? 'Overview' : s.section;
-      sections.putIfAbsent(key, () => []).add(s);
-    }
-
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.72,
-      minChildSize: 0.4,
-      maxChildSize: 0.94,
-      builder: (context, scrollController) {
-        return Material(
-          color: scheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          clipBehavior: Clip.antiAlias,
-          child: ListView(
-            controller: scrollController,
-            padding: const EdgeInsets.only(bottom: 28),
-            children: [
-              AppSheetHeader(
-                title: '${menu.title} stats',
-                subtitle: menu.detail,
-                onBack: () => Navigator.of(context).maybePop(),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(
-                  canViewPersonalDetails
-                      ? 'Submenu stats · personal fields visible where relevant'
-                      : 'Submenu stats · anonymised where contact/ID would appear',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                ),
-              ),
-              for (final entry in sections.entries)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: AppSectionCard(
-                    title: entry.key,
-                    child: Column(
-                      children: [
-                        for (final row in entry.value)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            title: Text(row.label),
-                            trailing: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 160),
-                              child: Text(
-                                row.value,
-                                textAlign: TextAlign.end,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (menu.id == 'journey' && stats.relocationProfile.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: AppSectionCard(
-                    title: 'Relocation gaps (Journey companion)',
-                    child: Column(
-                      children: [
-                        for (final e in stats.relocationProfile.entries)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            title: Text(_relocLabels[e.key] ?? e.key),
-                            subtitle: Text(e.value),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (menu.id == 'profile' && canViewPersonalDetails)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: AppSectionCard(
-                    title: 'Personal registration',
-                    child: Column(
-                      children: [
-                        _piiRow('Legal name', stats.profile.fullLegalName),
-                        _piiRow('Email', stats.profile.email),
-                        _piiRow('Phone (UK)', stats.profile.phoneUk),
-                        _piiRow('Phone (NG)', stats.profile.phoneNg),
-                        _piiRow('Address (UK)', stats.profile.ukFullAddress),
-                        _piiRow('Address (NG)', stats.profile.ngFullAddress),
-                        _piiRow('NIN', stats.profile.nin),
-                        _piiRow('Passport', stats.profile.passportNumber),
-                        _piiRow('UK ID', stats.profile.ukIdNumber),
-                      ],
-                    ),
-                  ),
-                ),
-              if (menu.id == 'profile')
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: AppSectionCard(
-                    title: 'Member code',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: const Text('Opaque code'),
-                      subtitle: Text(customerOpaqueCode(stats.row.uid)),
-                    ),
-                  ),
-                ),
-            ],
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _piiRow(String label, String value) {
-    final v = value.trim().isEmpty ? '—' : value.trim();
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: Text(label),
-      subtitle: Text(v),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
     );
   }
 }
