@@ -3,16 +3,17 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
-import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
+import 'package:gudgide/widgets/honour_badge_tile.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 /// Milestone celebration when a Journey stage flips to completed.
 ///
 /// Why: snackbars bury the win; stage complete is a boundary event that should
-/// show the medal, deep-link to Progress Card, and soft-ask for community share.
+/// show the 3D medal with its number, deep-link to Progress Card, and soft-ask
+/// for community share.
 class StageCongratsSheet extends StatelessWidget {
   const StageCongratsSheet({
     super.key,
@@ -98,37 +99,13 @@ class StageCongratsSheet extends StatelessWidget {
     }
   }
 
-  Future<void> _pinMedal(BuildContext context) async {
-    final pinned = List<String>.from(session.profile.pinnedBadgeIds);
-    if (pinned.contains(medalLabel)) {
-      Navigator.of(context).pop();
-      return;
-    }
-    if (pinned.length >= 3) {
-      TopNoticeMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unpin a badge on your Progress Card first (max 3).'),
-        ),
-      );
-      return;
-    }
-    pinned.add(medalLabel);
-    session.patchProfile((cur) => cur.copyWith(pinnedBadgeIds: pinned));
-    await AuthService().persistProfile(session);
-    if (!context.mounted) return;
-    TopNoticeMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Pinned “$medalLabel” on your Progress Card.')),
-    );
-    Navigator.of(context).pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final sharingOn = progress.shareStageWinInChat;
-    final alreadyPinned = session.profile.pinnedBadgeIds.contains(medalLabel);
-    final canPin = !alreadyPinned && session.profile.pinnedBadgeIds.length < 3;
+    final face = honourBadgeFace(medalLabel);
+    final medalDef = journeyBadgeDefinition(medalLabel);
 
     return Material(
       color: scheme.surface,
@@ -141,7 +118,7 @@ class StageCongratsSheet extends StatelessWidget {
         children: [
           AppSheetHeader(
             title: 'Stage complete',
-            subtitle: 'Journey medal unlocked',
+            subtitle: 'Badge of honour unlocked',
             onBack: () => Navigator.of(context).maybePop(),
           ),
           Expanded(
@@ -157,8 +134,7 @@ class StageCongratsSheet extends StatelessWidget {
                 children: [
                   Center(
                     child: Container(
-                      width: 160,
-                      height: 160,
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
@@ -171,25 +147,17 @@ class StageCongratsSheet extends StatelessWidget {
                           ],
                         ),
                         border: Border.all(
-                          color: GudGideColors.goldBright.withValues(alpha: 0.35),
+                          color:
+                              GudGideColors.goldBright.withValues(alpha: 0.35),
                           width: 2,
                         ),
                       ),
-                      padding: const EdgeInsets.all(28),
-                      child: Image.asset(
-                        'assets/icons/brand/png/3x/gg_badge_medal.png',
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 72,
-                          color: GudGideColors.goldBright,
-                        ),
-                      ),
+                      child: HonourBadgeTile(badge: medalDef, size: 168),
                     ),
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    medalLabel,
+                    face.semanticLabel,
                     textAlign: TextAlign.center,
                     style: textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -207,9 +175,8 @@ class StageCongratsSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'See all your medals on your Progress Card. '
-                    'Task checkpoints stay on the Journey stage list — '
-                    'the shelf is for stage and lifetime medals only.',
+                    'This medal is now in your Badges of honour — visible on '
+                    'your Progress Card and to anyone who opens your profile.',
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -231,7 +198,7 @@ class StageCongratsSheet extends StatelessWidget {
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: () => _openProgressCard(context),
-                    child: const Text('See badges on Progress Card'),
+                    child: const Text('See Badges of honour'),
                   ),
                   const SizedBox(height: 10),
                   if (!sharingOn)
@@ -240,23 +207,9 @@ class StageCongratsSheet extends StatelessWidget {
                       child: const Text('Share this win with the community?'),
                     )
                   else
-                    OutlinedButton(
+                    const OutlinedButton(
                       onPressed: null,
-                      child: const Text('Shared to community (when eligible)'),
-                    ),
-                  const SizedBox(height: 10),
-                  if (canPin)
-                    TextButton(
-                      onPressed: () => _pinMedal(context),
-                      child: Text('Pin “$medalLabel”'),
-                    )
-                  else if (alreadyPinned)
-                    Text(
-                      'Already pinned on your Progress Card.',
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      child: Text('Shared to community (when eligible)'),
                     ),
                   TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),

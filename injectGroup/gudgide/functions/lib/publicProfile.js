@@ -11,7 +11,9 @@
 const { isDeepStrictEqual } = require("node:util");
 
 const TIERS = ["member", "silver", "gold", "sovereign"];
-const MAX_PINNED_BADGES = 3;
+// Why: Badges of honour are a public collection (stage + lifetime + reputation),
+// not a 3-slot pin shelf. Field name stays `pinnedBadgeIds` for older clients.
+const MAX_PINNED_BADGES = 24;
 const MAX_NAME_LENGTH = 80;
 const MAX_BADGE_ID_LENGTH = 60;
 const IDENTITY_COMPLETE = 100;

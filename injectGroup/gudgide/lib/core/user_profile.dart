@@ -483,7 +483,8 @@ class UserProfile {
     'secondaryResidenceRequired': secondaryResidenceRequired,
     // Why: clients persist pins; reputation.points must stay Functions-owned
     // (rules block client writes to `reputation` — see firestore.rules).
-    'pinnedBadgeIds': pinnedBadgeIds.take(3).toList(),
+    // Why: Badges of honour are the full public collection (not a 3-pin shelf).
+    'pinnedBadgeIds': pinnedBadgeIds.take(24).toList(),
     'reputationBadgeIds': reputationBadgeIds,
     'profileAccent': profileAccent,
     'mentorshipListingActive': mentorshipListingActive,

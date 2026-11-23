@@ -79,7 +79,7 @@ test("drops non-https photos, unknown tiers and extra or duplicate pins", () => 
   );
   assert.equal(profile.photoUrl, "");
   assert.equal(profile.tier, "member");
-  assert.deepEqual(profile.pinnedBadgeIds, ["a", "b", "c"]);
+  assert.deepEqual(profile.pinnedBadgeIds, ["a", "b", "c", "d"]);
   assert.equal(profile.aiAccuracyPercent, 100);
 });
 

@@ -451,3 +451,100 @@ List<String> shelfJourneyBadgeLabels(Iterable<String> journeyBadges) {
   }
   return out;
 }
+
+/// Max honour medals published on the public card (stage + lifetime + rep).
+const int kMaxHonourBadges = 24;
+
+/// Full Badges of honour id list (Journey shelf + reputation).
+List<String> honourBadgeIds({
+  required Iterable<String> journeyBadges,
+  Iterable<String> reputationBadgeIds = const [],
+}) {
+  final out = <String>[];
+  final seen = <String>{};
+  for (final id in shelfJourneyBadgeLabels(journeyBadges)) {
+    if (seen.add(id)) out.add(id);
+    if (out.length >= kMaxHonourBadges) return out;
+  }
+  for (final raw in reputationBadgeIds) {
+    final id = raw.trim();
+    if (id.isEmpty || !seen.add(id)) continue;
+    out.add(id);
+    if (out.length >= kMaxHonourBadges) break;
+  }
+  return out;
+}
+
+/// Face mark drawn on the 3D medal (number or short glyph).
+class HonourBadgeFace {
+  const HonourBadgeFace({
+    required this.mark,
+    required this.semanticLabel,
+  });
+
+  final String mark;
+  final String semanticLabel;
+}
+
+final RegExp _stageCompleteCapture = RegExp(r'^Stage (\d+) complete$');
+
+/// Resolve the mark shown inside the medal for [badgeId].
+HonourBadgeFace honourBadgeFace(String badgeId) {
+  final id = badgeId.trim();
+  final stage = _stageCompleteCapture.firstMatch(id);
+  if (stage != null) {
+    final n = stage.group(1)!;
+    return HonourBadgeFace(
+      mark: n,
+      semanticLabel: 'Stage $n complete',
+    );
+  }
+  switch (id) {
+    case 'Trailblazer':
+      return const HonourBadgeFace(
+        mark: 'TB',
+        semanticLabel: 'Trailblazer',
+      );
+    case 'Visa Veteran':
+      return const HonourBadgeFace(
+        mark: 'VV',
+        semanticLabel: 'Visa Veteran',
+      );
+    case 'First 90 Days':
+      return const HonourBadgeFace(
+        mark: '90',
+        semanticLabel: 'First 90 Days',
+      );
+    case '1 Year on Journey':
+      return const HonourBadgeFace(
+        mark: '1Y',
+        semanticLabel: '1 Year on Journey',
+      );
+    case 'housing_sage':
+      return const HonourBadgeFace(
+        mark: 'HS',
+        semanticLabel: 'Housing Sage',
+      );
+    case 'nmc_exam_guide':
+      return const HonourBadgeFace(
+        mark: 'NMC',
+        semanticLabel: 'NMC Exam Guide',
+      );
+    case 'top_5_contributor':
+      return const HonourBadgeFace(
+        mark: '5%',
+        semanticLabel: 'Top 5% Contributor',
+      );
+    case 'top_1_contributor':
+      return const HonourBadgeFace(
+        mark: '1%',
+        semanticLabel: 'Top 1% Contributor',
+      );
+    default:
+      final compact = id.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+      final mark = compact.length <= 3
+          ? (compact.isEmpty ? '★' : compact.toUpperCase())
+          : compact.substring(0, 2).toUpperCase();
+      return HonourBadgeFace(mark: mark, semanticLabel: id);
+  }
+}

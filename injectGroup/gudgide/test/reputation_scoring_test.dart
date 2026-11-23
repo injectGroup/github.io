@@ -147,6 +147,14 @@ void main() {
     expect(badges.last.label, 'Housing Sage');
   });
 
+  test('honour badge faces use numbers and short marks', () {
+    expect(honourBadgeFace('Stage 3 complete').mark, '3');
+    expect(honourBadgeFace('Stage 3 complete').semanticLabel, 'Stage 3 complete');
+    expect(honourBadgeFace('Trailblazer').mark, 'TB');
+    expect(honourBadgeFace('Visa Veteran').mark, 'VV');
+    expect(honourBadgeFace('housing_sage').mark, 'HS');
+  });
+
   test('shelf filter keeps stage medals and drops task stickers', () {
     expect(isJourneyShelfMedal('Stage 3 complete'), isTrue);
     expect(isJourneyShelfMedal('Trailblazer'), isTrue);

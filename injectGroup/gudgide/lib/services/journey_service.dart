@@ -11,6 +11,8 @@ import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/journey_progress_repair.dart';
+import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:uuid/uuid.dart';
 
@@ -338,6 +340,7 @@ class JourneyService {
     }
     await _persistJourneyMeta(session, progress);
     session.applyJourneyProgress(progress);
+    await syncHonourBadgesToProfile(session, progress);
   }
 
   Future<void> _harvestInsight(
@@ -1041,6 +1044,7 @@ class JourneyService {
 
     await _persistJourneyMeta(session, progress);
     session.applyJourneyProgress(progress);
+    await syncHonourBadgesToProfile(session, progress);
 
     if (progress.shareStageWinInChat) {
       await _postStageWin(session, stage);
@@ -1073,6 +1077,37 @@ class JourneyService {
   void _awardBadge(JourneyProgress progress, String? badge) {
     if (badge == null || badge.isEmpty) return;
     if (!progress.badges.contains(badge)) progress.badges.add(badge);
+  }
+
+  /// Publishes shelf medals to `users/{uid}.pinnedBadgeIds` (Badges of honour).
+  ///
+  /// Why: member cards read the public profile projection; without this sync
+  /// visitors only saw manually pinned chips. Field name kept for compatibility.
+  Future<void> syncHonourBadgesToProfile(
+    SessionState session,
+    JourneyProgress progress,
+  ) async {
+    final next = honourBadgeIds(
+      journeyBadges: progress.badges,
+      reputationBadgeIds: session.profile.reputationBadgeIds,
+    );
+    final prev = session.profile.pinnedBadgeIds;
+    if (prev.length == next.length) {
+      var same = true;
+      for (var i = 0; i < next.length; i++) {
+        if (prev[i] != next[i]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    session.patchProfile((cur) => cur.copyWith(pinnedBadgeIds: next));
+    try {
+      await AuthService().persistProfile(session);
+    } catch (e) {
+      debugPrint('honour_badges_sync_failed: $e');
+    }
   }
 
   Future<({bool verified, String feedback})> _auditTask(

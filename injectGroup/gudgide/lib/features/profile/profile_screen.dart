@@ -69,9 +69,10 @@ class ProfileScreen extends StatelessWidget {
                 .where((s) => s == JourneyStageUiStatus.completed)
                 .length ??
             0;
-        final badgeCount = shelfJourneyBadgeLabels(journey?.badges ?? const [])
-                .length +
-            p.reputationBadgeIds.length;
+        final badgeCount = honourBadgeIds(
+          journeyBadges: journey?.badges ?? const [],
+          reputationBadgeIds: p.reputationBadgeIds,
+        ).length;
         final planLabel = isPlusMember(p) ? 'Plus' : 'Free';
         final corridorLabel = primaryIsUk ? 'United Kingdom' : 'Nigeria';
         final pathwayLabel = session.pathway?.label ?? 'Pathway not set';
@@ -200,8 +201,8 @@ class ProfileScreen extends StatelessWidget {
                       _WorkCardData(
                         title: 'Badges',
                         subtitle: badgeCount == 0
-                            ? 'Milestones & Progress Card'
-                            : '$badgeCount earned · Progress Card',
+                            ? 'Badges of honour · Progress Card'
+                            : '$badgeCount Badges of honour',
                         icon: GudgideIcon.badge,
                         onTap: () => PlayerCardSheet.open(
                           context,

@@ -208,10 +208,10 @@ Opened from Profile avatar / nametag tap.
 | --- | --- |
 | Progress ring | Points toward next tier (Silver → Gold → Sovereign) |
 | Impact metrics | Helped N members; estimated hours saved; AI-verified accuracy % |
-| Badge shelf | Pin up to **3** shelf medals (stage/lifetime Journey or Reputation) — not task stickers |
+| Badges of honour | Auto collection of stage/lifetime Journey + reputation medals as **3D medal tiles with marks** (stage number / glyph). Visible to owner and visitors. No pin UX. |
 | Tier label | Silver Contributor / Gold Guide / Sovereign Advisor |
 
-Pinned badges: `users/{uid}.pinnedBadgeIds: string[≤3]`.
+Honour ids (compat field): `users/{uid}.pinnedBadgeIds: string[≤24]` — full collection synced from Journey shelf medals (not a 3-pin shelf).
 
 ---
 
@@ -251,7 +251,7 @@ Thresholds are config constants — tune after first month of telemetry.
 
 | Field | Type |
 | --- | --- |
-| `pinnedBadgeIds` | `string[]` max 3 |
+| `pinnedBadgeIds` | `string[]` max 24 | Badges of honour collection (compat field name) |
 
 ### `reputationEvents/{id}` (Admin SDK only)
 

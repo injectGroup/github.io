@@ -616,11 +616,16 @@ class CommunityChatService {
     final name = p.fullLegalName.trim().isEmpty
         ? (p.email.trim().isEmpty ? 'Member' : p.email.split('@').first)
         : p.fullLegalName.trim();
-    final pinned = p.pinnedBadgeIds;
-    final journey = session.badges;
-    final top = pinned.isNotEmpty
-        ? pinned.first
-        : (journey.isNotEmpty ? journey.last : rep.topBadgeId);
+    final honour = honourBadgeIds(
+      journeyBadges: session.badges,
+      reputationBadgeIds: p.reputationBadgeIds,
+    );
+    // Prefer the newest honour medal for the nametag highlight.
+    final top = honour.isNotEmpty
+        ? honour.last
+        : (p.pinnedBadgeIds.isNotEmpty
+            ? p.pinnedBadgeIds.first
+            : rep.topBadgeId);
     final photo = p.profilePhotoUrl.trim();
     final durablePhoto =
         photo.startsWith('https://') || photo.startsWith('http://')

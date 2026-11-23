@@ -19,6 +19,7 @@ import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/honour_badge_tile.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 class JourneyScreen extends StatefulWidget {
@@ -282,16 +283,14 @@ class _JourneyScreenState extends State<JourneyScreen>
                       builder: (ctx) {
                         final textTheme = Theme.of(ctx).textTheme;
                         return AlertDialog(
-                          title: const Text('What are badges for?'),
+                          title: const Text('Badges of honour'),
                           content: SingleChildScrollView(
                             child: Text(
-                              'Journey medals mark stages you finish and rare '
-                              'lifetime milestones (“I did it”). Reputation '
-                              'badges come from helpful answers peers trust '
-                              '(“I help others”).\n\n'
-                              'Task checkpoints stay on the stage list — the '
-                              'Progress Card shelf is medals only. Pin up to '
-                              'three favourites for chat.',
+                              'Badges of honour are 3D medals for Journey '
+                              'stages and community help. Stage medals show '
+                              'the stage number on the medal.\n\n'
+                              'Your collection is on the Progress Card and '
+                              'visible to anyone who opens your member card.',
                               style: textTheme.bodyMedium?.copyWith(
                                 height: 1.4,
                               ),
@@ -309,6 +308,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                                   context,
                                   session: session,
                                   photoBytes: session.profilePhotoBytes,
+                                  scrollToBadges: true,
                                 );
                               },
                               child: const Text('Open Progress Card'),
@@ -326,27 +326,27 @@ class _JourneyScreenState extends State<JourneyScreen>
                 ),
                 child: Builder(
                   builder: (context) {
-                    final shelf = shelfJourneyBadgeLabels(session.badges);
+                    final honour = dualAxisBadges(
+                      journeyBadges: session.badges,
+                      reputationBadgeIds:
+                          session.profile.reputationBadgeIds,
+                      shelfOnly: true,
+                    );
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          shelf.isEmpty
-                              ? 'Finish a Journey stage to earn a medal. '
-                                  'Open Progress Card to pin favourites for chat.'
-                              : 'Stage and lifetime medals you have earned. '
-                                  'Pin favourites on your Progress Card so peers '
-                                  'see them in chat.',
+                          honour.isEmpty
+                              ? 'Finish a Journey stage to earn a Badge of honour.'
+                              : 'Your Badges of honour — the same medals show '
+                                  'on your Progress Card for everyone.',
                           style: GudGideChromeText.description(context),
                         ),
-                        if (shelf.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: shelf
-                                .map((b) => Chip(label: Text(b)))
-                                .toList(),
+                        if (honour.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          HonourBadgesCollection(
+                            badges: honour,
+                            tileSize: 72,
                           ),
                         ],
                         const SizedBox(height: 8),

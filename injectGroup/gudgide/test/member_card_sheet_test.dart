@@ -5,6 +5,7 @@ import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
+import 'package:gudgide/widgets/honour_badge_tile.dart';
 
 // The nametag is the message snapshot; deliberately different from the public
 // profile so each test can tell which one the card is showing.
@@ -13,6 +14,8 @@ const _nametag = AuthorNametag(
   level: 2,
   tier: ReputationTier.member,
   trustScore: 55,
+  helpfulCount: 20,
+  aiVerifiedCount: 2,
   topBadge: 'Visa Veteran',
 );
 
@@ -22,6 +25,7 @@ const _publicDoc = <String, dynamic>{
   'tier': 'silver',
   'trustScore': 82,
   'points': 130,
+  'helpfulCount': 40,
   'helpedMembersEstimate': 30,
   'hoursSavedEstimate': 10,
   'aiAuditedCount': 12,
@@ -84,11 +88,13 @@ void main() {
     expect(find.text('Impact'), findsOneWidget);
     expect(find.text('~10'), findsOneWidget);
     expect(find.text('75%'), findsOneWidget);
-    expect(find.text('Rep · Housing Sage'), findsOneWidget);
-    // Server points drive the tier ring; pinned badges beat the message's top badge.
+    expect(find.text('Badges of honour'), findsOneWidget);
+    expect(find.byType(HonourBadgeTile), findsOneWidget);
+    expect(find.bySemanticsLabel('Housing Sage'), findsOneWidget);
+    // Server points drive the tier ring; honour collection beats message top badge.
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Journey · Visa Veteran'), findsNothing);
-    // Owner-only controls never appear on someone else's card.
+    expect(find.bySemanticsLabel('Visa Veteran'), findsNothing);
+    // Owner-only chrome never appears on someone else's card.
     expect(find.text('Pinned badges'), findsNothing);
     expect(find.text('Your community card'), findsNothing);
   });
@@ -105,7 +111,8 @@ void main() {
       expect(find.text('Ada (message)'), findsOneWidget);
       expect(find.text('Level 2'), findsOneWidget);
       expect(find.text('Trust 55%'), findsOneWidget);
-      expect(find.text('Journey · Visa Veteran'), findsOneWidget);
+      expect(find.text('Badges of honour'), findsOneWidget);
+      expect(find.bySemanticsLabel('Visa Veteran'), findsOneWidget);
       expect(find.text('Impact'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
     },
@@ -120,7 +127,7 @@ void main() {
     expect(find.text('Level 2'), findsNothing);
     expect(find.text('Trust 55%'), findsNothing);
     expect(find.text('Member'), findsNothing);
-    expect(find.text('Journey · Visa Veteran'), findsNothing);
+    expect(find.bySemanticsLabel('Visa Veteran'), findsNothing);
     expect(find.text('Impact'), findsNothing);
   });
 

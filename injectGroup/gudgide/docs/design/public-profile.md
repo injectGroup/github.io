@@ -32,8 +32,8 @@ Built by `buildPublicProfile()` in `functions/lib/publicProfile.js`. Fields are 
 | `trustScore` | `reputation` | Already lowered by strikes; the strike count itself is **not** published |
 | `helpfulCount`, `helpedMembersEstimate`, `hoursSavedEstimate` | `reputation` | Impact tiles |
 | `aiAuditedCount`, `aiAccuracyPercent` | `reputation` | Accuracy is capped at 100 and shown as “—” when nothing was audited |
-| `pinnedBadgeIds` | `pinnedBadgeIds` | Max 3, de-duplicated; the member chose to pin them |
-| `topBadgeId` | first pin, else `reputation.topBadgeId` | |
+| `pinnedBadgeIds` | `pinnedBadgeIds` | Max 24 Badges of honour (stage + lifetime + reputation); auto-synced, not a pin shelf |
+| `topBadgeId` | newest honour / first list entry, else `reputation.topBadgeId` | |
 | `updatedAt` | server | |
 
 **Never public:** email, phone, address, NIN / passport / UK ID data, date of birth, nationalities, journey stage, plan tier, roles, strike count, ban state, account status, mentorship listing (stays hidden with `FeatureFlags.advisors`; publish it with that flag, not before).
@@ -57,7 +57,7 @@ Designed as a product / trust-and-safety / privacy checklist. Only the rows mark
 | --- | --- | --- |
 | Read tier, level, Trust Score, tier progress | **Built** | Lets members weigh advice |
 | Read impact (helped, hours saved, AI accuracy) | **Built** | |
-| See pinned badges | **Built** | Read-only chips; no pin controls |
+| See Badges of honour | **Built** | 3D medal tiles with marks; full collection, no pin controls |
 | **Reply** (`@name` + threaded reply) | **Built** | Reuses `_startReply`; hidden when the room is read-only |
 | **Report** the message / member | **Built** | Reuses `MemberReportSheet`; the same sheet carries **Block** |
 | Block without a message | Not built | Block today needs a message context; revisit if members ask |

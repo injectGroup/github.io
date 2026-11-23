@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -13,14 +14,15 @@ import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
+import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
+import 'package:gudgide/widgets/honour_badge_tile.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
-/// Gamification Center — progress ring, impact metrics, pin up to 3 badges.
+/// Gamification Center — progress ring, impact metrics, Badges of honour.
 ///
-/// Why: Journey Axis A badges are available today; Axis B reputation fills once
-/// peer/AI trust engine ships on Tier 1 chat. Sheet needs an explicit back
-/// control and a composed hero so it reads as a card, not a flat chip list.
+/// Why: honour medals are a public collection (3D art + mark), not a pin shelf.
+/// Axis B reputation fills once peer/AI trust engine ships on Tier 1 chat.
 class PlayerCardSheet extends StatefulWidget {
   const PlayerCardSheet({
     super.key,
@@ -66,16 +68,20 @@ class PlayerCardSheet extends StatefulWidget {
 }
 
 class _PlayerCardSheetState extends State<PlayerCardSheet> {
-  late List<String> _pinned;
   final GlobalKey _badgesKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _pinned = List<String>.from(widget.session.profile.pinnedBadgeIds);
     if (widget.scrollToBadges) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBadges());
     }
+    // Why: heal older profiles that still had a 3-pin subset.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final journey = widget.session.journey;
+      if (journey == null) return;
+      unawaited(JourneyService().syncHonourBadgesToProfile(widget.session, journey));
+    });
   }
 
   void _jumpToBadges() {
@@ -89,46 +95,28 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
     );
   }
 
-  List<BadgeDefinition> get _allBadges => dualAxisBadges(
+  List<BadgeDefinition> get _honourBadges => dualAxisBadges(
     journeyBadges: widget.session.badges,
     reputationBadgeIds: widget.session.profile.reputationBadgeIds,
     shelfOnly: true,
   );
 
-  Future<void> _togglePin(BadgeDefinition badge) async {
-    setState(() {
-      if (_pinned.contains(badge.id)) {
-        _pinned.remove(badge.id);
-      } else if (_pinned.length < 3) {
-        _pinned.add(badge.id);
-      }
-    });
-    widget.session.patchProfile(
-      (cur) => cur.copyWith(pinnedBadgeIds: List<String>.from(_pinned)),
-    );
-    await AuthService().persistProfile(widget.session);
-  }
-
   void _close() => Navigator.of(context).maybePop();
 
-  /// Why: badges are easy to ignore without a one-tap “what is this for?” hint.
   Future<void> _showBadgesHint(BuildContext context) {
     return showDialog<void>(
       context: context,
       builder: (ctx) {
         final textTheme = Theme.of(ctx).textTheme;
         return AlertDialog(
-          title: const Text('What are badges for?'),
+          title: const Text('Badges of honour'),
           content: SingleChildScrollView(
             child: Text(
-              'Badges mark real progress on your relocation path and how you '
-              'help others in the community.\n\n'
-              '• Journey medals — stage completes and lifetime milestones '
-              '(“I did it”). Task checkpoints stay on the Journey stage list.\n'
-              '• Reputation badges — earned when peers and AI verify helpful '
-              'answers (“I help others”).\n\n'
-              'Pin up to three so they show on your Progress Card and in chat. '
-              'Higher reputation unlocks themes and community perks.',
+              'Badges of honour are 3D medals you earn on your Journey and '
+              'for helping others. Stage medals show the stage number on the '
+              'medal itself.\n\n'
+              'Your full collection is visible on your Progress Card and to '
+              'anyone who opens your member card — nothing to pin.',
               style: textTheme.bodyMedium?.copyWith(height: 1.4),
             ),
           ),
@@ -149,7 +137,6 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
       listenable: widget.session,
       builder: (context, _) {
         final scheme = Theme.of(context).colorScheme;
-        final textTheme = Theme.of(context).textTheme;
         final profile = widget.session.profile;
         final rep = profile.reputation;
         final name = profile.fullLegalName.trim().isEmpty
@@ -158,10 +145,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
         final progress = progressInCurrentTier(rep.points);
         final toNext = pointsToNextTier(rep.points);
         final tierLabel = reputationTierLabel(rep.tier);
-        final badges = _allBadges;
-        final pinnedDefs = badges
-            .where((b) => _pinned.contains(b.id))
-            .toList(growable: false);
+        final honour = _honourBadges;
         final trustRaw = formatTrustDisplay(
           trustScore: rep.trustScore,
           helpfulCount: rep.helpfulCount,
@@ -275,14 +259,22 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                         ),
                       ],
                       const SizedBox(height: 22),
-                      _SectionLabel(
-                        title: 'Pinned badges',
-                        subtitle:
-                            '${_pinned.length}/3 · other members see these on your card',
-                        onInfo: () => _showBadgesHint(context),
+                      KeyedSubtree(
+                        key: _badgesKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SectionLabel(
+                              title: 'Badges of honour',
+                              subtitle:
+                                  'Visible on your card and to anyone who opens it',
+                              onInfo: () => _showBadgesHint(context),
+                            ),
+                            const SizedBox(height: 14),
+                            HonourBadgesCollection(badges: honour),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      _PinnedShelf(pinned: pinnedDefs, onUnpin: _togglePin),
                       const SizedBox(height: 22),
                       _SectionLabel(
                         title: 'Tier unlocks',
@@ -385,42 +377,6 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                           ),
                         ],
                       ],
-                      const SizedBox(height: 22),
-                      KeyedSubtree(
-                        key: _badgesKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                      _SectionLabel(
-                        title: 'Badge shelf',
-                        subtitle:
-                            'Stage & lifetime medals (“I did it”) · reputation (“I help others”).',
-                        onInfo: () => _showBadgesHint(context),
-                      ),
-                      const SizedBox(height: 10),
-                      if (badges.isEmpty)
-                        Text(
-                          'Finish a Journey stage to earn your first medal.',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        )
-                      else
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final b in badges)
-                              _BadgeChip(
-                                badge: b,
-                                pinned: _pinned.contains(b.id),
-                                onTap: () => _togglePin(b),
-                              ),
-                          ],
-                        ),
-                          ],
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -563,7 +519,7 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
     final tag = widget.nametag;
     final claimsTrusted = profile != null || widget.nametagVerified;
 
-    final badgeIds = profile == null
+    final honourIds = profile == null
         ? [
             if (claimsTrusted && (tag.topBadge ?? '').trim().isNotEmpty)
               tag.topBadge!.trim(),
@@ -571,6 +527,10 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
         : profile.pinnedBadgeIds.isNotEmpty
         ? profile.pinnedBadgeIds
         : [if (profile.topBadgeId != null) profile.topBadgeId!];
+    final honour = [
+      for (final id in honourIds)
+        reputationBadgeById(id) ?? journeyBadgeDefinition(id),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -643,24 +603,16 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
             ],
           ),
         ],
-        if (badgeIds.isNotEmpty) ...[
+        if (honour.isNotEmpty) ...[
           const SizedBox(height: 22),
-          _SectionLabel(
-            title: 'Badges',
-            subtitle: profile != null && profile.pinnedBadgeIds.isNotEmpty
-                ? 'Pinned by this member'
-                : 'Top badge',
+          const _SectionLabel(
+            title: 'Badges of honour',
+            subtitle: 'Journey and community medals',
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final id in badgeIds)
-                _ReadOnlyBadge(
-                  badge: reputationBadgeById(id) ?? journeyBadgeDefinition(id),
-                ),
-            ],
+          const SizedBox(height: 14),
+          HonourBadgesCollection(
+            badges: honour,
+            emptyLabel: '',
           ),
         ],
         if (widget.onReply != null || widget.onReport != null) ...[
@@ -697,27 +649,6 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _ReadOnlyBadge extends StatelessWidget {
-  const _ReadOnlyBadge({required this.badge});
-
-  final BadgeDefinition badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isJourney = badge.axis == BadgeAxis.journey;
-    return Chip(
-      avatar: AppIcon(
-        isJourney ? GudgideIcon.flag : GudgideIcon.volunteer,
-        size: 16,
-        color: scheme.primary,
-      ),
-      label: Text('${isJourney ? 'Journey' : 'Rep'} · ${badge.label}'),
-      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
     );
   }
 }
@@ -1108,74 +1039,6 @@ class _InfoCallout extends StatelessWidget {
   }
 }
 
-class _PinnedShelf extends StatelessWidget {
-  const _PinnedShelf({required this.pinned, required this.onUnpin});
-
-  final List<BadgeDefinition> pinned;
-  final Future<void> Function(BadgeDefinition badge) onUnpin;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    if (pinned.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.4),
-            style: BorderStyle.solid,
-          ),
-        ),
-        child: Row(
-          children: [
-            AppIcon(GudgideIcon.pin, size: 20, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Tap a badge below to pin it here (up to 3).',
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final b in pinned)
-          _BadgeChip(badge: b, pinned: true, onTap: () => onUnpin(b)),
-        for (var i = pinned.length; i < 3; i++)
-          Container(
-            width: 72,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.55),
-              ),
-            ),
-            child: AppIcon(
-              GudgideIcon.add,
-              size: 16,
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _UnlockCard extends StatelessWidget {
   const _UnlockCard({
     required this.locked,
@@ -1258,37 +1121,3 @@ class _UnlockCard extends StatelessWidget {
   }
 }
 
-class _BadgeChip extends StatelessWidget {
-  const _BadgeChip({
-    required this.badge,
-    required this.pinned,
-    required this.onTap,
-  });
-
-  final BadgeDefinition badge;
-  final bool pinned;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isJourney = badge.axis == BadgeAxis.journey;
-    return FilterChip(
-      selected: pinned,
-      onSelected: (_) => onTap(),
-      avatar: AppIcon(
-        isJourney ? GudgideIcon.flag : GudgideIcon.volunteer,
-        size: 16,
-        color: pinned ? scheme.onSecondaryContainer : scheme.primary,
-      ),
-      label: Text('${isJourney ? 'Journey' : 'Rep'} · ${badge.label}'),
-      selectedColor: scheme.secondaryContainer,
-      checkmarkColor: scheme.onSecondaryContainer,
-      side: BorderSide(
-        color: pinned
-            ? scheme.secondary.withValues(alpha: 0.35)
-            : scheme.outlineVariant.withValues(alpha: 0.55),
-      ),
-    );
-  }
-}
