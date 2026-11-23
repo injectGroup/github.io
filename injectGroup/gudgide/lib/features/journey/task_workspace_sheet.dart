@@ -603,13 +603,24 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         kickoff.write(' Theme hint (paraphrase, do not recite verbatim): $hint');
       }
 
-      final reply = await _rag.ask(
+      // Why: intermittent Vertex truncate-before-text used to land the hollow
+      // GOV.UK stub on open; a silent second ask usually recovers (server also
+      // retries once — this covers older functions / rare double-miss).
+      var reply = await _rag.ask(
         kickoff.toString(),
         context: _journeyAskContext(history: List.from(_history)),
       );
       if (!mounted) return;
+      if (isHollowCompanionReply(reply.text) && !reply.offline) {
+        debugPrint('journey_host_bootstrap_hollow_retry');
+        reply = await _rag.ask(
+          kickoff.toString(),
+          context: _journeyAskContext(history: List.from(_history)),
+        );
+        if (!mounted) return;
+      }
       var modelText = reply.text.trim();
-      if (modelText.isEmpty) {
+      if (isHollowCompanionReply(modelText)) {
         modelText =
             'Shall we dig into this step — what is on your mind for it?';
       }

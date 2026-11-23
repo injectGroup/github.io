@@ -173,4 +173,11 @@ void main() {
       isTrue,
     );
   });
+
+  test('isHollowCompanionReply detects empty and server stub', () {
+    expect(isHollowCompanionReply(null), isTrue);
+    expect(isHollowCompanionReply(''), isTrue);
+    expect(isHollowCompanionReply(kHollowGroundedFallback), isTrue);
+    expect(isHollowCompanionReply('Shall we dig into this step?'), isFalse);
+  });
 }

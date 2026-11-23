@@ -737,11 +737,12 @@ APP HOW-TO + DEEP LINKS:
 - appActions open the exact in-app screen — separate from citations[] (official web URLs).
 - Prefer British spelling (personalised, organiser, adviser).
 
-Respond with a single JSON object (no markdown fences around the JSON):
+Respond with a single JSON object (no markdown fences around the JSON).
+CRITICAL: emit "text" as the FIRST key (before companion / citations / extract) so short replies survive token limits. Keep text to a few short paragraphs — never leave text empty.
 {
+  "text": string,
   "companion": "general" | "agency",
   "companionOverrideReason": string|null,
-  "text": string,
   "checklist": string[],
   "citations": [{"title": string, "url": string, "stale": boolean}],
   "appActions": [{"target": string, "label": string}],
@@ -752,6 +753,15 @@ Respond with a single JSON object (no markdown fences around the JSON):
   "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string }, "relocationMilestones"?: { "tb_test"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "vac_biometrics"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "visa_interview"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string } } } | null,
   "toolsUsed": string[]
 }`;
+}
+
+/** Shown only when Vertex returns empty/truncated JSON we cannot salvage. */
+const HOLLOW_GROUNDED_FALLBACK =
+  "I could not draft a grounded answer. Please check the official GOV.UK sources below.";
+
+function isHollowCompanionText(text) {
+  const t = String(text || "").trim();
+  return !t || t === HOLLOW_GROUNDED_FALLBACK;
 }
 
 /**
@@ -1190,7 +1200,37 @@ async function runVertexAgent(ctx, handlers) {
     (textPart && !textPart.trim().startsWith("{")
       ? textPart.trim()
       : null) ||
-    "I could not draft a grounded answer. Please check the official GOV.UK sources below.";
+    HOLLOW_GROUNDED_FALLBACK;
+
+  // Why: MAX_TOKENS often truncates before "text" when Search + long JSON run.
+  // One corpus-only retry usually recovers (matches user follow-up succeeding).
+  if (isHollowCompanionText(text) && !ctx._hollowRetried) {
+    console.warn("agent_hollow_reply_retry", {
+      surface,
+      finishReason,
+      hadGoogleSearch: enableGoogleSearch,
+      textPartLen: textPart.length,
+      journeyTaskId: journeyTaskId || null,
+    });
+    return runVertexAgent(
+      {
+        ...ctx,
+        enableGoogleSearch: false,
+        _hollowRetried: true,
+        message: `${message}\n\n[SYSTEM_RETRY] Your previous JSON was empty or truncated. Reply again with a SHORT JSON object. Put "text" FIRST (2–4 short sentences of useful guidance). Skip long checklists and large extract blobs.`,
+      },
+      handlers
+    );
+  }
+
+  if (isHollowCompanionText(text)) {
+    console.warn("agent_hollow_reply_fallback", {
+      surface,
+      finishReason,
+      textPartLen: textPart.length,
+      journeyTaskId: journeyTaskId || null,
+    });
+  }
 
   if (groundingCitations.length) toolsUsed.push("google_search");
 
@@ -1251,6 +1291,7 @@ async function runVertexAgent(ctx, handlers) {
     workspaceActions,
     model: MODEL,
     location: LOCATION,
+    hollowFallback: isHollowCompanionText(sanitized.text),
   };
 }
 
@@ -1420,6 +1461,8 @@ module.exports = {
   extractEmailCandidate,
   parseJsonLoose,
   salvagePartialAgentJson,
+  isHollowCompanionText,
+  HOLLOW_GROUNDED_FALLBACK,
   MODEL,
   LOCATION,
   PROJECT,

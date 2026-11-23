@@ -6,6 +6,8 @@ const assert = require("assert");
 const {
   parseJsonLoose,
   salvagePartialAgentJson,
+  isHollowCompanionText,
+  HOLLOW_GROUNDED_FALLBACK,
 } = require("../lib/vertexAgent");
 
 const truncated = `{
@@ -31,5 +33,13 @@ const whole = JSON.stringify({
   stageComplete: false,
 });
 assert.strictEqual(parseJsonLoose(whole).text, "Short answer.");
+
+// Why: truncate before "text" cannot be salvaged — hollow detect must fire.
+const beforeText = `{"companion":"agency","citations":[{"title":"GOV.UK","url":"https://www.gov.uk/`;
+assert.strictEqual(salvagePartialAgentJson(beforeText), null);
+assert.strictEqual(parseJsonLoose(beforeText), null);
+assert.ok(isHollowCompanionText(""));
+assert.ok(isHollowCompanionText(HOLLOW_GROUNDED_FALLBACK));
+assert.ok(!isHollowCompanionText("Here is a real opening."));
 
 console.log("testParseJsonLoose: ok");

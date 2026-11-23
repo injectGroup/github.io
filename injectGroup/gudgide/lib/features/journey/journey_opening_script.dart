@@ -9,6 +9,17 @@ const kJourneyHostStartMessage =
     'Acknowledge known facts, ask only the first missing process question, '
     'and stay inside this step.';
 
+/// Server hollow stub when Vertex returns empty/truncated JSON.
+/// Keep in sync with `HOLLOW_GROUNDED_FALLBACK` in `functions/lib/vertexAgent.js`.
+const kHollowGroundedFallback =
+    'I could not draft a grounded answer. Please check the official GOV.UK '
+    'sources below.';
+
+bool isHollowCompanionReply(String? text) {
+  final t = (text ?? '').trim();
+  return t.isEmpty || t == kHollowGroundedFallback;
+}
+
 /// Synthetic notice when the member edits Your answer / Notes outside chat.
 /// Never shown as a user bubble — only the model reply is persisted.
 const kJourneyFormUpdateMessage =
