@@ -202,8 +202,8 @@ class _JourneyScreenState extends State<JourneyScreen>
                       title: const Text('Share stage wins in community chat'),
                       subtitle: Text(
                         progress.journeyCredibilityReady
-                            ? 'Optional. You need a complete identity profile to post in chat.'
-                            : 'Finish catching up on skipped stages before you can share wins in chat.',
+                            ? 'Posts a short note in Community Lounge when you finish a stage.'
+                            : 'Finish catching up on skipped stages before you can share wins.',
                       ),
                       value: progress.shareStageWinInChat,
                       onChanged: (v) async {
@@ -219,7 +219,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                               duration: const Duration(seconds: 7),
                               content: Text(
                                 v
-                                    ? 'Sharing is on. When you finish a stage, a short note can appear in community chat (complete identity needed). Turn this off anytime.'
+                                    ? 'Sharing is on. The next stage you finish posts to Community Lounge (needs a complete identity). Past wins are not re-posted.'
                                     : 'Sharing is off. Stage progress stays on your Journey only.',
                               ),
                             ),

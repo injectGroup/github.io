@@ -40,28 +40,32 @@ class HonourBadgeTile extends StatelessWidget {
               size: size,
               semanticLabel: face.semanticLabel,
             ),
-            // Why: number/glyph sits in the medal face so the badge itself
-            // carries identity — no caption chip underneath.
-            Text(
-              face.mark,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: markSize,
-                fontWeight: FontWeight.w800,
-                height: 1,
-                letterSpacing: face.mark.length > 1 ? -0.5 : 0,
-                color: GudGideColors.primary,
-                shadows: [
-                  Shadow(
-                    color: scheme.surface.withValues(alpha: 0.9),
-                    blurRadius: 6,
-                  ),
-                  Shadow(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    offset: const Offset(0, 1),
-                    blurRadius: 2,
-                  ),
-                ],
+            // Why: ribbon + stand pull the disc below the square mid-point;
+            // Alignment.center left numbers high in the rim. Bias into the
+            // recessed gold face (~60% down the asset).
+            Align(
+              alignment: const Alignment(0, 0.28),
+              child: Text(
+                face.mark,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: markSize,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                  letterSpacing: face.mark.length > 1 ? -0.5 : 0,
+                  color: GudGideColors.primary,
+                  shadows: [
+                    Shadow(
+                      color: scheme.surface.withValues(alpha: 0.9),
+                      blurRadius: 6,
+                    ),
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.25),
+                      offset: const Offset(0, 1),
+                      blurRadius: 2,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

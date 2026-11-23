@@ -74,14 +74,18 @@ class StageCongratsSheet extends StatelessWidget {
     final messenger = TopNoticeMessenger.of(context);
     try {
       await journeyService.setShareStageWinInChat(session, true);
+      final posted =
+          await journeyService.shareStageWinToLounge(session, stage);
       if (!context.mounted) return;
       messenger.showSnackBar(
-        const SnackBar(
-          duration: Duration(seconds: 7),
+        SnackBar(
+          duration: const Duration(seconds: 7),
           content: Text(
-            'Sharing is on. Stage wins can appear in community chat when '
-            'your profile is complete and Journey credibility is ready. '
-            'Turn this off anytime under Journey → Actions.',
+            posted
+                ? 'Shared to Community Lounge. Turn this off anytime under Journey → Actions.'
+                : session.canJoinCommunityChat
+                    ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
+                    : 'Sharing is on for future wins. Finish your identity on Profile to post in Lounge.',
           ),
         ),
       );
@@ -91,8 +95,7 @@ class StageCongratsSheet extends StatelessWidget {
       messenger.showSnackBar(
         const SnackBar(
           content: Text(
-            'Finish catching up on skipped stages before you can share wins '
-            'in chat.',
+            'Finish catching up on skipped stages before you can share wins.',
           ),
         ),
       );
@@ -173,16 +176,6 @@ class StageCongratsSheet extends StatelessWidget {
                       height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'This medal is now in your Badges of honour — visible on '
-                    'your Progress Card and to anyone who opens your profile.',
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
                   if (progress.hasSkippedUnverified) ...[
                     const SizedBox(height: 14),
                     Text(
@@ -207,9 +200,14 @@ class StageCongratsSheet extends StatelessWidget {
                       child: const Text('Share this win with the community?'),
                     )
                   else
-                    const OutlinedButton(
+                    OutlinedButton(
                       onPressed: null,
-                      child: Text('Shared to community (when eligible)'),
+                      child: Text(
+                        session.canJoinCommunityChat &&
+                                progress.journeyCredibilityReady
+                            ? 'Posted to Community Lounge'
+                            : 'Sharing on — complete identity to post',
+                      ),
                     ),
                   TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),

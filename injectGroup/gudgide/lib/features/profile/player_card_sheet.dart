@@ -266,8 +266,6 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                           children: [
                             _SectionLabel(
                               title: 'Badges of honour',
-                              subtitle:
-                                  'Visible on your card and to anyone who opens it',
                               onInfo: () => _showBadgesHint(context),
                             ),
                             const SizedBox(height: 14),
@@ -607,7 +605,6 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
           const SizedBox(height: 22),
           const _SectionLabel(
             title: 'Badges of honour',
-            subtitle: 'Journey and community medals',
           ),
           const SizedBox(height: 14),
           HonourBadgesCollection(
@@ -914,18 +911,19 @@ class _StreakBanner extends StatelessWidget {
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel({
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.onInfo,
   });
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback? onInfo;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final body = subtitle?.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -952,10 +950,12 @@ class _SectionLabel extends StatelessWidget {
               ),
           ],
         ),
-        Text(
-          subtitle,
-          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-        ),
+        if (body != null && body.isNotEmpty)
+          Text(
+            body,
+            style:
+                textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
       ],
     );
   }

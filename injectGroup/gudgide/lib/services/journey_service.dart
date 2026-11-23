@@ -12,6 +12,7 @@ import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/journey_progress_repair.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:uuid/uuid.dart';
@@ -22,13 +23,16 @@ class JourneyService {
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
+    CommunityChatService? communityChat,
   }) : _auth = auth ?? FirebaseAuth.instance,
        _db = firestore ?? FirebaseFirestore.instance,
-       _functions = functions ?? FirebaseFunctions.instance;
+       _functions = functions ?? FirebaseFunctions.instance,
+       _communityChat = communityChat ?? CommunityChatService();
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
+  final CommunityChatService _communityChat;
   final _uuid = const Uuid();
 
   DocumentReference<Map<String, dynamic>> _journeyRef(String uid) =>
@@ -1047,31 +1051,38 @@ class JourneyService {
     await syncHonourBadgesToProfile(session, progress);
 
     if (progress.shareStageWinInChat) {
-      await _postStageWin(session, stage);
+      await shareStageWinToLounge(session, stage);
     }
   }
 
-  Future<void> _postStageWin(
+  /// Posts a stage-complete note to Community Lounge (best-effort).
+  ///
+  /// Why: Tier 1 rooms replaced the local AI transcript; share must write
+  /// Firestore Lounge messages or members never see the win in Chat.
+  Future<bool> shareStageWinToLounge(
     SessionState session,
     JourneyStageDef stage,
   ) async {
-    if (!session.canJoinCommunityChat) return;
-    if (!session.canOfferMentorship) {
-      // Why: hard gate — stage-win social proof waits on credibility backfill.
-      return;
+    if (!session.canJoinCommunityChat) return false;
+    final progress = session.journey;
+    if (progress == null || !progress.journeyCredibilityReady) return false;
+
+    final roomId = loungeRoomIdFor(session.corridor);
+    final text =
+        'Milestone: completed Journey stage ${stage.number} — ${stage.title}.';
+    try {
+      await _communityChat.sendMessage(
+        roomId: roomId,
+        text: text,
+        session: session,
+      );
+      return true;
+    } catch (e, st) {
+      // Why: stage complete already succeeded; share is best-effort so a
+      // lounge write failure must not roll back the medal.
+      debugPrint('stage win share failed room=$roomId: $e\n$st');
+      return false;
     }
-    final name = session.profile.fullLegalName.trim().isEmpty
-        ? 'A community member'
-        : session.profile.fullLegalName.trim().split(RegExp(r'\s+')).first;
-    session.addCommunityMessage(
-      ChatLine(
-        author: name,
-        text:
-            'Milestone: completed Journey stage ${stage.number} — ${stage.title}.',
-        corridor: session.corridor,
-        at: DateTime.now(),
-      ),
-    );
   }
 
   void _awardBadge(JourneyProgress progress, String? badge) {
