@@ -453,7 +453,8 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Staff Admin activity inbox (broadcast). Clients mark read via users/{uid}.adminNotifReadAt.
+    // Staff Admin activity inbox (broadcast). Clients mark read/dismiss via
+    // users/{uid}.adminNotifReadAt, adminNotifReadIds, adminNotifDismissedIds.
     match /adminNotifications/{id} {
       allow read: if isStaff();
       allow write: if false;

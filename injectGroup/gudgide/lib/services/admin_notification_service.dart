@@ -11,6 +11,8 @@ import 'package:gudgide/services/ops_email_prefs_service.dart';
 /// Staff only see categories they enabled under Staff settings → Notifications.
 /// Super admin with **no saved** `opsEmailAlerts` sees every row (and is
 /// seeded all-on once); once prefs exist, the same toggles apply.
+///
+/// Read / dismiss is per user on `users/{uid}` — the shared alert docs stay.
 class AdminNotificationService {
   AdminNotificationService({
     FirebaseFirestore? firestore,
@@ -43,10 +45,12 @@ class AdminNotificationService {
       );
     }
     // Why: nest notice snapshots under the user doc so Mark all read, role,
-    // and ops-email prefs all refresh the Alerts window without a one-shot get().
+    // per-id read/dismiss, and ops-email prefs all refresh without a one-shot get().
     return _db.collection('users').doc(uid).snapshots().asyncExpand((userSnap) {
       final data = userSnap.data();
       final readAt = _readAtFromUser(data);
+      final readIds = _idSetFromUser(data, 'adminNotifReadIds');
+      final dismissedIds = _idSetFromUser(data, 'adminNotifDismissedIds');
       final roles = _rolesFromUser(data);
       final isSuperAdmin = roles.contains('superAdmin');
       final prefsSaved = hasSavedOpsEmailPrefs(data);
@@ -64,7 +68,15 @@ class AdminNotificationService {
       return _noticeSnapshots(limit: limit).map(
         (snap) {
           final all = snap.docs
-              .map((d) => AdminActivityNotice.fromDoc(d, readAt: readAt))
+              .map(
+                (d) => AdminActivityNotice.fromDoc(
+                  d,
+                  readAt: readAt,
+                  readIds: readIds,
+                  dismissedIds: dismissedIds,
+                ),
+              )
+              .where((n) => !n.isDismissed)
               .toList(growable: false);
           if (isSuperAdmin && !prefsSaved) return all;
           return all
@@ -80,7 +92,7 @@ class AdminNotificationService {
     });
   }
 
-  /// Unread admin alerts relative to this user's `adminNotifReadAt` watermark.
+  /// Unread admin alerts relative to watermark + per-id read/dismiss sets.
   Stream<List<AdminActivityNotice>> watchUnreadInbox({int limit = 40}) {
     return watchInbox(limit: limit).map(
       (items) => items.where((n) => n.isUnread).toList(growable: false),
@@ -91,6 +103,46 @@ class AdminNotificationService {
     return watchUnreadInbox().map((items) => items.length);
   }
 
+  Future<void> markRead(String id) async {
+    final cleaned = id.trim();
+    if (cleaned.isEmpty) return;
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      await _db.collection('users').doc(uid).set(
+        {
+          'adminNotifReadIds': FieldValue.arrayUnion([cleaned]),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      if (kDebugMode) debugPrint('adminNotif markRead failed: $e');
+      rethrow;
+    }
+  }
+
+  /// Hide this shared alert from this user's inbox (does not delete the doc).
+  Future<void> dismiss(String id) async {
+    final cleaned = id.trim();
+    if (cleaned.isEmpty) return;
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      await _db.collection('users').doc(uid).set(
+        {
+          'adminNotifDismissedIds': FieldValue.arrayUnion([cleaned]),
+          'adminNotifReadIds': FieldValue.arrayUnion([cleaned]),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      if (kDebugMode) debugPrint('adminNotif dismiss failed: $e');
+      rethrow;
+    }
+  }
+
   Future<void> markAllRead() async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
@@ -98,6 +150,9 @@ class AdminNotificationService {
       await _db.collection('users').doc(uid).set(
         {
           'adminNotifReadAt': FieldValue.serverTimestamp(),
+          // Why: watermark covers the current window; drop per-id reads to
+          // keep the user doc from growing forever.
+          'adminNotifReadIds': <String>[],
           'updatedAt': FieldValue.serverTimestamp(),
         },
         SetOptions(merge: true),
@@ -112,6 +167,15 @@ class AdminNotificationService {
     final readAt = data?['adminNotifReadAt'];
     if (readAt is Timestamp) return readAt.toDate();
     return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  static Set<String> _idSetFromUser(Map<String, dynamic>? data, String key) {
+    final raw = data?[key];
+    if (raw is! List) return const {};
+    return raw
+        .map((e) => '$e'.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
   }
 
   static List<String> _rolesFromUser(Map<String, dynamic>? data) {
@@ -133,6 +197,7 @@ class AdminActivityNotice {
     this.sourceId,
     this.priority,
     this.isUnread = true,
+    this.isDismissed = false,
   });
 
   final String id;
@@ -149,16 +214,22 @@ class AdminActivityNotice {
   /// `high` / `normal` / `low` when the writer set severity (e.g. deletions).
   final String? priority;
   final bool isUnread;
+  final bool isDismissed;
 
   factory AdminActivityNotice.fromDoc(
     QueryDocumentSnapshot<Map<String, dynamic>> doc, {
     DateTime? readAt,
+    Set<String> readIds = const {},
+    Set<String> dismissedIds = const {},
   }) {
     final data = doc.data();
     final created = data['createdAt'];
     final createdAt = created is Timestamp ? created.toDate() : null;
     final watermark = readAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-    final unread = createdAt == null || createdAt.isAfter(watermark);
+    final dismissed = dismissedIds.contains(doc.id);
+    final markedRead = readIds.contains(doc.id);
+    final afterWatermark = createdAt == null || createdAt.isAfter(watermark);
+    final unread = !dismissed && !markedRead && afterWatermark;
     final priorityRaw = '${data['priority'] ?? ''}'.trim().toLowerCase();
     final priority = priorityRaw == 'high' ||
             priorityRaw == 'normal' ||
@@ -181,6 +252,7 @@ class AdminActivityNotice {
       sourceId: data['sourceId']?.toString(),
       priority: priority,
       isUnread: unread,
+      isDismissed: dismissed,
     );
   }
 }

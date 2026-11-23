@@ -50,11 +50,48 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     }
   }
 
-  void _onTap(AdminActivityNotice item) {
+  Future<void> _onTap(AdminActivityNotice item) async {
+    if (item.isUnread) {
+      try {
+        await _service.markRead(item.id);
+      } catch (_) {
+        // Still allow navigation if mark-read fails.
+      }
+    }
+    if (!mounted) return;
     final link = item.deepLink.trim();
     Navigator.of(context).pop();
     if (link.isEmpty) return;
     AdminFocus.requestDeepLink(link);
+  }
+
+  Future<bool> _onSwipeMarkRead(AdminActivityNotice item) async {
+    if (!item.isUnread) return true;
+    try {
+      await _service.markRead(item.id);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not mark as read.')),
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<bool> _onSwipeDismiss(AdminActivityNotice item) async {
+    try {
+      await _service.dismiss(item.id);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not dismiss alert.')),
+        );
+      }
+      return false;
+    }
   }
 
   @override
@@ -77,9 +114,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         ],
       ),
       body: StreamBuilder<List<AdminActivityNotice>>(
-        // Why: show every attention-required change (not only post-watermark
-        // unread) so Mark all read never hides open Safety/Knowledge work.
-        stream: _service.watchInbox(),
+        // Why: inbox matches Profile — only unread rows; tap/swipe clear them.
+        stream: _service.watchUnreadInbox(),
         builder: (context, snap) {
           if (snap.hasError) {
             return Center(
@@ -102,6 +138,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               children: [
                 AppSectionIntro(
                   title: 'Inbox',
+                  hideAfterFirstOpen: false,
                   child: Text(
                     'You are all caught up. Signups, payments, safety, '
                     'feedback, deletions, knowledge, and partner activity '
@@ -112,14 +149,11 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               ],
             );
           }
-          final unreadCount = items.where((n) => n.isUnread).length;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
               AppSectionCard(
-                title: unreadCount > 0
-                    ? 'Inbox · $unreadCount unread'
-                    : 'Inbox',
+                title: 'Inbox · ${items.length} unread',
                 child: Column(
                   children: [
                     for (var i = 0; i < items.length; i++) ...[
@@ -127,6 +161,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                       _AdminAlertTile(
                         item: items[i],
                         onTap: () => _onTap(items[i]),
+                        onConfirmSwipe: (direction) async {
+                          final item = items[i];
+                          if (direction == DismissDirection.startToEnd) {
+                            return _onSwipeMarkRead(item);
+                          }
+                          return _onSwipeDismiss(item);
+                        },
                       ),
                     ],
                   ],
@@ -134,7 +175,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Tap an alert to open the exact Admin place',
+                'Tap to open · swipe right to mark read · swipe left to dismiss',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -152,10 +193,12 @@ class _AdminAlertTile extends StatelessWidget {
   const _AdminAlertTile({
     required this.item,
     required this.onTap,
+    required this.onConfirmSwipe,
   });
 
   final AdminActivityNotice item;
   final VoidCallback onTap;
+  final Future<bool> Function(DismissDirection direction) onConfirmSwipe;
 
   @override
   Widget build(BuildContext context) {
@@ -180,43 +223,58 @@ class _AdminAlertTile extends StatelessWidget {
         ? GudGideColors.warning
         : scheme.error;
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      leading: CircleAvatar(
-        backgroundColor: avatarFill,
-        child: AppIcon(
-          _iconFor(item.type),
-          size: 20,
-          color: avatarOn,
-          forceSvg: true,
-        ),
+    return Dismissible(
+      key: ValueKey(item.id),
+      // Why: right = mark read (primary), left = dismiss for this user only.
+      background: _SwipeBanner(
+        alignment: Alignment.centerLeft,
+        color: scheme.primaryContainer,
+        foreground: scheme.onPrimaryContainer,
+        icon: GudgideIcon.email,
+        label: 'Read',
       ),
-      title: Text(
-        item.title,
-        style: TextStyle(
-          fontWeight: item.isUnread ? FontWeight.w700 : FontWeight.w500,
-        ),
+      secondaryBackground: _SwipeBanner(
+        alignment: Alignment.centerRight,
+        color: scheme.errorContainer,
+        foreground: scheme.onErrorContainer,
+        icon: GudgideIcon.delete,
+        label: 'Dismiss',
       ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 2),
-          Text(item.body),
-          if (timeLabel.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              timeLabel,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
+      confirmDismiss: onConfirmSwipe,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        leading: CircleAvatar(
+          backgroundColor: avatarFill,
+          child: AppIcon(
+            _iconFor(item.type),
+            size: 20,
+            color: avatarOn,
+            forceSvg: true,
+          ),
+        ),
+        title: Text(
+          item.title,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 2),
+            Text(item.body),
+            if (timeLabel.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                timeLabel,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
           ],
-        ],
+        ),
+        trailing: AppIcon(GudgideIcon.circle, size: 10, color: unreadDot),
+        onTap: onTap,
       ),
-      trailing: item.isUnread
-          ? AppIcon(GudgideIcon.circle, size: 10, color: unreadDot)
-          : null,
-      onTap: onTap,
     );
   }
 
@@ -242,5 +300,60 @@ class _AdminAlertTile extends StatelessWidget {
       return GudgideIcon.premium;
     }
     return GudgideIcon.notifications;
+  }
+}
+
+class _SwipeBanner extends StatelessWidget {
+  const _SwipeBanner({
+    required this.alignment,
+    required this.color,
+    required this.foreground,
+    required this.icon,
+    required this.label,
+  });
+
+  final Alignment alignment;
+  final Color color;
+  final Color foreground;
+  final GudgideIcon icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: color,
+      child: Align(
+        alignment: alignment,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (alignment == Alignment.centerLeft) ...[
+                AppIcon(icon, color: foreground, size: 20, forceSvg: true),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AppIcon(icon, color: foreground, size: 20, forceSvg: true),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
