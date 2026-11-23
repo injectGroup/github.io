@@ -13,8 +13,16 @@ import 'package:gudgide/services/location_gate.dart'
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/core/onboarding_actions.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/widgets/obscuring_text_controller.dart';
 
 import 'support/scripted_rag_client.dart';
+
+/// Password steps soft-mask on the test Android host (no platform obscureText).
+bool _composerSoftMasked(TextField field) {
+  final c = field.controller;
+  if (c is ObscuringTextController && c.softObscure) return true;
+  return field.obscureText;
+}
 
 /// Cold-start brand splash (~1400ms) before AI launch / shell.
 Future<void> _passColdStart(WidgetTester tester) async {
@@ -397,14 +405,15 @@ void main() {
     // Why: names + email are read back before the irreversible password step.
     expect(find.textContaining('Name: Ada Okafor'), findsOneWidget);
     expect(find.textContaining('Email: ada@example.com'), findsOneWidget);
-    expect(find.text('Type your password…'), findsNothing);
+    expect(find.textContaining('Password for ada@example.com'), findsNothing);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Yes, that’s right'));
     await tester.pump();
     expect(find.textContaining('Create a password'), findsOneWidget);
-    expect(find.text('Type your password…'), findsOneWidget);
+    expect(find.text('Password for ada@example.com…'), findsOneWidget);
     final composer = tester.widget<TextField>(find.byType(TextField));
-    expect(composer.obscureText, isTrue);
+    expect(_composerSoftMasked(composer), isTrue);
+    expect(composer.obscureText, isFalse);
     expect(composer.keyboardType, TextInputType.text);
     // The first-name snapshot the guide saw never carried a secret.
     expect(guide.contexts.first.onboardingState?['stage'], 'firstName');
@@ -428,15 +437,16 @@ void main() {
 
     // Password step: plain text keyboard (symbols reachable), masked, revealable.
     expect(composer().keyboardType, TextInputType.text);
-    expect(composer().obscureText, isTrue);
+    expect(_composerSoftMasked(composer()), isTrue);
+    expect(composer().obscureText, isFalse);
     expect(composer().enableSuggestions, isFalse);
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
-    expect(composer().obscureText, isFalse);
+    expect(_composerSoftMasked(composer()), isFalse);
     expect(composer().keyboardType, TextInputType.text);
     await tester.tap(find.byTooltip('Hide password'));
     await tester.pump();
-    expect(composer().obscureText, isTrue);
+    expect(_composerSoftMasked(composer()), isTrue);
   });
 
   group('"I already have an account" in onboarding chat', () {
@@ -462,7 +472,10 @@ void main() {
 
       await _typeComposer(tester, 'ada@example.com');
       expect(find.textContaining('Enter the password for ada@example.com'), findsOneWidget);
-      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+      expect(
+        _composerSoftMasked(tester.widget<TextField>(find.byType(TextField))),
+        isTrue,
+      );
 
       await _typeComposer(tester, 'password123');
       expect(find.textContaining('confirmation number'), findsOneWidget);
@@ -621,15 +634,19 @@ void main() {
       await tester.pump();
       await _typeComposer(tester, 'wrong-Pass#1');
 
-      expect(find.text('Correct password, or a different email…'), findsOneWidget);
+      expect(
+        find.text('Password for ada@example.com, or a different email…'),
+        findsOneWidget,
+      );
       TextField composer() => tester.widget<TextField>(find.byType(TextField));
       // Why: this box also takes a password, so it must not be the email keyboard
       // (hides symbols) and must not echo the password in clear.
       expect(composer().keyboardType, TextInputType.text);
-      expect(composer().obscureText, isTrue);
+      expect(_composerSoftMasked(composer()), isTrue);
+      expect(composer().obscureText, isFalse);
       await tester.tap(find.byTooltip('Show password'));
       await tester.pump();
-      expect(composer().obscureText, isFalse);
+      expect(_composerSoftMasked(composer()), isFalse);
     });
 
     testWidgets('a brand-new email gets no existing-account notice',

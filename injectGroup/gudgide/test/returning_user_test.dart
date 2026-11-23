@@ -18,9 +18,16 @@ import 'package:gudgide/services/location_gate.dart' show FakeLocationGate;
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/remembered_account_store.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
+import 'package:gudgide/widgets/obscuring_text_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/scripted_rag_client.dart';
+
+bool _composerSoftMasked(TextField field) {
+  final c = field.controller;
+  if (c is ObscuringTextController && c.softObscure) return true;
+  return field.obscureText;
+}
 
 /// Records everything the guide would receive, then reports it unavailable so
 /// the screen uses its structured fallbacks. Lets tests prove that passwords
@@ -197,7 +204,8 @@ void main() {
       expect(find.textContaining('Step 1 of 6'), findsNothing);
       final composer = tester.widget<TextField>(find.byType(TextField));
       expect(composer.keyboardType, TextInputType.text);
-      expect(composer.obscureText, isTrue);
+      expect(_composerSoftMasked(composer), isTrue);
+      expect(composer.obscureText, isFalse);
       expect(find.byTooltip('Show password'), findsOneWidget);
     });
 
@@ -420,9 +428,11 @@ void main() {
       await _reachCreatePassword(tester, auth: FakeAccountAuth());
 
       final composer = tester.widget<TextField>(find.byType(TextField));
-      // Why: email keyboard hides # and most symbols on iPhone.
+      // Why: email keyboard hides # and most symbols on iPhone; soft-obscure
+      // keeps TextInputType.text without a platform password InputType.
       expect(composer.keyboardType, TextInputType.text);
-      expect(composer.obscureText, isTrue);
+      expect(_composerSoftMasked(composer), isTrue);
+      expect(composer.obscureText, isFalse);
       expect(composer.smartDashesType, SmartDashesType.disabled);
       expect(find.byTooltip('Show password'), findsOneWidget);
     });

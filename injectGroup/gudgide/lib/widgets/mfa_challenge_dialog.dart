@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/widgets/obscuring_text_controller.dart';
 
 /// Compact TOTP / authenticator prompt after password when Auth requires MFA.
 ///
@@ -48,7 +49,7 @@ class _MfaChallengeDialog extends StatefulWidget {
 
 class _MfaChallengeDialogState extends State<_MfaChallengeDialog> {
   final _controller = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _passwordController = ObscuringTextController();
   String? _error;
   bool _busy = false;
   bool _useBackup = false;
@@ -145,16 +146,24 @@ class _MfaChallengeDialogState extends State<_MfaChallengeDialog> {
           ),
           const SizedBox(height: 12),
           if (needPasswordAgain) ...[
-            TextField(
-              controller: _passwordController,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              autofillHints: const [AutofillHints.password],
-              decoration: const InputDecoration(
-                labelText: 'Password',
-                border: OutlineInputBorder(),
-              ),
+            Builder(
+              builder: (context) {
+                final soft = preferSoftPasswordObscure();
+                _passwordController.applySoftObscure(soft);
+                return TextField(
+                  controller: _passwordController,
+                  obscureText: !soft,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  // Why: plain text keyboard so symbols stay reachable on phones.
+                  keyboardType: TextInputType.text,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: const InputDecoration(
+                    labelText: 'Password',
+                    border: OutlineInputBorder(),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 10),
           ],

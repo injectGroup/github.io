@@ -34,6 +34,7 @@ import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/legal_footer.dart';
 import 'package:gudgide/widgets/mfa_challenge_dialog.dart';
+import 'package:gudgide/widgets/obscuring_text_controller.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -266,7 +267,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String? _pendingClarifyValue;
   final Set<String> _selectedNationalities = {};
   final Set<String> _selectedTravelPassports = {};
-  final _composer = TextEditingController();
+  // Why: ObscuringTextController can soft-mask on iOS/Android so the OS never
+  // gets a password InputType that hides the symbols pane.
+  final _composer = ObscuringTextController();
   final _composerFocus = FocusNode(debugLabel: 'onboardingComposer');
   LocationFix? _locationFix;
   late final LocationGateClient _locationGate =
@@ -1606,7 +1609,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         detailsConfirmed: _detailsConfirmed,
       ),
     );
-    setState(() => _gateStage = next);
+    setState(() => _applyGateStage(next));
+    if (_stageIsSecret(next)) _focusComposerAfterFrame();
     switch (next) {
       case _AccessGateStage.firstName:
         _pushAi('$lead Let’s create your account. What’s your first name?');
@@ -3353,7 +3357,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: TextField(
+                                  child: Builder(
+                                    builder: (context) {
+                                    // Why: soft-obscure on iOS/Android so the
+                                    // OS never gets a password InputType that
+                                    // hides #+=. Web keeps platform obscure
+                                    // for password managers.
+                                    final wantMask = _isSecretStage &&
+                                        !_chatMode &&
+                                        !_showSecret;
+                                    final softMask =
+                                        preferSoftPasswordObscure() &&
+                                            wantMask;
+                                    _composer.applySoftObscure(softMask);
+                                    return TextField(
                                     key: ValueKey(
                                       'account-composer-$_composerFieldEpoch',
                                     ),
@@ -3368,9 +3385,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     // email keyboard, so @ and other symbols
                                     // are reachable. Chat mode is plain text
                                     // the user may read back.
-                                    obscureText: _isSecretStage &&
-                                        !_chatMode &&
-                                        !_showSecret,
+                                    obscureText: wantMask && !softMask,
                                     autocorrect:
                                         _chatMode || !_isCredentialStage,
                                     enableSuggestions:
@@ -3440,6 +3455,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     ),
                                     onSubmitted: (_) =>
                                         _submitAccountComposer(),
+                                  );
+                                    },
                                   ),
                                 ),
                                 const SizedBox(width: 8),

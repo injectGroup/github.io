@@ -115,6 +115,8 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
           obscureText: true,
           autocorrect: false,
           enableSuggestions: false,
+          // Why: plain text keyboard so symbols stay reachable on phones.
+          keyboardType: TextInputType.text,
           autofillHints: const [AutofillHints.password],
           decoration: const InputDecoration(
             labelText: 'Current password',
