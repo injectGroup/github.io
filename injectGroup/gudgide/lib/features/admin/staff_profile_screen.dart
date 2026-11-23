@@ -538,7 +538,7 @@ class _StaffProfileMenus extends StatelessWidget {
       (
         GudgideIcon.settings,
         'Settings',
-        'Employment labels · team@ email prefs',
+        'Employment labels · ops email prefs',
         onSettings,
       ),
       (

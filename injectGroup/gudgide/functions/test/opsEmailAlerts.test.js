@@ -2,21 +2,56 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   CATEGORIES,
+  FALLBACK_REPORTING_EMAIL,
   resolveOpsEmailCategory,
+  staffCategoryEnabled,
+  resolveOpsEmailRecipients,
   shouldSendOpsEmail,
 } = require("../lib/opsEmailAlerts");
 
-function fakeDb(prefs) {
+/**
+ * Minimal Firestore stub for recipient resolution.
+ * @param {{
+ *   supers?: Array<{ email?: string, roles?: string[], opsEmailAlerts?: object }>,
+ *   staff?: Array<{ email?: string, roles?: string[], opsEmailAlerts?: object }>,
+ *   bootstrapEmail?: string | null,
+ * }} seed
+ */
+function fakeDb(seed) {
+  const supers = seed.supers || [];
+  const staff = seed.staff || [];
+  const bootstrapEmail = seed.bootstrapEmail;
+
   return {
     collection(name) {
-      assert.equal(name, "config");
+      if (name === "config") {
+        return {
+          doc(id) {
+            assert.equal(id, "adminBootstrap");
+            return {
+              get: async () => ({
+                exists: bootstrapEmail != null,
+                data: () =>
+                  bootstrapEmail == null
+                    ? undefined
+                    : { superAdminEmail: bootstrapEmail },
+              }),
+            };
+          },
+        };
+      }
+      assert.equal(name, "users");
       return {
-        doc(id) {
-          assert.equal(id, "opsEmailAlerts");
+        where(field, op, value) {
+          assert.equal(field, "roles");
+          assert.equal(op, "array-contains");
+          const rows = value === "superAdmin" ? supers : staff;
           return {
             get: async () => ({
-              exists: prefs != null,
-              data: () => (prefs == null ? undefined : { ...prefs }),
+              docs: rows.map((data, i) => ({
+                id: `u${i}`,
+                data: () => ({ ...data }),
+              })),
             }),
           };
         },
@@ -60,28 +95,86 @@ test("resolveOpsEmailCategory maps kinds and corpus reasons", () => {
   assert.equal(resolveOpsEmailCategory("deletion"), "deletion");
 });
 
-test("shouldSendOpsEmail defaults ON when config is missing", async () => {
-  assert.equal(await shouldSendOpsEmail(fakeDb(null), "escalation"), true);
-});
-
-test("shouldSendOpsEmail defaults ON when a key is missing", async () => {
+test("staffCategoryEnabled requires explicit true", () => {
+  assert.equal(staffCategoryEnabled(null, "signup"), false);
+  assert.equal(staffCategoryEnabled({}, "signup"), false);
   assert.equal(
-    await shouldSendOpsEmail(fakeDb({ moderation: false }), "escalation"),
+    staffCategoryEnabled({ opsEmailAlerts: { signup: false } }, "signup"),
+    false
+  );
+  assert.equal(
+    staffCategoryEnabled({ opsEmailAlerts: { signup: true } }, "signup"),
     true
   );
 });
 
-test("shouldSendOpsEmail respects explicit false", async () => {
-  assert.equal(
-    await shouldSendOpsEmail(fakeDb({ reports: false }), {
-      kind: "ai_reply_report",
+test("super admin always receives signup ops mail", async () => {
+  const recipients = await resolveOpsEmailRecipients(
+    fakeDb({
+      supers: [{ email: "boss@gudgide.com", roles: ["superAdmin"] }],
+      staff: [
+        {
+          email: "ops@gudgide.com",
+          roles: ["staff"],
+          opsEmailAlerts: { signup: false },
+        },
+      ],
     }),
-    false
+    "signup"
   );
-  assert.equal(
-    await shouldSendOpsEmail(fakeDb({ reports: true }), {
-      kind: "member_report",
+  assert.deepEqual(recipients, ["boss@gudgide.com"]);
+});
+
+test("opted-in staff are copied alongside super admin", async () => {
+  const recipients = await resolveOpsEmailRecipients(
+    fakeDb({
+      supers: [{ email: "boss@gudgide.com", roles: ["superAdmin"] }],
+      staff: [
+        {
+          email: "ops@gudgide.com",
+          roles: ["staff"],
+          opsEmailAlerts: { payment: true },
+        },
+        {
+          email: "quiet@gudgide.com",
+          roles: ["staff"],
+          opsEmailAlerts: { payment: false },
+        },
+      ],
     }),
+    "payment"
+  );
+  assert.deepEqual(recipients.sort(), ["boss@gudgide.com", "ops@gudgide.com"]);
+});
+
+test("falls back to team@ when no super admin email exists", async () => {
+  const recipients = await resolveOpsEmailRecipients(
+    fakeDb({ supers: [], staff: [], bootstrapEmail: null }),
+    "signup"
+  );
+  assert.deepEqual(recipients, [FALLBACK_REPORTING_EMAIL]);
+});
+
+test("bootstrap superAdminEmail used when users query is empty", async () => {
+  const recipients = await resolveOpsEmailRecipients(
+    fakeDb({
+      supers: [],
+      staff: [],
+      bootstrapEmail: "founder@gudgide.com",
+    }),
+    "signup"
+  );
+  assert.deepEqual(recipients, ["founder@gudgide.com"]);
+});
+
+test("shouldSendOpsEmail is true when recipients resolve", async () => {
+  assert.equal(
+    await shouldSendOpsEmail(
+      fakeDb({
+        supers: [{ email: "boss@gudgide.com", roles: ["superAdmin"] }],
+      }),
+      "escalation"
+    ),
     true
   );
 });

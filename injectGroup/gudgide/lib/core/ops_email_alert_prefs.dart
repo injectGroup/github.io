@@ -1,6 +1,8 @@
-/// Categories of Admin attention events that can also email team@gudgide.com.
+/// Categories of Admin attention events that can email staff personally.
 ///
-/// Why: shared ops inbox prefs — missing keys mean ON so ship stays fully loud.
+/// Why: super admin always receives every category. Other staff opt in per
+/// category on their profile (`users/{uid}.opsEmailAlerts`). Missing staff
+/// keys mean OFF.
 class OpsEmailAlertCategory {
   const OpsEmailAlertCategory({
     required this.id,
@@ -57,12 +59,12 @@ const kOpsEmailAlertCategories = <OpsEmailAlertCategory>[
   ),
 ];
 
-/// Resolve enabled map — every known category defaults to true.
+/// Staff opt-in map — every known category defaults to **false** (explicit on).
 Map<String, bool> opsEmailPrefsWithDefaults(Map<String, dynamic>? raw) {
   final out = <String, bool>{};
   for (final c in kOpsEmailAlertCategories) {
     final v = raw?[c.id];
-    out[c.id] = v != false;
+    out[c.id] = v == true;
   }
   return out;
 }

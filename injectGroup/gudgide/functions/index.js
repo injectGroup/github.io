@@ -174,8 +174,8 @@ const adminOps = require("./lib/adminOps");
 const { enrichMessage: enrichKeywordLayerA } = require("./lib/keywordLayerA");
 const { createAdminNotification } = require("./lib/adminNotifications");
 const {
-  shouldSendOpsEmail,
   resolveOpsEmailCategory,
+  resolveOpsEmailRecipients,
 } = require("./lib/opsEmailAlerts");
 const {
   buildReplyNotification,
@@ -251,25 +251,46 @@ async function safeSendMail(mailPassValue, payload) {
   }
 }
 
-async function notifyImportantAlert(mailPassValue, opts) {
-  if (!mailPassValue) return null;
-  // Why: Staff profile can mute categories for the shared team@ inbox.
-  if (!(await shouldSendOpsEmail(db, opts))) {
+/**
+ * Fan-out an ops report to the super admin (always) and opted-in staff.
+ * Why: team@ is the SMTP/reporting identity — personal inboxes are the To list.
+ *
+ * @returns {Promise<{ sent: boolean, recipients: string[] }>}
+ */
+async function deliverOpsEmail(mailPassValue, opts, branded, mailExtras = {}) {
+  if (!mailPassValue || !branded) {
+    return { sent: false, recipients: [] };
+  }
+  const category = resolveOpsEmailCategory(opts);
+  const recipients = await resolveOpsEmailRecipients(db, opts);
+  if (!recipients.length) {
     console.log(
       "ops_email_skipped",
-      JSON.stringify({ category: resolveOpsEmailCategory(opts) })
+      JSON.stringify({ category, reason: "no_recipients" })
     );
-    return null;
+    return { sent: false, recipients: [] };
   }
+  let anyOk = false;
+  for (const to of recipients) {
+    const meta = await safeSendMail(mailPassValue, {
+      to,
+      subject: branded.subject,
+      text: branded.text,
+      html: branded.html,
+      attachments: branded.attachments,
+      bccReporting: false,
+      ...mailExtras,
+    });
+    if (meta) anyOk = true;
+  }
+  return { sent: anyOk, recipients };
+}
+
+async function notifyImportantAlert(mailPassValue, opts) {
+  if (!mailPassValue) return null;
   const branded = buildAlertEmail(opts);
-  return safeSendMail(mailPassValue, {
-    to: REPORTING_EMAIL,
-    subject: branded.subject,
-    text: branded.text,
-    html: branded.html,
-    attachments: branded.attachments,
-    bccReporting: false,
-  });
+  const result = await deliverOpsEmail(mailPassValue, opts, branded);
+  return result.sent ? result : null;
 }
 
 /**
@@ -302,19 +323,13 @@ async function loadMemberContact(uid, fallbackEmail = "") {
 
 async function notifyMemberReport(mailPassValue, opts) {
   if (!mailPassValue) return null;
-  if (!(await shouldSendOpsEmail(db, { kind: "member_report" }))) {
-    console.log("ops_email_skipped", JSON.stringify({ category: "reports" }));
-    return null;
-  }
   const branded = buildMemberReportEmail(opts);
-  return safeSendMail(mailPassValue, {
-    to: REPORTING_EMAIL,
-    subject: branded.subject,
-    text: branded.text,
-    html: branded.html,
-    attachments: branded.attachments,
-    bccReporting: false,
-  });
+  const result = await deliverOpsEmail(
+    mailPassValue,
+    { kind: "member_report" },
+    branded
+  );
+  return result.sent ? result : null;
 }
 
 const GOVUK_SOURCES = FALLBACK_SOURCES.map((s) => ({
@@ -2241,7 +2256,7 @@ exports.sendRegistrationOtp = onCall(
       });
       emailed = true;
 
-      if (await shouldSendOpsEmail(db, "signup")) {
+      {
         const ops = buildOtpOpsReportEmail({
           uid,
           email,
@@ -2249,17 +2264,8 @@ exports.sendRegistrationOtp = onCall(
           pathway,
           corridor,
         });
-        const opsMeta = await safeSendMail(pass, {
-          to: REPORTING_EMAIL,
-          subject: ops.subject,
-          text: ops.text,
-          html: ops.html,
-          attachments: ops.attachments,
-          bccReporting: false,
-        });
-        opsReported = Boolean(opsMeta);
-      } else {
-        console.log("ops_email_skipped", JSON.stringify({ category: "signup" }));
+        const opsMeta = await deliverOpsEmail(pass, "signup", ops);
+        opsReported = opsMeta.sent;
       }
     } catch (err) {
       mailError = err?.message || String(err);
@@ -2331,7 +2337,7 @@ exports.verifyRegistrationOtp = onCall(
       });
     }
 
-    // Branded signup welcome + ops report to team@gudgide.com.
+    // Branded signup welcome + ops report to super admin / opted-in staff.
     const email = String(
       data.email || request.auth.token.email || ""
     )
@@ -2370,7 +2376,7 @@ exports.verifyRegistrationOtp = onCall(
         bccReporting: false,
       });
     }
-    if (pass && (await shouldSendOpsEmail(db, "signup"))) {
+    if (pass) {
       const ops = buildSignupOpsReportEmail({
         uid,
         email,
@@ -2378,16 +2384,7 @@ exports.verifyRegistrationOtp = onCall(
         pathway,
         corridor: userData.corridor,
       });
-      await safeSendMail(pass, {
-        to: REPORTING_EMAIL,
-        subject: ops.subject,
-        text: ops.text,
-        html: ops.html,
-        attachments: ops.attachments,
-        bccReporting: false,
-      });
-    } else if (pass) {
-      console.log("ops_email_skipped", JSON.stringify({ category: "signup" }));
+      await deliverOpsEmail(pass, "signup", ops);
     }
 
     // Why: waitlist emails that later register should show joinedAt on campaigns.
@@ -2719,7 +2716,7 @@ exports.submitFeedback = onCall(
       pass = null;
     }
     let opsReported = false;
-    if (pass && (await shouldSendOpsEmail(db, { kind }))) {
+    if (pass) {
       const ops = buildFeedbackOpsReportEmail({
         kind,
         menu,
@@ -2733,20 +2730,8 @@ exports.submitFeedback = onCall(
         email,
         fullLegalName: userSnapshot.fullLegalName,
       });
-      const opsMeta = await safeSendMail(pass, {
-        to: REPORTING_EMAIL,
-        subject: ops.subject,
-        text: ops.text,
-        html: ops.html,
-        attachments: ops.attachments,
-        bccReporting: false,
-      });
-      opsReported = Boolean(opsMeta);
-    } else if (pass) {
-      console.log(
-        "ops_email_skipped",
-        JSON.stringify({ category: resolveOpsEmailCategory({ kind }) })
-      );
+      const opsMeta = await deliverOpsEmail(pass, { kind }, ops);
+      opsReported = opsMeta.sent;
     }
 
     return {
@@ -2905,7 +2890,7 @@ exports.reportPaymentEvent = onCall(
         });
         emailed = Boolean(meta);
       }
-      if (await shouldSendOpsEmail(db, "payment")) {
+      {
         const ops = buildPaymentOpsReportEmail({
           uid,
           email,
@@ -2915,17 +2900,8 @@ exports.reportPaymentEvent = onCall(
           currency,
           amountMinor,
         });
-        const opsMeta = await safeSendMail(pass, {
-          to: REPORTING_EMAIL,
-          subject: ops.subject,
-          text: ops.text,
-          html: ops.html,
-          attachments: ops.attachments,
-          bccReporting: false,
-        });
-        opsReported = Boolean(opsMeta);
-      } else {
-        console.log("ops_email_skipped", JSON.stringify({ category: "payment" }));
+        const opsMeta = await deliverOpsEmail(pass, "payment", ops);
+        opsReported = opsMeta.sent;
       }
     }
 
@@ -4890,7 +4866,7 @@ exports.requestAccountDeletion = onCall(
         );
       }
     }
-    if (pass && (await shouldSendOpsEmail(db, "deletion"))) {
+    if (pass) {
       const ops = buildAccountDeletionOpsReportEmail({
         requestId: scheduled.requestId,
         uid,
@@ -4904,18 +4880,12 @@ exports.requestAccountDeletion = onCall(
         dueLabel,
         hasComplaint: survey.hasComplaint === true,
       });
-      const sent = await safeSendMail(pass, {
-        to: REPORTING_EMAIL,
-        subject: ops.subject,
-        text: ops.text,
-        html: ops.html,
-        attachments: ops.attachments,
-        bccReporting: false,
+      const delivered = await deliverOpsEmail(pass, "deletion", ops, {
         // Why: complaint deletions keep high mail priority; normal exits still
         // notify ops but do not use emergency headers.
         priority: survey.hasComplaint === true ? "high" : "normal",
       });
-      if (!sent) {
+      if (!delivered.sent) {
         console.error(
           "account_deletion_ops_report_failed",
           JSON.stringify({ requestId: scheduled.requestId })

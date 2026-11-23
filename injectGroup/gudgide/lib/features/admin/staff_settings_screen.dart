@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/ops_email_alert_prefs.dart';
 import 'package:gudgide/core/org_departments.dart';
@@ -12,10 +11,11 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// Staff-only prefs — employment fields + team@ notification categories.
+/// Staff-only prefs — employment fields + personal ops email categories.
 ///
 /// Why: keep Staff ID focused on identity and contribution; prefs live here
-/// like member Profile → Settings.
+/// like member Profile → Settings. Super admin always receives ops mail;
+/// other staff opt in per category.
 class StaffSettingsScreen extends StatelessWidget {
   const StaffSettingsScreen({
     super.key,
@@ -269,13 +269,22 @@ class StaffSettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const _StaffOpsEmailNotificationsCard(),
+              _StaffOpsEmailNotificationsCard(
+                isSuperAdmin: session.roles.contains('superAdmin'),
+              ),
               AppSectionCard(
                 title: 'About ops prefs',
                 child: Text(
-                  'In-app Admin Alerts always stay on. Email toggles below '
-                  'control which attention events also reach '
-                  '${GudGideLegal.contactEmail} for the shared ops inbox.',
+                  session.roles.contains('superAdmin')
+                      ? 'In-app Admin Alerts always stay on. Ops email '
+                          'reports (signup, payment, escalations, and the '
+                          'rest) always reach your account email as super '
+                          'admin. Staff only receive a category when they '
+                          'enable it on their own Staff settings.'
+                      : 'In-app Admin Alerts always stay on. Ops email '
+                          'reports always go to the super admin. Turn on a '
+                          'category below to also receive that report at '
+                          'your account email — all start off.',
                   style: GudGideChromeText.description(context),
                 ),
               ),
@@ -287,9 +296,11 @@ class StaffSettingsScreen extends StatelessWidget {
   }
 }
 
-/// Shared ops-inbox toggles — which Admin attention events also email team@.
+/// Personal ops-email toggles — staff opt in; super admin always receives.
 class _StaffOpsEmailNotificationsCard extends StatefulWidget {
-  const _StaffOpsEmailNotificationsCard();
+  const _StaffOpsEmailNotificationsCard({required this.isSuperAdmin});
+
+  final bool isSuperAdmin;
 
   @override
   State<_StaffOpsEmailNotificationsCard> createState() =>
@@ -302,6 +313,7 @@ class _StaffOpsEmailNotificationsCardState
   final Set<String> _saving = {};
 
   Future<void> _onToggle(String id, bool next) async {
+    if (widget.isSuperAdmin) return;
     if (_saving.contains(id)) return;
     setState(() => _saving.add(id));
     try {
@@ -310,7 +322,7 @@ class _StaffOpsEmailNotificationsCardState
       if (mounted) {
         TopNoticeMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not update team@ email preference.'),
+            content: Text('Could not update ops email preference.'),
           ),
         );
       }
@@ -321,51 +333,77 @@ class _StaffOpsEmailNotificationsCardState
 
   @override
   Widget build(BuildContext context) {
+    final isSuper = widget.isSuperAdmin;
     return AppSectionCard(
-      title: 'Notifications · team@ email',
+      title: isSuper
+          ? 'Notifications · ops email (always on)'
+          : 'Notifications · ops email',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Choose which Admin attention events also email '
-            '${GudGideLegal.contactEmail}. These prefs are shared for the '
-            'whole ops inbox — all start on.',
+            isSuper
+                ? 'As super admin you always receive every ops email '
+                    'category at your account address. Staff can opt in '
+                    'from their own settings.'
+                : 'Choose which Admin attention events also email your '
+                    'account. Super admin always receives these; yours '
+                    'start off until you enable them.',
             style: GudGideChromeText.description(context),
           ),
           const SizedBox(height: 8),
-          StreamBuilder<Map<String, bool>>(
-            stream: _service.watchPrefs(),
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return Text(
-                  'Could not load email preferences.',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                );
-              }
-              final prefs = snap.data ?? opsEmailPrefsWithDefaults(null);
-              return Column(
-                children: [
-                  for (final category in kOpsEmailAlertCategories)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: AppIcon(
-                        GudgideIcon.notifications,
-                        size: 22,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      title: Text(category.title),
-                      subtitle: Text(category.subtitle),
-                      value: prefs[category.id] ?? true,
-                      onChanged: _saving.contains(category.id)
-                          ? null
-                          : (on) => _onToggle(category.id, on),
+          if (isSuper)
+            Column(
+              children: [
+                for (final category in kOpsEmailAlertCategories)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: AppIcon(
+                      GudgideIcon.notifications,
+                      size: 22,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
-                ],
-              );
-            },
-          ),
+                    title: Text(category.title),
+                    subtitle: Text(category.subtitle),
+                    value: true,
+                    onChanged: null,
+                  ),
+              ],
+            )
+          else
+            StreamBuilder<Map<String, bool>>(
+              stream: _service.watchPrefs(),
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Text(
+                    'Could not load email preferences.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  );
+                }
+                final prefs = snap.data ?? opsEmailPrefsWithDefaults(null);
+                return Column(
+                  children: [
+                    for (final category in kOpsEmailAlertCategories)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: AppIcon(
+                          GudgideIcon.notifications,
+                          size: 22,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        title: Text(category.title),
+                        subtitle: Text(category.subtitle),
+                        value: prefs[category.id] ?? false,
+                        onChanged: _saving.contains(category.id)
+                            ? null
+                            : (on) => _onToggle(category.id, on),
+                      ),
+                  ],
+                );
+              },
+            ),
         ],
       ),
     );
