@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/customer_privacy.dart';
+import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/services/escalation_queue_service.dart';
 import 'package:gudgide/widgets/admin_member_label.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -38,9 +40,21 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
     );
   }
 
+  void _openCustomer(StaffEscalationCase c) {
+    final id = c.userId.trim();
+    if (id.isEmpty) return;
+    CustomerProfileScreen.open(
+      context,
+      uid: id,
+      canViewPersonalDetails: widget.canViewPersonalDetails,
+      auditReason: 'Opened from HITL escalation ${c.id}: ${c.reason}',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final canPii = widget.canViewPersonalDetails;
     return AppSectionCard(
       title: 'HITL & AI escalations',
       child: StreamBuilder<List<StaffEscalationCase>>(
@@ -75,17 +89,49 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
                       if (c.userId.isNotEmpty)
                         AdminMemberLabel(
                           userId: c.userId,
-                          canViewPersonalDetails:
-                              widget.canViewPersonalDetails,
+                          canViewPersonalDetails: canPii,
+                          auditReason:
+                              'Opened from HITL escalation ${c.id}: ${c.reason}',
                         ),
+                      Builder(
+                        builder: (_) {
+                          final briefing = CustomerTicketSummary.fromUserMap(
+                            c.user,
+                            canViewPersonalDetails: canPii,
+                            uid: c.userId,
+                          );
+                          if (briefing.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 2, bottom: 2),
+                            child: Text(
+                              briefing,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                       Text(c.snippet),
                       if (c.createdAt != null)
                         Text(c.createdAt!.toIso8601String()),
                     ],
                   ),
-                  trailing: TextButton(
-                    onPressed: () => _resolve(c),
-                    child: const Text('Resolve'),
+                  trailing: Wrap(
+                    spacing: 4,
+                    children: [
+                      if (c.userId.isNotEmpty)
+                        TextButton(
+                          onPressed: () => _openCustomer(c),
+                          child: const Text('Open customer'),
+                        ),
+                      TextButton(
+                        onPressed: () => _resolve(c),
+                        child: const Text('Resolve'),
+                      ),
+                    ],
                   ),
                 ),
             ],

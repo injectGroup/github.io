@@ -19,6 +19,7 @@ class AdminMemberLabel extends StatefulWidget {
     this.fallback = 'Unknown member',
     this.canViewPersonalDetails = false,
     this.openProfileOnTap = true,
+    this.auditReason,
   });
 
   final String userId;
@@ -31,6 +32,9 @@ class AdminMemberLabel extends StatefulWidget {
 
   /// When true, tapping opens the customer ops/profile screen.
   final bool openProfileOnTap;
+
+  /// Passed to `getCustomerSafe` audit log when opening the dossier.
+  final String? auditReason;
 
   @override
   State<AdminMemberLabel> createState() => _AdminMemberLabelState();
@@ -63,6 +67,7 @@ class _AdminMemberLabelState extends State<AdminMemberLabel> {
         context,
         uid: id,
         canViewPersonalDetails: widget.canViewPersonalDetails,
+        auditReason: widget.auditReason,
       );
       return;
     }

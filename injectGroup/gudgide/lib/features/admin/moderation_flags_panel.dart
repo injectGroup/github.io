@@ -14,10 +14,14 @@ class ModerationFlagsPanel extends StatefulWidget {
     super.key,
     this.service,
     this.isSuperAdmin = false,
+    this.canViewPersonalDetails = false,
   });
 
   final ModerationFlagsService? service;
   final bool isSuperAdmin;
+
+  /// Contact/identity PII for member labels (not only superAdmin).
+  final bool canViewPersonalDetails;
 
   @override
   State<ModerationFlagsPanel> createState() => _ModerationFlagsPanelState();
@@ -150,7 +154,11 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
                         children: [
                           AdminMemberLabel(
                             userId: f.userId,
-                            canViewPersonalDetails: widget.isSuperAdmin,
+                            canViewPersonalDetails:
+                                widget.canViewPersonalDetails ||
+                                    widget.isSuperAdmin,
+                            auditReason:
+                                'Opened from moderation flag ${f.id}',
                           ),
                           if (f.roomId.isNotEmpty) Text('Room ${f.roomId}'),
                           Text(f.text),

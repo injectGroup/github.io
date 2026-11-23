@@ -357,12 +357,33 @@ async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) 
     changeSummary,
     whatYouCanDo,
   } = safeExtra;
+  // Why: denormalise ops (+ contact) so Safety can brief before opening CRM.
+  let userSnapshot = null;
+  const memberUid = uid && uid !== "anonymous" ? String(uid) : "";
+  if (memberUid) {
+    try {
+      const customerSafe = require("./lib/customerSafe");
+      const userSnap = await db.collection("users").doc(memberUid).get();
+      if (userSnap.exists) {
+        userSnapshot = customerSafe.buildTicketUserSnapshot(
+          memberUid,
+          userSnap.data() || {}
+        );
+      }
+    } catch (err) {
+      console.warn(
+        "escalation_user_snapshot_failed",
+        err?.message || String(err)
+      );
+    }
+  }
   const ref = await db.collection("escalations").add({
     userId: uid || "anonymous",
     reason,
     transcriptSnippet: String(snippet || "").slice(0, 1500),
     status: "open",
     createdAt: FieldValue.serverTimestamp(),
+    ...(userSnapshot ? { user: userSnapshot } : {}),
     ...(documentId ? { documentId: String(documentId) } : {}),
     ...(collection ? { collection: String(collection) } : {}),
     ...(title ? { title: String(title).slice(0, 300) } : {}),
@@ -2659,30 +2680,26 @@ exports.submitFeedback = onCall(
       .trim()
       .toLowerCase();
 
-    const userSnapshot = {
-      uid,
-      fullLegalName: String(userDoc.fullLegalName || "").trim(),
-      email,
-      phone: String(userDoc.phone || "").trim(),
-      phoneUk: String(userDoc.phoneUk || "").trim(),
-      phoneNg: String(userDoc.phoneNg || "").trim(),
-      fullAddress: String(userDoc.fullAddress || "").trim(),
-      ukFullAddress: String(userDoc.ukFullAddress || "").trim(),
-      ngFullAddress: String(userDoc.ngFullAddress || "").trim(),
-      corridor: String(
-        request.data?.corridor || userDoc.corridor || ""
-      ).trim(),
-      pathway: String(
-        request.data?.pathway || userDoc.pathway || ""
-      ).trim(),
-      readinessStage: String(
-        request.data?.readinessStage || userDoc.readinessStage || ""
-      ).trim(),
+    // Why: same ticket briefing shape as HITL escalations; clients filter PII.
+    const customerSafe = require("./lib/customerSafe");
+    const mergedForSnap = {
+      ...userDoc,
+      email: email || userDoc.email,
+      corridor: request.data?.corridor || userDoc.corridor,
+      pathway: request.data?.pathway || userDoc.pathway,
+      readinessStage:
+        request.data?.readinessStage || userDoc.readinessStage,
       identityLevel:
         request.data?.identityLevel != null
           ? Number(request.data.identityLevel)
-          : Number(userDoc.identityLevel || 0),
-      planTier: String(userDoc.planTier || "free").trim(),
+          : userDoc.identityLevel,
+    };
+    const userSnapshot = {
+      ...customerSafe.buildTicketUserSnapshot(uid, mergedForSnap),
+      // Why: feedback historically kept address/ID for ops email — keep for email body.
+      fullAddress: String(userDoc.fullAddress || "").trim(),
+      ukFullAddress: String(userDoc.ukFullAddress || "").trim(),
+      ngFullAddress: String(userDoc.ngFullAddress || "").trim(),
       ukIdType: String(userDoc.ukIdType || "").trim(),
       ukIdNumber: String(userDoc.ukIdNumber || "").trim(),
       nin: String(userDoc.nin || "").trim(),

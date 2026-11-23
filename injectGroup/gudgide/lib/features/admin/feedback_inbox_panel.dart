@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -10,10 +11,14 @@ class FeedbackInboxPanel extends StatefulWidget {
     super.key,
     required this.session,
     this.feedbackService,
+    this.canViewPersonalDetails = false,
   });
 
   final SessionState session;
   final FeedbackService? feedbackService;
+
+  /// When false, ticket rows show ops-safe briefing only (App Store privacy).
+  final bool canViewPersonalDetails;
 
   @override
   State<FeedbackInboxPanel> createState() => _FeedbackInboxPanelState();
@@ -39,16 +44,31 @@ class _FeedbackInboxPanelState extends State<FeedbackInboxPanel> {
     );
   }
 
+  void _openCustomer(StaffFeedbackEntry entry) {
+    final id = entry.userId.trim();
+    if (id.isEmpty) return;
+    CustomerProfileScreen.open(
+      context,
+      uid: id,
+      canViewPersonalDetails: widget.canViewPersonalDetails,
+      auditReason: 'Opened from feedback ${entry.id} · ${entry.menu}',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final canPii = widget.canViewPersonalDetails;
     return AppSectionCard(
       title: 'Feedback inbox',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Live inbox · also emailed to team@gudgide.com',
+            canPii
+                ? 'Live inbox · also emailed to team@gudgide.com'
+                : 'Live inbox · ops-safe member briefing (contact PII hidden). '
+                    'Also emailed to team@gudgide.com',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -108,25 +128,36 @@ class _FeedbackInboxPanelState extends State<FeedbackInboxPanel> {
                       ),
                       subtitle: Text(
                         [
-                          if (f.userSummary.isNotEmpty) f.userSummary,
+                          f.briefingFor(canViewPersonalDetails: canPii),
                           f.note,
-                          if (f.createdAt != null) f.createdAt!.toIso8601String(),
-                        ].join('\n'),
+                          if (f.createdAt != null)
+                            f.createdAt!.toIso8601String(),
+                        ].where((s) => s.trim().isNotEmpty).join('\n'),
                       ),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (v) => _mark(f, v),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'reviewed',
-                            child: Text('Mark reviewed'),
-                          ),
-                          PopupMenuItem(
-                            value: 'closed',
-                            child: Text('Mark closed'),
-                          ),
-                          PopupMenuItem(
-                            value: 'open',
-                            child: Text('Reopen'),
+                      trailing: Wrap(
+                        spacing: 4,
+                        children: [
+                          if (f.userId.trim().isNotEmpty)
+                            TextButton(
+                              onPressed: () => _openCustomer(f),
+                              child: const Text('Open customer'),
+                            ),
+                          PopupMenuButton<String>(
+                            onSelected: (v) => _mark(f, v),
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'reviewed',
+                                child: Text('Mark reviewed'),
+                              ),
+                              PopupMenuItem(
+                                value: 'closed',
+                                child: Text('Mark closed'),
+                              ),
+                              PopupMenuItem(
+                                value: 'open',
+                                child: Text('Reopen'),
+                              ),
+                            ],
                           ),
                         ],
                       ),

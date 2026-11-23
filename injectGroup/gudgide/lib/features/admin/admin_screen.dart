@@ -528,6 +528,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   child: FeedbackInboxPanel(
                     session: widget.session,
                     feedbackService: widget.feedbackService,
+                    canViewPersonalDetails: _canViewCustomerPii,
                   ),
                 ),
               ),
@@ -554,7 +555,10 @@ class _AdminScreenState extends State<AdminScreen> {
               label: 'Flags',
               icon: GudgideIcon.flag,
               builder: (_) => SingleChildScrollView(
-                child: ModerationFlagsPanel(isSuperAdmin: _isSuper),
+                child: ModerationFlagsPanel(
+                  isSuperAdmin: _isSuper,
+                  canViewPersonalDetails: _canViewCustomerPii,
+                ),
               ),
             ),
             AdminModule(

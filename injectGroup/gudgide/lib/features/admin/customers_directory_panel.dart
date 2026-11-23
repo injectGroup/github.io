@@ -111,6 +111,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
       uid: uid,
       canViewPersonalDetails: widget.canViewPersonalDetails,
       service: _service,
+      auditReason: 'Opened from Customers directory',
     );
   }
 

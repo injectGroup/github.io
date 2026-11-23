@@ -139,4 +139,45 @@ void main() {
     expect(a, b);
     expect(a, matches(RegExp(r'^M-[0-9A-Z]{4}$')));
   });
+
+  group('CustomerTicketSummary', () {
+    final user = <String, dynamic>{
+      'uid': 'abc123uid',
+      'opaqueCode': 'M-TEST',
+      'fullLegalName': 'Ada Lovelace',
+      'email': 'ada@gudgide.com',
+      'phone': '+447700900123',
+      'corridor': 'uk',
+      'pathway': 'student',
+      'readinessStage': 'planning',
+      'identityLevel': 80,
+      'planTier': 'plus',
+    };
+
+    test('ops-safe omits name email phone', () {
+      final line = CustomerTicketSummary.fromUserMap(
+        user,
+        canViewPersonalDetails: false,
+        uid: 'abc123uid',
+      );
+      expect(line.contains('Ada'), isFalse);
+      expect(line.contains('@'), isFalse);
+      expect(line.contains('+44'), isFalse);
+      expect(line.contains('M-TEST'), isTrue);
+      expect(line.contains('Plus'), isTrue);
+      expect(line.contains('UK'), isTrue);
+      expect(line.contains('identity 80%'), isTrue);
+      expect(line.contains('planning'), isTrue);
+    });
+
+    test('privileged includes contact', () {
+      final line = CustomerTicketSummary.fromUserMap(
+        user,
+        canViewPersonalDetails: true,
+      );
+      expect(line.contains('Ada Lovelace'), isTrue);
+      expect(line.contains('ada@gudgide.com'), isTrue);
+      expect(line.contains('+447700900123'), isTrue);
+    });
+  });
 }

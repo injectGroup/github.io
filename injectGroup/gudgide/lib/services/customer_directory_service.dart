@@ -82,6 +82,8 @@ class CustomerServiceStats {
     this.reputationPoints = 0,
     this.canViewContact = false,
     this.canViewIdentity = false,
+    this.relocationProfile = const {},
+    this.readinessStage = '',
   });
 
   final CustomerDirectoryRow row;
@@ -97,6 +99,12 @@ class CustomerServiceStats {
   final int reputationPoints;
   final bool canViewContact;
   final bool canViewIdentity;
+
+  /// Journey companion gap fields (ops-safe strings from `getCustomerSafe`).
+  final Map<String, String> relocationProfile;
+
+  /// From `users/{uid}.readinessStage` when journey doc has none.
+  final String readinessStage;
 }
 
 /// Loads customer directory + per-member service stats via Functions callables.
@@ -141,11 +149,15 @@ class CustomerDirectoryService {
     return null;
   }
 
-  Future<CustomerServiceStats?> loadServiceStats(String uid) async {
+  Future<CustomerServiceStats?> loadServiceStats(
+    String uid, {
+    String? reason,
+  }) async {
     final id = uid.trim();
     if (id.isEmpty) return null;
     final result = await _functions.httpsCallable('getCustomerSafe').call({
       'userId': id,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
     });
     final data = Map<String, dynamic>.from(result.data as Map? ?? {});
     if (data['ok'] != true) return null;
@@ -171,6 +183,18 @@ class CustomerDirectoryService {
     final workspace = data['workspace'] is Map
         ? Map<String, dynamic>.from(data['workspace'] as Map)
         : const <String, dynamic>{};
+    final relocationRaw = data['relocationProfile'] is Map
+        ? Map<String, dynamic>.from(data['relocationProfile'] as Map)
+        : const <String, dynamic>{};
+    final relocation = <String, String>{};
+    for (final e in relocationRaw.entries) {
+      if (e.key == 'updatedAt') continue;
+      final v = '${e.value}'.trim();
+      if (v.isEmpty) continue;
+      relocation[e.key] = v;
+    }
+    final readinessFromRow = '${rowMap['readinessStage'] ?? ''}'.trim();
+    final journeyReadiness = '${journey['readinessStage'] ?? ''}'.trim();
 
     final profile = UserProfile(
       uid: id,
@@ -193,7 +217,8 @@ class CustomerDirectoryService {
       profile: profile,
       journeyActiveStageId: '${journey['activeStageId'] ?? ''}'.trim(),
       journeyPathway: '${journey['pathway'] ?? row.pathway}'.trim(),
-      journeyReadiness: '${journey['readinessStage'] ?? ''}'.trim(),
+      journeyReadiness:
+          journeyReadiness.isNotEmpty ? journeyReadiness : readinessFromRow,
       openFlags: counts['openFlags'] is num
           ? (counts['openFlags'] as num).toInt()
           : 0,
@@ -212,6 +237,8 @@ class CustomerDirectoryService {
           : 0,
       canViewContact: data['canViewContact'] == true,
       canViewIdentity: data['canViewIdentity'] == true,
+      relocationProfile: relocation,
+      readinessStage: readinessFromRow,
     );
   }
 }

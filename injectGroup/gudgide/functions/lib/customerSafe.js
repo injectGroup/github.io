@@ -201,6 +201,7 @@ function opsRowFromUser(uid, data) {
     emailVerified: data.emailVerified === true,
     corridor: String(data.corridor || "").toLowerCase(),
     pathway: String(data.pathway || ""),
+    readinessStage: String(data.readinessStage || ""),
     identityLevel:
       typeof data.identityLevel === "number" ? data.identityLevel : 0,
     banned: data.banned === true,
@@ -209,6 +210,74 @@ function opsRowFromUser(uid, data) {
     createdAt: created?.toMillis ? created.toMillis() : null,
     roles: Array.isArray(data.roles) ? data.roles.map(String) : [],
   };
+}
+
+/** Known Journey companion gap keys (keep in sync with Flutter kRelocationProfileKeys). */
+const RELOCATION_PROFILE_KEYS = [
+  "highestQualification",
+  "institution",
+  "course",
+  "grade",
+  "jobTitle",
+  "yearsExperience",
+  "salaryAmount",
+  "salaryCurrency",
+  "targetJob",
+  "englishScore",
+  "professionalBody",
+  "fundingSource",
+  "openToOtherDestinations",
+  "timelineNote",
+  "otherNote",
+];
+
+/**
+ * Denormalised member briefing for tickets (escalations / feedback).
+ * Stores ops fields + contact layer; clients filter contact by privilege.
+ * Why: HITL rows previously had only uid + snippet — staff could not brief.
+ */
+function buildTicketUserSnapshot(uid, data) {
+  const ops = opsRowFromUser(uid, data || {});
+  const contact = contactLayer(data || {});
+  return {
+    uid: ops.uid,
+    opaqueCode: ops.opaqueCode,
+    planTier: ops.planTier,
+    emailVerified: ops.emailVerified,
+    corridor: ops.corridor,
+    pathway: ops.pathway,
+    readinessStage: ops.readinessStage,
+    identityLevel: ops.identityLevel,
+    banned: ops.banned,
+    banStrikes: ops.banStrikes,
+    accountStatus: ops.accountStatus,
+    fullLegalName: contact.fullLegalName,
+    email: contact.email,
+    phone: contact.phone,
+    phoneUk: contact.phoneUk,
+    phoneNg: contact.phoneNg,
+  };
+}
+
+function relocationProfileSummary(data) {
+  const raw = data?.relocationProfile;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out = {};
+  for (const key of RELOCATION_PROFILE_KEYS) {
+    const v = raw[key];
+    if (v == null) continue;
+    const s = String(v).trim();
+    if (!s) continue;
+    out[key] = s.slice(0, 500);
+  }
+  if (Object.keys(out).length === 0) return null;
+  const updated = raw.updatedAt;
+  if (updated?.toMillis) {
+    out.updatedAt = updated.toMillis();
+  } else if (typeof updated === "number") {
+    out.updatedAt = updated;
+  }
+  return out;
 }
 
 function contactLayer(data) {
@@ -314,10 +383,15 @@ async function getCustomerSafe(db, actorUid, { userId, reason }) {
     contact: null,
     identity: null,
     journey: null,
+    relocationProfile: null,
     counts: { openFlags: 0, openEscalations: 0, openFeedback: 0 },
     workspace: { fallingBehind: false, streak: 0 },
     reputationPoints: 0,
   };
+
+  // Why: ops-safe readiness lives on users/{uid}; list rows already carry it via opsRow.
+  row.readinessStage = String(data.readinessStage || "");
+  payload.relocationProfile = relocationProfileSummary(data);
 
   if (canContact) {
     payload.contact = contactLayer(data);
@@ -497,6 +571,8 @@ async function requireStaffPiiMfa(db, request, actorUid) {
 module.exports = {
   listCustomersSafe,
   getCustomerSafe,
+  buildTicketUserSnapshot,
+  relocationProfileSummary,
   stripExpiredPrivileges,
   requireSuperAdminMfa,
   requireStaffPiiMfa,
@@ -508,6 +584,7 @@ module.exports = {
   writeAdminAudit,
   TRAINING_BY_PRIVILEGE,
   ASSIGNABLE,
+  RELOCATION_PROFILE_KEYS,
   opaqueCode,
   loadRoles,
   getAuth,

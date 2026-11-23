@@ -34,3 +34,25 @@ Staff browse customers via **Functions callables** (`listCustomersSafe`, `getCus
 - Dashboard → **Customers**
 - Registrations KPI · Safety labels
 - Deep links: `admin.dashboard.customers`, `admin.customer.<uid>`
+- Safety → HITL escalations · Feedback inbox → **Open customer** (passes audit `reason`)
+
+## Ticket user snapshots (HITL + feedback)
+
+`writeEscalation` and `submitFeedback` denormalise a `user` map via `buildTicketUserSnapshot` (`functions/lib/customerSafe.js`):
+
+| Layer | Fields |
+| --- | --- |
+| Ops-safe | `opaqueCode`, `planTier`, `corridor`, `pathway`, `readinessStage`, `identityLevel`, `banned`, `banStrikes`, `accountStatus` |
+| Contact (stored; UI filters) | `fullLegalName`, `email`, `phone` / `phoneUk` / `phoneNg` |
+
+Staff without `customerContactPii` / superAdmin see **ops-safe briefing only** on ticket rows (`CustomerTicketSummary`). Contact remains on the doc for ops email and privileged viewers.
+
+## Customer dossier extras (`getCustomerSafe`)
+
+Beyond ops row + gated PII:
+
+- `journey` active stage / pathway / readiness
+- `relocationProfile` summary (Journey companion gap keys)
+- open `moderationFlags` / `escalations` / `feedback` counts
+- `workspace` streak / fallingBehind
+- `reputationPoints`

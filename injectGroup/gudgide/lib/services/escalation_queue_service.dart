@@ -68,6 +68,7 @@ class StaffEscalationCase {
     required this.userId,
     required this.snippet,
     this.createdAt,
+    this.user = const {},
   });
 
   final String id;
@@ -77,19 +78,27 @@ class StaffEscalationCase {
   final String snippet;
   final DateTime? createdAt;
 
+  /// Denormalised briefing from `writeEscalation` (ops + contact; filter in UI).
+  final Map<String, dynamic> user;
+
   factory StaffEscalationCase.fromDoc(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) {
     final data = doc.data();
     final kindRaw = '${data['kind'] ?? ''}'.trim();
     final created = data['createdAt'];
+    final user = data['user'] is Map
+        ? Map<String, dynamic>.from(data['user'] as Map)
+        : const <String, dynamic>{};
     return StaffEscalationCase(
       id: doc.id,
       kind: kindRaw.isEmpty ? 'hitl' : kindRaw,
       reason: '${data['reason'] ?? kindRaw}',
       userId: '${data['userId'] ?? ''}',
-      snippet: '${data['transcriptSnippet'] ?? data['snippet'] ?? data['messageText'] ?? ''}',
+      snippet:
+          '${data['transcriptSnippet'] ?? data['snippet'] ?? data['messageText'] ?? ''}',
       createdAt: created is Timestamp ? created.toDate() : null,
+      user: user,
     );
   }
 }

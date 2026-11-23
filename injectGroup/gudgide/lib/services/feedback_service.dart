@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
+import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/session_state.dart';
 
 /// Feedback / Email operators → staff inbox + team@gudgide.com.
@@ -165,6 +166,7 @@ class StaffFeedbackEntry {
     this.categoryLabel = 'General',
     this.userSummary = '',
     this.screenshotUrls = const [],
+    this.user = const {},
   });
 
   final String id;
@@ -179,7 +181,21 @@ class StaffFeedbackEntry {
   final String userName;
   final String userEmail;
   final DateTime? createdAt;
+
+  /// Legacy full summary (may include PII). Prefer [briefingFor].
   final String userSummary;
+
+  /// Denormalised ticket user map (ops + contact).
+  final Map<String, dynamic> user;
+
+  /// Privilege-aware briefing for inbox rows.
+  String briefingFor({required bool canViewPersonalDetails}) {
+    return CustomerTicketSummary.fromUserMap(
+      user.isNotEmpty ? user : null,
+      canViewPersonalDetails: canViewPersonalDetails,
+      uid: userId,
+    );
+  }
 
   factory StaffFeedbackEntry.fromDoc(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
@@ -190,21 +206,8 @@ class StaffFeedbackEntry {
         : <String, dynamic>{};
     final name = (user['fullLegalName'] as String?)?.trim() ?? '';
     final email = (user['email'] as String?)?.trim() ?? '';
-    final phone = (user['phone'] as String?)?.trim() ??
-        (user['phoneUk'] as String?)?.trim() ??
-        (user['phoneNg'] as String?)?.trim() ??
-        '';
-    final corridor = (user['corridor'] as String?)?.trim() ?? '';
-    final pathway = (user['pathway'] as String?)?.trim() ?? '';
-    final identity = user['identityLevel'];
-    final parts = <String>[
-      if (name.isNotEmpty) name,
-      if (email.isNotEmpty) email,
-      if (phone.isNotEmpty) phone,
-      if (corridor.isNotEmpty) 'corridor $corridor',
-      if (pathway.isNotEmpty) 'pathway $pathway',
-      if (identity != null) 'identity $identity%',
-    ];
+    final uid =
+        (data['userId'] as String?) ?? (user['uid'] as String?) ?? '';
     final created = data['createdAt'];
     final category = (data['category'] as String?)?.trim().isNotEmpty == true
         ? (data['category'] as String).trim()
@@ -221,11 +224,16 @@ class StaffFeedbackEntry {
       category: category,
       categoryLabel: categoryLabel,
       status: (data['status'] as String?) ?? 'open',
-      userId: (data['userId'] as String?) ?? (user['uid'] as String?) ?? '',
+      userId: uid,
       userName: name,
       userEmail: email,
       createdAt: created is Timestamp ? created.toDate() : null,
-      userSummary: parts.join(' · '),
+      userSummary: CustomerTicketSummary.fromUserMap(
+        user,
+        canViewPersonalDetails: true,
+        uid: uid,
+      ),
+      user: user,
       screenshotUrls: data['screenshots'] is List
           ? (data['screenshots'] as List)
               .whereType<String>()

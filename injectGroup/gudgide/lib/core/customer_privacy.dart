@@ -139,6 +139,63 @@ abstract final class CustomerOpsField {
   static const opaqueCode = 'opaqueCode';
 }
 
+/// Privilege-aware one-line briefing from a denormalised ticket `user` map.
+///
+/// Why: escalations and feedback store contact fields for ops email; staff
+/// without contact PII must only see ops-safe corridor / plan / identity lines.
+abstract final class CustomerTicketSummary {
+  static String fromUserMap(
+    Map<String, dynamic>? user, {
+    required bool canViewPersonalDetails,
+    String uid = '',
+  }) {
+    if (user == null || user.isEmpty) {
+      final id = uid.trim();
+      return id.isEmpty ? '' : 'Customer ${customerOpaqueCode(id)}';
+    }
+    final memberUid = '${user['uid'] ?? uid}'.trim();
+    final corridor = '${user['corridor'] ?? ''}'.trim();
+    final pathway = '${user['pathway'] ?? ''}'.trim();
+    final readiness = '${user['readinessStage'] ?? ''}'.trim();
+    final plan = '${user['planTier'] ?? 'free'}'.trim().toLowerCase() == 'plus'
+        ? 'Plus'
+        : 'Free';
+    final identityRaw = user['identityLevel'];
+    final identity = identityRaw is num
+        ? 'identity ${identityRaw.round()}%'
+        : null;
+
+    if (canViewPersonalDetails) {
+      final name = '${user['fullLegalName'] ?? ''}'.trim();
+      final email = '${user['email'] ?? ''}'.trim();
+      final phone = '${user['phone'] ?? user['phoneUk'] ?? user['phoneNg'] ?? ''}'
+          .trim();
+      return [
+        if (name.isNotEmpty) name,
+        if (email.isNotEmpty) email,
+        if (phone.isNotEmpty) phone,
+        if (corridor.isNotEmpty) 'corridor $corridor',
+        if (pathway.isNotEmpty) 'pathway $pathway',
+        if (readiness.isNotEmpty) readiness,
+        ?identity,
+        plan,
+      ].join(' · ');
+    }
+
+    final opaque = '${user['opaqueCode'] ?? ''}'.trim().isNotEmpty
+        ? '${user['opaqueCode']}'.trim()
+        : (memberUid.isEmpty ? 'Member' : customerOpaqueCode(memberUid));
+    return [
+      opaque,
+      plan,
+      if (corridor.isNotEmpty) corridor.toUpperCase(),
+      if (pathway.isNotEmpty) pathway,
+      if (readiness.isNotEmpty) readiness,
+      ?identity,
+    ].join(' · ');
+  }
+}
+
 /// Presentation helpers for list / subtitle lines.
 abstract final class CustomerDisplay {
   /// Title for directory rows and AppBar.

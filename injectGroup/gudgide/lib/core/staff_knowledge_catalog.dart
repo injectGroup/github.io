@@ -220,9 +220,11 @@ abstract final class StaffKnowledgeCatalog {
       title: 'Customers directory',
       summary: 'Browse member profiles with privacy gates.',
       body:
-          'Customers lists members for ops. Without customerPii you see ops-safe '
-          'fields only. Open a profile for journey status, plan tier, and notes. '
-          'Deep links look like admin.dashboard.customers.<uid>.',
+          'Customers lists members for ops. Without contact/identity PII you see '
+          'ops-safe fields only (opaque M-code, plan, corridor). Open a profile '
+          'for journey status, relocation gaps, and open queue counts. HITL and '
+          'Feedback rows show a ticket briefing and Open customer. Deep links: '
+          'admin.dashboard.customers.<uid> or admin.customer.<uid>.',
       adminDeepLink: 'admin.dashboard.customers',
       requiredPrivilege: AdminPrivilege.customers,
     ),
