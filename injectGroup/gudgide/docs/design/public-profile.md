@@ -68,14 +68,14 @@ Designed as a product / trust-and-safety / privacy checklist. Only the rows mark
 
 ## Message nametags (chat bubbles)
 
-The bubble under each message shows level, tier, top badge and Trust Score. That data used to be the `authorNametag` the sender's app wrote, so a modified app could claim anything — or post as the AI guide. It is now checked by the server.
+Chat bubbles show **name + photo only** (plus safety markers like `priority` / `caution`). Level, tier, top badge and Trust Score live on the Progress Card opened from the avatar. That card data used to be claimable via a client-written `authorNametag`; it is now checked by the server.
 
 | Piece | What it does |
 | --- | --- |
 | `stampMessageNametag` (trigger on `chatRooms/{roomId}/messages/{messageId}`) | Rebuilds `authorNametag` from the author's `users/{uid}` with the same allowlist as the public profile, and sets `nametagVerified: true`. AI and system messages (written by Functions) are skipped |
 | Bare tag | An author who is banned, leaving or unverified gets `{ displayName: "Member", photoUrl: "" }`: no level, tier or trust claim and no name to impersonate with |
 | Rules on message create | `fromAi` and `isSystem` must be false, `helpfulCount` / `verifiedCount` must be 0, and `nametagVerified`, `aiNote`, `aiAudit`, `citations`, `appActions` may not be set. The app already sends exactly those neutral values, so older builds keep posting |
-| `nametagMetaLine` (app) | Another member's level / badge / trust only shows when `nametagVerified` is true. Until the stamp lands (a second or two) only the name shows. Your own messages and AI lines always show |
+| `nametagMetaLine` (app) | Still builds the verified level / badge / trust string for the Progress Card fallback path; the chat list no longer renders it inline |
 | Member card fallback | If there is no public profile, name and photo show; level, tier, trust and badge show only for a verified nametag |
 | Reply alerts | The notification text names the replier from the server's data, not the sender's nametag |
 

@@ -2009,7 +2009,8 @@ class _RoomBubble extends StatelessWidget {
     final alignRight = !isAi;
     final mine = isMine && !isAi;
     final name = tag?.displayName ?? (isAi ? 'gudgide AI' : 'Member');
-    final meta = nametagMetaLine(message, isMine: mine);
+    // Why: level / badge / trust stay on the Progress Card (avatar tap) —
+    // the thread only shows name + photo so bubbles stay scannable.
 
     // Why: soft-risk sends that passed the red caution gate stay visibly red
     // for the author and peers so the acknowledgment is not silent.
@@ -2079,12 +2080,6 @@ class _RoomBubble extends StatelessWidget {
                         text: name,
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
-                      if (meta.isNotEmpty)
-                        TextSpan(
-                          text: ' · $meta',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
                       if (message.priority)
                         TextSpan(
                           text: ' · priority',
