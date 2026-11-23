@@ -51,8 +51,19 @@ Staff without `customerContactPii` / superAdmin see **ops-safe briefing only** o
 
 Beyond ops row + gated PII:
 
-- `journey` active stage / pathway / readiness
+- `journey` active stage / pathway / readiness (+ stage/badge counts)
 - `relocationProfile` summary (Journey companion gap keys)
 - open `moderationFlags` / `escalations` / `feedback` counts
 - `workspace` streak / fallingBehind
 - `reputationPoints`
+- **`menus`** — five shell-tab rollups for the dossier scorecards:
+
+| Menu | Headline signals |
+| --- | --- |
+| `chat` | Open flags / escalations, reputation points · trust · level · helpful / AI verified |
+| `discover` | Saved listing count, Near Me anchor present |
+| `journey` | Stages completed, active stage, pathway, readiness, tasks, badges, relocation gap count |
+| `workspace` | Streak, falling behind, notes / documents / goals counts |
+| `profile` | Identity %, plan, corridor, verification, bans, open feedback, anonymised “on file” booleans |
+
+Flutter: tap a scorecard → submenu sheet (`CustomerMenuStatsBuilder`). Contact/ID **values** only when `canViewContact` / `canViewIdentity`; otherwise phone/address/ID show as Yes/No on file.

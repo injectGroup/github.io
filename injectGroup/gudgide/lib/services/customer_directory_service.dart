@@ -2,6 +2,40 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/user_profile.dart';
 
+/// Thrown when `getCustomerSafe` / `listCustomersSafe` fails (MFA, training, etc.).
+class CustomerDirectoryException implements Exception {
+  CustomerDirectoryException({required this.code, required this.message});
+
+  final String code;
+  final String message;
+
+  /// Staff-facing copy for empty dossier / failed open.
+  String get staffHint {
+    final c = code.toLowerCase();
+    final m = message.toLowerCase();
+    if (c == 'failed-precondition' && m.contains('training')) {
+      return 'Complete required Admin training (system + customers) before '
+          'opening member dossiers.';
+    }
+    if (c == 'failed-precondition' &&
+        (m.contains('mfa') || m.contains('second factor'))) {
+      return 'Sign in again with MFA (authenticator / passkey), then reopen '
+          'this customer.';
+    }
+    if (c == 'permission-denied') {
+      return 'Ask a super admin to grant the Customers privilege '
+          '(and contact/identity PII only if you need personal details).';
+    }
+    if (c == 'not-found') {
+      return 'This member account was not found.';
+    }
+    return message;
+  }
+
+  @override
+  String toString() => 'CustomerDirectoryException($code): $message';
+}
+
 /// One row in the Admin Customers directory (ops fields always; PII optional).
 class CustomerDirectoryRow {
   const CustomerDirectoryRow({
@@ -84,6 +118,7 @@ class CustomerServiceStats {
     this.canViewIdentity = false,
     this.relocationProfile = const {},
     this.readinessStage = '',
+    this.menusRaw = const {},
   });
 
   final CustomerDirectoryRow row;
@@ -105,6 +140,9 @@ class CustomerServiceStats {
 
   /// From `users/{uid}.readinessStage` when journey doc has none.
   final String readinessStage;
+
+  /// Raw `menus` map from `getCustomerSafe` (five shell tabs).
+  final Map<String, dynamic> menusRaw;
 }
 
 /// Loads customer directory + per-member service stats via Functions callables.
@@ -155,11 +193,19 @@ class CustomerDirectoryService {
   }) async {
     final id = uid.trim();
     if (id.isEmpty) return null;
-    final result = await _functions.httpsCallable('getCustomerSafe').call({
-      'userId': id,
-      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-    });
-    final data = Map<String, dynamic>.from(result.data as Map? ?? {});
+    late final Map<String, dynamic> data;
+    try {
+      final result = await _functions.httpsCallable('getCustomerSafe').call({
+        'userId': id,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      });
+      data = Map<String, dynamic>.from(result.data as Map? ?? {});
+    } on FirebaseFunctionsException catch (e) {
+      throw CustomerDirectoryException(
+        code: e.code,
+        message: e.message ?? e.code,
+      );
+    }
     if (data['ok'] != true) return null;
     final rowMap = Map<String, dynamic>.from(data['row'] as Map? ?? {});
     final contact = data['contact'] is Map
@@ -239,6 +285,9 @@ class CustomerDirectoryService {
       canViewIdentity: data['canViewIdentity'] == true,
       relocationProfile: relocation,
       readinessStage: readinessFromRow,
+      menusRaw: data['menus'] is Map
+          ? Map<String, dynamic>.from(data['menus'] as Map)
+          : const {},
     );
   }
 }

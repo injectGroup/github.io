@@ -412,15 +412,39 @@ async function getCustomerSafe(db, actorUid, { userId, reason }) {
     });
   }
 
+  let journeyDoc = {
+    activeStageId: "",
+    pathway: "",
+    readinessStage: "",
+    completedStages: 0,
+    activeStages: 0,
+    badgeCount: 0,
+  };
   try {
     const j = await db.collection("journeys").doc(uid).get();
     if (j.exists) {
       const jd = j.data() || {};
-      payload.journey = {
+      const stageStatus =
+        jd.stageStatus && typeof jd.stageStatus === "object"
+          ? jd.stageStatus
+          : {};
+      let completedStages = 0;
+      let activeStages = 0;
+      for (const v of Object.values(stageStatus)) {
+        const s = String(v || "").toLowerCase();
+        if (s === "completed") completedStages += 1;
+        else if (s === "active") activeStages += 1;
+      }
+      const badges = Array.isArray(jd.badges) ? jd.badges : [];
+      journeyDoc = {
         activeStageId: String(jd.activeStageId || ""),
         pathway: String(jd.pathway || ""),
         readinessStage: String(jd.readinessStage || ""),
+        completedStages,
+        activeStages,
+        badgeCount: badges.length,
       };
+      payload.journey = journeyDoc;
     }
   } catch (_) {
     /* optional */
@@ -446,10 +470,59 @@ async function getCustomerSafe(db, actorUid, { userId, reason }) {
     }
   }
 
+  async function countOwnerSubcollection(name) {
+    try {
+      const c = await db
+        .collection("users")
+        .doc(uid)
+        .collection(name)
+        .count()
+        .get();
+      return c.data().count || 0;
+    } catch (_) {
+      try {
+        const s = await db
+          .collection("users")
+          .doc(uid)
+          .collection(name)
+          .limit(50)
+          .get();
+        return s.size;
+      } catch {
+        return 0;
+      }
+    }
+  }
+
+  async function countJourneyTasks() {
+    try {
+      const c = await db
+        .collection("journeys")
+        .doc(uid)
+        .collection("tasks")
+        .count()
+        .get();
+      return c.data().count || 0;
+    } catch (_) {
+      try {
+        const s = await db
+          .collection("journeys")
+          .doc(uid)
+          .collection("tasks")
+          .limit(80)
+          .get();
+        return s.size;
+      } catch {
+        return 0;
+      }
+    }
+  }
+
   payload.counts.openFlags = await countOpen("moderationFlags", "userId");
   payload.counts.openEscalations = await countOpen("escalations", "userId");
   payload.counts.openFeedback = await countOpen("feedback", "userId");
 
+  let workspace = { fallingBehind: false, streak: 0 };
   try {
     const meta = await db
       .collection("users")
@@ -459,7 +532,7 @@ async function getCustomerSafe(db, actorUid, { userId, reason }) {
       .get();
     if (meta.exists) {
       const md = meta.data() || {};
-      payload.workspace = {
+      workspace = {
         fallingBehind: md.fallingBehind === true,
         streak: typeof md.streak === "number" ? md.streak : 0,
       };
@@ -467,11 +540,116 @@ async function getCustomerSafe(db, actorUid, { userId, reason }) {
   } catch (_) {
     /* optional */
   }
+  payload.workspace = workspace;
 
-  const rep = data.reputation;
-  if (rep && typeof rep.points === "number") {
-    payload.reputationPoints = rep.points;
-  }
+  const [
+    notesCount,
+    documentsCount,
+    goalsCount,
+    journeyTaskCount,
+  ] = await Promise.all([
+    countOwnerSubcollection("workspaceNotes"),
+    countOwnerSubcollection("workspaceDocuments"),
+    countOwnerSubcollection("workspaceGoals"),
+    countJourneyTasks(),
+  ]);
+
+  const rep = data.reputation && typeof data.reputation === "object"
+    ? data.reputation
+    : {};
+  const reputationPoints =
+    typeof rep.points === "number" ? rep.points : 0;
+  payload.reputationPoints = reputationPoints;
+  const trustScore =
+    typeof rep.trustScore === "number" ? rep.trustScore : null;
+  const reputationLevel =
+    typeof rep.level === "number" ? rep.level : null;
+  const reputationTier = String(rep.tier || "").trim();
+
+  const savedListingIds = Array.isArray(data.savedListingIds)
+    ? data.savedListingIds
+    : [];
+  const reloc = payload.relocationProfile || null;
+  const relocationGapCount = reloc
+    ? Object.keys(reloc).filter((k) => k !== "updatedAt").length
+    : 0;
+
+  const phoneOnFile = Boolean(
+    String(data.phone || data.phoneUk || data.phoneNg || "").trim()
+  );
+  const addressOnFile = Boolean(
+    String(
+      data.fullAddress || data.ukFullAddress || data.ngFullAddress || ""
+    ).trim()
+  );
+  const idDocOnFile = Boolean(
+    String(
+      data.nin ||
+        data.passportNumber ||
+        data.ukIdNumber ||
+        data.ninImageUrl ||
+        data.passportImageUrl ||
+        data.ukIdImageUrl ||
+        ""
+    ).trim()
+  );
+  const photoOnFile = Boolean(String(data.profilePhotoUrl || "").trim());
+  const hasNearMeAnchor =
+    typeof data.addressLat === "number" &&
+    typeof data.addressLng === "number";
+
+  // Why: five shell menus — staff scan scorecards then drill into ops-safe detail.
+  payload.menus = {
+    chat: {
+      openFlags: payload.counts.openFlags,
+      openEscalations: payload.counts.openEscalations,
+      reputationPoints,
+      trustScore,
+      level: reputationLevel,
+      tier: reputationTier || null,
+      helpfulCount:
+        typeof rep.helpfulCount === "number" ? rep.helpfulCount : 0,
+      aiVerifiedCount:
+        typeof rep.aiVerifiedCount === "number" ? rep.aiVerifiedCount : 0,
+    },
+    discover: {
+      savedListings: savedListingIds.length,
+      nearMeAnchor: hasNearMeAnchor,
+    },
+    journey: {
+      activeStageId: journeyDoc.activeStageId,
+      pathway: journeyDoc.pathway || String(data.pathway || ""),
+      readinessStage:
+        journeyDoc.readinessStage || String(data.readinessStage || ""),
+      completedStages: journeyDoc.completedStages,
+      activeStages: journeyDoc.activeStages,
+      badgeCount: journeyDoc.badgeCount,
+      taskCount: journeyTaskCount,
+      relocationGapCount,
+    },
+    workspace: {
+      streak: workspace.streak,
+      fallingBehind: workspace.fallingBehind,
+      notesCount,
+      documentsCount,
+      goalsCount,
+    },
+    profile: {
+      identityLevel: row.identityLevel,
+      planTier: row.planTier,
+      corridor: row.corridor,
+      emailVerified: row.emailVerified,
+      banned: row.banned,
+      banStrikes: row.banStrikes,
+      accountStatus: row.accountStatus || "active",
+      openFeedback: payload.counts.openFeedback,
+      phoneOnFile,
+      addressOnFile,
+      idDocOnFile,
+      photoOnFile,
+      shellTourComplete: data.shellTourComplete === true,
+    },
+  };
 
   return payload;
 }
