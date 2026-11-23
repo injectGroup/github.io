@@ -222,7 +222,9 @@ class _CustomerProfileBody extends StatelessWidget {
           statusLabel: statusLabel,
           banned: row.banned,
           canViewPersonalDetails: canViewPersonalDetails,
-          photoUrl: row.profilePhotoUrl,
+          photoUrl: row.profilePhotoUrl.trim().isNotEmpty
+              ? row.profilePhotoUrl
+              : stats.profile.profilePhotoUrl,
           identityPercent: row.identityLevel.clamp(0, 100),
         ),
         const SizedBox(height: 20),

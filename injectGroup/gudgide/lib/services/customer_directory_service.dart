@@ -242,13 +242,18 @@ class CustomerDirectoryService {
     final readinessFromRow = '${rowMap['readinessStage'] ?? ''}'.trim();
     final journeyReadiness = '${journey['readinessStage'] ?? ''}'.trim();
 
+    // Why: list/get may put the chat-face URL on `row` when contact PII is
+    // allowed; identity layer still wins when present.
+    final identityPhoto = '${identity['profilePhotoUrl'] ?? ''}'.trim();
+    final photoUrl =
+        identityPhoto.isNotEmpty ? identityPhoto : row.profilePhotoUrl.trim();
     final profile = UserProfile(
       uid: id,
       email: '${contact['email'] ?? ''}',
       fullLegalName: '${contact['fullLegalName'] ?? ''}',
       phoneUk: '${contact['phoneUk'] ?? ''}',
       phoneNg: '${contact['phoneNg'] ?? ''}',
-      profilePhotoUrl: '${identity['profilePhotoUrl'] ?? ''}',
+      profilePhotoUrl: photoUrl,
       ukFullAddress: '${identity['ukFullAddress'] ?? ''}',
       ngFullAddress: '${identity['ngFullAddress'] ?? ''}',
       nin: '${identity['nin'] ?? ''}',

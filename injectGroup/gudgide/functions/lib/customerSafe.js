@@ -323,6 +323,8 @@ async function listCustomersSafe(db, actorUid, { limit, cursorCreatedAt }) {
   const snap = await q.get();
   const canContact =
     actor.isSuper || hasPriv(actor.privileges, "customerContactPii");
+  const canIdentity =
+    actor.isSuper || hasPriv(actor.privileges, "customerIdentityPii");
   const rows = [];
   for (const doc of snap.docs) {
     const data = doc.data() || {};
@@ -339,14 +341,19 @@ async function listCustomersSafe(db, actorUid, { limit, cursorCreatedAt }) {
     if (canContact) {
       Object.assign(row, contactLayer(data));
     }
+    // Why: CRM cards show a face next to name/email. Same http(s) URL is already
+    // on publicProfiles for chat — attach here whenever personal details are allowed.
+    if (canContact || canIdentity) {
+      const photo = String(data.profilePhotoUrl || "").trim();
+      if (photo) row.profilePhotoUrl = photo;
+    }
     rows.push(row);
   }
   return {
     ok: true,
     rows,
     canViewContact: canContact,
-    canViewIdentity:
-      actor.isSuper || hasPriv(actor.privileges, "customerIdentityPii"),
+    canViewIdentity: canIdentity,
   };
 }
 
@@ -410,6 +417,12 @@ async function getCustomerSafe(db, actorUid, { userId, reason }) {
       targetUid: uid,
       reason: String(reason || "").trim().slice(0, 500) || null,
     });
+  }
+  // Why: dossier hero + directory reuse row.profilePhotoUrl; keep it on the ops
+  // row whenever contact or identity PII is allowed (same public chat face URL).
+  if (canContact || canIdentity) {
+    const photo = String(data.profilePhotoUrl || "").trim();
+    if (photo) row.profilePhotoUrl = photo;
   }
 
   let journeyDoc = {
