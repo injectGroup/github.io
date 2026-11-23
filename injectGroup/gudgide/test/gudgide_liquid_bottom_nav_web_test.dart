@@ -59,7 +59,8 @@ void main() {
       expect(find.text('Journey'), findsOneWidget);
       expect(find.text('Workspace'), findsOneWidget);
 
-      // Selection pill must read as a vertical rounded-rect, not a circle.
+      // Selection pill is a stadium capsule inside the bar — not a disk and
+      // not a tall portrait oval that breaks the dock silhouette.
       final pill = tester.getSize(
         find
             .descendant(
@@ -68,8 +69,10 @@ void main() {
             )
             .last,
       );
-      expect(pill.height, greaterThan(pill.width));
-      expect(pill.width / pill.height, lessThan(0.82));
+      expect(pill.width, greaterThan(0));
+      expect(pill.height, greaterThan(0));
+      expect(pill.width / pill.height, lessThan(1.35));
+      expect(pill.height / pill.width, lessThan(1.35));
     },
   );
 }

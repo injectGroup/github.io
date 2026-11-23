@@ -24,7 +24,9 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     required this.theme,
     this.visibility = true,
     this.chromaticAberration = 0,
-    this.pillGrowHeight = 22,
+    // Why: large grow turns end-tab selection into a second oval past the
+    // stadium rim (most visible on Admin). Keep a mild lift only.
+    this.pillGrowHeight = 10,
     this.hideLabels = false,
     /// Must stay `1.0` with the sharp Overlay — higher zoom peeks past it.
     this.magnification = 1.0,
@@ -49,7 +51,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
   static double contentBottomClearance(
     BuildContext context, {
     required LiquidGlassTheme theme,
-    double pillGrowHeight = 22,
+    double pillGrowHeight = 10,
   }) {
     return theme.barHeight +
         pillGrowHeight +
@@ -58,6 +60,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom;
   }
 
+  /// Stadium / oval capsule for the long bar (radius ≈ half the short side).
   static easy.LiquidGlassShape _barShape(double cornerRadius) {
     return easy.LiquidGlassShape.continuousRoundedRectangle(
       cornerRadius: cornerRadius,
@@ -72,16 +75,18 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     );
   }
 
-  static easy.LiquidGlassShape _dropletShape(double cornerRadius) {
-    return easy.LiquidGlassShape.squircle(
-      cornerRadius: cornerRadius,
-      clipQuality: easy.LiquidGlassClipQuality.exact,
-      borderWidth: 1.2,
-      lightIntensity: 1.4,
-      lightDirection: 115,
+  /// Apple-style selection capsule. Radius tracks half the short side so the
+  /// pill stays a stadium as it grows — never a fixed squircle that reads as
+  /// a circle when tab cells are narrow (6 destinations including Admin).
+  static easy.LiquidGlassShape _selectionCapsule(double shortSide) {
+    return easy.LiquidGlassShape.continuousRoundedRectangle(
+      cornerRadius: shortSide / 2,
+      borderWidth: 1.0,
+      lightIntensity: 1.3,
+      lightDirection: 80,
       borderType: const easy.OpticalBorder(
-        borderSaturation: 1.8,
-        ambientIntensity: 1.25,
+        borderSaturation: 1.4,
+        ambientIntensity: 1.0,
         borderSolidity: 0.5,
       ),
     );
@@ -109,14 +114,26 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     final barWidth =
         MediaQuery.sizeOf(context).width - (theme.barHorizontalMargin * 2);
 
-    final barShape = _barShape(theme.liquidBarBorderRadius);
-    final dropletShape = _dropletShape(40);
+    // Why: radius = half bar height → true stadium oval (iOS dock), not a
+    // softer continuous corner that reads as a flat rounded rect.
+    final stadiumRadius = theme.barHeight / 2;
+    final barShape = _barShape(
+      math.max(theme.liquidBarBorderRadius, stadiumRadius),
+    );
+    // Approximate selection short side from bar content + mild grow so the
+    // capsule corners stay stadium-shaped (package also height-tracks).
+    final selectionShortSide =
+        (theme.liquidBarContentHeight + pillGrowHeight).clamp(40.0, 72.0);
+    final selectionShape = _selectionCapsule(selectionShortSide);
     final white = theme.glassSurfaceColor;
 
     return easy.LiquidGlassBottomNavBar.withImpeller(
       width: barWidth,
       height: theme.barHeight,
       visibility: visibility,
+      // Why: bottomCenter + equal side margins keeps the capsule horizontally
+      // centered as one floating oval, matching iOS system tab chrome.
+      alignment: Alignment.bottomCenter,
       margin: EdgeInsets.only(
         left: theme.barHorizontalMargin,
         right: theme.barHorizontalMargin,
@@ -140,12 +157,12 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         animated: true,
         show: true,
         growHeight: pillGrowHeight,
-        shape: dropletShape,
+        shape: selectionShape,
         color: isDark
             ? const Color(0x33FFFFFF)
             : white.withValues(alpha: 0.38),
         glassStyle: easy.LiquidGlassStyle(
-          shape: dropletShape,
+          shape: selectionShape,
           appearance: easy.LiquidGlassAppearance(
             color: isDark
                 ? const Color(0x1AFFFFFF)
@@ -164,7 +181,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         // Rest style unused while glass stays mounted; keep a strong fill
         // as fallback if a future package rebuild re-enables cross-fade.
         rest: easy.LiquidGlassStyle(
-          shape: dropletShape,
+          shape: selectionShape,
           appearance: easy.LiquidGlassAppearance(
             color: isDark
                 ? const Color(0x44FFFFFF)
@@ -273,7 +290,10 @@ class _WebFrostedBottomNav extends StatelessWidget {
     final barWidth =
         MediaQuery.sizeOf(context).width - (theme.barHorizontalMargin * 2);
     final totalHeight = theme.barHeight + pillGrowHeight;
-    final barShape = GudgideLiquidBottomNav._barShape(theme.liquidBarBorderRadius);
+    final stadiumRadius = theme.barHeight / 2;
+    final barShape = GudgideLiquidBottomNav._barShape(
+      math.max(theme.liquidBarBorderRadius, stadiumRadius),
+    );
 
     return IgnorePointer(
       ignoring: !visibility,
@@ -293,7 +313,9 @@ class _WebFrostedBottomNav extends StatelessWidget {
                 width: barWidth,
                 height: totalHeight,
                 child: Stack(
-                  alignment: Alignment.center,
+                  // Why: bottom-align the stadium bar; centering floated the
+                  // capsule in the grow band and made the dock read off-oval.
+                  alignment: Alignment.bottomCenter,
                   clipBehavior: Clip.none,
                   children: [
                     // Frosted bar capsule (same lens fallback as Impeller path).
@@ -317,37 +339,33 @@ class _WebFrostedBottomNav extends StatelessWidget {
                         child: const SizedBox.expand(),
                       ),
                     ),
-                    // Selection droplet + icons (pill can grow past the bar).
-                    Positioned.fill(
+                    // Selection capsule + icons — sit on the bar band.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: theme.barHeight,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: LayoutBuilder(
                           builder: (context, constraints) {
                             final cellWidth =
                                 constraints.maxWidth / items.length;
-                            // Why: iOS Impeller droplet is a vertical rounded
-                            // rect / squircle around the glyph cluster — not a
-                            // near-square stadium that reads as a circle.
-                            final pillHeight = (theme.liquidBarContentHeight +
-                                    pillGrowHeight * 0.7)
-                                .clamp(
-                                  theme.activeIndicatorHeight,
-                                  totalHeight - 4,
-                                );
-                            // Narrower than the cell so sides stay flat (icon
-                            // + padding), matching the iOS Journey glass.
+                            // Why: stay inside the bar height so end tabs
+                            // (Chat / Admin) do not paint a second oval past
+                            // the stadium rim. Width hugs the tab cell —
+                            // portrait 0.78×height clamps made a centered disk.
+                            final pillHeight = math.min(
+                              theme.barHeight - 8,
+                              theme.liquidBarContentHeight +
+                                  pillGrowHeight * 0.35,
+                            ).clamp(40.0, theme.barHeight - 6);
                             final pillWidth = math
-                                .min(
-                                  cellWidth - 12,
-                                  theme.iconSize + 22,
-                                )
-                                .clamp(36.0, pillHeight * 0.78);
-                            // Squircle-ish corners — well below half-min so
-                            // the silhouette stays a rounded rect, never a disk.
-                            final cornerRadius = math.min(
-                              18.0,
-                              math.min(pillWidth, pillHeight) * 0.32,
-                            );
+                                .min(cellWidth - 10, theme.iconSize + 28)
+                                .clamp(40.0, cellWidth - 6);
+                            // Full stadium corners (half short side).
+                            final cornerRadius =
+                                math.min(pillWidth, pillHeight) / 2;
 
                             return Stack(
                               alignment: Alignment.center,
