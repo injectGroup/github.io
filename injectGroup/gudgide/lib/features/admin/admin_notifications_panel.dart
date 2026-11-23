@@ -103,8 +103,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                 AppSectionIntro(
                   title: 'Inbox',
                   child: Text(
-                    'You are all caught up. Safety, feedback, deletions, '
-                    'knowledge, and partner activity will appear here.',
+                    'You are all caught up. Signups, payments, safety, '
+                    'feedback, deletions, knowledge, and partner activity '
+                    'will appear here.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
@@ -233,6 +234,12 @@ class _AdminAlertTile extends StatelessWidget {
     }
     if (type.contains('invite') || type.contains('team')) {
       return GudgideIcon.groups;
+    }
+    if (type.contains('signup') || type.contains('register')) {
+      return GudgideIcon.personAdd;
+    }
+    if (type.contains('payment') || type.contains('subscription')) {
+      return GudgideIcon.premium;
     }
     return GudgideIcon.notifications;
   }

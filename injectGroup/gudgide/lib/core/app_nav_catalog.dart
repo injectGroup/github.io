@@ -20,7 +20,7 @@ enum AppNavOpen {
   /// Profile → Help & Support.
   help,
 
-  /// Player Card sheet.
+  /// Progress Card sheet (catalog id stays profile.player_card for deep links).
   playerCard,
 
   /// Workspace → Notes.
@@ -247,10 +247,18 @@ abstract final class AppNavCatalog {
       menu: 'Journey',
       title: 'Journey badges',
       whyItExists:
-          'Badges celebrate milestones you finish on the curriculum (Axis A — “I did it”).',
+          'Badges make your relocation progress visible — they mark milestones you '
+          'finish on the Journey curriculum (Axis A — “I did it”) and, later, how '
+          'you help others in chat (Axis B — “I help others”). Benefits: a clear '
+          'sense of momentum, proof you can pin on your Progress Card, and a path '
+          'toward community trust perks (themes and higher tiers).',
       howToUse:
-          'When you earn badges, they appear under Journey → Badges. Pin favourites '
-          'later on your Player Card.',
+          'Finish Journey stages and verified tasks to earn badges. They appear under '
+          'Journey → Badges. Open Profile → Progress Card, tap the info (i) on Badges, '
+          'and pin up to three favourites so peers see them on your card and in chat.',
+      tip:
+          'Badges are not payments or immigration status — they are progress and '
+          'community trust signals inside gudgide.',
       tabIndex: 2,
     ),
     AppNavEntry(
@@ -378,7 +386,7 @@ abstract final class AppNavCatalog {
           'Profile is your identity hub: photo, name, completion progress, and shortcuts '
           'into Settings, Plan, Help, and dossiers.',
       howToUse:
-          'Open the Profile tab. Tap the photo or Player Card for gamification. Use '
+          'Open the Profile tab. Tap the photo or Progress Card for milestones and badges. Use '
           'Shortcuts for Settings, Plan, Help, and Dossiers.',
       tabIndex: 4,
     ),
@@ -409,13 +417,19 @@ abstract final class AppNavCatalog {
     AppNavEntry(
       id: 'profile.player_card',
       menu: 'Profile',
-      title: 'Player Card',
+      title: 'Progress Card',
       whyItExists:
-          'Player Card shows level, trust, impact, and pinned badges — progress you '
-          'earn by finishing Journey work and helping others.',
+          'Progress Card is your milestone hub: level, trust, impact metrics, and '
+          'pinned badges. It exists so Journey wins and helpful community answers '
+          'stay visible — not buried in a chip list — and so peers can recognise '
+          'trusted members in chat.',
       howToUse:
-          'From Profile, tap your photo or Player Card. Review Impact, pin up to three '
-          'badges, and check tier unlocks.',
+          'From Profile, tap your photo or Progress Card. Review Impact, open the '
+          'badge info (i) for what badges mean, pin up to three badges, and check '
+          'tier unlocks as reputation grows.',
+      tip:
+          'Pin the three badges you are most proud of — they show on your card and '
+          'as a nametag cue in community chat.',
       tabIndex: 4,
       open: AppNavOpen.playerCard,
     ),

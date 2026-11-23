@@ -11,6 +11,7 @@ import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -266,21 +267,100 @@ class _JourneyScreenState extends State<JourneyScreen>
                 onUpgrade: () => PlanScreen.open(context, session),
                 onTaskTap: (task) => _openTask(stage, task, progress),
               ),
-            if (session.badges.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: AppSectionCard(
-                  title: 'Badges',
-                  bottomPadding: 14,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: session.badges
-                        .map((b) => Chip(label: Text(b)))
-                        .toList(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppSectionCard(
+                title: 'Badges',
+                bottomPadding: 14,
+                trailing: IconButton(
+                  tooltip: 'About badges',
+                  onPressed: () {
+                    showDialog<void>(
+                      context: context,
+                      builder: (ctx) {
+                        final textTheme = Theme.of(ctx).textTheme;
+                        return AlertDialog(
+                          title: const Text('What are badges for?'),
+                          content: SingleChildScrollView(
+                            child: Text(
+                              'Badges mark milestones you finish on Journey '
+                              '(“I did it”) and helpful answers peers trust '
+                              '(“I help others”).\n\n'
+                              'Pin favourites on your Progress Card so they '
+                              'show in chat. Ask the guide in Chat about '
+                              '“badges” or “Progress Card” for a walkthrough.',
+                              style: textTheme.bodyMedium?.copyWith(
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Got it'),
+                            ),
+                            FilledButton(
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                PlayerCardSheet.open(
+                                  context,
+                                  session: session,
+                                  photoBytes: session.profilePhotoBytes,
+                                );
+                              },
+                              child: const Text('Open Progress Card'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                  icon: AppIcon(
+                    GudgideIcon.info,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      session.badges.isEmpty
+                          ? 'Earn badges by finishing Journey stages and '
+                              'verified tasks. They track momentum and unlock '
+                              'community trust cues — open Progress Card to pin '
+                              'favourites.'
+                          : 'These are Journey milestones you have earned. '
+                              'Pin favourites on your Progress Card so peers '
+                              'see them in chat.',
+                      style: GudGideChromeText.description(context),
+                    ),
+                    if (session.badges.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: session.badges
+                            .map((b) => Chip(label: Text(b)))
+                            .toList(),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => PlayerCardSheet.open(
+                          context,
+                          session: session,
+                          photoBytes: session.profilePhotoBytes,
+                        ),
+                        child: const Text('Open Progress Card'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+            ),
           ],
         ),
         if (_showConfetti && !reduceMotion)

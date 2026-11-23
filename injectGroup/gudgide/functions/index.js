@@ -2387,6 +2387,21 @@ exports.verifyRegistrationOtp = onCall(
       await deliverOpsEmail(pass, "signup", ops);
     }
 
+    // Why: staff Inbox must surface registrations even when ops email is missed.
+    try {
+      const corridorLabel = String(userData.corridor || "").trim() || "—";
+      await createAdminNotification(db, {
+        type: "signup",
+        title: "New member registered",
+        body: `${firstName || "Member"} verified email · ${pathwayLabel} · corridor ${corridorLabel}`,
+        deepLink: `admin.customer.${uid}`,
+        sourceId: uid,
+        priority: "normal",
+      });
+    } catch (e) {
+      console.warn("admin_notif_signup_failed", e?.message || String(e));
+    }
+
     // Why: waitlist emails that later register should show joinedAt on campaigns.
     if (email) {
       await destinationLaunch
@@ -2806,19 +2821,34 @@ exports.confirmApplePurchase = onCall(
     }
     await userRef.set(patch, { merge: true });
 
-    await db.collection("paymentEvents").add({
+    const appleEmail = String(request.auth.token.email || "").toLowerCase();
+    const paymentDoc = await db.collection("paymentEvents").add({
       userId: uid,
       product: PLUS_PRODUCT_ID,
       status: "apple_iap_confirmed",
       gateway: "apple",
       currency: "",
       amountMinor: 0,
-      email: String(request.auth.token.email || "").toLowerCase(),
+      email: appleEmail,
       originalTransactionId: verified.originalTransactionId || null,
       expiresAtMs: verified.expiresAtMs || null,
       environment: verified.environment || null,
       createdAt: FieldValue.serverTimestamp(),
     });
+
+    // Why: Plus IAP previously skipped both ops email and Admin inbox.
+    try {
+      await createAdminNotification(db, {
+        type: "subscription",
+        title: "Plus subscription confirmed",
+        body: `${appleEmail || uid} · Apple IAP · ${PLUS_PRODUCT_ID}`,
+        deepLink: `admin.customer.${uid}`,
+        sourceId: paymentDoc.id,
+        priority: "high",
+      });
+    } catch (e) {
+      console.warn("admin_notif_subscription_failed", e?.message || String(e));
+    }
 
     return {
       ok: true,
@@ -2851,7 +2881,7 @@ exports.reportPaymentEvent = onCall(
       .trim()
       .toLowerCase();
 
-    await db.collection("paymentEvents").add({
+    const paymentDoc = await db.collection("paymentEvents").add({
       userId: uid,
       product,
       status,
@@ -2903,6 +2933,24 @@ exports.reportPaymentEvent = onCall(
         const opsMeta = await deliverOpsEmail(pass, "payment", ops);
         opsReported = opsMeta.sent;
       }
+    }
+
+    // Why: Admin Inbox should mirror payment lifecycle, not email-only.
+    try {
+      const amountLabel =
+        currency && amountMinor
+          ? `${currency.toUpperCase()} ${(amountMinor / 100).toFixed(2)}`
+          : "amount n/a";
+      await createAdminNotification(db, {
+        type: "payment",
+        title: "Payment recorded",
+        body: `${email || uid} · ${product} · ${status}${gateway ? ` · ${gateway}` : ""} · ${amountLabel}`,
+        deepLink: `admin.customer.${uid}`,
+        sourceId: paymentDoc.id,
+        priority: "high",
+      });
+    } catch (e) {
+      console.warn("admin_notif_payment_failed", e?.message || String(e));
     }
 
     return {

@@ -111,8 +111,11 @@ const SECTIONS = [
     id: "journey.badges",
     menu: "Journey",
     title: "Journey badges",
-    whyItExists: "Badges celebrate curriculum milestones (Axis A).",
-    howToUse: "Earned badges appear under Journey → Badges; pin favourites on Player Card.",
+    whyItExists:
+      "Badges make relocation progress visible — Journey milestones (Axis A, “I did it”) and later helpful answers in chat (Axis B, “I help others”). Benefits: momentum, pin-able proof on your Progress Card, and a path to community trust perks.",
+    howToUse:
+      "Finish Journey stages and verified tasks. Badges appear under Journey → Badges. Open Profile → Progress Card, tap the info (i) on Badges, and pin up to three favourites for your card and chat nametag.",
+    tip: "Badges are progress and trust signals inside gudgide — not payments or immigration status.",
   },
   {
     id: "journey.dossier",
@@ -205,9 +208,12 @@ const SECTIONS = [
   {
     id: "profile.player_card",
     menu: "Profile",
-    title: "Player Card",
-    whyItExists: "Level, trust, impact, and pinned badges.",
-    howToUse: "Tap photo or Player Card on Profile; pin up to three badges.",
+    title: "Progress Card",
+    whyItExists:
+      "Progress Card is your milestone hub: level, trust, impact, and pinned badges — so Journey wins and helpful community answers stay visible to you and peers.",
+    howToUse:
+      "From Profile, tap your photo or Progress Card. Use the badge info (i), pin up to three badges, and check tier unlocks as reputation grows.",
+    tip: "Pinned badges show on your card and as a nametag cue in community chat.",
   },
   {
     id: "profile.shortcuts",

@@ -32,6 +32,24 @@ class CustomersDirectoryPanel extends StatefulWidget {
       _CustomersDirectoryPanelState();
 }
 
+enum _CustomerClassFilter {
+  all,
+  subscribed,
+  free,
+  emailVerified,
+  emailUnverified,
+  banned,
+  corridorNg,
+  corridorUk,
+  identityComplete,
+  identityIncomplete,
+  hasStrikes,
+  accountActive,
+  accountOther,
+}
+
+enum _CustomerViewMode { grid, list }
+
 class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
   late final CustomerDirectoryService _service =
       widget.service ?? CustomerDirectoryService();
@@ -39,6 +57,8 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
       widget.memberDirectory ?? AdminMemberDirectory();
   final _search = TextEditingController();
   String? _openedDeepLinkUid;
+  _CustomerClassFilter _classFilter = _CustomerClassFilter.all;
+  _CustomerViewMode _viewMode = _CustomerViewMode.grid;
   late Future<_CustomerCompanyStats> _statsFuture;
   /// Why: stable Future so search/filter rebuilds do not re-hit listCustomersSafe
   /// or recreate a single-subscription stream under StreamBuilder.
@@ -128,18 +148,77 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
     String query,
     bool canPii,
   ) {
-    if (query.isEmpty) return rows;
-    return rows.where((r) {
-      if (canPii) {
-        return r.email.contains(query) ||
-            r.fullLegalName.toLowerCase().contains(query) ||
-            r.opaqueCode().toLowerCase().contains(query);
-      }
-      return r.opaqueCode().toLowerCase().contains(query) ||
-          r.corridor.contains(query) ||
-          r.planTier.contains(query);
-    }).toList();
+    Iterable<CustomerDirectoryRow> out = rows;
+    out = out.where(_matchesClassFilter);
+    if (query.isNotEmpty) {
+      out = out.where((r) {
+        if (canPii) {
+          return r.email.contains(query) ||
+              r.fullLegalName.toLowerCase().contains(query) ||
+              r.opaqueCode().toLowerCase().contains(query) ||
+              r.pathway.toLowerCase().contains(query) ||
+              r.corridor.contains(query) ||
+              r.planTier.contains(query) ||
+              r.accountStatus.toLowerCase().contains(query);
+        }
+        return r.opaqueCode().toLowerCase().contains(query) ||
+            r.corridor.contains(query) ||
+            r.planTier.contains(query) ||
+            r.pathway.toLowerCase().contains(query) ||
+            r.accountStatus.toLowerCase().contains(query);
+      });
+    }
+    return out.toList();
   }
+
+  bool _matchesClassFilter(CustomerDirectoryRow r) {
+    switch (_classFilter) {
+      case _CustomerClassFilter.all:
+        return true;
+      case _CustomerClassFilter.subscribed:
+        return r.planTier == 'plus';
+      case _CustomerClassFilter.free:
+        return r.planTier != 'plus';
+      case _CustomerClassFilter.emailVerified:
+        return r.emailVerified;
+      case _CustomerClassFilter.emailUnverified:
+        return !r.emailVerified;
+      case _CustomerClassFilter.banned:
+        return r.banned;
+      case _CustomerClassFilter.corridorNg:
+        return r.corridor == 'ng' || r.corridor == 'nigeria';
+      case _CustomerClassFilter.corridorUk:
+        return r.corridor == 'uk' || r.corridor == 'gb';
+      case _CustomerClassFilter.identityComplete:
+        return r.identityLevel >= 100;
+      case _CustomerClassFilter.identityIncomplete:
+        return r.identityLevel < 100;
+      case _CustomerClassFilter.hasStrikes:
+        return r.banStrikes > 0;
+      case _CustomerClassFilter.accountActive:
+        final s = r.accountStatus.trim().toLowerCase();
+        return s.isEmpty || s == 'active';
+      case _CustomerClassFilter.accountOther:
+        final s = r.accountStatus.trim().toLowerCase();
+        return s.isNotEmpty && s != 'active';
+    }
+  }
+
+  String _classFilterLabel(_CustomerClassFilter f) => switch (f) {
+        _CustomerClassFilter.all => 'All members',
+        _CustomerClassFilter.subscribed => 'Subscribed (Plus)',
+        _CustomerClassFilter.free => 'Free plan',
+        _CustomerClassFilter.emailVerified => 'Email verified',
+        _CustomerClassFilter.emailUnverified => 'Email unverified',
+        _CustomerClassFilter.banned => 'Banned',
+        _CustomerClassFilter.corridorNg => 'Corridor · Nigeria',
+        _CustomerClassFilter.corridorUk => 'Corridor · UK',
+        _CustomerClassFilter.identityComplete => 'Identity complete',
+        _CustomerClassFilter.identityIncomplete => 'Identity incomplete',
+        _CustomerClassFilter.hasStrikes => 'Has strikes',
+        _CustomerClassFilter.accountActive => 'Account active',
+        _CustomerClassFilter.accountOther => 'Account other status',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -257,26 +336,70 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
             canViewPersonalDetails: canPii,
           ),
           AppSectionCard(
-            title: canPii ? 'Find by email' : 'Find (super-admin email only)',
-            child: Row(
+            title: canPii ? 'Find & filter' : 'Find & filter (ops-safe)',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _search,
-                    decoration: InputDecoration(
-                      hintText: canPii
-                          ? 'email, name, or member code'
-                          : 'Filter by code, corridor, or plan',
-                      prefixIcon: const AppIcon(GudgideIcon.search),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _search,
+                        decoration: InputDecoration(
+                          hintText: canPii
+                              ? 'email, name, or member code'
+                              : 'Filter by code, corridor, or plan',
+                          prefixIcon: const AppIcon(GudgideIcon.search),
+                        ),
+                        onSubmitted: (_) => _runEmailOpen(),
+                        onChanged: (_) => setState(() {}),
+                      ),
                     ),
-                    onSubmitted: (_) => _runEmailOpen(),
-                    onChanged: (_) => setState(() {}),
-                  ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: canPii ? _runEmailOpen : null,
+                      child: const Text('Open'),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: canPii ? _runEmailOpen : null,
-                  child: const Text('Open'),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<_CustomerClassFilter>(
+                  value: _classFilter,
+                  decoration: const InputDecoration(
+                    labelText: 'Member class',
+                    isDense: true,
+                  ),
+                  items: [
+                    for (final f in _CustomerClassFilter.values)
+                      DropdownMenuItem(
+                        value: f,
+                        child: Text(_classFilterLabel(f)),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _classFilter = v);
+                  },
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<_CustomerViewMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: _CustomerViewMode.grid,
+                      label: Text('Grid'),
+                      icon: AppIcon(GudgideIcon.layers, size: 18),
+                    ),
+                    ButtonSegment(
+                      value: _CustomerViewMode.list,
+                      label: Text('List'),
+                      icon: AppIcon(GudgideIcon.menu, size: 18),
+                    ),
+                  ],
+                  selected: {_viewMode},
+                  onSelectionChanged: (s) {
+                    if (s.isEmpty) return;
+                    setState(() => _viewMode = s.first);
+                  },
                 ),
               ],
             ),
@@ -317,11 +440,30 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                   ),
                 );
               }
+              if (_viewMode == _CustomerViewMode.list) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    children: [
+                      for (final row in rows) ...[
+                        _CustomerListTile(
+                          row: row,
+                          canViewPersonalDetails: canPii,
+                          onTap: () => _openProfile(row.uid),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
+                  ),
+                );
+              }
+              // Why: two vertical contact cards side-by-side from ~340px up
+              // (phone landscape / large phones); single column only when cramped.
               return LayoutBuilder(
                 builder: (context, constraints) {
-                  final gap = 12.0;
-                  final wide = constraints.maxWidth >= 640;
-                  final cardWidth = wide
+                  final gap = 10.0;
+                  final twoUp = constraints.maxWidth >= 340;
+                  final cardWidth = twoUp
                       ? (constraints.maxWidth - gap) / 2
                       : constraints.maxWidth;
                   return Padding(
@@ -471,7 +613,7 @@ class _MiniRing extends StatelessWidget {
   }
 }
 
-/// Summary card — key details only; tap opens full [CustomerProfileScreen].
+/// Vertical contact card — avatar on top so two fit side-by-side on phones.
 class _CustomerSummaryCard extends StatelessWidget {
   const _CustomerSummaryCard({
     required this.row,
@@ -507,7 +649,6 @@ class _CustomerSummaryCard extends StatelessWidget {
     final statusLabel =
         row.accountStatus.isEmpty ? 'active' : row.accountStatus;
     final identity = row.identityLevel.clamp(0, 100);
-    final identityFrac = identity / 100.0;
 
     return Material(
       color: scheme.surfaceContainerLowest,
@@ -521,61 +662,47 @@ class _CustomerSummaryCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  canViewPersonalDetails
-                      ? ProfilePhotoAvatar(
-                          photoUrl: row.profilePhotoUrl,
-                          radius: 24,
-                        )
-                      : CircleAvatar(
-                          radius: 24,
-                          backgroundColor: scheme.surfaceContainerHighest,
-                          child: AppIcon(
-                            GudgideIcon.groups,
-                            size: 20,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
+              canViewPersonalDetails
+                  ? ProfilePhotoAvatar(
+                      photoUrl: row.profilePhotoUrl,
+                      radius: 28,
+                    )
+                  : CircleAvatar(
+                      radius: 28,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      child: AppIcon(
+                        GudgideIcon.groups,
+                        size: 22,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  AppIcon(
-                    GudgideIcon.chevronRight,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ],
+              const SizedBox(height: 10),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
@@ -585,25 +712,24 @@ class _CustomerSummaryCard extends StatelessWidget {
                       emphasize: planLabel == 'Plus',
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: _KeyMetric(
                       label: 'Corridor',
                       value: corridorLabel,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _KeyMetric(
-                      label: 'Identity',
-                      value: '$identity%',
-                      progress: identityFrac,
-                    ),
-                  ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              _KeyMetric(
+                label: 'Identity',
+                value: '$identity%',
+                progress: identity / 100.0,
               ),
               const SizedBox(height: 10),
               Wrap(
+                alignment: WrapAlignment.center,
                 spacing: 6,
                 runSpacing: 6,
                 children: [
@@ -620,6 +746,107 @@ class _CustomerSummaryCard extends StatelessWidget {
                       color: scheme.error,
                     ),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dense horizontal row for List view mode.
+class _CustomerListTile extends StatelessWidget {
+  const _CustomerListTile({
+    required this.row,
+    required this.canViewPersonalDetails,
+    required this.onTap,
+  });
+
+  final CustomerDirectoryRow row;
+  final bool canViewPersonalDetails;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final title = CustomerDisplay.title(
+      canViewPersonalDetails: canViewPersonalDetails,
+      uid: row.uid,
+      fullLegalName: row.fullLegalName,
+      email: row.email,
+    );
+    final planLabel = row.planTier == 'plus' ? 'Plus' : 'Free';
+    final corridorLabel =
+        row.corridor.isEmpty ? '—' : row.corridor.toUpperCase();
+    final meta = [
+      planLabel,
+      corridorLabel,
+      if (row.emailVerified) 'Verified',
+      if (row.banned) 'Banned',
+      '${row.identityLevel}% ID',
+      row.opaqueCode(),
+    ].join(' · ');
+
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              canViewPersonalDetails
+                  ? ProfilePhotoAvatar(
+                      photoUrl: row.profilePhotoUrl,
+                      radius: 22,
+                    )
+                  : CircleAvatar(
+                      radius: 22,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      child: AppIcon(
+                        GudgideIcon.groups,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AppIcon(
+                GudgideIcon.chevronRight,
+                color: scheme.onSurfaceVariant,
               ),
             ],
           ),

@@ -82,6 +82,38 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
 
   void _close() => Navigator.of(context).maybePop();
 
+  /// Why: badges are easy to ignore without a one-tap “what is this for?” hint.
+  Future<void> _showBadgesHint(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        return AlertDialog(
+          title: const Text('What are badges for?'),
+          content: SingleChildScrollView(
+            child: Text(
+              'Badges mark real progress on your relocation path and how you '
+              'help others in the community.\n\n'
+              '• Journey badges — earned when you finish curriculum milestones '
+              '(“I did it”).\n'
+              '• Reputation badges — earned when peers and AI verify helpful '
+              'answers (“I help others”).\n\n'
+              'Pin up to three so they show on your Progress Card and in chat. '
+              'Higher reputation unlocks themes and community perks.',
+              style: textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Got it'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -115,7 +147,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppSheetHeader(
-                title: 'Player Card',
+                title: 'Progress Card',
                 subtitle: 'Journey milestones & community reputation',
                 onBack: _close,
               ),
@@ -213,6 +245,7 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                         title: 'Pinned badges',
                         subtitle:
                             '${_pinned.length}/3 · other members see these on your card',
+                        onInfo: () => _showBadgesHint(context),
                       ),
                       const SizedBox(height: 10),
                       _PinnedShelf(pinned: pinnedDefs, onUnpin: _togglePin),
@@ -321,7 +354,9 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                       const SizedBox(height: 22),
                       _SectionLabel(
                         title: 'Badge shelf',
-                        subtitle: 'Journey = “I did it”. Reputation = “I help others”.',
+                        subtitle:
+                            'Journey = “I did it”. Reputation = “I help others”.',
+                        onInfo: () => _showBadgesHint(context),
                       ),
                       const SizedBox(height: 10),
                       if (badges.isEmpty)
@@ -889,10 +924,15 @@ class _StreakBanner extends StatelessWidget {
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.title, required this.subtitle});
+  const _SectionLabel({
+    required this.title,
+    required this.subtitle,
+    this.onInfo,
+  });
 
   final String title;
   final String subtitle;
+  final VoidCallback? onInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -901,11 +941,29 @@ class _SectionLabel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (onInfo != null)
+              IconButton(
+                tooltip: 'About badges',
+                onPressed: onInfo,
+                visualDensity: VisualDensity.compact,
+                icon: AppIcon(
+                  GudgideIcon.info,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 2),
         Text(
           subtitle,
           style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),

@@ -1214,7 +1214,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Avatar tap: own messages open the editable Player Card; another member's
+  /// Avatar tap: own messages open the editable Progress Card; another member's
   /// open a read-only card from their message nametag. AI/system lines and
   /// messages without a nametag have no card.
   VoidCallback? _cardOpener(RoomMessage m, String? uid) {

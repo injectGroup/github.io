@@ -327,7 +327,7 @@ class _EngagementDetail extends StatelessWidget {
       child: Text(
         'Counted ${snapshot.chatMessages} message(s) authored by this staff '
         'account in community rooms (capped sample). Helpful / verified peer '
-        'signals stay on the member Player Card.',
+        'signals stay on the member Progress Card.',
       ),
     );
   }

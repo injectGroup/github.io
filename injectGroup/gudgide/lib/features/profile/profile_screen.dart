@@ -182,8 +182,8 @@ class ProfileScreen extends StatelessWidget {
                       _WorkCardData(
                         title: 'Badges',
                         subtitle: badgeCount == 0
-                            ? 'None pinned yet'
-                            : '$badgeCount earned / pinned',
+                            ? 'Milestones & Progress Card'
+                            : '$badgeCount earned · Progress Card',
                         icon: GudgideIcon.badge,
                         onTap: () => PlayerCardSheet.open(
                           context,
@@ -998,7 +998,7 @@ class _ProfileHero extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: const StadiumBorder(),
                       ),
-                      child: const Text('Player Card'),
+                      child: const Text('Progress Card'),
                     ),
                   ),
                   const SizedBox(width: 12),
