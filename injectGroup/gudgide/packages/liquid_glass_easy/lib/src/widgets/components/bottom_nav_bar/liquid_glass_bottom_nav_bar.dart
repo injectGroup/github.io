@@ -188,12 +188,17 @@ class LiquidGlassBottomNavBar extends StatelessWidget {
 
   /// Geometry derived from this bar's size/margins, used by the animated
   /// glass variant.
+  ///
+  /// Why: [pillExtraHeight] must follow [LiquidGlassNavPillStyle.growHeight].
+  /// Leaving the layout default (36) makes jelly / fallback extras taller than
+  /// the stadium bar even when the caller asked for little or no grow.
   LiquidGlassBottomNavBarLayout get navLayout => LiquidGlassBottomNavBarLayout(
         itemCount: items.length,
         width: width,
         height: height,
         bottomMargin: margin.bottom,
         padding: itemPadding,
+        pillExtraHeight: pillStyle.growHeight,
       );
 
   /// Whether [glassPill] resolves to the glass-refracting morphing pill

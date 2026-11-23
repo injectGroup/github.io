@@ -368,8 +368,9 @@ class _AppShellState extends State<AppShell> {
         // barOuterPaddingBottom; we zero padding for the overlay and keep a
         // tight intentional gap instead of the full home-indicator band.
         final homeIndicator = MediaQuery.viewPaddingOf(context).bottom;
-        // Why: large grow overhangs end tabs as a second oval; mild lift only.
-        const pillGrowHeight = 10.0;
+        // Why: any grow past 0 makes the morph glass taller than the stadium
+        // and reads as a broken vertical blob on Chat / Admin.
+        const pillGrowHeight = 0.0;
         final barBottomGap = homeIndicator > 0 ? 10.0 : 12.0;
         final glassTheme = LiquidGlassTheme.of(context).copyWith(
           activeColor: GudGideColors.primary,

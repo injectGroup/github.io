@@ -59,8 +59,8 @@ void main() {
       expect(find.text('Journey'), findsOneWidget);
       expect(find.text('Workspace'), findsOneWidget);
 
-      // Selection pill is a stadium capsule inside the bar — not a disk and
-      // not a tall portrait oval that breaks the dock silhouette.
+      // Selection fills the tab cell as a stadium inside the bar — never a
+      // tall portrait blob past the capsule rim.
       final pill = tester.getSize(
         find
             .descendant(
@@ -71,8 +71,10 @@ void main() {
       );
       expect(pill.width, greaterThan(0));
       expect(pill.height, greaterThan(0));
-      expect(pill.width / pill.height, lessThan(1.35));
-      expect(pill.height / pill.width, lessThan(1.35));
+      // Inside-bar selection: not taller than the 64px bar.
+      expect(pill.height, lessThanOrEqualTo(64));
+      // Prefer width ≥ height (horizontal oval / soft fill), allow square.
+      expect(pill.height / pill.width, lessThanOrEqualTo(1.05));
     },
   );
 }

@@ -13,9 +13,9 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 ///
 /// On Flutter web / Skia (`ImageFilter.isShaderFilterSupported == false`),
 /// Impeller refraction is unavailable — [withImpeller] would fall back to a
-/// flat tint that blends into the bar. This widget instead paints a tall
-/// frosted [BackdropFilter] selection capsule so the active tab still reads
-/// like the iOS glass droplet.
+/// flat tint that blends into the bar. This widget instead paints a frosted
+/// [BackdropFilter] selection capsule that fills the active tab cell inside
+/// the stadium bar (same silhouette as the Impeller path).
 class GudgideLiquidBottomNav extends StatelessWidget {
   const GudgideLiquidBottomNav({
     required this.items,
@@ -24,9 +24,9 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     required this.theme,
     this.visibility = true,
     this.chromaticAberration = 0,
-    // Why: large grow turns end-tab selection into a second oval past the
-    // stadium rim (most visible on Admin). Keep a mild lift only.
-    this.pillGrowHeight = 10,
+    // Why: grow > 0 makes the morph glass taller than the stadium — Chat
+    // reads as a broken vertical squircle past the rim. Keep at 0.
+    this.pillGrowHeight = 0,
     this.hideLabels = false,
     /// Must stay `1.0` with the sharp Overlay — higher zoom peeks past it.
     this.magnification = 1.0,
@@ -51,7 +51,7 @@ class GudgideLiquidBottomNav extends StatelessWidget {
   static double contentBottomClearance(
     BuildContext context, {
     required LiquidGlassTheme theme,
-    double pillGrowHeight = 10,
+    double pillGrowHeight = 0,
   }) {
     return theme.barHeight +
         pillGrowHeight +
@@ -71,23 +71,6 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         borderSaturation: 1.05,
         ambientIntensity: 0.8,
         borderSolidity: 0.3,
-      ),
-    );
-  }
-
-  /// Apple-style selection capsule. Radius tracks half the short side so the
-  /// pill stays a stadium as it grows — never a fixed squircle that reads as
-  /// a circle when tab cells are narrow (6 destinations including Admin).
-  static easy.LiquidGlassShape _selectionCapsule(double shortSide) {
-    return easy.LiquidGlassShape.continuousRoundedRectangle(
-      cornerRadius: shortSide / 2,
-      borderWidth: 1.0,
-      lightIntensity: 1.3,
-      lightDirection: 80,
-      borderType: const easy.OpticalBorder(
-        borderSaturation: 1.4,
-        ambientIntensity: 1.0,
-        borderSolidity: 0.5,
       ),
     );
   }
@@ -114,17 +97,11 @@ class GudgideLiquidBottomNav extends StatelessWidget {
     final barWidth =
         MediaQuery.sizeOf(context).width - (theme.barHorizontalMargin * 2);
 
-    // Why: radius = half bar height → true stadium oval (iOS dock), not a
-    // softer continuous corner that reads as a flat rounded rect.
+    // Why: radius = half bar height → true stadium oval (iOS dock).
     final stadiumRadius = theme.barHeight / 2;
     final barShape = _barShape(
       math.max(theme.liquidBarBorderRadius, stadiumRadius),
     );
-    // Approximate selection short side from bar content + mild grow so the
-    // capsule corners stay stadium-shaped (package also height-tracks).
-    final selectionShortSide =
-        (theme.liquidBarContentHeight + pillGrowHeight).clamp(40.0, 72.0);
-    final selectionShape = _selectionCapsule(selectionShortSide);
     final white = theme.glassSurfaceColor;
 
     return easy.LiquidGlassBottomNavBar.withImpeller(
@@ -134,6 +111,8 @@ class GudgideLiquidBottomNav extends StatelessWidget {
       // Why: bottomCenter + equal side margins keeps the capsule horizontally
       // centered as one floating oval, matching iOS system tab chrome.
       alignment: Alignment.bottomCenter,
+      // Tight inset so the selection cell nearly fills the stadium height.
+      itemPadding: 4,
       margin: EdgeInsets.only(
         left: theme.barHorizontalMargin,
         right: theme.barHorizontalMargin,
@@ -157,12 +136,13 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         animated: true,
         show: true,
         growHeight: pillGrowHeight,
-        shape: selectionShape,
+        // Why: omit shape — package height-tracks an Apple capsule
+        // (cornerRadius = pillH/2) so the glass fills the tab cell as an
+        // oval stadium instead of a fixed squircle blob.
         color: isDark
             ? const Color(0x33FFFFFF)
             : white.withValues(alpha: 0.38),
         glassStyle: easy.LiquidGlassStyle(
-          shape: selectionShape,
           appearance: easy.LiquidGlassAppearance(
             color: isDark
                 ? const Color(0x1AFFFFFF)
@@ -181,7 +161,6 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         // Rest style unused while glass stays mounted; keep a strong fill
         // as fallback if a future package rebuild re-enables cross-fade.
         rest: easy.LiquidGlassStyle(
-          shape: selectionShape,
           appearance: easy.LiquidGlassAppearance(
             color: isDark
                 ? const Color(0x44FFFFFF)
@@ -191,16 +170,18 @@ class GudgideLiquidBottomNav extends StatelessWidget {
         ),
         travelStiffness: 220,
         travelDamping: 26,
+        // Why: vertical jelly squash grew the Chat glass past the bar rim
+        // into a tall squarish oval. Stretch horizontally only.
         jelly: const easy.LiquidGlassJellyConfig(
           style: easy.LiquidGlassJellyStyle.squashStretch,
           stiffness: 200,
-          damping: 11,
+          damping: 14,
           maxVelocity: 8,
           velocityClamp: 75,
-          stretchWidth: 24,
-          squashHeight: 14,
+          stretchWidth: 12,
+          squashHeight: 0,
           anchorBias: -1.0,
-          recoilScale: 3.6,
+          recoilScale: 1.2,
           recoilAnchor: 1.0,
           directionTau: 0.38,
         ),
@@ -258,10 +239,8 @@ class GudgideLiquidBottomNav extends StatelessWidget {
   }
 }
 
-/// Web / Skia menubar: frosted bar + tall frosted selection capsule.
-///
-/// Matches the Impeller overlay layout (full-screen [Stack], bar at bottom)
-/// so [AppShell] clearance and coach-tour holes stay valid.
+/// Web / Skia menubar: frosted stadium bar + selection glass that fills the
+/// active tab cell (inside the bar — never taller than the capsule).
 class _WebFrostedBottomNav extends StatelessWidget {
   const _WebFrostedBottomNav({
     required this.items,
@@ -289,7 +268,7 @@ class _WebFrostedBottomNav extends StatelessWidget {
     final safeIndex = currentIndex.clamp(0, items.length - 1);
     final barWidth =
         MediaQuery.sizeOf(context).width - (theme.barHorizontalMargin * 2);
-    final totalHeight = theme.barHeight + pillGrowHeight;
+    final totalHeight = theme.barHeight + math.max(0.0, pillGrowHeight);
     final stadiumRadius = theme.barHeight / 2;
     final barShape = GudgideLiquidBottomNav._barShape(
       math.max(theme.liquidBarBorderRadius, stadiumRadius),
@@ -313,10 +292,8 @@ class _WebFrostedBottomNav extends StatelessWidget {
                 width: barWidth,
                 height: totalHeight,
                 child: Stack(
-                  // Why: bottom-align the stadium bar; centering floated the
-                  // capsule in the grow band and made the dock read off-oval.
                   alignment: Alignment.bottomCenter,
-                  clipBehavior: Clip.none,
+                  clipBehavior: Clip.hardEdge,
                   children: [
                     // Frosted bar capsule (same lens fallback as Impeller path).
                     SizedBox(
@@ -339,31 +316,26 @@ class _WebFrostedBottomNav extends StatelessWidget {
                         child: const SizedBox.expand(),
                       ),
                     ),
-                    // Selection capsule + icons — sit on the bar band.
+                    // Selection fills the active tab cell inside the bar.
                     Positioned(
                       left: 0,
                       right: 0,
                       bottom: 0,
                       height: theme.barHeight,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.all(4),
                         child: LayoutBuilder(
                           builder: (context, constraints) {
                             final cellWidth =
                                 constraints.maxWidth / items.length;
-                            // Why: stay inside the bar height so end tabs
-                            // (Chat / Admin) do not paint a second oval past
-                            // the stadium rim. Width hugs the tab cell —
-                            // portrait 0.78×height clamps made a centered disk.
-                            final pillHeight = math.min(
-                              theme.barHeight - 8,
-                              theme.liquidBarContentHeight +
-                                  pillGrowHeight * 0.35,
-                            ).clamp(40.0, theme.barHeight - 6);
-                            final pillWidth = math
-                                .min(cellWidth - 10, theme.iconSize + 28)
-                                .clamp(40.0, cellWidth - 6);
-                            // Full stadium corners (half short side).
+                            // Why: fill the Chat (etc.) slot as a horizontal
+                            // stadium oval inside the bar — width ≈ cell,
+                            // height ≈ bar content, corners = half short side.
+                            final pillHeight = constraints.maxHeight;
+                            final pillWidth = (cellWidth - 4).clamp(
+                              36.0,
+                              cellWidth,
+                            );
                             final cornerRadius =
                                 math.min(pillWidth, pillHeight) / 2;
 
@@ -422,8 +394,7 @@ class _WebFrostedBottomNav extends StatelessWidget {
   }
 }
 
-/// Tall frosted capsule behind the active tab (web stand-in for Impeller
-/// refractive droplet).
+/// Frosted stadium capsule behind the active tab (web stand-in for Impeller).
 class _FrostedSelectionPill extends StatelessWidget {
   const _FrostedSelectionPill({
     required this.width,
