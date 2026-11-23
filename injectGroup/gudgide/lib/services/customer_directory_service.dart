@@ -122,11 +122,6 @@ class CustomerDirectoryService {
     return rows;
   }
 
-  /// Pull-to-refresh friendly stream wrapper (polls once per listen).
-  Stream<List<CustomerDirectoryRow>> watchDirectory({int limit = 40}) async* {
-    yield await listDirectory(limit: limit);
-  }
-
   Future<CustomerDirectoryRow?> byUid(String uid) async {
     final stats = await loadServiceStats(uid);
     return stats?.row;

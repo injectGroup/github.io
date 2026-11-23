@@ -10,7 +10,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 
-/// Admin Customers directory — company stats + tappable member rows.
+/// Admin Customers directory — company stats + tappable summary cards.
 class CustomersDirectoryPanel extends StatefulWidget {
   const CustomersDirectoryPanel({
     super.key,
@@ -40,11 +40,15 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
   final _search = TextEditingController();
   String? _openedDeepLinkUid;
   late Future<_CustomerCompanyStats> _statsFuture;
+  /// Why: stable Future so search/filter rebuilds do not re-hit listCustomersSafe
+  /// or recreate a single-subscription stream under StreamBuilder.
+  late Future<List<CustomerDirectoryRow>> _directoryFuture;
 
   @override
   void initState() {
     super.initState();
     _statsFuture = _loadStats();
+    _directoryFuture = _service.listDirectory(limit: 50);
     final openUid = widget.initialOpenUid?.trim();
     if (openUid != null && openUid.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -74,8 +78,11 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _statsFuture = _loadStats());
-    await _statsFuture;
+    setState(() {
+      _statsFuture = _loadStats();
+      _directoryFuture = _service.listDirectory(limit: 50);
+    });
+    await Future.wait([_statsFuture, _directoryFuture]);
   }
 
   void _openProfile(String uid) {
@@ -87,7 +94,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
     );
   }
 
-  Future<void> _runSearch() async {
+  Future<void> _runEmailOpen() async {
     final q = _search.text.trim();
     if (q.isEmpty) return;
     if (!widget.canViewPersonalDetails) {
@@ -101,6 +108,10 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
       );
       return;
     }
+    if (!q.contains('@')) {
+      // Local filter only — no callable when browsing by code/name.
+      return;
+    }
     final row = await _service.byEmail(q);
     if (!mounted) return;
     if (row == null) {
@@ -112,10 +123,27 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
     _openProfile(row.uid);
   }
 
+  List<CustomerDirectoryRow> _filterRows(
+    List<CustomerDirectoryRow> rows,
+    String query,
+    bool canPii,
+  ) {
+    if (query.isEmpty) return rows;
+    return rows.where((r) {
+      if (canPii) {
+        return r.email.contains(query) ||
+            r.fullLegalName.toLowerCase().contains(query) ||
+            r.opaqueCode().toLowerCase().contains(query);
+      }
+      return r.opaqueCode().toLowerCase().contains(query) ||
+          r.corridor.contains(query) ||
+          r.planTier.contains(query);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final canPii = widget.canViewPersonalDetails;
-    final query = _search.text.trim().toLowerCase();
     final scheme = Theme.of(context).colorScheme;
 
     return RefreshIndicator(
@@ -140,8 +168,8 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
             builder: (context, snap) {
               final s = snap.data;
               if (s == null) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+                return const SizedBox(
+                  height: 72,
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
@@ -235,70 +263,88 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                 Expanded(
                   child: TextField(
                     controller: _search,
-                    enabled: canPii,
                     decoration: InputDecoration(
                       hintText: canPii
-                          ? 'customer@email.com'
-                          : 'Staff: browse list · no email search',
+                          ? 'email, name, or member code'
+                          : 'Filter by code, corridor, or plan',
                       prefixIcon: const AppIcon(GudgideIcon.search),
                     ),
-                    onSubmitted: (_) => _runSearch(),
+                    onSubmitted: (_) => _runEmailOpen(),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  onPressed: canPii ? _runSearch : null,
+                  onPressed: canPii ? _runEmailOpen : null,
                   child: const Text('Open'),
                 ),
               ],
             ),
           ),
-          AppSectionCard(
-            title: 'Customer list',
-            bottomPadding: 10,
-            child: StreamBuilder<List<CustomerDirectoryRow>>(
-              stream: _service.watchDirectory(limit: 50),
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return Text('Could not load customers: ${snap.error}');
-                }
-                if (!snap.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                var rows = snap.data!;
-                if (query.isNotEmpty) {
-                  rows = rows.where((r) {
-                    if (canPii) {
-                      return r.email.contains(query) ||
-                          r.fullLegalName.toLowerCase().contains(query) ||
-                          r.opaqueCode().toLowerCase().contains(query);
-                    }
-                    return r.opaqueCode().toLowerCase().contains(query) ||
-                        r.corridor.contains(query) ||
-                        r.planTier.contains(query);
-                  }).toList();
-                }
-                if (rows.isEmpty) {
-                  return const Text('No customers match');
-                }
-                return Column(
-                  children: [
-                    for (var i = 0; i < rows.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      _CustomerListRow(
-                        row: rows[i],
-                        canViewPersonalDetails: canPii,
-                        onTap: () => _openProfile(rows[i].uid),
-                      ),
-                    ],
-                  ],
+          // Why: title on scaffold + individual summary cards (not one mega
+          // AppSectionCard) so the list cannot paint an infinitely tall box.
+          Text(
+            'Customers',
+            style: GudGideChromeText.sectionTitle(context),
+          ),
+          const SizedBox(height: 8),
+          FutureBuilder<List<CustomerDirectoryRow>>(
+            future: _directoryFuture,
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'Could not load customers: ${snap.error}',
+                    style: TextStyle(color: scheme.error),
+                  ),
                 );
-              },
-            ),
+              }
+              if (!snap.hasData) {
+                return const SizedBox(
+                  height: 72,
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final query = _search.text.trim().toLowerCase();
+              final rows = _filterRows(snap.data!, query, canPii);
+              if (rows.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'No customers match',
+                    style: GudGideChromeText.description(context),
+                  ),
+                );
+              }
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final gap = 12.0;
+                  final wide = constraints.maxWidth >= 640;
+                  final cardWidth = wide
+                      ? (constraints.maxWidth - gap) / 2
+                      : constraints.maxWidth;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (final row in rows)
+                          SizedBox(
+                            width: cardWidth,
+                            child: _CustomerSummaryCard(
+                              row: row,
+                              canViewPersonalDetails: canPii,
+                              onTap: () => _openProfile(row.uid),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
           ),
         ],
       ),
@@ -425,8 +471,9 @@ class _MiniRing extends StatelessWidget {
   }
 }
 
-class _CustomerListRow extends StatelessWidget {
-  const _CustomerListRow({
+/// Summary card — key details only; tap opens full [CustomerProfileScreen].
+class _CustomerSummaryCard extends StatelessWidget {
+  const _CustomerSummaryCard({
     required this.row,
     required this.canViewPersonalDetails,
     required this.onTap,
@@ -455,76 +502,124 @@ class _CustomerListRow extends StatelessWidget {
       emailVerified: row.emailVerified,
     );
     final planLabel = row.planTier == 'plus' ? 'Plus' : 'Free';
+    final corridorLabel =
+        row.corridor.isEmpty ? '—' : row.corridor.toUpperCase();
+    final statusLabel =
+        row.accountStatus.isEmpty ? 'active' : row.accountStatus;
     final identity = row.identityLevel.clamp(0, 100);
+    final identityFrac = identity / 100.0;
 
     return Material(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      color: scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              canViewPersonalDetails
-                  ? ProfilePhotoAvatar(
-                      photoUrl: row.profilePhotoUrl,
-                      radius: 22,
-                    )
-                  : CircleAvatar(
-                      radius: 22,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                      child: AppIcon(
-                        GudgideIcon.groups,
-                        size: 18,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        _ListTag(
-                          label: planLabel,
-                          emphasize: planLabel == 'Plus',
-                        ),
-                        _ListTag(label: '$identity% ID'),
-                        if (row.banned)
-                          _ListTag(
-                            label: 'Banned',
-                            color: scheme.error,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  canViewPersonalDetails
+                      ? ProfilePhotoAvatar(
+                          photoUrl: row.profilePhotoUrl,
+                          radius: 24,
+                        )
+                      : CircleAvatar(
+                          radius: 24,
+                          backgroundColor: scheme.surfaceContainerHighest,
+                          child: AppIcon(
+                            GudgideIcon.groups,
+                            size: 20,
+                            color: scheme.onSurfaceVariant,
                           ),
+                        ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.3,
+                          ),
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  AppIcon(
+                    GudgideIcon.chevronRight,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
               ),
-              const SizedBox(width: 4),
-              AppIcon(
-                GudgideIcon.chevronRight,
-                color: scheme.onSurfaceVariant,
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _KeyMetric(
+                      label: 'Plan',
+                      value: planLabel,
+                      emphasize: planLabel == 'Plus',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _KeyMetric(
+                      label: 'Corridor',
+                      value: corridorLabel,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _KeyMetric(
+                      label: 'Identity',
+                      value: '$identity%',
+                      progress: identityFrac,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _ListTag(label: statusLabel),
+                  _ListTag(label: row.opaqueCode()),
+                  if (row.emailVerified)
+                    _ListTag(
+                      label: 'Verified',
+                      color: GudGideColors.success,
+                    ),
+                  if (row.banned)
+                    _ListTag(
+                      label: 'Banned',
+                      color: scheme.error,
+                    ),
+                ],
               ),
             ],
           ),
@@ -534,27 +629,85 @@ class _CustomerListRow extends StatelessWidget {
   }
 }
 
+class _KeyMetric extends StatelessWidget {
+  const _KeyMetric({
+    required this.label,
+    required this.value,
+    this.emphasize = false,
+    this.progress,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasize;
+  final double? progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final accent =
+        emphasize ? GudGideColors.goldBright : scheme.onSurface;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: accent,
+              letterSpacing: -0.2,
+            ),
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: progress!.clamp(0.0, 1.0),
+                minHeight: 4,
+                backgroundColor: scheme.surfaceContainerHighest,
+                color: GudGideColors.goldBright,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _ListTag extends StatelessWidget {
   const _ListTag({
     required this.label,
-    this.emphasize = false,
     this.color,
   });
 
   final String label;
-  final bool emphasize;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = color ??
-        (emphasize ? GudGideColors.goldBright : scheme.onSurfaceVariant);
+    final accent = color ?? scheme.onSurfaceVariant;
     final bg = color != null
         ? color!.withValues(alpha: 0.12)
-        : emphasize
-            ? GudGideColors.goldBright.withValues(alpha: 0.14)
-            : scheme.surface.withValues(alpha: 0.7);
+        : scheme.surface.withValues(alpha: 0.7);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
