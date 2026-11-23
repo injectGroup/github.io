@@ -1,10 +1,12 @@
 /**
  * Broadcast Admin activity notices for the staff console inbox.
  * Why: one collection for all staff — deepLink routes into Admin tab/module.
+ * Super admin always sees every row; other staff filter by opsEmailAlerts.
  */
 
 const { FieldValue } = require("firebase-admin/firestore");
 const { createHash } = require("crypto");
+const { resolveOpsEmailCategory } = require("./opsEmailAlerts");
 
 function stableId(type, sourceId) {
   const raw = `${type}__${sourceId || ""}`;
@@ -17,7 +19,8 @@ function stableId(type, sourceId) {
  * @param {FirebaseFirestore.Firestore} db
  * @param {{ type: string, title: string, body: string, deepLink: string,
  *           sourceId?: string, audience?: string,
- *           priority?: "high" | "normal" | "low" }} opts
+ *           priority?: "high" | "normal" | "low",
+ *           createdAt?: FirebaseFirestore.Timestamp | Date }} opts
  */
 async function createAdminNotification(db, opts) {
   const type = String(opts?.type || "").trim();
@@ -33,6 +36,7 @@ async function createAdminNotification(db, opts) {
     priorityRaw === "high" || priorityRaw === "normal" || priorityRaw === "low"
       ? priorityRaw
       : null;
+  const category = resolveOpsEmailCategory({ kind: type });
 
   if (!type || !title) return { ok: false, skipped: "invalid_args" };
 
@@ -47,13 +51,14 @@ async function createAdminNotification(db, opts) {
 
   await ref.set({
     type,
+    category,
     title,
     body,
     deepLink,
     sourceId,
     audience,
     ...(priority ? { priority } : {}),
-    createdAt: FieldValue.serverTimestamp(),
+    createdAt: opts?.createdAt || FieldValue.serverTimestamp(),
     schemaVersion: 1,
   });
   return { ok: true, id: ref.id };

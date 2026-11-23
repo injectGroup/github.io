@@ -40,6 +40,7 @@ test("createAdminNotification writes a staff alert with deepLink", async () => {
   assert.equal(db.docs.size, 1);
   const row = [...db.docs.values()][0];
   assert.equal(row.type, "ai_reply_report");
+  assert.equal(row.category, "reports");
   assert.equal(row.deepLink, "admin.safety.reports");
   assert.equal(row.audience, "staff");
 });

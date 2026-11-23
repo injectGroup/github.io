@@ -22,4 +22,29 @@ void main() {
     expect(prefs['signup'], isFalse);
     expect(prefs['payment'], isFalse);
   });
+
+  test('adminNoticeCategoryForType maps emitters to ops prefs', () {
+    expect(adminNoticeCategoryForType('signup'), 'signup');
+    expect(adminNoticeCategoryForType('otp_sent'), 'signup');
+    expect(adminNoticeCategoryForType('payment'), 'payment');
+    expect(adminNoticeCategoryForType('subscription'), 'payment');
+    expect(adminNoticeCategoryForType('feedback'), 'feedback');
+    expect(adminNoticeCategoryForType('moderation_flag'), 'moderation');
+    expect(adminNoticeCategoryForType('ai_reply_report'), 'reports');
+    expect(adminNoticeCategoryForType('knowledge_review'), 'knowledge');
+    expect(adminNoticeCategoryForType('account_deletion'), 'deletion');
+    expect(adminNoticeCategoryForType('escalation'), 'escalation');
+  });
+
+  test('staffMaySeeAdminNoticeCategory requires explicit true', () {
+    final prefs = opsEmailPrefsWithDefaults({'signup': true});
+    expect(
+      staffMaySeeAdminNoticeCategory(prefs: prefs, category: 'signup'),
+      isTrue,
+    );
+    expect(
+      staffMaySeeAdminNoticeCategory(prefs: prefs, category: 'payment'),
+      isFalse,
+    );
+  });
 }

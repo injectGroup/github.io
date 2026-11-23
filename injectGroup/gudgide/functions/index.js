@@ -2293,6 +2293,21 @@ exports.sendRegistrationOtp = onCall(
       console.error("sendRegistrationOtp_mail_failed", mailError);
     }
 
+    // Why: Admin Dashboard must show OTP attempts even when SMTP / ops mail fails.
+    try {
+      const pathwayLabel = resolvePathwayCopy(pathway).label;
+      await createAdminNotification(db, {
+        type: "otp_sent",
+        title: "Registration OTP sent",
+        body: `${email} · ${pathwayLabel}${corridor ? ` · ${corridor}` : ""} · awaiting verification`,
+        deepLink: `admin.customer.${uid}`,
+        sourceId: `otp_${uid}`,
+        priority: "normal",
+      });
+    } catch (e) {
+      console.warn("admin_notif_otp_failed", e?.message || String(e));
+    }
+
     // Why: returning the code lets anyone verify an email they do not own, so
     // it is opt-in for local development only (OTP_RETURN_CODE=true).
     const returnCode =

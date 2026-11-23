@@ -1,8 +1,8 @@
-/// Categories of Admin attention events that can email staff personally.
+/// Categories of Admin attention events for ops email + staff Admin Alerts.
 ///
-/// Why: super admin always receives every category. Other staff opt in per
-/// category on their profile (`users/{uid}.opsEmailAlerts`). Missing staff
-/// keys mean OFF.
+/// Why: super admin always receives every category (email + dashboard). Other
+/// staff opt in per category on their profile (`users/{uid}.opsEmailAlerts`).
+/// Missing staff keys mean OFF for both email and Alerts.
 class OpsEmailAlertCategory {
   const OpsEmailAlertCategory({
     required this.id,
@@ -68,3 +68,57 @@ Map<String, bool> opsEmailPrefsWithDefaults(Map<String, dynamic>? raw) {
   }
   return out;
 }
+
+/// Map an Admin Alerts `type` (or stored `category`) to an ops-prefs id.
+///
+/// Why: staff Alerts filter uses the same keys as ops email toggles; super
+/// admin ignores this and always sees every row.
+String adminNoticeCategoryForType(String typeOrCategory) {
+  final kind = typeOrCategory.trim().toLowerCase();
+  if (kind.isEmpty) return 'escalation';
+  for (final c in kOpsEmailAlertCategories) {
+    if (c.id == kind) return c.id;
+  }
+  if (kind == 'otp-sent' ||
+      kind == 'otp_sent' ||
+      kind == 'signup' ||
+      kind.contains('signup') ||
+      kind.contains('register') ||
+      kind.contains('otp')) {
+    return 'signup';
+  }
+  if (kind == 'subscription' ||
+      kind.contains('payment') ||
+      kind.contains('subscription')) {
+    return 'payment';
+  }
+  if (kind.contains('feedback') || kind.contains('email_operators')) {
+    return 'feedback';
+  }
+  if (kind.contains('moderation') || kind.contains('flag') || kind.contains('strike')) {
+    return 'moderation';
+  }
+  if (kind.contains('report') || kind.contains('ai_reply')) {
+    return 'reports';
+  }
+  if (kind.contains('knowledge') ||
+      kind.contains('corpus') ||
+      kind.contains('partner_price') ||
+      kind.contains('build_solution')) {
+    return 'knowledge';
+  }
+  if (kind.contains('deletion') || kind.contains('rights')) {
+    return 'deletion';
+  }
+  if (kind.contains('escalation') || kind.contains('hitl')) {
+    return 'escalation';
+  }
+  return 'escalation';
+}
+
+/// Whether a staff member (not super admin) may see this Admin Alerts category.
+bool staffMaySeeAdminNoticeCategory({
+  required Map<String, bool> prefs,
+  required String category,
+}) =>
+    prefs[category] == true;

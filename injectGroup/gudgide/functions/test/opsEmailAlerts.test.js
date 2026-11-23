@@ -92,6 +92,11 @@ test("resolveOpsEmailCategory maps kinds and corpus reasons", () => {
   assert.equal(resolveOpsEmailCategory({ kind: "email_operators" }), "feedback");
   assert.equal(resolveOpsEmailCategory("payment"), "payment");
   assert.equal(resolveOpsEmailCategory("signup"), "signup");
+  assert.equal(resolveOpsEmailCategory("otp_sent"), "signup");
+  assert.equal(resolveOpsEmailCategory("subscription"), "payment");
+  assert.equal(resolveOpsEmailCategory("moderation_flag"), "moderation");
+  assert.equal(resolveOpsEmailCategory("knowledge_review"), "knowledge");
+  assert.equal(resolveOpsEmailCategory("account_rights"), "deletion");
   assert.equal(resolveOpsEmailCategory("deletion"), "deletion");
 });
 

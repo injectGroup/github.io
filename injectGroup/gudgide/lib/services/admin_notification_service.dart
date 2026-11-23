@@ -1,8 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:gudgide/core/ops_email_alert_prefs.dart';
 
 /// Staff-wide Admin activity inbox (`adminNotifications`).
+///
+/// Super admin sees every row. Other staff only see categories they enabled
+/// under Staff settings → Notifications (`users/{uid}.opsEmailAlerts`).
 class AdminNotificationService {
   AdminNotificationService({
     FirebaseFirestore? firestore,
@@ -30,14 +34,33 @@ class AdminNotificationService {
             .toList(growable: false),
       );
     }
-    // Why: nest notice snapshots under the watermark so new alerts and Mark
-    // all read both refresh the Alerts window without a one-shot get().
+    // Why: nest notice snapshots under the user doc so Mark all read, role,
+    // and ops-email prefs all refresh the Alerts window without a one-shot get().
     return _db.collection('users').doc(uid).snapshots().asyncExpand((userSnap) {
-      final readAt = _readAtFromUser(userSnap.data());
+      final data = userSnap.data();
+      final readAt = _readAtFromUser(data);
+      final roles = _rolesFromUser(data);
+      final isSuperAdmin = roles.contains('superAdmin');
+      final prefs = opsEmailPrefsWithDefaults(
+        data?['opsEmailAlerts'] is Map
+            ? Map<String, dynamic>.from(data!['opsEmailAlerts'] as Map)
+            : null,
+      );
       return _noticeSnapshots(limit: limit).map(
-        (snap) => snap.docs
-            .map((d) => AdminActivityNotice.fromDoc(d, readAt: readAt))
-            .toList(growable: false),
+        (snap) {
+          final all = snap.docs
+              .map((d) => AdminActivityNotice.fromDoc(d, readAt: readAt))
+              .toList(growable: false);
+          if (isSuperAdmin) return all;
+          return all
+              .where(
+                (n) => staffMaySeeAdminNoticeCategory(
+                  prefs: prefs,
+                  category: n.category,
+                ),
+              )
+              .toList(growable: false);
+        },
       );
     });
   }
@@ -75,12 +98,19 @@ class AdminNotificationService {
     if (readAt is Timestamp) return readAt.toDate();
     return DateTime.fromMillisecondsSinceEpoch(0);
   }
+
+  static List<String> _rolesFromUser(Map<String, dynamic>? data) {
+    final raw = data?['roles'];
+    if (raw is! List) return const [];
+    return raw.map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList();
+  }
 }
 
 class AdminActivityNotice {
   const AdminActivityNotice({
     required this.id,
     required this.type,
+    required this.category,
     required this.title,
     required this.body,
     required this.deepLink,
@@ -92,6 +122,9 @@ class AdminActivityNotice {
 
   final String id;
   final String type;
+
+  /// Ops-prefs category id (`signup`, `payment`, …) used for staff filtering.
+  final String category;
   final String title;
   final String body;
   final String deepLink;
@@ -117,9 +150,15 @@ class AdminActivityNotice {
             priorityRaw == 'low'
         ? priorityRaw
         : null;
+    final type = '${data['type'] ?? 'admin'}';
+    final storedCategory = '${data['category'] ?? ''}'.trim();
+    final category = storedCategory.isNotEmpty
+        ? adminNoticeCategoryForType(storedCategory)
+        : adminNoticeCategoryForType(type);
     return AdminActivityNotice(
       id: doc.id,
-      type: '${data['type'] ?? 'admin'}',
+      type: type,
+      category: category,
       title: '${data['title'] ?? 'Admin update'}',
       body: '${data['body'] ?? ''}',
       deepLink: '${data['deepLink'] ?? 'admin.dashboard'}',

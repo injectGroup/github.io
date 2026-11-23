@@ -276,15 +276,13 @@ class StaffSettingsScreen extends StatelessWidget {
                 title: 'About ops prefs',
                 child: Text(
                   session.roles.contains('superAdmin')
-                      ? 'In-app Admin Alerts always stay on. Ops email '
-                          'reports (signup, payment, escalations, and the '
-                          'rest) always reach your account email as super '
-                          'admin. Staff only receive a category when they '
-                          'enable it on their own Staff settings.'
-                      : 'In-app Admin Alerts always stay on. Ops email '
-                          'reports always go to the super admin. Turn on a '
-                          'category below to also receive that report at '
-                          'your account email — all start off.',
+                      ? 'As super admin you always see every Admin Alerts '
+                          'row on the Dashboard and receive every ops email '
+                          'category at your account address. Staff only see '
+                          'and receive a category when they enable it below.'
+                      : 'Turn on a category to show it in your Admin Alerts '
+                          'inbox and email your account. Super admin always '
+                          'sees every category; yours start off.',
                   style: GudGideChromeText.description(context),
                 ),
               ),
@@ -344,11 +342,12 @@ class _StaffOpsEmailNotificationsCardState
           Text(
             isSuper
                 ? 'As super admin you always receive every ops email '
-                    'category at your account address. Staff can opt in '
+                    'category and see every Admin Alerts row. Staff opt in '
                     'from their own settings.'
-                : 'Choose which Admin attention events also email your '
-                    'account. Super admin always receives these; yours '
-                    'start off until you enable them.',
+                : 'Choose which Admin attention events appear in your '
+                    'Alerts inbox and email your account. Super admin '
+                    'always receives these; yours start off until you '
+                    'enable them.',
             style: GudGideChromeText.description(context),
           ),
           const SizedBox(height: 8),

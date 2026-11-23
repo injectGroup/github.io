@@ -32,7 +32,9 @@
 
 ## Support path
 - In-app feedback / Email operators → callable `submitFeedback` → Firestore `feedback` + Admin staff inbox
-- Each submission emails a branded ops report to **`team@gudgide.com`** with the user's full details (name, email, phones, addresses, corridor/pathway, identity level, ID numbers when present, message)
+- **Admin Alerts (Dashboard bell):** every ops event writes `adminNotifications`. Super admin always sees all rows. Other staff only see categories they enable under **Staff settings → Notifications** (`users/{uid}.opsEmailAlerts`; missing = off). Same toggles gate personal ops email.
+- Ops email fan-out: super admin account email always; opted-in staff; falls back to **`team@gudgide.com`** only when no super-admin email resolves
+- Each feedback submission also emails a branded ops report (super admin / opted-in staff) with the user's full details (name, email, phones, addresses, corridor/pathway, identity level, ID numbers when present, message)
 - Moderation flags → `moderationFlags` (three-strike ban; strike 2 and 3 email `[alert:moderation]` and need staff review — **Admin → Safety**; runbook in [design/moderation-strikes.md](./design/moderation-strikes.md))
 - HITL escalations → Firestore `escalations` + **Admin → Safety** (member reports + HITL/AI queue)
 - Feedback inbox → **Admin → Overview** (mark reviewed/closed)

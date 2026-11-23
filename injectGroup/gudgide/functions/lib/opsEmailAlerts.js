@@ -26,13 +26,14 @@ const FALLBACK_REPORTING_EMAIL = "team@gudgide.com";
  * @param {{ kind?: string, reason?: string } | string} opts
  */
 function resolveOpsEmailCategory(opts) {
-  if (typeof opts === "string") {
-    const raw = opts.trim();
-    if (CATEGORIES.includes(raw)) return raw;
-    return "escalation";
-  }
-  const kind = String(opts?.kind || "").trim();
-  const reason = String(opts?.reason || "").trim();
+  // Why: string callers pass either a category id or an emitter type alias
+  // (`otp_sent`, `subscription`); object callers also pass `reason` for corpus.
+  const kind =
+    typeof opts === "string"
+      ? String(opts || "").trim()
+      : String(opts?.kind || "").trim();
+  const reason =
+    typeof opts === "string" ? "" : String(opts?.reason || "").trim();
 
   if (
     reason === "corpus_change_tier1" ||
@@ -48,13 +49,32 @@ function resolveOpsEmailCategory(opts) {
   ) {
     return "reports";
   }
-  if (kind === "moderation") return "moderation";
+  if (
+    kind === "moderation" ||
+    kind === "moderation_flag" ||
+    kind === "moderation_strike"
+  ) {
+    return "moderation";
+  }
   if (kind === "feedback" || kind === "email_operators") return "feedback";
-  if (kind === "payment") return "payment";
+  if (kind === "payment" || kind === "subscription") return "payment";
   if (kind === "signup" || kind === "otp-sent" || kind === "otp_sent") {
     return "signup";
   }
-  if (kind === "deletion" || kind === "account_deletion") return "deletion";
+  if (
+    kind === "deletion" ||
+    kind === "account_deletion" ||
+    kind === "account_rights"
+  ) {
+    return "deletion";
+  }
+  if (
+    kind === "knowledge_review" ||
+    kind === "partner_price_jump" ||
+    kind === "build_solution"
+  ) {
+    return "knowledge";
+  }
   if (kind === "escalation") return "escalation";
   if (CATEGORIES.includes(kind)) return kind;
   return "escalation";
