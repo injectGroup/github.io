@@ -18,6 +18,7 @@ import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
+import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/chat_unread_service.dart';
 import 'package:gudgide/services/location_gate.dart';
@@ -255,6 +256,9 @@ class _AppShellState extends State<AppShell> {
         }
 
         final chatPlus = isPlusMember(session.profile);
+        // Why: Admin Alerts bell is staff/super only — partners skip shell badge.
+        final staffSeesAdminAlerts = session.roles.contains('superAdmin') ||
+            session.roles.contains('staff');
         final navItems = <LiquidGlassNavItem>[
           // Why: room activity badges Chat — not the Profile notification inbox.
           clayTab(
@@ -310,7 +314,35 @@ class _AppShellState extends State<AppShell> {
               );
             },
           ),
-          if (session.isAdmin) clayTab('Admin', GudgideIcon.navAdmin),
+          // Why: unread Admin Alerts on the tab so staff see them outside Admin.
+          if (session.isAdmin)
+            clayTab(
+              'Admin',
+              GudgideIcon.navAdmin,
+              iconBuilder: staffSeesAdminAlerts
+                  ? (context, glyph) {
+                      return StreamBuilder<int>(
+                        stream:
+                            AdminNotificationService().watchUnreadCount(),
+                        builder: (context, snap) {
+                          final unread =
+                              snap.hasError ? 0 : (snap.data ?? 0);
+                          return Badge(
+                            isLabelVisible: unread > 0,
+                            label: Text(
+                              unread > 99 ? '99+' : '$unread',
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                            child: AppIcon(
+                              GudgideIcon.navAdmin,
+                              size: glyph.size,
+                            ),
+                          );
+                        },
+                      );
+                    }
+                  : null,
+            ),
         ];
 
         final pageCount = session.isAdmin ? 6 : 5;
