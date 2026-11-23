@@ -44,6 +44,8 @@ Room document fields (in addition to Tier 1):
 
 Identity-100 Free and Plus members may read and write. Soft-default Chat open for Free. AI only via explicit `@gudgide` (starter / monthly credits). After Free starter credits exhaust: peer-only until Plus.
 
+Pinned AI intro is **Lounge-specific** (general corridor chat). Journey rooms keep the stage-aligned welcome + “stay on your stage” rules (`lib/features/chat/community_rules.dart`).
+
 ### Journey rooms
 
 Derive from Journey `activeStageId` (fallback: onboarding pin / `stage-1`). Plus required to read and write.

@@ -4,27 +4,22 @@ import 'package:gudgide/services/community_chat_service.dart';
 const kCommunityWelcomeMessageId = 'community-welcome';
 const kCommunityRulesMessageId = 'community-rules';
 
-/// First intro line of every room (AI voice, first person).
-///
-/// Why: the welcome is its own message so it shows first and the rules follow,
-/// instead of one long bubble that opens with a rules heading.
-const kCommunityWelcomeText = '''
+/// Lounge welcome — open peer chat, not Journey-stage chat.
+const kLoungeWelcomeText = '''
+Welcome to the Community Lounge. I am gudgide, your guide here.
+
+This room is for general chat with your corridor community — ask about anything, share experience, and learn from each other. Tag me with @gudgide when you want a guide answer (that uses your AI credits). Please read the community rules below before you post.
+''';
+
+/// Journey-room welcome — stage-aligned peer + guide chat.
+const kJourneyWelcomeText = '''
 Welcome to the community. I am gudgide, your guide here.
 
 This chat is for talking about your stage of the Journey with your community. Ask a question, or tag me with @gudgide and I will answer. Please read the community rules below before you post.
 ''';
 
-/// Rules the guide posts right after the welcome.
-///
-/// Why: this replaced a one-line tip under the header so the chat keeps its
-/// height. Members who need the rules scroll to the top of the room.
-const kCommunityRulesText = '''
-## Community rules
-
-**Stay on your stage**
-1. Ask questions about the Journey stage selected in the dropdown at the top. If you ask about a different stage, I will correct you or suggest you change the stage in the dropdown.
-2. This chat is for discussing your stage with your community: share your experience and learn from each other.
-
+/// Shared safety / honesty / kindness block used in both Lounge and Journey rules.
+const kCommunitySharedRulesBody = '''
 **Talk to people**
 3. Use @ and a name to speak to a member directly, for example @gudgide to speak to me. Tap Reply on a message to answer it.
 4. Use # for a topic, for example #housing, so others can find it.
@@ -46,11 +41,47 @@ const kCommunityRulesText = '''
 I will always be here to help make sure things are done right.
 ''';
 
-/// Synthetic AI messages shown first in every room: welcome, then rules.
-List<RoomMessage> communityIntroMessages() => [
-  _introMessage(kCommunityWelcomeMessageId, kCommunityWelcomeText),
-  _introMessage(kCommunityRulesMessageId, kCommunityRulesText),
-];
+/// Lounge rules — general peer chat; no “stay on your stage” gate.
+const kLoungeRulesText = '''
+## Community rules
+
+**Keep it open and useful**
+1. This Lounge is for general community chat in your corridor. Talk about travel, settling, work, daily life, or anything that helps other members.
+2. For stage-by-stage Journey help, switch to a Journey room (Launchpad, Arrival, or Wealth) from the dropdown at the top.
+
+$kCommunitySharedRulesBody
+''';
+
+/// Journey rules — stay on the selected stage / room.
+const kJourneyRulesText = '''
+## Community rules
+
+**Stay on your stage**
+1. Ask questions about the Journey stage selected in the dropdown at the top. If you ask about a different stage, I will correct you or suggest you change the stage in the dropdown.
+2. This chat is for discussing your stage with your community: share your experience and learn from each other.
+
+$kCommunitySharedRulesBody
+''';
+
+/// Back-compat alias — Journey welcome (tests / older callers).
+const kCommunityWelcomeText = kJourneyWelcomeText;
+
+/// Back-compat alias — Journey rules.
+const kCommunityRulesText = kJourneyRulesText;
+
+/// Synthetic AI messages shown first in a room: welcome, then rules.
+///
+/// Lounge gets general-chat copy; Journey rooms keep stage-aligned copy.
+List<RoomMessage> communityIntroMessages({bool isLounge = false}) => [
+      _introMessage(
+        kCommunityWelcomeMessageId,
+        isLounge ? kLoungeWelcomeText : kJourneyWelcomeText,
+      ),
+      _introMessage(
+        kCommunityRulesMessageId,
+        isLounge ? kLoungeRulesText : kJourneyRulesText,
+      ),
+    ];
 
 RoomMessage _introMessage(String id, String text) => RoomMessage(
   id: id,

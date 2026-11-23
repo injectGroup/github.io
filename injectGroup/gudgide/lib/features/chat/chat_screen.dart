@@ -1720,7 +1720,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           children: [
-            ..._introBubbles(),
+            ..._introBubbles(isLounge: current?.isLounge == true),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
               child: Text(
@@ -1740,6 +1740,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final uid = FirebaseAuth.instance.currentUser?.uid;
     final visible = _visibleRoomMessages();
+    final intros = _introsForCurrentRoom();
     final highlightColor = Theme.of(context).colorScheme.primary
         .withValues(alpha: 0.12);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -1753,10 +1754,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             // Why: the first items are the pinned AI welcome and rules, so the room
             // opens with them.
-            itemCount: visible.length + _intros.length,
+            itemCount: visible.length + intros.length,
             itemBuilder: (context, i) {
-              if (i < _intros.length) return _introBubble(_intros[i]);
-              final m = visible[i - _intros.length];
+              if (i < intros.length) return _introBubble(intros[i]);
+              final m = visible[i - intros.length];
               final canReport =
                   uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
               final bubble = _RoomBubble(
@@ -1822,10 +1823,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Welcome first, then the community rules.
-  static final _intros = communityIntroMessages();
+  /// Welcome first, then the community rules — Lounge vs Journey copy.
+  List<RoomMessage> _introsForCurrentRoom() => communityIntroMessages(
+        isLounge: _currentRoom?.isLounge ?? false,
+      );
 
-  List<Widget> _introBubbles() => [for (final m in _intros) _introBubble(m)];
+  List<Widget> _introBubbles({required bool isLounge}) => [
+        for (final m in communityIntroMessages(isLounge: isLounge))
+          _introBubble(m),
+      ];
 
   Widget _introBubble(RoomMessage m) => _RoomBubble(
     message: m,

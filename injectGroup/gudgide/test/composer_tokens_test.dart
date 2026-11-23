@@ -122,7 +122,7 @@ void main() {
   });
 
   test(
-    'intro shows the welcome first, then rules without a second welcome',
+    'Journey intro shows stage welcome first, then stage rules',
     () {
       final intro = communityIntroMessages();
       expect(intro.map((m) => m.id), [
@@ -131,12 +131,33 @@ void main() {
       ]);
       expect(intro.every((m) => m.fromAi), isTrue);
       expect(intro.first.text, startsWith('Welcome to the community'));
+      expect(intro.first.text, contains('stage of the Journey'));
       final rules = intro.last.text;
       expect(rules, startsWith('## Community rules'));
+      expect(rules, contains('Stay on your stage'));
       expect(rules.toLowerCase(), isNot(contains('welcome')));
       expect(rules, contains('@gudgide'));
       expect(rules, contains('#housing'));
       expect(rules, contains('Do not share contact details'));
+    },
+  );
+
+  test(
+    'Lounge intro is general chat, not Journey-stage rules',
+    () {
+      final intro = communityIntroMessages(isLounge: true);
+      expect(intro.map((m) => m.id), [
+        kCommunityWelcomeMessageId,
+        kCommunityRulesMessageId,
+      ]);
+      expect(intro.first.text, contains('Community Lounge'));
+      expect(intro.first.text, contains('general chat'));
+      expect(intro.first.text.toLowerCase(), isNot(contains('stage of the journey')));
+      final rules = intro.last.text;
+      expect(rules, contains('general community chat'));
+      expect(rules, isNot(contains('Stay on your stage')));
+      expect(rules, contains('Do not share contact details'));
+      expect(rules, contains('@gudgide'));
     },
   );
 }
