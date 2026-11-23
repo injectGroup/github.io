@@ -224,6 +224,10 @@ class SessionState extends ChangeNotifier {
   ///
   /// Why: access-gate + OTP already ran when the account was created; replaying
   /// onboarding when Auth still has a user is wrong. Incomplete ID stays on Profile.
+  ///
+  /// Always marks the access gate complete in memory — profiles that already
+  /// stored `onboardingComplete: true` may predate persisted gate flags
+  /// (Cynthia-class stuck accounts must NOT call this).
   void restoreCompletedOnboarding({
     Corridor? corridor,
     MigrationPathway? pathway,
@@ -236,12 +240,40 @@ class SessionState extends ChangeNotifier {
     if (pathway != null) this.pathway = pathway;
     if (readinessStage != null) this.readinessStage = readinessStage;
     onboardingComplete = true;
+    locationGranted = true;
+    legalAgeConfirmed = true;
+    legalAgeRejected = false;
+    vpnAttestedClear = true;
+    vpnLocked = false;
     registrationStep = RegistrationChatStep.idle;
     registrationFlowStarted = false;
     profileRegistrationNudgeShown = false;
     _syncIdentityLevel();
     notifyListeners();
   }
+
+  /// Apply access-gate flags loaded from Firestore (incomplete resumes).
+  void applyAccessGateFromProfile({
+    required bool locationGranted,
+    required bool legalAgeConfirmed,
+    required bool vpnAttestedClear,
+  }) {
+    this.locationGranted = locationGranted;
+    this.legalAgeConfirmed = legalAgeConfirmed;
+    legalAgeRejected = false;
+    this.vpnAttestedClear = vpnAttestedClear;
+    if (vpnAttestedClear) vpnLocked = false;
+  }
+
+  /// Whether a loaded user doc should enter the shell.
+  ///
+  /// Why: verified email + pathway/readiness alone is not enough — login→register
+  /// can save those before location / 18+ / VPN. Only the stored complete flag
+  /// means Start exploring finished.
+  static bool shouldEnterShellFromProfile({
+    required bool storedOnboardingComplete,
+  }) =>
+      storedOnboardingComplete;
 
   /// Clear in-memory progress after sign-out so the next visitor sees onboarding.
   void resetForSignedOut() {

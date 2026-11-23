@@ -74,4 +74,36 @@ void main() {
       expect(session.canFinishOnboardingHandoff, isTrue);
     });
   });
+
+  group('shouldEnterShellFromProfile', () {
+    test('rejects Cynthia-class verified intake without onboardingComplete', () {
+      expect(
+        SessionState.shouldEnterShellFromProfile(
+          storedOnboardingComplete: false,
+        ),
+        isFalse,
+      );
+    });
+
+    test('allows shell only when onboardingComplete was stored', () {
+      expect(
+        SessionState.shouldEnterShellFromProfile(
+          storedOnboardingComplete: true,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('restoreCompletedOnboarding', () {
+    test('grandfathers access gate flags for finished accounts', () {
+      final session = SessionState();
+      session.restoreCompletedOnboarding(
+        pathway: MigrationPathway.students,
+        readinessStage: 'ready',
+      );
+      expect(session.onboardingComplete, isTrue);
+      expect(session.accessGateComplete, isTrue);
+    });
+  });
 }

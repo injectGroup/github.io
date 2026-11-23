@@ -236,6 +236,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Why: AI consent refusal must not block sign-in the way it blocks registration.
   bool _loginPath = false;
 
+  /// Login → “I’m new” finished the access gate and should open account create
+  /// next (names/email), not nationality intake. Full welcome sign-up still
+  /// runs structured profile before account.
+  bool _accountAfterAccessGate = false;
+
   /// True after Firebase Auth holds the account (register or sign-in).
   bool _accountCreated = false;
 
@@ -388,6 +393,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// A remembered account skips the welcome sequence and goes straight to
   /// sign-in; anyone else gets the normal welcome.
   Future<void> _beginOnboarding() async {
+    // Why: cold start with Auth still signed in but onboardingComplete false
+    // (Cynthia-class) — resume location / 18+ / VPN instead of the welcome.
+    if ((widget.session.profile.uid ?? '').isNotEmpty &&
+        !widget.session.onboardingComplete) {
+      setState(() {
+        _welcomeDone = true;
+        welcomeBusy = false;
+        _accountCreated = true;
+        _aiConsentOnFile = true;
+      });
+      _resumeAfterAuth(
+        lead: 'Welcome back — let’s finish the quick safety check so you can '
+            'start exploring.',
+      );
+      return;
+    }
     if (widget.startInSignIn) {
       _beginSignInFromLaunch();
       return;
@@ -669,15 +690,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _pushAi(text);
   }
 
+  /// Pull pathway / readiness / corridor saved on the profile during a prior
+  /// stuck attempt so login can continue instead of starting intake over.
+  void _hydrateIntakeFromSession() {
+    pathway ??= widget.session.pathway;
+    readiness ??= widget.session.readinessStage;
+    corridor = widget.session.corridor;
+    if (widget.session.journeyEntryStageId != null) {
+      journeyEntryStageId ??= widget.session.journeyEntryStageId;
+    }
+  }
+
+  /// Persist location / 18+ / VPN so the next login resumes the same progress.
+  Future<void> _persistAccessGateProgress() async {
+    final auth = _auth;
+    if (auth is! AuthService) return;
+    if ((widget.session.profile.uid ?? '').isEmpty) return;
+    try {
+      await auth.persistProfile(widget.session);
+    } catch (e, st) {
+      debugPrint('persist_access_gate_failed: $e\n$st');
+    }
+  }
+
   /// After sign-in or email confirm: finish the access gate before handoff.
   ///
   /// Why: login and login→register used to jump straight to Start exploring
   /// while location / 18+ / VPN were still open, which trapped people in a
   /// “finish the location step” loop with no gate buttons on screen.
   void _resumeAfterAuth({required String lead}) {
+    _hydrateIntakeFromSession();
     final gate = _pendingAccessGateStage;
     if (gate != null) {
-      _enterAccessGateStage(gate, lead: lead);
+      final resumeLead = lead.trim().isEmpty
+          ? 'Welcome back — let’s finish the quick safety check before you explore.'
+          : lead;
+      _enterAccessGateStage(gate, lead: resumeLead);
       return;
     }
     _continueAfterAccessGate(lead: lead);
@@ -689,6 +737,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     void say(String body) {
       _pushAi(prefix.isEmpty ? body : '$prefix $body');
+    }
+
+    // Why: Login → I’m new only owed the compliance gate before collecting
+    // name/email; nationality intake still runs after OTP via _resumeAfterAuth.
+    if (_accountAfterAccessGate && !_accountCreated) {
+      _accountAfterAccessGate = false;
+      _continueToAccount(
+        prefix.isEmpty ? 'Thanks.' : prefix,
+      );
+      return;
     }
 
     final needsNationalities = widget.session.nationalities.isEmpty;
@@ -733,6 +791,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _gateStage = _AccessGateStage.destinationConfirm;
       });
       say('Where are you heading — Nigeria or the United Kingdom?');
+      return;
+    }
+
+    if (!widget.session.profile.emailVerified) {
+      setState(() {
+        step = 0;
+        _accountCreated = true;
+        _chatMode = false;
+        _gateStage = _AccessGateStage.awaitOtp;
+      });
+      say(
+        'Next, enter the confirmation number from your email so we can verify '
+        'this account.',
+      );
+      unawaited(() async {
+        try {
+          final debugCode = await _auth.sendRegistrationOtp(widget.session);
+          if (!mounted || debugCode == null) return;
+          _pushAi('(Dev preview code: $debugCode)');
+        } catch (e, st) {
+          debugPrint('resume_otp_send_failed: $e\n$st');
+        }
+      }());
       return;
     }
 
@@ -961,6 +1042,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
       final fix = result.fix!;
       widget.session.markLocationGranted();
+      unawaited(_persistAccessGateProgress());
       setState(() {
         _locationFix = fix;
         _locationBlock = null;
@@ -988,6 +1070,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _chooseCountryManually(Corridor chosen, String label) {
     if (_locationBusy || _gateStage != _AccessGateStage.location) return;
     widget.session.markLocationGranted();
+    unawaited(_persistAccessGateProgress());
     setState(() {
       _locationFix = null;
       _locationBlock = null;
@@ -1007,6 +1090,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     widget.session.markLegalAgeConfirmed();
+    unawaited(_persistAccessGateProgress());
     final nextPrompt = widget.session.vpnLocked
         ? 'Thanks. We spotted a VPN — turn it off, then confirm below.'
         : 'Thanks. Confirm you’re not on a VPN so we can trust your connection.';
@@ -2156,6 +2240,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       // Why: launch Login skipped location; switching to sign-up must not keep
       // that skip or Start exploring will block with no gate controls.
       _loginPath = false;
+      _accountAfterAccessGate = true;
     });
     final gate = _pendingAccessGateStage;
     if (gate != null) {
@@ -2166,6 +2251,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       return;
     }
+    _accountAfterAccessGate = false;
     _reopenStage(
       OnboardingStageIds.email,
       'No problem. What email should we use for your new account?',
@@ -2551,6 +2637,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }) {
     widget.session.setVpnLocked(false);
     widget.session.markVpnAttestedClear();
+    unawaited(_persistAccessGateProgress());
     _continueAfterAccessGate(lead: clearMessage);
   }
 

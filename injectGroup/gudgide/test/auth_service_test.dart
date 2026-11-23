@@ -131,6 +131,7 @@ void main() {
     );
 
     expect(session.onboardingComplete, isTrue);
+    expect(session.accessGateComplete, isTrue);
   });
 
   test('FakeAccountAuth sign-in of an unverified account stays in onboarding',
@@ -151,6 +152,30 @@ void main() {
 
     expect(session.onboardingComplete, isFalse);
     expect(session.profile.emailVerified, isFalse);
+  });
+
+  test(
+      'FakeAccountAuth verified-but-stuck account resumes without entering shell',
+      () async {
+    final auth = FakeAccountAuth()
+      ..seedAccount(
+        email: 'cynthia@example.com',
+        password: 'password123',
+        emailVerified: true,
+        onboardingComplete: false,
+      );
+    final session = SessionState();
+
+    await auth.signInWithEmailPassword(
+      session: session,
+      email: 'cynthia@example.com',
+      password: 'password123',
+    );
+
+    expect(session.profile.emailVerified, isTrue);
+    expect(session.onboardingComplete, isFalse);
+    expect(session.accessGateComplete, isFalse);
+    expect(session.onboardingBlocker, OnboardingBlocker.location);
   });
 
   group('password reset', () {

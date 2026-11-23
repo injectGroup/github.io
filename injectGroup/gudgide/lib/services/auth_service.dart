@@ -93,17 +93,38 @@ class FakeAccountAuth implements AccountAuthClient {
   /// email → whether the fake account is email-verified.
   final Map<String, bool> _emailVerified = {};
 
+  /// email → whether Start exploring finished (not merely email verified).
+  final Map<String, bool> _onboardingComplete = {};
+
+  /// email → persisted access-gate progress for incomplete resumes.
+  final Map<String, ({bool location, bool age, bool vpn})> _accessGate = {};
+
   /// Pre-seed an existing account (for email-already-in-use tests).
+  ///
+  /// [onboardingComplete] defaults to [emailVerified] so returning-user tests
+  /// still enter the shell. Pass `false` for Cynthia-class stuck accounts that
+  /// verified email but never finished location / 18+ / VPN.
   void seedAccount({
     required String email,
     required String password,
     bool emailVerified = true,
+    bool? onboardingComplete,
+    bool locationGranted = false,
+    bool legalAgeConfirmed = false,
+    bool vpnAttestedClear = false,
     String uid = 'fake-existing-uid',
   }) {
     final key = email.trim().toLowerCase();
     _passwords[key] = password;
     _emailVerified[key] = emailVerified;
     _uids[key] = uid;
+    final finished = onboardingComplete ?? emailVerified;
+    _onboardingComplete[key] = finished;
+    _accessGate[key] = (
+      location: finished || locationGranted,
+      age: finished || legalAgeConfirmed,
+      vpn: finished || vpnAttestedClear,
+    );
   }
 
   final Map<String, String> _uids = {};
@@ -127,6 +148,8 @@ class FakeAccountAuth implements AccountAuthClient {
     final uid = 'fake-uid-${_passwords.length + 1}';
     _passwords[key] = password;
     _emailVerified[key] = false;
+    _onboardingComplete[key] = false;
+    _accessGate[key] = (location: false, age: false, vpn: false);
     _uids[key] = uid;
     session.applyProfile(
       session.profile.copyWith(
@@ -163,9 +186,20 @@ class FakeAccountAuth implements AccountAuthClient {
         fullLegalName: existingName.isNotEmpty ? existingName : 'Returning User',
       ),
     );
-    // Why: mirrors AuthService.loadProfileInto — a verified account already
-    // finished the access gate and intake, so sign-in goes straight to the app.
-    if (verified) session.restoreCompletedOnboarding();
+    // Why: mirrors AuthService.loadProfileInto — only finished intake enters
+    // the shell; verified-but-stuck accounts resume the access gate.
+    if (SessionState.shouldEnterShellFromProfile(
+      storedOnboardingComplete: _onboardingComplete[key] == true,
+    )) {
+      session.restoreCompletedOnboarding();
+    } else {
+      final gate = _accessGate[key];
+      session.applyAccessGateFromProfile(
+        locationGranted: gate?.location ?? false,
+        legalAgeConfirmed: gate?.age ?? false,
+        vpnAttestedClear: gate?.vpn ?? false,
+      );
+    }
   }
 
   /// Emails that were sent a reset link (known accounts only, like Auth).
@@ -232,6 +266,8 @@ class FakeAccountAuth implements AccountAuthClient {
     }
     _passwords.remove(key);
     _emailVerified.remove(key);
+    _onboardingComplete.remove(key);
+    _accessGate.remove(key);
     _uids.remove(key);
     session.setPendingDebugOtp(null);
     session.applyProfile(
@@ -314,6 +350,10 @@ class AuthService implements AccountAuthClient {
         'email': profile.email,
         ..._guideFields(session),
         'identityLevel': session.identityLevel,
+        'onboardingComplete': false,
+        'locationGranted': session.locationGranted,
+        'legalAgeConfirmed': session.legalAgeConfirmed,
+        'vpnAttestedClear': session.vpnAttestedClear,
         'roles': <String>[],
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -616,6 +656,11 @@ class AuthService implements AccountAuthClient {
       ..._guideFields(session),
       'identityLevel': session.identityLevel,
       'onboardingComplete': session.onboardingComplete,
+      // Why: stuck login→register accounts must resume location / 18+ / VPN on
+      // the next sign-in; without these flags email+pathway looked "done".
+      'locationGranted': session.locationGranted,
+      'legalAgeConfirmed': session.legalAgeConfirmed,
+      'vpnAttestedClear': session.vpnAttestedClear,
       'updatedAt': FieldValue.serverTimestamp(),
       if (stamps.isNotEmpty)
         'fieldMeta': {
@@ -948,19 +993,22 @@ class AuthService implements AccountAuthClient {
         .refreshAccess(session);
 
     final storedComplete = data['onboardingComplete'] == true;
-    // Why: email verified alone is not enough — login→register can verify
-    // before location / 18+ / VPN. Only treat legacy verified users as done
-    // when pathway + readiness were already saved from a finished intake.
-    final legacyIntakeComplete = (user.emailVerified ||
-            session.profile.emailVerified) &&
-        pathway != null &&
-        readiness != null &&
-        readiness.isNotEmpty;
-    if (storedComplete || legacyIntakeComplete) {
+    // Why: Cynthia-class accounts can have verified email + pathway + readiness
+    // and still owe location / 18+ / VPN. Never enter the shell unless Start
+    // exploring actually persisted onboardingComplete.
+    if (SessionState.shouldEnterShellFromProfile(
+      storedOnboardingComplete: storedComplete,
+    )) {
       session.restoreCompletedOnboarding(
         corridor: corridor,
         pathway: pathway,
         readinessStage: readiness,
+      );
+    } else {
+      session.applyAccessGateFromProfile(
+        locationGranted: data['locationGranted'] == true,
+        legalAgeConfirmed: data['legalAgeConfirmed'] == true,
+        vpnAttestedClear: data['vpnAttestedClear'] == true,
       );
     }
     // Why: Journey progress lives under journeys/{uid}; seed after profile restore.
@@ -1023,7 +1071,8 @@ class AuthService implements AccountAuthClient {
   /// How long to wait for Auth to deliver a persisted user on cold start.
   static const _persistedUserWait = Duration(seconds: 4);
 
-  /// Cold-start restore: any Auth account skips launch + onboarding.
+  /// Cold-start restore: finished accounts skip launch + onboarding; incomplete
+  /// registrations stay in onboarding so location / 18+ / VPN can resume.
   @override
   Future<void> restoreSessionIfSignedIn(SessionState session) async {
     // Why: on web (and slow devices) `currentUser` is null until Auth has read
@@ -1035,10 +1084,6 @@ class AuthService implements AccountAuthClient {
             .first
             .timeout(_persistedUserWait, onTimeout: () => null);
     if (user == null) return;
-    // Why: being signed in is enough to skip onboarding. Mark it before the
-    // profile read so a slow, offline or failing Firestore read can never send
-    // a signed-in member back through onboarding.
-    session.restoreCompletedOnboarding();
     try {
       await loadProfileInto(session);
       // Why: a persisted Auth session after soft-delete means the user returned —
@@ -1048,6 +1093,13 @@ class AuthService implements AccountAuthClient {
       }
     } catch (e, st) {
       debugPrint('restore_profile_failed: $e\n$st');
+      // Why: offline members who already finished must not be trapped in
+      // onboarding when Firestore is unreachable. Incomplete accounts that
+      // never stored onboardingComplete still need a successful load to resume
+      // the access gate — rare offline edge for Cynthia-class users.
+      if (user.emailVerified) {
+        session.restoreCompletedOnboarding();
+      }
     }
   }
 

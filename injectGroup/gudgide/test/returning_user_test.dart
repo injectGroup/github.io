@@ -17,6 +17,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/location_gate.dart' show FakeLocationGate;
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/remembered_account_store.dart';
+import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/obscuring_text_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -101,6 +102,7 @@ Future<SessionState> _openSignIn(
         session: session,
         themeController: ThemeController(),
         locationGate: FakeLocationGate(),
+        vpnRiskClient: FakeVpnRiskClient(),
         accountAuth: auth,
         ragClient: guide ?? _RecordingRag(),
         startInSignIn: startInSignIn,
@@ -139,6 +141,15 @@ Future<void> _reachCreatePassword(
     startInSignIn: true,
   );
   await _tapMoreOption(tester, 'I’m new — create an account');
+  // Why: login→sign-up must finish location / 18+ / VPN before account email.
+  await tester.tap(find.text('Share my location'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+  await tester.tap(find.text('Yes — I’m 18 or older'));
+  await tester.pump();
+  await tester.tap(find.text('Yes — I’m not using a VPN'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
   await _send(tester, 'new.member@example.com');
   await _send(tester, 'Ada Okafor');
   expect(find.widgetWithText(FilledButton, 'Yes, that’s right'), findsOneWidget);
