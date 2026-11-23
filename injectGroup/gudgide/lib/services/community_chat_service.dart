@@ -244,7 +244,9 @@ class AuthorNametag {
     this.photoUrl = '',
     this.level = 1,
     this.tier = ReputationTier.member,
-    this.trustScore = 50,
+    this.trustScore = 0,
+    this.helpfulCount = 0,
+    this.aiVerifiedCount = 0,
     this.topBadge,
   });
 
@@ -253,6 +255,8 @@ class AuthorNametag {
   final int level;
   final ReputationTier tier;
   final double trustScore;
+  final int helpfulCount;
+  final int aiVerifiedCount;
   final String? topBadge;
 
   Map<String, dynamic> toMap() => {
@@ -261,6 +265,8 @@ class AuthorNametag {
     'level': level,
     'tier': tier.name,
     'trustScore': trustScore,
+    'helpfulCount': helpfulCount,
+    'aiVerifiedCount': aiVerifiedCount,
     if (topBadge != null) 'topBadge': topBadge,
   };
 
@@ -275,7 +281,9 @@ class AuthorNametag {
       photoUrl: (data['photoUrl'] as String?) ?? '',
       level: (data['level'] as num?)?.toInt() ?? 1,
       tier: parseReputationTier(data['tier'] as String?),
-      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 50,
+      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 0,
+      helpfulCount: (data['helpfulCount'] as num?)?.toInt() ?? 0,
+      aiVerifiedCount: (data['aiVerifiedCount'] as num?)?.toInt() ?? 0,
       topBadge: data['topBadge'] as String?,
     );
   }
@@ -301,9 +309,17 @@ String nametagMetaLine(RoomMessage message, {required bool isMine}) {
   final isAi = message.fromAi || message.isSystem;
   if (tag == null) return isAi ? 'AI' : '';
   if (!isAi && !isMine && !message.nametagVerified) return '';
+  final trustLabel = formatTrustDisplay(
+    trustScore: tag.trustScore,
+    helpfulCount: tag.helpfulCount,
+    aiVerifiedCount: tag.aiVerifiedCount,
+  );
+  final trustSuffix = trustDisplayIsBuilding(trustLabel)
+      ? ' · Trust Building'
+      : ' · Trust $trustLabel%';
   return '${tag.guideLabel}'
       '${tag.topBadge != null ? ' · ${tag.topBadge}' : ''}'
-      ' · Trust ${tag.trustScore.toStringAsFixed(0)}%';
+      '$trustSuffix';
 }
 
 /// One chat message to open and highlight (from a reply alert).

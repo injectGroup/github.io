@@ -74,7 +74,7 @@ function planStrike(current, nowMs, reason) {
     strikeCount: priorStrikes,
     banned: current?.banned === true || priorStrikes >= MAX_STRIKES,
     stage: stageForStrike(priorStrikes),
-    trustScore: Number(reputation?.trustScore) || 50,
+    trustScore: Number(reputation?.trustScore) || 0,
     notice: priorStrikes > 0 ? noticeFor(priorStrikes, reason) : "",
     reason,
   });
@@ -90,7 +90,7 @@ function planStrike(current, nowMs, reason) {
   const strikeCount = priorStrikes + 1;
   const stage = stageForStrike(strikeCount);
   const nextReputation = applyStrikePenalty(reputation, strikeCount);
-  const trustBefore = Number(reputation?.trustScore) || 50;
+  const trustBefore = Number(reputation?.trustScore) || 0;
   return {
     counted: true,
     skipped: null,

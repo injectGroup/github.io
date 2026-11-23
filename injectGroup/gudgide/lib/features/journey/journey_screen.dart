@@ -9,11 +9,13 @@ import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
+import 'package:gudgide/features/journey/stage_congrats_sheet.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
@@ -283,12 +285,13 @@ class _JourneyScreenState extends State<JourneyScreen>
                           title: const Text('What are badges for?'),
                           content: SingleChildScrollView(
                             child: Text(
-                              'Badges mark milestones you finish on Journey '
-                              '(“I did it”) and helpful answers peers trust '
+                              'Journey medals mark stages you finish and rare '
+                              'lifetime milestones (“I did it”). Reputation '
+                              'badges come from helpful answers peers trust '
                               '(“I help others”).\n\n'
-                              'Pin favourites on your Progress Card so they '
-                              'show in chat. Ask the guide in Chat about '
-                              '“badges” or “Progress Card” for a walkthrough.',
+                              'Task checkpoints stay on the stage list — the '
+                              'Progress Card shelf is medals only. Pin up to '
+                              'three favourites for chat.',
                               style: textTheme.bodyMedium?.copyWith(
                                 height: 1.4,
                               ),
@@ -321,43 +324,47 @@ class _JourneyScreenState extends State<JourneyScreen>
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      session.badges.isEmpty
-                          ? 'Earn badges by finishing Journey stages and '
-                              'verified tasks. They track momentum and unlock '
-                              'community trust cues — open Progress Card to pin '
-                              'favourites.'
-                          : 'These are Journey milestones you have earned. '
-                              'Pin favourites on your Progress Card so peers '
-                              'see them in chat.',
-                      style: GudGideChromeText.description(context),
-                    ),
-                    if (session.badges.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: session.badges
-                            .map((b) => Chip(label: Text(b)))
-                            .toList(),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => PlayerCardSheet.open(
-                          context,
-                          session: session,
-                          photoBytes: session.profilePhotoBytes,
+                child: Builder(
+                  builder: (context) {
+                    final shelf = shelfJourneyBadgeLabels(session.badges);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          shelf.isEmpty
+                              ? 'Finish a Journey stage to earn a medal. '
+                                  'Open Progress Card to pin favourites for chat.'
+                              : 'Stage and lifetime medals you have earned. '
+                                  'Pin favourites on your Progress Card so peers '
+                                  'see them in chat.',
+                          style: GudGideChromeText.description(context),
                         ),
-                        child: const Text('Open Progress Card'),
-                      ),
-                    ),
-                  ],
+                        if (shelf.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: shelf
+                                .map((b) => Chip(label: Text(b)))
+                                .toList(),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () => PlayerCardSheet.open(
+                              context,
+                              session: session,
+                              photoBytes: session.profilePhotoBytes,
+                              scrollToBadges: true,
+                            ),
+                            child: const Text('Open Progress Card'),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -426,7 +433,7 @@ class _JourneyScreenState extends State<JourneyScreen>
     // Why: learn/submit sheets stay open after verify; drag-dismiss may return
     // null — celebrate from stage status when the member finally leaves.
     if (!beforeCompleted && nowCompleted && !isBackfill) {
-      await _celebrateAndPromptBackfill(after);
+      await _celebrateAndPromptBackfill(after, stage);
     }
   }
 
@@ -527,7 +534,10 @@ class _JourneyScreenState extends State<JourneyScreen>
     return null;
   }
 
-  Future<void> _celebrateAndPromptBackfill(JourneyProgress progress) async {
+  Future<void> _celebrateAndPromptBackfill(
+    JourneyProgress progress,
+    JourneyStageDef stage,
+  ) async {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     if (!reduceMotion) {
       setState(() => _showConfetti = true);
@@ -535,28 +545,35 @@ class _JourneyScreenState extends State<JourneyScreen>
       if (mounted) setState(() => _showConfetti = false);
     }
     if (!mounted) return;
-    final msg = progress.hasSkippedUnverified
-        ? 'Well done. If you jumped ahead, add how long those earlier stages took so you can share wins in chat.'
-        : 'Well done — this Journey stage is complete.';
-    TopNoticeMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        action: progress.hasSkippedUnverified
-            ? SnackBarAction(
-                label: 'Catch up',
-                onPressed: () {
-                  final skipped = JourneyCatalog.stages.firstWhere(
-                    (s) =>
-                        progress.statusFor(s.id) ==
-                        JourneyStageUiStatus.skippedUnverified,
-                    orElse: () => JourneyCatalog.stages.first,
-                  );
-                  setState(() => _expandedStageId = skipped.id);
-                },
-              )
-            : null,
-      ),
+    await StageCongratsSheet.open(
+      context,
+      session: session,
+      progress: progress,
+      stage: stage,
+      journeyService: _journeyService,
     );
+    if (!mounted) return;
+    if (progress.hasSkippedUnverified) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Catch up on skipped stages when you can — needed before sharing wins.',
+          ),
+          action: SnackBarAction(
+            label: 'Catch up',
+            onPressed: () {
+              final skipped = JourneyCatalog.stages.firstWhere(
+                (s) =>
+                    progress.statusFor(s.id) ==
+                    JourneyStageUiStatus.skippedUnverified,
+                orElse: () => JourneyCatalog.stages.first,
+              );
+              setState(() => _expandedStageId = skipped.id);
+            },
+          ),
+        ),
+      );
+    }
   }
 
   Widget _header(BuildContext context, JourneyProgress progress) {

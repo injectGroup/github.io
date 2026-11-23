@@ -65,7 +65,7 @@ class StrikeResult {
       counted: data['counted'] == true,
       strikeCount: (data['strikeCount'] as num?)?.toInt() ?? 0,
       banned: data['banned'] == true,
-      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 50,
+      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 0,
       notice: (data['notice'] as String?) ?? '',
       reason: (data['reason'] as String?) ?? 'contact_exfiltration',
     );

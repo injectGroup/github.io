@@ -12,7 +12,7 @@ class PublicProfile {
     this.photoUrl = '',
     this.level = 1,
     this.tier = ReputationTier.member,
-    this.trustScore = 50,
+    this.trustScore = 0,
     this.points = 0,
     this.helpfulCount = 0,
     this.helpedMembersEstimate = 0,
@@ -47,7 +47,7 @@ class PublicProfile {
       photoUrl: (data['photoUrl'] as String?) ?? '',
       level: (data['level'] as num?)?.toInt() ?? 1,
       tier: parseReputationTier(data['tier'] as String?),
-      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 50,
+      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 0,
       points: (data['points'] as num?)?.toInt() ?? 0,
       helpfulCount: (data['helpfulCount'] as num?)?.toInt() ?? 0,
       helpedMembersEstimate:

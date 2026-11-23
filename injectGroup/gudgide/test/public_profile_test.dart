@@ -44,7 +44,7 @@ void main() {
       expect(profile.displayName, 'Member');
       expect(profile.tier, ReputationTier.member);
       expect(profile.level, 1);
-      expect(profile.trustScore, 50);
+      expect(profile.trustScore, 0);
       expect(profile.pinnedBadgeIds, ['ok']);
     });
   });

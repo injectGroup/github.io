@@ -21,6 +21,7 @@ import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/profile/profile_photo_editor.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/features/settings/settings_screen.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/iso_countries.dart';
@@ -68,9 +69,9 @@ class ProfileScreen extends StatelessWidget {
                 .where((s) => s == JourneyStageUiStatus.completed)
                 .length ??
             0;
-        final badgeCount = (journey?.badges.length ?? 0) +
-            p.reputationBadgeIds.length +
-            p.pinnedBadgeIds.length;
+        final badgeCount = shelfJourneyBadgeLabels(journey?.badges ?? const [])
+                .length +
+            p.reputationBadgeIds.length;
         final planLabel = isPlusMember(p) ? 'Plus' : 'Free';
         final corridorLabel = primaryIsUk ? 'United Kingdom' : 'Nigeria';
         final pathwayLabel = session.pathway?.label ?? 'Pathway not set';
@@ -107,7 +108,14 @@ class ProfileScreen extends StatelessWidget {
               photoBytes: session.profilePhotoBytes,
               identityPercent: session.identityLevel,
               level: p.reputation.level,
-              trustPercent: p.reputation.trustScore.round(),
+              trustLabel: () {
+                final raw = formatTrustDisplay(
+                  trustScore: p.reputation.trustScore,
+                  helpfulCount: p.reputation.helpfulCount,
+                  aiVerifiedCount: p.reputation.aiVerifiedCount,
+                );
+                return trustDisplayIsBuilding(raw) ? 'Building' : '$raw%';
+              }(),
               onNotifications: () => NotificationsScreen.open(context),
               onFeedback: () =>
                   showMenuFeedback(context, session, 'Profile'),
@@ -163,8 +171,8 @@ class ProfileScreen extends StatelessWidget {
                       _WorkCardData(
                         title: primaryIsUk ? 'UK details' : 'NG details',
                         subtitle: complete
-                            ? 'Identity complete'
-                            : 'Identity ${session.identityLevel}%',
+                            ? 'Profile readiness complete'
+                            : 'Profile readiness ${session.identityLevel}%',
                         icon: GudgideIcon.badge,
                         onTap: () => SettingsScreen.open(
                           context,
@@ -236,7 +244,7 @@ class ProfileScreen extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Identity 100% confirmed',
+                                  'Profile readiness 100% confirmed',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleSmall,
@@ -422,7 +430,7 @@ class ProfileScreen extends StatelessWidget {
             'address, then any ID type/number plus any photo — we do not check '
             'government databases in this build.'
         : '';
-    return 'Identity ${session.identityLevel}%. ${gap ?? ''}$otherHint$reviewHint';
+    return 'Profile readiness ${session.identityLevel}%. ${gap ?? ''}$otherHint$reviewHint';
   }
 
   Widget _ukDetails(BuildContext context) {
@@ -816,7 +824,7 @@ class _ProfileHero extends StatelessWidget {
     required this.photoUrl,
     required this.identityPercent,
     required this.level,
-    required this.trustPercent,
+    required this.trustLabel,
     required this.onNotifications,
     required this.onFeedback,
     required this.onOpenPlayerCard,
@@ -834,7 +842,8 @@ class _ProfileHero extends StatelessWidget {
   final Uint8List? photoBytes;
   final int identityPercent;
   final int level;
-  final int trustPercent;
+  /// "Building" or "N%" — never a fake 50% floor.
+  final String trustLabel;
   final VoidCallback onNotifications;
   final VoidCallback onFeedback;
   final VoidCallback onOpenPlayerCard;
@@ -1031,7 +1040,7 @@ class _ProfileHero extends StatelessWidget {
                   Expanded(
                     child: _StatColumn(
                       value: '$identityPercent%',
-                      label: 'IDENTITY',
+                      label: 'READINESS',
                     ),
                   ),
                   Container(
@@ -1052,7 +1061,7 @@ class _ProfileHero extends StatelessWidget {
                   ),
                   Expanded(
                     child: _StatColumn(
-                      value: '$trustPercent%',
+                      value: trustLabel,
                       label: 'TRUST',
                     ),
                   ),

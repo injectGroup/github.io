@@ -41,7 +41,7 @@ class BadgeDefinition {
 class ReputationSnapshot {
   const ReputationSnapshot({
     this.points = 0,
-    this.trustScore = 50,
+    this.trustScore = 0,
     this.tier = ReputationTier.member,
     this.helpfulCount = 0,
     this.aiVerifiedCount = 0,
@@ -93,7 +93,7 @@ class ReputationSnapshot {
     if (data == null) return const ReputationSnapshot();
     return ReputationSnapshot(
       points: (data['points'] as num?)?.toInt() ?? 0,
-      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 50,
+      trustScore: (data['trustScore'] as num?)?.toDouble() ?? 0,
       tier: parseReputationTier(data['tier'] as String?),
       helpfulCount: (data['helpfulCount'] as num?)?.toInt() ?? 0,
       aiVerifiedCount: (data['aiVerifiedCount'] as num?)?.toInt() ?? 0,
@@ -221,23 +221,80 @@ int levelForPoints(int points) {
   return 1 + (points / 25).floor();
 }
 
-/// Trust score: starts at 50 and rises with verified help; capped at 99.5.
+/// Minimum peer helpfuls before Trust shows a number (else "Building").
+const int kTrustHelpfulEvidenceThreshold = 5;
+
+/// Minimum AI-verified answers before Trust shows a number (else "Building").
+const int kTrustAiEvidenceThreshold = 2;
+
+/// Hard cap for earned Community Trust (never 100 — humility for advice).
+const double kTrustScoreCap = 99.0;
+
+/// Whether the member has enough verified help to show a numeric Trust %.
+bool trustEvidenceReady({
+  required int helpfulCount,
+  required int aiVerifiedCount,
+}) {
+  return helpfulCount >= kTrustHelpfulEvidenceThreshold ||
+      aiVerifiedCount >= kTrustAiEvidenceThreshold;
+}
+
+/// Slow earned trust from peer + AI help — starts near 0, not 50.
 ///
-/// Why: help and AI audits never lower it (stays ≥ 50 with no strikes). Each
-/// moderation strike takes [kTrustPenaltyPerStrike] off the earned score, down
-/// to [kTrustScoreFloor].
+/// Why: a blank-slate helper must not look halfway trusted. Diminishing peer
+/// returns blunt vote-farming; AI accuracy is stronger but soft-capped.
 double trustScoreFor({
   required int helpfulCount,
   required int aiVerifiedCount,
   int strikes = 0,
 }) {
-  final raw = 50 + (helpfulCount * 0.35) + (aiVerifiedCount * 1.2);
-  final earned = raw < 50 ? 50.0 : (raw > 99.5 ? 99.5 : raw);
+  final peer = _peerTrustPoints(helpfulCount);
+  // Soft-cap AI contribution (~40 pts at high volume).
+  final ai = (aiVerifiedCount * 2.0).clamp(0.0, 40.0);
+  var earned = peer + ai;
+  if (earned > kTrustScoreCap) earned = kTrustScoreCap;
+  if (earned < 0) earned = 0;
   if (strikes <= 0) return double.parse(earned.toStringAsFixed(1));
   final struck = earned - (strikes * kTrustPenaltyPerStrike);
   final bounded = struck < kTrustScoreFloor ? kTrustScoreFloor : struck;
   return double.parse(bounded.toStringAsFixed(1));
 }
+
+double _peerTrustPoints(int helpfulCount) {
+  if (helpfulCount <= 0) return 0;
+  var total = 0.0;
+  for (var i = 1; i <= helpfulCount; i++) {
+    if (i <= 10) {
+      total += 0.3;
+    } else if (i <= 50) {
+      total += 0.15;
+    } else {
+      total += 0.05;
+    }
+  }
+  return total;
+}
+
+/// UI label: "Building" until evidence, else "N" or "N.N".
+String formatTrustDisplay({
+  required double trustScore,
+  required int helpfulCount,
+  required int aiVerifiedCount,
+}) {
+  if (!trustEvidenceReady(
+    helpfulCount: helpfulCount,
+    aiVerifiedCount: aiVerifiedCount,
+  )) {
+    return 'Building';
+  }
+  if (trustScore == trustScore.roundToDouble()) {
+    return trustScore.round().toString();
+  }
+  return trustScore.toStringAsFixed(1);
+}
+
+/// Whether [formatTrustDisplay] returned the Building label (not a number).
+bool trustDisplayIsBuilding(String display) => display == 'Building';
 
 /// Peer Helpful / Verified reaction — always +1, never negative.
 int pointsForPeerReaction() => ReputationThresholds.peerReactionPoints;
@@ -286,14 +343,37 @@ ReputationSnapshot applyReputationDelta(
   );
 }
 
+/// Lifetime Journey medals always eligible for the Progress Card shelf.
+const Set<String> kLifetimeJourneyShelfMedals = {
+  'Trailblazer',
+  'Visa Veteran',
+  'First 90 Days',
+  '1 Year on Journey',
+};
+
+final RegExp _stageCompleteMedal = RegExp(r'^Stage \d+ complete$');
+
+/// Progress Card / Journey shelf: stage medals + lifetime only (not task stickers).
+bool isJourneyShelfMedal(String raw) {
+  final id = raw.trim();
+  if (id.isEmpty) return false;
+  if (kLifetimeJourneyShelfMedals.contains(id)) return true;
+  return _stageCompleteMedal.hasMatch(id);
+}
+
+/// Stage medal label awarded on stage complete (must match JourneyService).
+String stageCompleteMedalLabel(int stageNumber) =>
+    'Stage $stageNumber complete';
+
 /// Resolve a Journey string badge into a definition (Axis A).
 BadgeDefinition journeyBadgeDefinition(String raw) {
   final id = raw.trim();
+  final shelf = isJourneyShelfMedal(id);
   return BadgeDefinition(
     id: id,
     label: id,
     axis: BadgeAxis.journey,
-    description: 'Journey milestone',
+    description: shelf ? 'Journey medal' : 'Journey task checkpoint',
   );
 }
 
@@ -333,13 +413,18 @@ BadgeDefinition? reputationBadgeById(String id) {
 }
 
 /// Build dual-axis list from Journey badge strings + optional reputation ids.
+///
+/// When [shelfOnly] is true, task-level Journey `badgeOnVerify` labels are
+/// omitted so Progress Card shows medals, not a receipt log.
 List<BadgeDefinition> dualAxisBadges({
   required Iterable<String> journeyBadges,
   Iterable<String> reputationBadgeIds = const [],
+  bool shelfOnly = true,
 }) {
   final out = <BadgeDefinition>[];
   final seen = <String>{};
   for (final raw in journeyBadges) {
+    if (shelfOnly && !isJourneyShelfMedal(raw)) continue;
     final def = journeyBadgeDefinition(raw);
     if (seen.add(def.id)) out.add(def);
   }
@@ -351,6 +436,18 @@ List<BadgeDefinition> dualAxisBadges({
           axis: BadgeAxis.reputation,
         );
     if (seen.add(def.id)) out.add(def);
+  }
+  return out;
+}
+
+/// Journey medals for Progress Card / Journey Badges section.
+List<String> shelfJourneyBadgeLabels(Iterable<String> journeyBadges) {
+  final out = <String>[];
+  final seen = <String>{};
+  for (final raw in journeyBadges) {
+    final id = raw.trim();
+    if (!isJourneyShelfMedal(id)) continue;
+    if (seen.add(id)) out.add(id);
   }
   return out;
 }

@@ -26,8 +26,8 @@ function wholeNumber(value) {
 
 function trustScore(value) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return 50;
-  return Number(Math.min(100, Math.max(0, n)).toFixed(1));
+  if (!Number.isFinite(n)) return 0;
+  return Number(Math.min(99, Math.max(0, n)).toFixed(1));
 }
 
 function cleanString(value, maxLength) {

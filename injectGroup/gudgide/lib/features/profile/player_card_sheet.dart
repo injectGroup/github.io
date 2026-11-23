@@ -22,15 +22,24 @@ import 'package:gudgide/widgets/profile_photo_avatar.dart';
 /// peer/AI trust engine ships on Tier 1 chat. Sheet needs an explicit back
 /// control and a composed hero so it reads as a card, not a flat chip list.
 class PlayerCardSheet extends StatefulWidget {
-  const PlayerCardSheet({super.key, required this.session, this.photoBytes});
+  const PlayerCardSheet({
+    super.key,
+    required this.session,
+    this.photoBytes,
+    this.scrollToBadges = false,
+  });
 
   final SessionState session;
   final Uint8List? photoBytes;
+
+  /// When true, scrolls to the badge shelf after open (stage congrats CTA).
+  final bool scrollToBadges;
 
   static Future<void> open(
     BuildContext context, {
     required SessionState session,
     Uint8List? photoBytes,
+    bool scrollToBadges = false,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -42,7 +51,11 @@ class PlayerCardSheet extends StatefulWidget {
         final height = MediaQuery.sizeOf(ctx).height;
         return SizedBox(
           height: height * 0.94,
-          child: PlayerCardSheet(session: session, photoBytes: photoBytes),
+          child: PlayerCardSheet(
+            session: session,
+            photoBytes: photoBytes,
+            scrollToBadges: scrollToBadges,
+          ),
         );
       },
     );
@@ -54,16 +67,32 @@ class PlayerCardSheet extends StatefulWidget {
 
 class _PlayerCardSheetState extends State<PlayerCardSheet> {
   late List<String> _pinned;
+  final GlobalKey _badgesKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _pinned = List<String>.from(widget.session.profile.pinnedBadgeIds);
+    if (widget.scrollToBadges) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBadges());
+    }
+  }
+
+  void _jumpToBadges() {
+    final ctx = _badgesKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      alignment: 0.08,
+    );
   }
 
   List<BadgeDefinition> get _allBadges => dualAxisBadges(
     journeyBadges: widget.session.badges,
     reputationBadgeIds: widget.session.profile.reputationBadgeIds,
+    shelfOnly: true,
   );
 
   Future<void> _togglePin(BadgeDefinition badge) async {
@@ -94,8 +123,8 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
             child: Text(
               'Badges mark real progress on your relocation path and how you '
               'help others in the community.\n\n'
-              '• Journey badges — earned when you finish curriculum milestones '
-              '(“I did it”).\n'
+              '• Journey medals — stage completes and lifetime milestones '
+              '(“I did it”). Task checkpoints stay on the Journey stage list.\n'
               '• Reputation badges — earned when peers and AI verify helpful '
               'answers (“I help others”).\n\n'
               'Pin up to three so they show on your Progress Card and in chat. '
@@ -133,9 +162,14 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
         final pinnedDefs = badges
             .where((b) => _pinned.contains(b.id))
             .toList(growable: false);
-        final trustDisplay = rep.trustScore.toStringAsFixed(
-          rep.trustScore == rep.trustScore.roundToDouble() ? 0 : 1,
+        final trustRaw = formatTrustDisplay(
+          trustScore: rep.trustScore,
+          helpfulCount: rep.helpfulCount,
+          aiVerifiedCount: rep.aiVerifiedCount,
         );
+        final trustDisplay = trustDisplayIsBuilding(trustRaw)
+            ? 'Building'
+            : '$trustRaw%';
 
         return Material(
           color: scheme.surface,
@@ -352,16 +386,21 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                         ],
                       ],
                       const SizedBox(height: 22),
+                      KeyedSubtree(
+                        key: _badgesKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                       _SectionLabel(
                         title: 'Badge shelf',
                         subtitle:
-                            'Journey = “I did it”. Reputation = “I help others”.',
+                            'Stage & lifetime medals (“I did it”) · reputation (“I help others”).',
                         onInfo: () => _showBadgesHint(context),
                       ),
                       const SizedBox(height: 10),
                       if (badges.isEmpty)
                         Text(
-                          'Complete Journey stages to earn your first milestone badges.',
+                          'Finish a Journey stage to earn your first medal.',
                           style: textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -379,6 +418,9 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                               ),
                           ],
                         ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -471,8 +513,18 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
     action();
   }
 
-  static String _trustLabel(double trust) =>
-      trust.toStringAsFixed(trust == trust.roundToDouble() ? 0 : 1);
+  static String _trustChipLabel({
+    required double trust,
+    required int helpfulCount,
+    required int aiVerifiedCount,
+  }) {
+    final raw = formatTrustDisplay(
+      trustScore: trust,
+      helpfulCount: helpfulCount,
+      aiVerifiedCount: aiVerifiedCount,
+    );
+    return trustDisplayIsBuilding(raw) ? 'Building' : '$raw%';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -532,7 +584,12 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
               ? reputationTierLabel(profile?.tier ?? tag.tier)
               : null,
           trustDisplay: claimsTrusted
-              ? _trustLabel(profile?.trustScore ?? tag.trustScore)
+              ? _trustChipLabel(
+                  trust: profile?.trustScore ?? tag.trustScore,
+                  helpfulCount:
+                      profile?.helpfulCount ?? tag.helpfulCount,
+                  aiVerifiedCount: tag.aiVerifiedCount,
+                )
               : null,
           // Why: points are only known from the public profile; the nametag
           // snapshot has none, so the tier ring is left out rather than empty.
@@ -801,7 +858,7 @@ class _HeroPanel extends StatelessWidget {
               if (trustDisplay != null)
                 _IdentityChip(
                   icon: GudgideIcon.verifiedUser,
-                  label: 'Trust $trustDisplay%',
+                  label: 'Trust $trustDisplay',
                 ),
             ],
           ),

@@ -63,7 +63,7 @@ test("a member with no name or reputation still gets a safe card", () => {
   assert.equal(profile.displayName, "Member");
   assert.equal(profile.tier, "member");
   assert.equal(profile.level, 1);
-  assert.equal(profile.trustScore, 50);
+  assert.equal(profile.trustScore, 0);
   assert.equal(profile.aiAccuracyPercent, 0);
   assert.deepEqual(profile.pinnedBadgeIds, []);
   assert.equal("topBadgeId" in profile, false);

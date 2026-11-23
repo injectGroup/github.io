@@ -25,6 +25,47 @@ Gamification must go beyond meaningless points: separate **Journey credibility**
 | Silver / Gold / Sovereign unlocks | **Adopt** |
 | Live 10% mentorship payouts | **Defer** — listing + interest capture first; payments cut later |
 | AlloyDB / external gamification SaaS | **Reject** — Firestore + existing Functions |
+| Public Trust floor at 50% | **Reject** — new helpers see **Building** until evidence |
+| Profile / documents / Journey stages feed Trust % | **Reject** — category error; compliance ≠ advice quality |
+| Task `badgeOnVerify` stickers on Progress Card shelf | **Cut** — shelf = stage medals + lifetime only |
+| Stage congrats snackbar-as-hero | **Replace** — milestone congrats sheet + Progress Card + share CTA |
+| Full reputation volume/accuracy/topic Gold ladder | **Defer** — after peer reactions + AI audit (`gudgide-reputation-milestone-ladder`) |
+| Hard retune of Silver/Gold/Sovereign thresholds | **Defer** — after 4–6 weeks telemetry (`gudgide-reputation-tier-retune`) |
+
+## Lean redesign (Nov 2026) — three meters
+
+| Meter | Job | Starts at | Visible where | What moves it |
+| --- | --- | --- | --- | --- |
+| **Profile readiness** | Gate chat / Discover / legal posture | 0 → 100 | Private Profile only; never on chat nametag as “Trust” | Profile fields, verification steps (`identityLevel`) |
+| **Journey credibility** | “I have walked this path” | Empty shelf | Progress Card (private by default; shareable per stage win) | Stage completion medals + rare lifetime Journey milestones |
+| **Community trust** | “Peers and AI say this help is sound” | **Building** until evidence; then numeric | Chat nametag + Progress Card / public profile | Peer helpfuls, AI-audited accuracy; strikes as penalty |
+
+**Copy rule:** “Trust” in chat means verified community help. Never use Trust for profile completeness — label that **Profile readiness** or verification progress.
+
+### Building threshold & earned curve
+
+```
+evidenceReady = helpfulCount >= 5 OR aiVerifiedCount >= 2
+display       = evidenceReady ? format(N.N%) : "Building"
+earned        = slow curve from peer + AI (starts near 0, not 50); cap 99
+trustScore    = strikes == 0 ? earned : max(10, earned − 10 × strikes)
+```
+
+Exact helpers: `trustScoreFor`, `trustEvidenceReady`, `formatTrustDisplay` in `lib/services/reputation_scoring.dart` (mirrored in `functions/lib/reputation.js`).
+
+**Does not feed Community Trust:** legal name, photo, address, Workspace documents, Journey stage completion.
+
+### Journey shelf vs task feedback
+
+| Layer | Examples | Celebration / UI |
+| --- | --- | --- |
+| Task checkmarks | Catalog `badgeOnVerify` strings | In-stage chip / history — **not** Progress Card shelf |
+| Stage medals (~7) | One medal per stage complete | Congrats sheet + Progress Card deep link + optional share |
+| Lifetime Journey | Trailblazer, Visa Veteran, First 90 / 1 year (when defined) | Congrats + rarer art; shelf-eligible |
+
+### Reputation milestones (backlog)
+
+Celebrate volume/accuracy milestones only (not every helpful). Topic Gold and Top 1% stay gated on corridor density (N≥100 for Top 1%). Tier thresholds stay **50 / 250 / 1000** until telemetry; hypothesis ~150 / 750 / 2500 is not a ship requirement.
 
 ## Hard dependencies (do not skip)
 
@@ -71,19 +112,19 @@ flowchart LR
 
 ### Axis A — Journey milestones (“I Did It”)
 
-Awarded automatically when a user completes Journey stages / backfills history (existing `_awardBadge` path).
+Awarded when a user completes Journey stages / backfills history (existing `_awardBadge` path).
 
-| Example | Trigger |
-| --- | --- |
-| Journey started / stage completes | Task verify / stage complete |
-| CAS Secured / Credentials planned | Catalog `badgeOnVerify` |
-| Visa Veteran / Trailblazer | Veteran backfill complete |
-| First 90 Days Survived | Future stage milestone |
+| Example | Trigger | Shelf? |
+| --- | --- | --- |
+| Stage medals (Stages 1–7) | Stage complete | **Yes** |
+| Visa Veteran / Trailblazer | Veteran backfill complete | **Yes** |
+| First 90 Days / 1 year on Journey | Future lifetime milestones | **Yes** |
+| Task labels (`badgeOnVerify`) | Task verify | **No** — in-stage only |
 
 **Purpose:** Baseline credibility. When a Visa Veteran speaks, newbies listen.
 
-**Storage (as-built):** `journeys/{uid}.badges: string[]`  
-**Target:** Keep awarding here; expose via dual-axis catalog as `axis: journey`.
+**Storage (as-built):** `journeys/{uid}.badges: string[]` (may still record task labels for history).  
+**Progress Card / Journey Badges shelf:** filter via `isJourneyShelfMedal` / `shelfJourneyBadges` — stage + lifetime only.
 
 ### Axis B — Reputation & Trust (“I Help Others”)
 
@@ -136,11 +177,13 @@ Invisible field on message (or audit doc): `aiAudit: { accuracyScore: high|confl
 
 ### Trust Score
 
-Visible **Community Trust Score** (e.g. 98%). Help and AI audits only ever raise it or leave it alone; **moderation strikes** are the one thing that lowers it. MVP formula:
+Visible **Community Trust** — label **Building** until evidence threshold, then a percentage (e.g. 72.4%). Help and AI audits only ever raise earned trust or leave it alone; **moderation strikes** are the one thing that lowers it. Lean formula (Nov 2026):
 
 ```
-earned     = clamp(50 + f(aiVerifiedCount, helpfulCount, peerPoints), 50, 99.5)
-trustScore = strikes == 0 ? earned : max(10, earned − 10 × strikes)
+evidenceReady = helpfulCount >= 5 OR aiVerifiedCount >= 2
+earned        = slow peer + AI curve from ~0 (not 50); hard cap 99
+trustScore    = strikes == 0 ? earned : max(10, earned − 10 × strikes)
+UI            = evidenceReady ? "N.N%" : "Building"
 ```
 
 Exact curve lives in `lib/services/reputation_scoring.dart` (pure + unit-tested) and `functions/lib/reputation.js`. Never decrease on conflict audits. Strikes follow the three-strike process in [moderation-strikes.md](./moderation-strikes.md).
@@ -165,7 +208,7 @@ Opened from Profile avatar / nametag tap.
 | --- | --- |
 | Progress ring | Points toward next tier (Silver → Gold → Sovereign) |
 | Impact metrics | Helped N members; estimated hours saved; AI-verified accuracy % |
-| Badge shelf | Pin up to **3** rarest / favourite badges (Journey or Reputation) |
+| Badge shelf | Pin up to **3** shelf medals (stage/lifetime Journey or Reputation) — not task stickers |
 | Tier label | Silver Contributor / Gold Guide / Sovereign Advisor |
 
 Pinned badges: `users/{uid}.pinnedBadgeIds: string[≤3]`.
@@ -192,7 +235,7 @@ Thresholds are config constants — tune after first month of telemetry.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `points` | number | Monotonic total |
-| `trustScore` | number | 50–99.5 display; 10–89.5 while strikes are on record |
+| `trustScore` | number | Earned 0–99 (Building in UI until evidence); floor 10 while strikes on record |
 | `strikes` | number | Moderation strikes (0–3); Functions-owned |
 | `tier` | string | `member` \| `silver` \| `gold` \| `sovereign` |
 | `helpfulCount` | number | Peer reactions received |
