@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gudgide/features/admin/partner_editor_sheet.dart';
+import 'package:gudgide/features/admin/partner_editor_screen.dart';
 import 'package:gudgide/services/partner_service.dart';
 
 import 'support/fake_partner_client.dart';
@@ -16,12 +16,10 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(
-        body: PartnerEditorSheet(
-          client: client,
-          isSuperAdmin: isSuperAdmin,
-          partner: partner,
-        ),
+      home: PartnerEditorScreen(
+        client: client,
+        isSuperAdmin: isSuperAdmin,
+        partner: partner,
       ),
     ),
   );
@@ -33,7 +31,7 @@ void main() {
     final client = FakePartnerClient(const []);
     await _pump(tester, client);
 
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save').first);
     await tester.pump();
     expect(find.text('Enter the organisation name.'), findsOneWidget);
     expect(client.saveCalls, isEmpty);
@@ -51,7 +49,7 @@ void main() {
       find.widgetWithText(TextField, 'Hubs'),
       'LOS, abv ,',
     );
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save').first);
     await tester.pumpAndSettle();
 
     final call = client.saveCalls.single;
@@ -74,11 +72,11 @@ void main() {
       partner: Partner.fromMap('gateway', {'name': 'Gateway', 'status': 'negotiating'}),
     );
 
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save').first);
     await tester.pumpAndSettle();
     expect(client.saveCalls.single.partnerId, 'gateway');
     expect(find.text('name is required'), findsOneWidget);
-    expect(find.text('Save'), findsOneWidget, reason: 'sheet stays open to fix it');
+    expect(find.text('Save'), findsWidgets, reason: 'screen stays open to fix it');
   });
 
   final live = Partner.fromMap('gateway', {
@@ -90,7 +88,7 @@ void main() {
   testWidgets('staff editing a live partner do not send its public face', (tester) async {
     final client = FakePartnerClient(const []);
     await _pump(tester, client, partner: live);
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save').first);
     await tester.pumpAndSettle();
     expect(client.saveCalls.single.fields.containsKey('publicProfile'), isFalse);
     expect(client.saveCalls.single.fields.containsKey('aiAccess'), isFalse);
@@ -99,7 +97,7 @@ void main() {
   testWidgets('a super admin editing a live partner sends the public face', (tester) async {
     final client = FakePartnerClient(const []);
     await _pump(tester, client, partner: live, isSuperAdmin: true);
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save').first);
     await tester.pumpAndSettle();
     expect(
       client.saveCalls.single.fields['publicProfile'],
@@ -113,12 +111,12 @@ void main() {
     await _pump(tester, client);
 
     await tester.enterText(find.widgetWithText(TextField, 'Organisation name'), 'Gateway');
-    await tester.tap(find.text('Contacts'));
+    await tester.ensureVisible(find.text('Add contact'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add contact'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Email'), ' ada@gateway.example ');
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save').first);
     await tester.pumpAndSettle();
 
     final contacts = client.saveCalls.single.fields['contacts'] as List;

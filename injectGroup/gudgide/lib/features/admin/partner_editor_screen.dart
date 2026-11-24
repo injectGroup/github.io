@@ -1,27 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/partner_pipeline.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/partner_service.dart';
+import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 
-/// Opens the create / edit form. Pass [partner] to edit, omit it to add.
-Future<void> showPartnerEditorSheet(
-  BuildContext context, {
-  required PartnerClient client,
-  required bool isSuperAdmin,
-  Partner? partner,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => PartnerEditorSheet(
-      client: client,
-      isSuperAdmin: isSuperAdmin,
-      partner: partner,
-    ),
-  );
+/// Full-screen create / edit partner form.
+///
+/// Why: Partner CRM fields are too dense for a bottom sheet; push a Scaffold
+/// so staff can scroll sections like other Admin dossiers.
+class PartnerEditorScreen extends StatefulWidget {
+  const PartnerEditorScreen({
+    super.key,
+    required this.client,
+    required this.isSuperAdmin,
+    this.partner,
+  });
+
+  final PartnerClient client;
+  final bool isSuperAdmin;
+  final Partner? partner;
+
+  /// Opens the create / edit form. Pass [partner] to edit, omit it to add.
+  static Future<void> open(
+    BuildContext context, {
+    required PartnerClient client,
+    required bool isSuperAdmin,
+    Partner? partner,
+  }) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PartnerEditorScreen(
+          client: client,
+          isSuperAdmin: isSuperAdmin,
+          partner: partner,
+        ),
+      ),
+    );
+  }
+
+  @override
+  State<PartnerEditorScreen> createState() => _PartnerEditorScreenState();
 }
 
 class _ContactRow {
@@ -60,23 +81,7 @@ class _LinkRow {
   }
 }
 
-class PartnerEditorSheet extends StatefulWidget {
-  const PartnerEditorSheet({
-    super.key,
-    required this.client,
-    required this.isSuperAdmin,
-    this.partner,
-  });
-
-  final PartnerClient client;
-  final bool isSuperAdmin;
-  final Partner? partner;
-
-  @override
-  State<PartnerEditorSheet> createState() => _PartnerEditorSheetState();
-}
-
-class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
+class _PartnerEditorScreenState extends State<PartnerEditorScreen> {
   late final Partner? _p = widget.partner;
   final _name = TextEditingController();
   final _legalName = TextEditingController();
@@ -344,16 +349,15 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
 
   static const _gap = SizedBox(height: 12);
 
-  Widget _section(String title, List<Widget> children, {bool open = false}) {
-    return ExpansionTile(
-      title: Text(title),
-      initiallyExpanded: open,
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 12),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final child in children) ...[child, _gap],
-      ],
+  Widget _section(String title, List<Widget> children) {
+    return AppSectionCard(
+      title: title,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final child in children) ...[child, _gap],
+        ],
+      ),
     );
   }
 
@@ -361,30 +365,84 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
   Widget build(BuildContext context) {
     final existing = _p;
     final theme = Theme.of(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            existing == null ? 'Add partner' : 'Edit ${existing.name}',
-            style: theme.textTheme.titleLarge,
+    final scheme = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(existing == null ? 'Add partner' : 'Edit partner'),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Saving…' : 'Save'),
           ),
-          _gap,
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: [
+          AppSectionIntro(
+            title: existing == null ? 'New organisation' : existing.name,
+            hideAfterFirstOpen: false,
+            child: Text(
+              existing == null
+                  ? 'Capture who they are, how you reach them, and what must '
+                      'be true before a super admin can make them live.'
+                  : 'Update details carefully — renaming clears verification, '
+                      'and only a super admin can change a live partner’s '
+                      'public listing or AI cite domains.',
+              style: GudGideChromeText.description(context),
+            ),
+          ),
+          // Why: keep save errors above the fold — the form is long and the
+          // bottom Save row can sit offstage on phone viewports.
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Material(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(color: scheme.onErrorContainer),
+                  ),
+                ),
+              ),
+            ),
           _section('Basics', [
             _text('Organisation name', _name),
             _text('Legal name (if different)', _legalName),
-            _dropdown('Category', _category, PartnerPipeline.categoryLabels,
-                (v) => _category = v),
-            _dropdown('Relationship', _relationship,
-                PartnerPipeline.relationshipLabels, (v) => _relationship = v),
-            _dropdown('Corridor', _corridor, PartnerPipeline.corridorLabels,
-                (v) => _corridor = v),
-            _text('Hubs', _hubs, helper: 'Airport or city codes, comma separated'),
+            _dropdown(
+              'Category',
+              _category,
+              PartnerPipeline.categoryLabels,
+              (v) => _category = v,
+            ),
+            _dropdown(
+              'Relationship',
+              _relationship,
+              PartnerPipeline.relationshipLabels,
+              (v) => _relationship = v,
+            ),
+            _dropdown(
+              'Corridor',
+              _corridor,
+              PartnerPipeline.corridorLabels,
+              (v) => _corridor = v,
+            ),
+            _text(
+              'Hubs',
+              _hubs,
+              helper: 'Airport or city codes, comma separated',
+            ),
             _text('What they do', _description, maxLines: 3),
             _text('Next action', _nextAction),
-            _dateField('Follow up on', _nextActionAt, (d) => _nextActionAt = d),
-          ], open: true),
+            _dateField(
+              'Follow up on',
+              _nextActionAt,
+              (d) => _nextActionAt = d,
+            ),
+          ]),
           _section('Contacts', [
             for (var i = 0; i < _contacts.length; i++) _contactEditor(i),
             Align(
@@ -408,31 +466,56 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
             ),
           ]),
           _section('Agreement', [
-            _dropdown('Type', _agreementType, PartnerPipeline.agreementLabels,
-                (v) => _agreementType = v),
+            _dropdown(
+              'Type',
+              _agreementType,
+              PartnerPipeline.agreementLabels,
+              (v) => _agreementType = v,
+            ),
             _dateField('Signed', _signedAt, (d) => _signedAt = d),
             _dateField('Expires', _expiresAt, (d) => _expiresAt = d),
-            _text('Document link', _agreementUrl, keyboard: TextInputType.url),
-            _text('Commercial summary', _commercial,
-                maxLines: 2, helper: 'Fees, referral terms, anything agreed'),
+            _text(
+              'Document link',
+              _agreementUrl,
+              keyboard: TextInputType.url,
+            ),
+            _text(
+              'Commercial summary',
+              _commercial,
+              maxLines: 2,
+              helper: 'Fees, referral terms, anything agreed',
+            ),
           ]),
           _section('Compliance', [
             _dropdown(
               'Regulator',
               _regulator,
-              const {'': 'None', 'OISC': 'OISC', 'SRA': 'SRA', 'other': 'Other'},
+              const {
+                '': 'None',
+                'OISC': 'OISC',
+                'SRA': 'SRA',
+                'other': 'Other',
+              },
               (v) => _regulator = v,
             ),
             _text('Registration number', _regulatorNumber),
-            _text('Register link', _complianceSource, keyboard: TextInputType.url),
+            _text(
+              'Register link',
+              _complianceSource,
+              keyboard: TextInputType.url,
+            ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: _complianceChecked,
-              onChanged: (v) => setState(() => _complianceChecked = v ?? false),
-              title: const Text('I checked this on the regulator register today'),
+              onChanged: (v) =>
+                  setState(() => _complianceChecked = v ?? false),
+              title: const Text(
+                'I checked this on the regulator register today',
+              ),
               subtitle: Text(
                 _p?.complianceVerifiedAt == null
-                    ? 'Required before an immigration adviser or legal partner goes live.'
+                    ? 'Required before an immigration adviser or legal '
+                        'partner goes live.'
                     : 'Last checked ${ProfileChangePolicy.formatDate(_p!.complianceVerifiedAt!)}. Changing the number clears this.',
               ),
             ),
@@ -442,27 +525,46 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
               onChanged: (_p?.dataVerified ?? false)
                   ? null
                   : (v) => setState(() => _dataVerified = v ?? false),
-              title: const Text('Organisation details checked against an official source'),
+              title: const Text(
+                'Organisation details checked against an official source',
+              ),
               subtitle: const Text('Renaming the organisation clears this.'),
             ),
           ]),
           _section('Integration', [
-            _dropdown('Mode', _integrationMode,
-                PartnerPipeline.integrationModeLabels, (v) => _integrationMode = v),
-            _text('API hosts', _apiHosts,
-                helper: 'Hostnames only, e.g. api.partner.org (comma separated)'),
-            _text('Health-check URL', _healthUrl,
-                keyboard: TextInputType.url,
-                helper: 'https only, on one of the hosts above'),
-            _text('Secret name', _secretRef,
-                helper: 'Name in Secret Manager, must start with partner-. Never paste the key itself.'),
+            _dropdown(
+              'Mode',
+              _integrationMode,
+              PartnerPipeline.integrationModeLabels,
+              (v) => _integrationMode = v,
+            ),
+            _text(
+              'API hosts',
+              _apiHosts,
+              helper:
+                  'Hostnames only, e.g. api.partner.org (comma separated)',
+            ),
+            _text(
+              'Health-check URL',
+              _healthUrl,
+              keyboard: TextInputType.url,
+              helper: 'https only, on one of the hosts above',
+            ),
+            _text(
+              'Secret name',
+              _secretRef,
+              helper:
+                  'Name in Secret Manager, must start with partner-. Never paste the key itself.',
+            ),
           ]),
           _section('Public listing and AI', [
             if (_publicFaceLocked)
               Text(
-                'This partner is live. Only a super admin can change its public '
-                'listing or what the AI may cite.',
-                style: theme.textTheme.bodySmall,
+                'This partner is live. Only a super admin can change its '
+                'public listing or what the AI may cite.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -471,17 +573,26 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
                   ? null
                   : (v) => setState(() => _publicEnabled = v),
               title: const Text('Show in the Discover directory'),
-              subtitle: const Text('Only takes effect once the partner is active.'),
+              subtitle: const Text(
+                'Only takes effect once the partner is active.',
+              ),
             ),
-            _text('Public description', _blurb,
-                maxLines: 3,
-                enabled: !_publicFaceLocked,
-                helper: '20 to 280 characters'),
+            _text(
+              'Public description',
+              _blurb,
+              maxLines: 3,
+              enabled: !_publicFaceLocked,
+              helper: '20 to 280 characters',
+            ),
             _text('Area', _area, enabled: !_publicFaceLocked),
             _text('Hub', _hub, enabled: !_publicFaceLocked),
-            _text('Websites the AI may cite', _citeDomains,
-                enabled: !_publicFaceLocked,
-                helper: 'Hostnames, comma separated. Added to the allowlist when active.'),
+            _text(
+              'Websites the AI may cite',
+              _citeDomains,
+              enabled: !_publicFaceLocked,
+              helper:
+                  'Hostnames, comma separated. Added to the allowlist when active.',
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _mayPushRules,
@@ -489,28 +600,26 @@ class _PartnerEditorSheetState extends State<PartnerEditorSheet> {
                   ? null
                   : (v) => setState(() => _mayPushRules = v),
               title: const Text('Partner may push rules'),
-              subtitle: const Text('Lets their signed-in user or webhook update prices and rules.'),
+              subtitle: const Text(
+                'Lets their signed-in user or webhook update prices and rules.',
+              ),
             ),
           ]),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                _error!,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
-            ),
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
-                onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed:
+                      _saving ? null : () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(_saving ? 'Saving…' : 'Save'),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_saving ? 'Saving…' : 'Save'),
+                ),
               ),
             ],
           ),
