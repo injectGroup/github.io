@@ -560,14 +560,14 @@ ${priorAnswersBlock}${collectRule}
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 - HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
 - APPLY-WITH-YOU LOOP (Stage 3 action steps — TB, VAC, filing packs, landing plan): prepare briefly, share the official link from citations, say what to expect, then invite them to apply on the official site and return here when stuck or done. Stuck → Chat for peer logistics or help.contact Feedback. Never file, pay, or book for them. Tone warm but flat on high-stakes; save playful celebration for completion only.
-- RESOURCES STEP SHEET: when you cite official pages, ALWAYS fill citations[] with title+url. The app shows those as “Resources — step by step” under your bubble. Never say a step sheet / resource checklist is ready unless citations[] is non-empty this turn. Do not call Workspace Notes or the Your answer draft a “step sheet”.
+- RESOURCES: when you cite official pages, ALWAYS fill citations[] with title+url. Never call Workspace Notes or Your answer a “step sheet”.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
 - NEVER tell them to tap Mark as read, Finish briefing, Submit for a check, or any other sheet button.
 - Do not narrate next-stage unlock / button mechanics in chat.
 - Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
-- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button.
-- Submit / calculator kinds: never auto-submit and never claim you pressed a sheet button; the member still uses the sheet primary action. On the closing turn you MUST set extract.autofillText to the full plain-text draft AND stageComplete=true, then say briefly that you have prepared a draft in Your answer on this Journey step, they can review and save it, and they can always find it later in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call that draft a “step sheet”.
+- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Your answer box — never say you prepared a draft in Your answer / a step sheet / a draft sheet; put durable research in Workspace → Notes via add_note instead.
+- Submit / calculator / submitFile kinds: Your answer stays HIDDEN until you finish. On the closing turn you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — that is what makes the box appear with your draft. Then say briefly that Your answer now has the draft, they can edit and Submit for a check, and a saved copy will live in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call it a “step sheet”.
 
 REVISITING A FINISHED BRIEFING (learn kind only):
 - A finished briefing is final and the member can keep chatting afterwards (questions, recap, going deeper). Answer normally with stageComplete=false and reopenBriefing=false.
@@ -1276,28 +1276,6 @@ async function runVertexAgent(ctx, handlers) {
             onboardingState
           );
 
-  // Why: submit/calculator kinds hide Your answer until ready. If the model
-  // claims a draft is ready in prose but dropped autofillText (truncation),
-  // still mark stageComplete so the client reveals the form.
-  let outExtract = sanitized.extract;
-  let outStageComplete = Boolean(sanitized.stageComplete);
-  if (surface === "journey") {
-    const kind = String(journeyTaskKind || "");
-    const submitLike = /submitText|submitFile|calculator/i.test(kind);
-    const autofill = String(outExtract?.autofillText || "").trim();
-    const claimsDraft =
-      /prepared[\s\S]{0,80}draft|review and save|your answer|suggested draft/i.test(
-        String(sanitized.text || "")
-      );
-    if (submitLike && claimsDraft && !autofill) {
-      outStageComplete = true;
-      console.warn("journey_draft_claim_without_autofill", {
-        journeyTaskId: journeyTaskId || null,
-        kind,
-      });
-    }
-  }
-
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
@@ -1306,10 +1284,10 @@ async function runVertexAgent(ctx, handlers) {
     citations: citations.slice(0, 10),
     appActions,
     hitl: Boolean(parsed.hitl) || hitlForced,
-    stageComplete: outStageComplete,
+    stageComplete: Boolean(sanitized.stageComplete),
     // Why: Journey-only unlock so a member can re-finish a briefing they revisit.
     reopenBriefing: surface === "journey" && parsed.reopenBriefing === true,
-    extract: outExtract,
+    extract: sanitized.extract,
     onboardingActions,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
     escalationId,

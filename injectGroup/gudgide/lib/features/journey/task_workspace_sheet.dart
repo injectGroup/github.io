@@ -180,23 +180,20 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
 
   final GlobalKey _submissionFormKey = GlobalKey();
 
-  /// Companion finished this step (explicit ready, draft payload, or chat claim).
+  /// Companion finished this step — only real signals unlock Your answer.
+  ///
+  /// Why: chat prose alone must not reveal the form; design is invisible until
+  /// stageComplete and/or extract.autofillText arrives.
   bool _processReadyFromReply({
     required bool stageComplete,
     String? autofill,
-    String? modelText,
   }) {
-    if (!_hasSubmissionForm) {
-      return stageComplete || (autofill ?? '').trim().isNotEmpty;
-    }
-    return companionProcessReadyFromSignals(
-      stageComplete: stageComplete,
-      autofillText: autofill,
-      modelText: modelText,
-    );
+    final draft = autofill?.trim() ?? '';
+    return stageComplete || draft.isNotEmpty;
   }
 
-  /// Resolve autofill from extract or in-chat Suggested draft; apply + unlock.
+  /// Apply extract autofill, or salvage a Suggested draft block the client
+  /// already appended after a real autofill payload.
   String? _resolveAndApplyAutofill({
     required String modelText,
     String? autofillFromReply,
@@ -262,23 +259,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: companion opens immediately; local welcome at most once per Journey.
     _companionOpen = true;
     _restoreCompanionHistory();
-    // Why: if a past model turn already claimed the draft is ready but extract
-    // never unlocked the form, still show Your answer on reopen.
-    if (!_companionProcessReady && _hasSubmissionForm) {
-      for (final row in _history.reversed) {
-        if (row['role'] != 'model') continue;
-        final text = row['text'] ?? '';
-        if (!companionTextClaimsFormDraftReady(text)) continue;
-        _companionProcessReady = true;
-        final salvaged = companionSuggestedDraftFromText(text);
-        if (salvaged != null &&
-            salvaged.isNotEmpty &&
-            _text.text.trim().isEmpty) {
-          _applyAutofillFromCompanion(salvaged);
-        }
-        break;
-      }
-    }
     unawaited(_restoreCompanionComposerDraft());
     if (_revealSubmissionForm) {
       _scrollSubmissionFormIntoView();
@@ -592,7 +572,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
-        modelText: modelText,
       );
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);
@@ -706,7 +685,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
-        modelText: modelText,
       );
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);
@@ -1348,8 +1326,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
       }
-      // Why: companion hosts the form — apply even when the member already typed;
-      // also salvage when chat claims a draft but extract.autofillText was dropped.
+      // Why: companion hosts the form — apply when extract.autofillText is present.
       autofill = _resolveAndApplyAutofill(
         modelText: modelText,
         autofillFromReply: autofill,
@@ -1358,12 +1335,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
-      // Why: stageComplete / autofill unlock; chat “draft ready” claims also unlock
-      // so Your answer cannot stay hidden after the companion says it is there.
+      // Why: only stageComplete / autofillText unlock Your answer (designed gate).
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
-        modelText: modelText,
       );
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);

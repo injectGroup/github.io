@@ -34,6 +34,7 @@ const kJourneyCollectFieldsByTaskId = <String, List<String>>{
   's2-other-funds': ['fundingSource', 'otherNote'],
 
   // —— Stage 3 ——
+  's3-learn-visa': ['timelineNote', 'fundingSource', 'otherNote'],
   's3-workers-cos': ['jobTitle', 'professionalBody', 'otherNote'],
   's3-students-cas': ['course', 'institution', 'fundingSource', 'otherNote'],
   's3-asylum-interview': ['timelineNote', 'otherNote'],

@@ -865,16 +865,22 @@ class JourneyCatalog {
 
   // —— Stage 3 ——
   static final _stage3 = <JourneyTaskDef>[
+    // Why: submitText so Your answer can host the dossier / self-check draft
+    // after the companion finishes (hidden mid-chat; reveal on autofillText /
+    // stageComplete). A learn briefing cannot show that sheet.
     const JourneyTaskDef(
       id: 's3-learn-visa',
       stageId: 'stage-3',
       title: 'Visa filing and pre-departure briefing',
       whyItMatters: 'Mistakes at this stage waste non-refundable fees.',
-      kind: JourneyTaskKind.learn,
+      kind: JourneyTaskKind.submitText,
       learnBody:
           'Assemble your dossier, run your pre-visa self-check, then '
           'plan TB tests, flights, and first-90-days cash. If processing or '
           'appointments slip for reasons outside your control, move calendar dates.',
+      openingAsk:
+          'What is still missing from your visa dossier or pre-departure plan?',
+      collectFields: ['timelineNote', 'fundingSource', 'otherNote'],
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(

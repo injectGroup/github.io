@@ -241,10 +241,9 @@ void main() {
       reason: 'Companion autofill must apply even when the form already has text',
     );
     expect(
-      source.contains('companionTextClaimsFormDraftReady') ||
-          source.contains('journey_form_reveal'),
-      isTrue,
-      reason: 'Chat draft-ready claims must unlock Your answer',
+      source.contains('companionTextClaimsFormDraftReady'),
+      isFalse,
+      reason: 'Chat prose alone must not unlock Your answer',
     );
     expect(
       RegExp(
