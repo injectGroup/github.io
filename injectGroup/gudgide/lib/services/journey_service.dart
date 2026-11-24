@@ -948,8 +948,9 @@ class JourneyService {
   }) async {
     final turns = <JourneyCompanionTurn>[];
     for (final row in history) {
-      final role = (row['role'] ?? '').trim();
-      final text = (row['text'] ?? '').trim();
+      final turn = JourneyCompanionTurn.fromHistoryMap(row);
+      final role = turn.role.trim();
+      final text = turn.text.trim();
       if (text.isEmpty) continue;
       if (role != 'user' && role != 'model') continue;
       turns.add(
@@ -957,6 +958,7 @@ class JourneyService {
           role: role,
           text: text,
           at: DateTime.now().toUtc(),
+          citations: turn.citations,
         ),
       );
     }

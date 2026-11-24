@@ -25,6 +25,7 @@ import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
+import 'package:gudgide/widgets/ai_resource_steps.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -267,8 +268,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   void _restoreCompanionHistory() {
     _history.clear();
     final restored = <Map<String, String>>[
-      for (final turn in widget.task.companionHistory)
-        {'role': turn.role, 'text': turn.text},
+      for (final turn in widget.task.companionHistory) turn.toHistoryMap(),
     ];
     // Why: strip repeated Welcome / legacy scope on later steps.
     final healed = healJourneyOpeningBeats(
@@ -283,6 +283,29 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     if (!identical(healed, restored)) {
       unawaited(_persistCompanionHistory());
     }
+  }
+
+  /// Role/text only for Vertex — citation payload is UI chrome, not LLM fuel.
+  List<Map<String, String>> _historyForRag() => [
+        for (final row in _history)
+          {
+            'role': row['role'] ?? '',
+            'text': row['text'] ?? '',
+          },
+      ];
+
+  /// Append a model bubble, optionally with the Resources step sheet.
+  void _appendModelTurn(
+    String text, {
+    List<Map<String, String>> citations = const [],
+  }) {
+    _history.add(
+      JourneyCompanionTurn(
+        role: 'model',
+        text: text,
+        citations: citations,
+      ).toHistoryMap(),
+    );
   }
 
   Duration _d(int ms) =>
@@ -356,7 +379,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   }
 
   RagAskContext _journeyAskContext({
-    required List<Map<String, String>> history,
+    List<Map<String, String>>? history,
   }) {
     return RagAskContext(
       surface: 'journey',
@@ -373,7 +396,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       destinationCountry: widget.session.destinationCountry,
       householdStatus: widget.session.householdStatus?.name,
       futureFamilySponsorship: widget.session.futureFamilySponsorship?.name,
-      history: history,
+      history: history ?? _historyForRag(),
       journeyTaskId: widget.task.id,
       journeyTaskTitle: def.title,
       journeyTaskWhy: def.whyItMatters,
@@ -505,7 +528,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     try {
       final reply = await _rag.ask(
         kJourneyFormUpdateMessage,
-        context: _journeyAskContext(history: List.from(_history)),
+        context: _journeyAskContext(),
       );
       if (!mounted) return;
       var modelText = reply.text.trim();
@@ -528,7 +551,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofill: autofill,
       );
       setState(() {
-        _history.add({'role': 'model', 'text': modelText});
+        _appendModelTurn(modelText, citations: reply.citations);
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
@@ -562,12 +585,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     if (!mounted) return;
     if (!allowed) {
       setState(() {
-        _history.add({
-          'role': 'model',
-          'text':
-              'Whenever you are ready, reply here and I will pick this up '
-              'with you.',
-        });
+        _appendModelTurn(
+          'Whenever you are ready, reply here and I will pick this up '
+          'with you.',
+        );
         _error = null;
       });
       await _persistCompanionHistory();
@@ -609,14 +630,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       // retries once — this covers older functions / rare double-miss).
       var reply = await _rag.ask(
         kickoff.toString(),
-        context: _journeyAskContext(history: List.from(_history)),
+        context: _journeyAskContext(),
       );
       if (!mounted) return;
       if (isHollowCompanionReply(reply.text) && !reply.offline) {
         debugPrint('journey_host_bootstrap_hollow_retry');
         reply = await _rag.ask(
           kickoff.toString(),
-          context: _journeyAskContext(history: List.from(_history)),
+          context: _journeyAskContext(),
         );
         if (!mounted) return;
       }
@@ -640,7 +661,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofill: autofill,
       );
       setState(() {
-        _history.add({'role': 'model', 'text': modelText});
+        _appendModelTurn(modelText, citations: reply.citations);
         widget.task.companionHostStarted = true;
         _companionAppActions = reply.appActions;
         _companionBusy = false;
@@ -667,12 +688,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (!mounted) return;
       setState(() {
         _companionBusy = false;
-        _history.add({
-          'role': 'model',
-          'text':
-              'I am with you on this step — reply when you are ready and we '
-              'will dig in.',
-        });
+        _appendModelTurn(
+          'I am with you on this step — reply when you are ready and we '
+          'will dig in.',
+        );
         widget.task.companionHostStarted = true;
         _error = null;
       });
@@ -691,7 +710,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     }
     _reactToCommunication(text);
     setState(() {
-      _history.add({'role': 'model', 'text': text});
+      _appendModelTurn(text);
       _revealingIndex = _history.length - 1;
       _revealPhase = _reduceMotion
           ? _CompanionRevealPhase.text
@@ -1136,6 +1155,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _revealPhase == _CompanionRevealPhase.typing;
     final animateAvatar = index == _history.length - 1 && !_companionBusy;
     final replyText = turn['text'] ?? '';
+    final citations =
+        JourneyCompanionTurn.fromHistoryMap(turn).citations;
     final onBubble = chat.onBubbleFor(agency: agency);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -1168,10 +1189,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                       ),
                       child: revealing
                           ? _CompanionTypingDots(color: onBubble)
-                          : AiMessageText(
-                              replyText,
-                              color: onBubble,
-                              baseStyle: theme.textTheme.bodyMedium,
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AiMessageText(
+                                  replyText,
+                                  color: onBubble,
+                                  baseStyle: theme.textTheme.bodyMedium,
+                                ),
+                                if (citations.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  AiResourceSteps(
+                                    messageId: 'journey-$index',
+                                    citations: citations,
+                                    color: onBubble,
+                                  ),
+                                ],
+                              ],
                             ),
                     ),
                   ),
@@ -1239,7 +1273,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     if (!allowed) {
       setState(() {
         _history.add({'role': 'user', 'text': msg});
-        _history.add({'role': 'model', 'text': AiConsentCopy.declined});
+        _appendModelTurn(AiConsentCopy.declined);
         _companionInput.clear();
         _error = null;
       });
@@ -1257,7 +1291,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     try {
       final reply = await _rag.ask(
         msg,
-        context: _journeyAskContext(history: List.from(_history)),
+        context: _journeyAskContext(),
       );
       if (!mounted) return;
       final autofill = reply.autofillText?.trim();
@@ -1272,13 +1306,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
-      _history.add({'role': 'model', 'text': modelText});
       // Why: stageComplete = process done (incl. “already passed”); draft also unlocks.
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
       );
       setState(() {
+        _appendModelTurn(modelText, citations: reply.citations);
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();

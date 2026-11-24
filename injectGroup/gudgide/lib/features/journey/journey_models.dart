@@ -249,6 +249,7 @@ class JourneyCompanionTurn {
     required this.role,
     required this.text,
     this.at,
+    this.citations = const [],
   });
 
   /// `user` or `model`.
@@ -256,10 +257,21 @@ class JourneyCompanionTurn {
   final String text;
   final DateTime? at;
 
+  /// Official sources for the Resources — step by step sheet (model turns).
+  final List<Map<String, String>> citations;
+
   Map<String, dynamic> toFirestore() => {
         'role': role,
         'text': text,
         if (at != null) 'at': at!.toUtc().toIso8601String(),
+        if (citations.isNotEmpty)
+          'citations': [
+            for (final c in citations)
+              {
+                'title': c['title'] ?? 'Source',
+                'url': c['url'] ?? '',
+              },
+          ],
       };
 
   static JourneyCompanionTurn? tryParse(dynamic raw) {
@@ -272,8 +284,66 @@ class JourneyCompanionTurn {
       role: role,
       text: text,
       at: _parseTime(raw['at']),
+      citations: _parseTurnCitations(raw['citations']),
     );
   }
+
+  /// Sheet-local history row (role/text + optional JSON citations).
+  Map<String, String> toHistoryMap() {
+    final row = <String, String>{
+      'role': role,
+      'text': text,
+    };
+    if (citations.isNotEmpty) {
+      row['citations'] = citations
+          .map((c) => '${c['title'] ?? 'Source'}\t${c['url'] ?? ''}')
+          .where((line) => line.split('\t').last.trim().isNotEmpty)
+          .join('\n');
+    }
+    return row;
+  }
+
+  /// Rebuild from a sheet history map (citations as title\\turl lines).
+  factory JourneyCompanionTurn.fromHistoryMap(Map<String, String> row) {
+    final role = (row['role'] ?? '').trim();
+    final text = (row['text'] ?? '').trim();
+    final cites = <Map<String, String>>[];
+    final rawCites = row['citations'] ?? '';
+    if (rawCites.isNotEmpty) {
+      for (final line in rawCites.split('\n')) {
+        final parts = line.split('\t');
+        if (parts.length < 2) continue;
+        final title = parts.first.trim();
+        final url = parts.sublist(1).join('\t').trim();
+        if (url.isEmpty) continue;
+        cites.add({
+          'title': title.isEmpty ? 'Source' : title,
+          'url': url,
+        });
+      }
+    }
+    return JourneyCompanionTurn(
+      role: role.isEmpty ? 'model' : role,
+      text: text,
+      citations: cites,
+    );
+  }
+}
+
+List<Map<String, String>> _parseTurnCitations(dynamic raw) {
+  if (raw is! List) return const [];
+  final out = <Map<String, String>>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    final url = '${item['url'] ?? ''}'.trim();
+    if (url.isEmpty) continue;
+    final title = '${item['title'] ?? 'Source'}'.trim();
+    out.add({
+      'title': title.isEmpty ? 'Source' : title,
+      'url': url,
+    });
+  }
+  return out;
 }
 
 class JourneyTaskState {
