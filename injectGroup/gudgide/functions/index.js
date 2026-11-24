@@ -5682,8 +5682,12 @@ exports.approveDiasporaBrief = onCall(async (request) => {
   };
 });
 
-/** Staff: dismiss an AI draft (never published). */
-exports.dismissDiasporaBrief = onCall(async (request) => {
+/**
+ * Staff: dismiss an AI draft (never published).
+ * Why export name `rejectDiasporaBriefDraft`: Cloud Run already held
+ * `dismissdiasporabrief` from a partial create (409 on redeploy).
+ */
+exports.rejectDiasporaBriefDraft = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   const contentId = String(request.data?.contentId || "").trim();
   if (!contentId) {

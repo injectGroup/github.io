@@ -73,6 +73,6 @@ Sticky strip · email digest · FCM for briefs · Journey corridor briefs · fak
 
 ## Operating it
 
-- Deploy: `firebase deploy --only functions:watchDiasporaBriefChannels,functions:runDiasporaBriefWatchNow,functions:approveDiasporaBrief,functions:dismissDiasporaBrief,functions:publishDueDiasporaBriefs,firestore:rules --project gudgide`
+- Deploy: `firebase deploy --only functions:watchDiasporaBriefChannels,functions:runDiasporaBriefWatchNow,functions:approveDiasporaBrief,functions:rejectDiasporaBriefDraft,functions:publishDueDiasporaBriefs,firestore:rules --project gudgide`
 - Cost: up to ~5 grounded Gemini calls/day on the schedule; staff “Watch now” uses up to 3 with a 2-minute cooldown.
 - Needs the Functions service account to call Vertex (same as topic research / ragChat).

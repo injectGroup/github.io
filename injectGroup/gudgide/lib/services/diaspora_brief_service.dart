@@ -113,7 +113,7 @@ class DiasporaBriefService {
   Future<DiasporaBriefActionResult> dismiss(String contentId) async {
     try {
       final response = await _functions
-          .httpsCallable('dismissDiasporaBrief')
+          .httpsCallable('rejectDiasporaBriefDraft')
           .call(<String, dynamic>{'contentId': contentId});
       final data = Map<String, dynamic>.from(response.data as Map? ?? {});
       return DiasporaBriefActionResult(
