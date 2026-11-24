@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_privacy.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/profile_change_policy.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
+import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/escalation_queue_service.dart';
 import 'package:gudgide/widgets/admin_member_label.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -51,93 +55,159 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  Future<void> _openDetail(StaffEscalationCase c) async {
     final canPii = widget.canViewPersonalDetails;
-    return AppSectionCard(
-      title: 'HITL & AI escalations',
-      child: StreamBuilder<List<StaffEscalationCase>>(
-        stream: _service.watchOpenNonMember(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Text('Could not load escalations: ${snapshot.error}');
-          }
-          if (!snapshot.hasData) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final items = snapshot.data!;
-          if (items.isEmpty) {
-            return Text(
-              'No open HITL / AI cases',
-              style: theme.textTheme.bodyMedium,
-            );
-          }
-          return Column(
-            children: [
-              for (final c in items)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  isThreeLine: true,
-                  title: Text('${c.kind} · ${c.reason}'),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (c.userId.isNotEmpty)
-                        AdminMemberLabel(
-                          userId: c.userId,
-                          canViewPersonalDetails: canPii,
-                          auditReason:
-                              'Opened from HITL escalation ${c.id}: ${c.reason}',
-                        ),
-                      Builder(
-                        builder: (_) {
-                          final briefing = CustomerTicketSummary.fromUserMap(
-                            c.user,
-                            canViewPersonalDetails: canPii,
-                            uid: c.userId,
-                          );
-                          if (briefing.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 2, bottom: 2),
-                            child: Text(
-                              briefing,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      Text(c.snippet),
-                      if (c.createdAt != null)
-                        Text(c.createdAt!.toIso8601String()),
-                    ],
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final briefing = CustomerTicketSummary.fromUserMap(
+          c.user,
+          canViewPersonalDetails: canPii,
+          uid: c.userId,
+        );
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${c.kind} · ${c.reason}',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  trailing: Wrap(
-                    spacing: 4,
+                  if (c.userId.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    AdminMemberLabel(
+                      userId: c.userId,
+                      canViewPersonalDetails: canPii,
+                      auditReason:
+                          'Opened from HITL escalation ${c.id}: ${c.reason}',
+                    ),
+                  ],
+                  if (briefing.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(briefing, style: GudGideChromeText.description(ctx)),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(c.snippet),
+                  if (c.createdAt != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      ProfileChangePolicy.formatDate(c.createdAt!),
+                      style: theme.textTheme.labelMedium,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       if (c.userId.isNotEmpty)
-                        TextButton(
-                          onPressed: () => _openCustomer(c),
+                        FilledButton.tonal(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _openCustomer(c);
+                          },
                           child: const Text('Open customer'),
                         ),
-                      TextButton(
-                        onPressed: () => _resolve(c),
+                      FilledButton(
+                        onPressed: () async {
+                          Navigator.pop(ctx);
+                          await _resolve(c);
+                        },
                         child: const Text('Resolve'),
                       ),
                     ],
                   ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<StaffEscalationCase>>(
+      stream: _service.watchOpenNonMember(),
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const <StaffEscalationCase>[];
+        final urgent = items.isNotEmpty;
+
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 28),
+          children: [
+            KnowledgeFocusCard(
+              title: urgent
+                  ? 'Priority: HITL escalations'
+                  : 'HITL queue is clear',
+              detail: urgent
+                  ? '${items.length} open AI / knowledge case${items.length == 1 ? '' : 's'} needing a human close.'
+                  : 'Personalised advice freezes and knowledge conflicts land here.',
+              progress: urgent ? 0.2 : 1.0,
+              progressLabel: '${items.length} open',
+              urgent: urgent,
+            ),
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                return KnowledgeKpiTile(
+                  width: constraints.maxWidth,
+                  icon: GudgideIcon.supportAgent,
+                  label: 'Open cases',
+                  value: '${items.length}',
+                  detail: 'HITL · AI · knowledge',
+                  accent: urgent
+                      ? Theme.of(context).colorScheme.error
+                      : GudGideColors.success,
+                  onTap: () {},
+                );
+              },
+            ),
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            if (snapshot.hasError)
+              AppSectionCard(
+                title: 'Could not load',
+                child: Text('${snapshot.error}'),
+              )
+            else if (!snapshot.hasData)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (items.isEmpty)
+              const AppSectionCard(
+                title: 'Nothing open',
+                child: Text('No open HITL / AI cases.'),
+              )
+            else
+              for (final c in items)
+                KnowledgeItemCard(
+                  title: '${c.kind} · ${c.reason}',
+                  subtitle: [
+                    if (c.snippet.trim().isNotEmpty)
+                      c.snippet.length > 100
+                          ? '${c.snippet.substring(0, 100).trim()}…'
+                          : c.snippet,
+                    if (c.createdAt != null)
+                      ProfileChangePolicy.formatDate(c.createdAt!),
+                  ].join(' · '),
+                  statusLabel: 'Open',
+                  statusKind: KnowledgeStatusKind.urgent,
+                  openLabel: 'Review',
+                  onOpen: () => _openDetail(c),
                 ),
-            ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 }

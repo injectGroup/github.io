@@ -1,5 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/profile_change_policy.dart';
+import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/admin_case_claim_service.dart';
 import 'package:gudgide/services/moderation_flags_service.dart';
 import 'package:gudgide/widgets/admin_member_label.dart';
@@ -8,7 +12,7 @@ import 'package:gudgide/widgets/top_notice.dart';
 
 enum _CaseFilter { mine, unassigned, all }
 
-/// Live Firestore moderationFlags queue for staff Safety tab.
+/// Live Firestore moderationFlags queue — hub chrome.
 class ModerationFlagsPanel extends StatefulWidget {
   const ModerationFlagsPanel({
     super.key,
@@ -19,8 +23,6 @@ class ModerationFlagsPanel extends StatefulWidget {
 
   final ModerationFlagsService? service;
   final bool isSuperAdmin;
-
-  /// Contact/identity PII for member labels (not only superAdmin).
   final bool canViewPersonalDetails;
 
   @override
@@ -49,7 +51,10 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
     );
   }
 
-  Future<void> _toggleClaim(StaffModerationFlag flag, {required bool claim}) async {
+  Future<void> _toggleClaim(
+    StaffModerationFlag flag, {
+    required bool claim,
+  }) async {
     final result = await _claim.claim(
       collection: 'moderationFlags',
       caseId: flag.id,
@@ -87,118 +92,229 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
   List<StaffModerationFlag> _applyFilter(List<StaffModerationFlag> items) {
     final uid = _uid ?? '';
     return switch (_filter) {
-      _CaseFilter.mine =>
-        items.where((f) => f.assignedToUid == uid).toList(),
+      _CaseFilter.mine => items.where((f) => f.assignedToUid == uid).toList(),
       _CaseFilter.unassigned =>
         items.where((f) => f.assignedToUid.isEmpty).toList(),
       _CaseFilter.all => items,
     };
   }
 
+  String _title(StaffModerationFlag f) => [
+        f.reason.replaceAll('_', ' '),
+        if (f.strikeNumber != null) 'strike ${f.strikeNumber}',
+      ].join(' · ');
+
+  String _subtitle(StaffModerationFlag f) {
+    final bits = <String>[
+      if (f.stage != null) f.stage!,
+      if (f.roomId.isNotEmpty) 'Room ${f.roomId}',
+      if (f.needsStaffReview) 'needs review',
+      if (f.needsSuperAdminReview) 'super review',
+      if (f.assignedToUid.isNotEmpty) 'claimed',
+      if (f.createdAt != null) ProfileChangePolicy.formatDate(f.createdAt!),
+    ];
+    final head = bits.join(' · ');
+    final text = f.text.trim();
+    if (text.isEmpty) return head;
+    final clipped = text.length > 90 ? '${text.substring(0, 90).trim()}…' : text;
+    return head.isEmpty ? clipped : '$head\n$clipped';
+  }
+
+  Future<void> _openDetail(StaffModerationFlag f) async {
+    final canPii =
+        widget.canViewPersonalDetails || widget.isSuperAdmin;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _title(f),
+                    style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  AdminMemberLabel(
+                    userId: f.userId,
+                    canViewPersonalDetails: canPii,
+                    auditReason: 'Opened from moderation flag ${f.id}',
+                  ),
+                  const SizedBox(height: 8),
+                  Text(_subtitle(f), style: GudGideChromeText.description(ctx)),
+                  const SizedBox(height: 12),
+                  Text(f.text),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (f.assignedToUid.isEmpty ||
+                          f.assignedToUid == _uid ||
+                          widget.isSuperAdmin)
+                        FilledButton.tonal(
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            await _toggleClaim(
+                              f,
+                              claim: f.assignedToUid.isEmpty,
+                            );
+                          },
+                          child: Text(
+                            f.assignedToUid.isEmpty ? 'Claim' : 'Unclaim',
+                          ),
+                        ),
+                      FilledButton(
+                        onPressed: () async {
+                          Navigator.pop(ctx);
+                          await _close(f);
+                        },
+                        child: const Text('Close'),
+                      ),
+                      if (widget.isSuperAdmin && f.userId.isNotEmpty)
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            await _reinstate(f);
+                          },
+                          child: const Text('Reinstate'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AppSectionCard(
-      title: 'Moderation flags',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SegmentedButton<_CaseFilter>(
-            segments: const [
-              ButtonSegment(value: _CaseFilter.mine, label: Text('Mine')),
-              ButtonSegment(
-                value: _CaseFilter.unassigned,
-                label: Text('Open'),
-              ),
-              ButtonSegment(value: _CaseFilter.all, label: Text('All')),
-            ],
-            selected: {_filter},
-            onSelectionChanged: (s) => setState(() => _filter = s.first),
-          ),
-          const SizedBox(height: 12),
-          StreamBuilder<List<StaffModerationFlag>>(
-            stream: _service.watchOpen(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text('Could not load flags: ${snapshot.error}');
-              }
-              if (!snapshot.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              final items = _applyFilter(snapshot.data!);
-              if (items.isEmpty) {
-                return Text('No flags in this filter',
-                    style: theme.textTheme.bodyMedium);
-              }
-              return Column(
-                children: [
-                  for (final f in items)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      isThreeLine: true,
-                      title: Text(
-                        [
-                          f.reason.replaceAll('_', ' '),
-                          if (f.strikeNumber != null) 'strike ${f.strikeNumber}',
-                          if (f.stage != null) f.stage!,
-                          if (f.needsStaffReview) 'needs review',
-                          if (f.needsSuperAdminReview) 'super review',
-                          if (f.assignedToUid.isNotEmpty) 'claimed',
-                        ].join(' · '),
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AdminMemberLabel(
-                            userId: f.userId,
-                            canViewPersonalDetails:
-                                widget.canViewPersonalDetails ||
-                                    widget.isSuperAdmin,
-                            auditReason:
-                                'Opened from moderation flag ${f.id}',
-                          ),
-                          if (f.roomId.isNotEmpty) Text('Room ${f.roomId}'),
-                          Text(f.text),
-                          if (f.createdAt != null)
-                            Text(f.createdAt!.toIso8601String()),
-                        ],
-                      ),
-                      trailing: Wrap(
-                        spacing: 4,
-                        children: [
-                          if (f.assignedToUid.isEmpty ||
-                              f.assignedToUid == _uid ||
-                              widget.isSuperAdmin)
-                            TextButton(
-                              onPressed: () => _toggleClaim(
-                                f,
-                                claim: f.assignedToUid.isEmpty,
-                              ),
-                              child: Text(
-                                f.assignedToUid.isEmpty ? 'Claim' : 'Unclaim',
-                              ),
-                            ),
-                          TextButton(
-                            onPressed: () => _close(f),
-                            child: const Text('Close'),
-                          ),
-                          if (widget.isSuperAdmin && f.userId.isNotEmpty)
-                            TextButton(
-                              onPressed: () => _reinstate(f),
-                              child: const Text('Reinstate'),
-                            ),
-                        ],
-                      ),
+    return StreamBuilder<List<StaffModerationFlag>>(
+      stream: _service.watchOpen(),
+      builder: (context, snapshot) {
+        final all = snapshot.data ?? const <StaffModerationFlag>[];
+        final uid = _uid ?? '';
+        final mine = all.where((f) => f.assignedToUid == uid).length;
+        final open = all.where((f) => f.assignedToUid.isEmpty).length;
+        final needsReview = all.where((f) => f.needsStaffReview).length;
+        final items = _applyFilter(all);
+        final urgent = open > 0 || needsReview > 0;
+
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 28),
+          children: [
+            KnowledgeFocusCard(
+              title: urgent
+                  ? 'Priority: moderation flags'
+                  : 'Moderation queue is clear',
+              detail: urgent
+                  ? '$open unassigned · $needsReview marked needs review. Claim before closing.'
+                  : 'Contact leak and solicitation flags land here for staff review.',
+              progress: all.isEmpty ? 1.0 : (mine / all.length).clamp(0.08, 0.95),
+              progressLabel: '${all.length} open · $mine mine',
+              urgent: urgent,
+              onTap: () => setState(() => _filter = _CaseFilter.unassigned),
+            ),
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 560;
+                final tileW = wide
+                    ? (constraints.maxWidth - KnowledgeHubChrome.tileGap * 2) /
+                        3
+                    : (constraints.maxWidth - KnowledgeHubChrome.tileGap) / 2;
+                return Wrap(
+                  spacing: KnowledgeHubChrome.tileGap,
+                  runSpacing: KnowledgeHubChrome.tileGap,
+                  children: [
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.flag,
+                      label: 'Open',
+                      value: '$open',
+                      detail: 'Unassigned',
+                      accent: urgent
+                          ? Theme.of(context).colorScheme.error
+                          : GudGideColors.success,
+                      onTap: () =>
+                          setState(() => _filter = _CaseFilter.unassigned),
                     ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.verifiedUser,
+                      label: 'Mine',
+                      value: '$mine',
+                      detail: 'Claimed by you',
+                      accent: GudGideColors.primary,
+                      onTap: () => setState(() => _filter = _CaseFilter.mine),
+                    ),
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.warning,
+                      label: 'All open',
+                      value: '${all.length}',
+                      detail: '$needsReview need review',
+                      accent: GudGideColors.goldBright,
+                      onTap: () => setState(() => _filter = _CaseFilter.all),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            KnowledgeFilterBar(
+              labels: [
+                'Mine ($mine)',
+                'Open ($open)',
+                'All (${all.length})',
+              ],
+              selectedIndex: _CaseFilter.values.indexOf(_filter),
+              onSelected: (i) =>
+                  setState(() => _filter = _CaseFilter.values[i]),
+            ),
+            const SizedBox(height: 14),
+            if (snapshot.hasError)
+              AppSectionCard(
+                title: 'Could not load',
+                child: Text('${snapshot.error}'),
+              )
+            else if (!snapshot.hasData)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (items.isEmpty)
+              const AppSectionCard(
+                title: 'Nothing here',
+                child: Text('No flags in this filter.'),
+              )
+            else
+              for (final f in items)
+                KnowledgeItemCard(
+                  title: _title(f),
+                  subtitle: _subtitle(f),
+                  statusLabel: f.assignedToUid.isEmpty
+                      ? 'Open'
+                      : (f.assignedToUid == uid ? 'Mine' : 'Claimed'),
+                  statusKind: f.needsStaffReview || f.assignedToUid.isEmpty
+                      ? KnowledgeStatusKind.urgent
+                      : KnowledgeStatusKind.inProgress,
+                  openLabel: 'Review',
+                  onOpen: () => _openDetail(f),
+                ),
+          ],
+        );
+      },
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/partner_detail_screen.dart';
 import 'package:gudgide/features/admin/partner_editor_screen.dart';
 import 'package:gudgide/services/partner_service.dart';
+import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 
@@ -48,57 +49,105 @@ class _PartnersPanelState extends State<PartnersPanel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSectionIntro(
-          title: 'Partner CRM',
-          hideAfterFirstOpen: false,
-          child: Text(
-            'Organisations we partner with or are talking to. Open a record '
-            'to move the pipeline, keep notes and links, send requests and '
-            'connect APIs. Only a super admin can make a partner live.',
-            style: GudGideChromeText.description(context),
-          ),
-        ),
-        AppSectionCard(
-          title: 'Partners',
-          trailing: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton.tonalIcon(
-              onPressed: _add,
-              icon: const AppIcon(GudgideIcon.add, size: 18),
-              label: const Text('Add partner'),
+    return StreamBuilder<List<Partner>>(
+      stream: _partners,
+      builder: (context, snapshot) {
+        final all = snapshot.data ?? const <Partner>[];
+        final overdue = all.where((p) => p.nextActionOverdue(DateTime.now())).length;
+        final live = all.where((p) => p.status == 'active').length;
+
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 28),
+          children: [
+            KnowledgeFocusCard(
+              title: overdue > 0
+                  ? 'Priority: partner follow-ups'
+                  : 'Partner CRM',
+              detail:
+                  'Organisations we partner with or are talking to. Only a super admin can make a partner live.',
+              progress: all.isEmpty
+                  ? 0.08
+                  : ((all.length - overdue) / all.length).clamp(0.08, 1.0),
+              progressLabel: '${all.length} partners · $overdue overdue actions',
+              urgent: overdue > 0,
             ),
-          ),
-          child: StreamBuilder<List<Partner>>(
-            stream: _partners,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text(
-                  'Could not load partners: ${snapshot.error}',
-                  style: theme.textTheme.bodyMedium,
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 560;
+                final tileW = wide
+                    ? (constraints.maxWidth - KnowledgeHubChrome.tileGap * 2) /
+                        3
+                    : (constraints.maxWidth - KnowledgeHubChrome.tileGap) / 2;
+                return Wrap(
+                  spacing: KnowledgeHubChrome.tileGap,
+                  runSpacing: KnowledgeHubChrome.tileGap,
+                  children: [
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.handshake,
+                      label: 'Partners',
+                      value: '${all.length}',
+                      detail: 'In CRM',
+                      accent: GudGideColors.primary,
+                      onTap: () => setState(() => _filter = null),
+                    ),
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.warning,
+                      label: 'Overdue',
+                      value: '$overdue',
+                      detail: 'Next action late',
+                      accent: overdue > 0
+                          ? Theme.of(context).colorScheme.error
+                          : GudGideColors.success,
+                      onTap: () {},
+                    ),
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.checkCircle,
+                      label: 'Active',
+                      value: '$live',
+                      detail: 'Live partners',
+                      accent: GudGideColors.success,
+                      onTap: () {},
+                    ),
+                  ],
                 );
-              }
-              if (snapshot.connectionState == ConnectionState.waiting &&
-                  !snapshot.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              final all = snapshot.data ?? const <Partner>[];
-              if (all.isEmpty) {
-                return const Text(
-                  'No partners yet. Add one, or load the researched prospects '
-                  'with the seed script (see docs/design/partners.md).',
-                );
-              }
-              return _list(context, all);
-            },
-          ),
-        ),
-      ],
+              },
+            ),
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            AppSectionCard(
+              title: 'Pipeline',
+              trailing: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilledButton.tonalIcon(
+                  onPressed: _add,
+                  icon: const AppIcon(GudgideIcon.add, size: 18),
+                  label: const Text('Add partner'),
+                ),
+              ),
+              child: snapshot.hasError
+                  ? Text(
+                      'Could not load partners: ${snapshot.error}',
+                      style: theme.textTheme.bodyMedium,
+                    )
+                  : (!snapshot.hasData &&
+                          snapshot.connectionState == ConnectionState.waiting)
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      : all.isEmpty
+                          ? const Text(
+                              'No partners yet. Add one, or load the researched prospects '
+                              'with the seed script (see docs/design/partners.md).',
+                            )
+                          : _list(context, all),
+            ),
+          ],
+        );
+      },
     );
   }
 

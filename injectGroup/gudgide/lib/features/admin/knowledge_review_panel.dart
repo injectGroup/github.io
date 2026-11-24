@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/knowledge_review_service.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Admin: Tier 1 corpus changes — Approve or Leave for now.
+enum _ReviewFilter { all, newPending, deferred }
+
+/// Admin: Tier 1 corpus changes — Approve or Leave for now (Knowledge Hub chrome).
 class KnowledgeReviewPanel extends StatefulWidget {
   const KnowledgeReviewPanel({super.key, this.service});
 
@@ -17,6 +23,7 @@ class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
   late final KnowledgeReviewService _service =
       widget.service ?? KnowledgeReviewService();
   final Set<String> _busyIds = <String>{};
+  _ReviewFilter _filter = _ReviewFilter.all;
 
   Future<void> _runAction(
     PendingKnowledgeReview item, {
@@ -41,112 +48,237 @@ class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Knowledge reviews', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(
-          'When an official guidance page changes, review it here. '
-          'Approve updates advice in the app. Leave for now keeps the last approved version.',
-          style: theme.textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 12),
-        StreamBuilder<List<PendingKnowledgeReview>>(
-          stream: _service.watchPendingReviews(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Text(
-                'Could not load reviews: ${snapshot.error}',
-                style: theme.textTheme.bodyMedium,
-              );
-            }
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                !snapshot.hasData) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final items = snapshot.data ?? const <PendingKnowledgeReview>[];
-            if (items.isEmpty) {
-              return const Text('No guidance pages waiting for review.');
-            }
-            return Column(
-              children: [
-                for (final item in items) ...[
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(item.title, style: theme.textTheme.titleMedium),
-                          if (item.wasDeferred) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              'Left for now — still using the last approved version.',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.tertiary,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          Text(item.plainEnglish),
-                          const SizedBox(height: 8),
-                          Text(
-                            'What changed',
-                            style: theme.textTheme.labelLarge,
+  Future<void> _openDetail(PendingKnowledgeReview item) async {
+    final busy = _busyIds.contains(item.id);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              4,
+              20,
+              20 + MediaQuery.viewInsetsOf(ctx).bottom,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
-                          const SizedBox(height: 4),
-                          Text(item.changeSummary),
-                          if (item.sourceUrl != null) ...[
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                onPressed: () => _openSource(item.sourceUrl),
-                                child: const Text('Open official page'),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              FilledButton(
-                                onPressed: _busyIds.contains(item.id)
-                                    ? null
-                                    : () => _runAction(item, approve: true),
-                                child: Text(
-                                  _busyIds.contains(item.id)
-                                      ? 'Working…'
-                                      : 'Approve',
-                                ),
-                              ),
-                              OutlinedButton(
-                                onPressed: _busyIds.contains(item.id)
-                                    ? null
-                                    : () => _runAction(item, approve: false),
-                                child: const Text('Leave for now'),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
+                      KnowledgeStatusTag(
+                        label: item.wasDeferred ? 'Deferred' : 'Pending',
+                        kind: item.wasDeferred
+                            ? KnowledgeStatusKind.inProgress
+                            : KnowledgeStatusKind.urgent,
+                      ),
+                    ],
+                  ),
+                  if (item.wasDeferred) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Left for now — still using the last approved version.',
+                      style: GudGideChromeText.description(ctx),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Text(item.plainEnglish, style: theme.textTheme.bodyLarge),
+                  const SizedBox(height: 12),
+                  Text(
+                    'What changed',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(item.changeSummary),
+                  if (item.sourceUrl != null) ...[
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => _openSource(item.sourceUrl),
+                        child: const Text('Open official page'),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  Navigator.pop(ctx);
+                                  await _runAction(item, approve: true);
+                                },
+                          child: Text(busy ? 'Working…' : 'Approve'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  Navigator.pop(ctx);
+                                  await _runAction(item, approve: false);
+                                },
+                          child: const Text('Leave for now'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<PendingKnowledgeReview>>(
+      stream: _service.watchPendingReviews(),
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const <PendingKnowledgeReview>[];
+        final deferred = items.where((i) => i.wasDeferred).length;
+        final fresh = items.length - deferred;
+        final visible = items.where((i) {
+          return switch (_filter) {
+            _ReviewFilter.all => true,
+            _ReviewFilter.newPending => !i.wasDeferred,
+            _ReviewFilter.deferred => i.wasDeferred,
+          };
+        }).toList(growable: false);
+        final urgent = items.isNotEmpty;
+
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 28),
+          children: [
+            KnowledgeFocusCard(
+              title: urgent
+                  ? 'Priority: corpus reviews'
+                  : 'Knowledge reviews are clear',
+              detail: urgent
+                  ? '${items.length} guidance page${items.length == 1 ? '' : 's'} waiting. '
+                      'Approve updates advice in the app; Leave for now keeps the last approved version.'
+                  : 'When an official guidance page changes, it lands here for HITL.',
+              progress: urgent ? 0.25 : 1.0,
+              progressLabel: urgent
+                  ? '$fresh new · $deferred deferred'
+                  : 'No pending Tier 1 reviews',
+              urgent: urgent,
+            ),
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 560;
+                final tileW = wide
+                    ? (constraints.maxWidth - KnowledgeHubChrome.tileGap * 2) /
+                        3
+                    : (constraints.maxWidth - KnowledgeHubChrome.tileGap) / 2;
+                return Wrap(
+                  spacing: KnowledgeHubChrome.tileGap,
+                  runSpacing: KnowledgeHubChrome.tileGap,
+                  children: [
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.feedback,
+                      label: 'Waiting',
+                      value: '${items.length}',
+                      detail: 'Total pending',
+                      accent: urgent
+                          ? Theme.of(context).colorScheme.error
+                          : GudGideColors.success,
+                      onTap: () =>
+                          setState(() => _filter = _ReviewFilter.all),
+                    ),
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.warning,
+                      label: 'New',
+                      value: '$fresh',
+                      detail: 'Not deferred',
+                      accent: GudGideColors.goldBright,
+                      onTap: () =>
+                          setState(() => _filter = _ReviewFilter.newPending),
+                    ),
+                    KnowledgeKpiTile(
+                      width: tileW,
+                      icon: GudgideIcon.calendarDay,
+                      label: 'Deferred',
+                      value: '$deferred',
+                      detail: 'Left for now',
+                      accent: GudGideColors.primary,
+                      onTap: () =>
+                          setState(() => _filter = _ReviewFilter.deferred),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: KnowledgeHubChrome.sectionGap),
+            KnowledgeFilterBar(
+              labels: [
+                'All (${items.length})',
+                'New ($fresh)',
+                'Deferred ($deferred)',
               ],
-            );
-          },
-        ),
-      ],
+              selectedIndex: _ReviewFilter.values.indexOf(_filter),
+              onSelected: (i) =>
+                  setState(() => _filter = _ReviewFilter.values[i]),
+            ),
+            const SizedBox(height: 14),
+            if (snapshot.hasError)
+              AppSectionCard(
+                title: 'Could not load',
+                child: Text('${snapshot.error}'),
+              )
+            else if (!snapshot.hasData &&
+                snapshot.connectionState == ConnectionState.waiting)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (visible.isEmpty)
+              const AppSectionCard(
+                title: 'Nothing waiting',
+                child: Text('No guidance pages in this filter.'),
+              )
+            else
+              for (final item in visible)
+                KnowledgeItemCard(
+                  title: item.title,
+                  subtitle: item.wasDeferred
+                      ? 'Deferred · ${item.changeSummary}'
+                      : item.changeSummary,
+                  statusLabel: item.wasDeferred ? 'Deferred' : 'Pending',
+                  statusKind: item.wasDeferred
+                      ? KnowledgeStatusKind.inProgress
+                      : KnowledgeStatusKind.urgent,
+                  openLabel: 'Review',
+                  onOpen: () => _openDetail(item),
+                ),
+          ],
+        );
+      },
     );
   }
 }
