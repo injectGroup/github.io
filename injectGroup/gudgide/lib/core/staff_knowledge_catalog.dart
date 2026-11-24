@@ -490,17 +490,20 @@ abstract final class StaffKnowledgeCatalog {
           'you can still tighten or expand grants here. Granting Safety or '
           'Knowledge also assigns the matching Training session.',
       adminDeepLink: 'admin.team.privileges',
+      // Why: deep link is super-only; non-super Open Module remaps with a notice.
+      requiredPrivilege: AdminPrivilege.team,
     ),
     StaffTutorial(
       id: 'team.audit',
       category: StaffKnowledgeCategory.team,
       title: 'Team audit',
-      summary: 'Review PII views and privilege changes.',
+      summary: 'Review PII views and privilege changes (super admin).',
       body:
           'Team → Audit (super admin) lists recent adminAudit events with actor '
           'and target names when available. Filter by action family. Privilege '
           'grants show before/after when the payload is present.',
       adminDeepLink: 'admin.team.audit',
+      requiredPrivilege: AdminPrivilege.team,
     ),
 
     // ——— ISO grounding (meta — how the inventory works) ———

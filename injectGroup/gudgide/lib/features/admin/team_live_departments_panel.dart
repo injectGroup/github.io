@@ -28,11 +28,21 @@ class TeamLiveDepartmentsPanel extends StatelessWidget {
         AppSectionIntro(
           title: 'Live departments',
           child: Text(
-            'Staff by department from employment fields. Moves are audited. '
-            'Catalog seed: run seedOrgCatalog from Ops if empty.',
+            'Staff by department from employment fields. Moves are audited.',
             style: GudGideChromeText.description(context),
           ),
         ),
+        if (isSuper)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonal(
+                onPressed: () => _seedCatalog(context),
+                child: const Text('Seed department catalog'),
+              ),
+            ),
+          ),
         for (final dept in GudGideOrg.departments)
           AppSectionCard(
             title: dept.label,
@@ -100,6 +110,23 @@ class TeamLiveDepartmentsPanel extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _seedCatalog(BuildContext context) async {
+    try {
+      await FirebaseFunctions.instance.httpsCallable('seedOrgCatalog').call();
+      if (context.mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Department catalog seeded.')),
+        );
+      }
+    } on FirebaseFunctionsException catch (e) {
+      if (context.mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? e.code)),
+        );
+      }
+    }
   }
 
   Future<void> _move(

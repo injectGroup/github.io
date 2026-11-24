@@ -250,18 +250,77 @@ const SECTIONS = [
     why: "Enroll passkey preference and TOTP for Admin sign-in 2FA.",
     how: "Staff profile → Settings → Security. Prefer passkey; TOTP required.",
   },
+  {
+    id: "admin.team.people",
+    tab: "team",
+    module: "people",
+    title: "People directory",
+    privilege: "team",
+    requiresOrganization: true,
+    why: "Staff roster with department and privilege summary.",
+    how: "Team → People (Organization hub).",
+  },
+  {
+    id: "admin.team.meetings",
+    tab: "team",
+    module: "meetings",
+    title: "Staff meetings",
+    privilege: "team",
+    requiresOrganization: true,
+    why: "Company rituals — not member Workspace calendars.",
+    how: "Team → Meetings (Organization hub).",
+  },
+  {
+    id: "admin.team.targets",
+    tab: "team",
+    module: "targets",
+    title: "Targets / OKRs",
+    privilege: "team",
+    requiresOrganization: true,
+    why: "Canonical metrics for org KPIs.",
+    how: "Team → Targets (Organization hub).",
+  },
+  {
+    id: "admin.team.promotions",
+    tab: "team",
+    module: "promotions",
+    title: "Promotions evidence",
+    privilege: null,
+    superAdminOnly: true,
+    requiresOrganization: true,
+    why: "Career evidence packs (never auto-grants privileges).",
+    how: "Team → Promotions (Organization hub).",
+  },
+  {
+    id: "admin.team.employment",
+    tab: "team",
+    module: "employment",
+    title: "Employment checklist",
+    privilege: null,
+    superAdminOnly: true,
+    requiresOrganization: true,
+    why: "Counsel/ops gate before flipping Organization in production.",
+    how: "Team → Employment (Organization hub).",
+  },
 ];
 
 function listAdminActionIds() {
   return SECTIONS.map((s) => s.id);
 }
 
+function visibleSections({ organizationEnabled } = {}) {
+  const orgOn =
+    organizationEnabled ?? require("./featureFlags").ORGANIZATION_ENABLED;
+  return SECTIONS.filter((s) => !s.requiresOrganization || orgOn);
+}
+
 function getAdminGuide(topic) {
   const t = String(topic || "all").toLowerCase().trim();
+  const base = visibleSections();
   const filtered =
     t === "all" || !t
-      ? SECTIONS
-      : SECTIONS.filter(
+      ? base
+      : base.filter(
           (s) =>
             s.tab === t ||
             s.id.includes(t) ||
@@ -278,15 +337,22 @@ function getAdminGuide(topic) {
       "insights",
       "team",
     ],
-    sections: filtered.length ? filtered : SECTIONS,
-    appActionIds: listAdminActionIds(),
+    sections: filtered.length ? filtered : base,
+    appActionIds: base.map((s) => s.id),
   };
 }
 
 /**
- * Keep admin.* targets the caller can open (privilege / superAdmin filter).
+ * Keep admin.* targets the caller can open (privilege / superAdmin / org flag).
  */
-function normalizeAdminAppActions(raw, { privileges = [], isSuperAdmin = false } = {}) {
+function normalizeAdminAppActions(
+  raw,
+  {
+    privileges = [],
+    isSuperAdmin = false,
+    organizationEnabled = require("./featureFlags").ORGANIZATION_ENABLED,
+  } = {}
+) {
   const priv = new Set(
     (Array.isArray(privileges) ? privileges : [])
       .map((p) => String(p).trim())
@@ -301,6 +367,7 @@ function normalizeAdminAppActions(raw, { privileges = [], isSuperAdmin = false }
     if (!allowed.has(target)) continue;
     const section = SECTIONS.find((s) => s.id === target);
     if (!section) continue;
+    if (section.requiresOrganization && !organizationEnabled) continue;
     if (section.superAdminOnly && !isSuperAdmin) continue;
     if (section.privilege && !isSuperAdmin && !priv.has(section.privilege)) {
       continue;

@@ -5,6 +5,7 @@
 library;
 
 import 'package:gudgide/core/admin_privileges.dart';
+import 'package:gudgide/core/feature_flags.dart';
 
 /// One Admin deep-link target (`admin.<tab>[.<module>]`).
 class AdminNavEntry {
@@ -17,6 +18,7 @@ class AdminNavEntry {
     this.module,
     this.requiredPrivilege,
     this.superAdminOnly = false,
+    this.requiresOrganization = false,
   });
 
   /// Stable id for AI `appActions[].target` (e.g. `admin.safety.flags`).
@@ -34,7 +36,27 @@ class AdminNavEntry {
   final String? requiredPrivilege;
   final bool superAdminOnly;
 
+  /// Hidden while [FeatureFlags.organization] is false (App Store Path A).
+  final bool requiresOrganization;
+
   String get actionLabel => title;
+}
+
+/// Result of resolving an Admin deep link for the current build/roles.
+class AdminDeepLinkResolution {
+  const AdminDeepLinkResolution({
+    required this.link,
+    this.notice,
+    this.openSecurity = false,
+  });
+
+  /// Possibly remapped deep link that is safe to open now.
+  final String link;
+
+  /// User-facing reason when the original target was unavailable.
+  final String? notice;
+
+  final bool openSecurity;
 }
 
 /// Canonical Admin catalog (staff Guide only — never member Help).
@@ -278,7 +300,66 @@ abstract final class AdminNavCatalog {
       whyItExists: 'Enroll passkey preference and TOTP for Admin 2FA.',
       howToUse: 'Staff profile → Settings → Security (or Admin gate card).',
     ),
+    AdminNavEntry(
+      id: 'admin.team.people',
+      tab: 'team',
+      module: 'people',
+      title: 'People directory',
+      whyItExists: 'Staff roster with department and privilege summary.',
+      howToUse: 'Team → People (Organization hub).',
+      requiredPrivilege: AdminPrivilege.team,
+      requiresOrganization: true,
+    ),
+    AdminNavEntry(
+      id: 'admin.team.meetings',
+      tab: 'team',
+      module: 'meetings',
+      title: 'Staff meetings',
+      whyItExists: 'Company rituals — not member Workspace calendars.',
+      howToUse: 'Team → Meetings (Organization hub).',
+      requiredPrivilege: AdminPrivilege.team,
+      requiresOrganization: true,
+    ),
+    AdminNavEntry(
+      id: 'admin.team.targets',
+      tab: 'team',
+      module: 'targets',
+      title: 'Targets / OKRs',
+      whyItExists: 'Canonical metrics for org KPIs.',
+      howToUse: 'Team → Targets (Organization hub).',
+      requiredPrivilege: AdminPrivilege.team,
+      requiresOrganization: true,
+    ),
+    AdminNavEntry(
+      id: 'admin.team.promotions',
+      tab: 'team',
+      module: 'promotions',
+      title: 'Promotions evidence',
+      whyItExists: 'Career evidence packs (never auto-grants privileges).',
+      howToUse: 'Team → Promotions (Organization hub).',
+      superAdminOnly: true,
+      requiresOrganization: true,
+    ),
+    AdminNavEntry(
+      id: 'admin.team.employment',
+      tab: 'team',
+      module: 'employment',
+      title: 'Employment checklist',
+      whyItExists: 'Counsel/ops gate before flipping Organization in production.',
+      howToUse: 'Team → Employment (Organization hub).',
+      superAdminOnly: true,
+      requiresOrganization: true,
+    ),
   ];
+
+  /// Team module ids that only mount when Organization is on.
+  static const organizationTeamModules = {
+    'people',
+    'meetings',
+    'targets',
+    'promotions',
+    'employment',
+  };
 
   static AdminNavEntry? byId(String id) {
     for (final e in all) {
@@ -295,11 +376,76 @@ abstract final class AdminNavCatalog {
     AdminNavEntry entry, {
     required Iterable<String> privileges,
     required bool isSuperAdmin,
+    bool? organizationEnabled,
   }) {
+    final orgOn = organizationEnabled ?? FeatureFlags.organization;
+    if (entry.requiresOrganization && !orgOn) return false;
     if (entry.superAdminOnly && !isSuperAdmin) return false;
     final need = entry.requiredPrivilege;
     if (need == null) return true;
     if (isSuperAdmin) return true;
     return hasAdminPrivilege(privileges, need);
+  }
+
+  /// Entries the Guide / training may offer for this actor + build.
+  static List<AdminNavEntry> openableEntries({
+    required Iterable<String> privileges,
+    required bool isSuperAdmin,
+    bool? organizationEnabled,
+  }) {
+    return all
+        .where(
+          (e) => canOpen(
+            e,
+            privileges: privileges,
+            isSuperAdmin: isSuperAdmin,
+            organizationEnabled: organizationEnabled,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  /// Remap unavailable Team deep links to a finished module + notice.
+  static AdminDeepLinkResolution resolveDeepLink(
+    String raw, {
+    required Iterable<String> privileges,
+    required bool isSuperAdmin,
+    bool? organizationEnabled,
+  }) {
+    final link = raw.trim();
+    final entry = byId(link);
+    if (entry == null) {
+      // Unknown admin.* — still request; AdminFocus may parse tab-only links.
+      return AdminDeepLinkResolution(link: link);
+    }
+    if (canOpen(
+      entry,
+      privileges: privileges,
+      isSuperAdmin: isSuperAdmin,
+      organizationEnabled: organizationEnabled,
+    )) {
+      return AdminDeepLinkResolution(
+        link: link,
+        openSecurity: entry.module == 'security',
+      );
+    }
+    final orgOn = organizationEnabled ?? FeatureFlags.organization;
+    if (entry.requiresOrganization && !orgOn) {
+      return const AdminDeepLinkResolution(
+        link: 'admin.team.departments',
+        notice:
+            'Organization hub is not enabled in this build. Opening Departments catalog.',
+      );
+    }
+    if (entry.superAdminOnly && !isSuperAdmin) {
+      return const AdminDeepLinkResolution(
+        link: 'admin.team.invites',
+        notice: 'Only the super admin can open that Team module.',
+      );
+    }
+    return const AdminDeepLinkResolution(
+      link: 'admin.team.invites',
+      notice: 'You do not have access to that Admin module.',
+    );
   }
 }

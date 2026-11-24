@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/org_departments.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/admin_console_tab.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 
-/// Read-only org chart: departments and squads used on invites / Staff ID.
+/// Read-only org catalog: departments and squads used on invites / Staff ID.
 class TeamDepartmentsPanel extends StatelessWidget {
   const TeamDepartmentsPanel({super.key});
 
@@ -21,6 +24,18 @@ class TeamDepartmentsPanel extends StatelessWidget {
             style: GudGideChromeText.description(context),
           ),
         ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => AdminFocus.request(
+              const AdminFocusTarget(
+                tab: AdminConsoleTab.team,
+                module: 'invites',
+              ),
+            ),
+            child: const Text('Go to Invites'),
+          ),
+        ),
         for (final dept in GudGideOrg.departments)
           AppSectionCard(
             title: dept.label,
@@ -36,6 +51,14 @@ class TeamDepartmentsPanel extends StatelessWidget {
                   'Admin surface: ${dept.adminSurface}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (dept.suggestedPrivilegePackId != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Pack on invite accept: '
+                    '${AdminPrivilegePacks.byId(dept.suggestedPrivilegePackId!)?.label ?? dept.suggestedPrivilegePackId}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text('Teams', style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 4),

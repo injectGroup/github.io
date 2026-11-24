@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/admin_nav_catalog.dart';
 import 'package:gudgide/core/app_nav_catalog.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme_controller.dart';
@@ -62,7 +63,17 @@ class AppNavController {
       }
       // Admin is always the last shell tab when visible.
       onSelectTab(5);
-      AdminFocus.requestDeepLink(targetId);
+      final resolved = AdminNavCatalog.resolveDeepLink(
+        targetId,
+        privileges: session.adminPrivileges,
+        isSuperAdmin: session.roles.contains('superAdmin'),
+      );
+      if (resolved.notice != null && shellContext.mounted) {
+        TopNoticeMessenger.of(shellContext).showSnackBar(
+          SnackBar(content: Text(resolved.notice!)),
+        );
+      }
+      AdminFocus.requestDeepLink(resolved.link);
       return;
     }
 

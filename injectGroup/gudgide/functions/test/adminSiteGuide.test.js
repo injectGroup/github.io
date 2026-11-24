@@ -19,7 +19,9 @@ test("getAdminGuide filters by tab", () => {
   const safety = getAdminGuide("safety");
   assert.ok(safety.sections.every((s) => s.tab === "safety" || s.id.includes("safety")));
   const all = getAdminGuide("all");
-  assert.equal(all.sections.length, SECTIONS.length);
+  // Why: Organization hub ids stay hidden while ORGANIZATION_ENABLED is false.
+  assert.ok(all.sections.every((s) => !s.requiresOrganization));
+  assert.ok(all.sections.length < SECTIONS.length);
 });
 
 test("normalizeAdminAppActions filters by privilege", () => {
@@ -44,5 +46,30 @@ test("normalizeAdminAppActions filters by privilege", () => {
   assert.deepEqual(
     superAdmin.map((a) => a.target),
     ["admin.safety.flags", "admin.knowledge.overview"]
+  );
+});
+
+test("normalizeAdminAppActions hides Organization targets when flag off", () => {
+  const raw = [
+    { target: "admin.team.people", label: "People" },
+    { target: "admin.team.invites", label: "Invites" },
+  ];
+  const off = normalizeAdminAppActions(raw, {
+    privileges: ["team"],
+    isSuperAdmin: true,
+    organizationEnabled: false,
+  });
+  assert.deepEqual(
+    off.map((a) => a.target),
+    ["admin.team.invites"]
+  );
+  const on = normalizeAdminAppActions(raw, {
+    privileges: ["team"],
+    isSuperAdmin: true,
+    organizationEnabled: true,
+  });
+  assert.deepEqual(
+    on.map((a) => a.target),
+    ["admin.team.people", "admin.team.invites"]
   );
 });

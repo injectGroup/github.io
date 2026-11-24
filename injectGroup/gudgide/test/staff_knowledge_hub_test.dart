@@ -106,6 +106,36 @@ void main() {
         isTrue,
       );
     });
+
+    test('Organization Team targets remap when flag is off', () {
+      final people = AdminNavCatalog.byId('admin.team.people')!;
+      expect(
+        AdminNavCatalog.canOpen(
+          people,
+          privileges: const [AdminPrivilege.team],
+          isSuperAdmin: true,
+          organizationEnabled: false,
+        ),
+        isFalse,
+      );
+      final resolved = AdminNavCatalog.resolveDeepLink(
+        'admin.team.people',
+        privileges: const [AdminPrivilege.team],
+        isSuperAdmin: true,
+        organizationEnabled: false,
+      );
+      expect(resolved.link, 'admin.team.departments');
+      expect(resolved.notice, isNotNull);
+
+      final priv = AdminNavCatalog.resolveDeepLink(
+        'admin.team.privileges',
+        privileges: const [AdminPrivilege.team],
+        isSuperAdmin: false,
+        organizationEnabled: false,
+      );
+      expect(priv.link, 'admin.team.invites');
+      expect(priv.notice, contains('super admin'));
+    });
   });
 
   group('StaffReadingStats', () {

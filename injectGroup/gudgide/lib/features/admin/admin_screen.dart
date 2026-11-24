@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/admin_nav_catalog.dart';
 import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -166,13 +167,38 @@ class _AdminScreenState extends State<AdminScreen> {
       final i = _visible.indexOf(target.tab);
       if (i < 0) return;
       final openInbox = target.openNotifications;
-      final openSecurity = target.module == 'security';
+      var module = target.module;
+      String? unavailableNotice;
+      // Why: remap Organization / super-only Team modules so chips never open empty.
+      if (!openInbox &&
+          target.tab == AdminConsoleTab.team &&
+          module != null &&
+          module != 'security') {
+        final resolved = AdminNavCatalog.resolveDeepLink(
+          'admin.team.$module',
+          privileges: widget.session.adminPrivileges,
+          isSuperAdmin: _isSuper,
+        );
+        unavailableNotice = resolved.notice;
+        final parts = resolved.link.split('.');
+        module = parts.length >= 3 ? parts.sublist(2).join('.') : 'departments';
+      }
+      final openSecurity = module == 'security' || target.module == 'security';
       setState(() {
         _index = i;
-        _module = openInbox || openSecurity ? null : target.module;
+        _module = openInbox || openSecurity ? null : module;
         _customerUid = openInbox || openSecurity ? null : target.customerUid;
       });
       AdminFocus.pending.value = null;
+      if (unavailableNotice != null) {
+        final notice = unavailableNotice;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          TopNoticeMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(notice)),
+          );
+        });
+      }
       // Why: deep link admin.notifications pushes Alerts like the Profile bell.
       if (openInbox) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
