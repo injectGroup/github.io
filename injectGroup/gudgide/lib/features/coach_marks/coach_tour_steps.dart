@@ -100,8 +100,8 @@ List<CoachTourStep> coachTourSteps() => const [
         id: CoachTourStepId.profileHelp,
         title: 'Replay anytime',
         body:
-            'Open the Profile menu (top right) and choose Help whenever you want '
-            'this tour again — Take a tour is there.',
+            'Open Help from Profile → Account whenever you want this tour again — '
+            'Take a tour is there.',
         tabIndex: 4,
         targetId: CoachTourStepId.profileHelp,
         holePadding: 12,

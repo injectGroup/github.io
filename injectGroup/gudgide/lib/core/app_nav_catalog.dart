@@ -11,13 +11,13 @@ enum AppNavOpen {
   /// Bottom-nav tab only (no pushed route).
   tabOnly,
 
-  /// Profile → menu → Settings.
+  /// Profile → Account → Settings.
   settings,
 
   /// Profile → Plan (works card).
   plan,
 
-  /// Profile → menu → Help & Support.
+  /// Profile → Account → Help & Support.
   help,
 
   /// Progress Card sheet (catalog id stays profile.player_card for deep links).
@@ -384,10 +384,10 @@ abstract final class AppNavCatalog {
       title: 'Profile home',
       whyItExists:
           'Profile is your identity hub: photo, name, completion progress, Plan, '
-          'and dossiers — with Settings and Help in the header menu.',
+          'and dossiers — with Settings and Help in the Account card at the bottom.',
       howToUse:
           'Open the Profile tab. Tap the photo or Progress Card for milestones and badges. '
-          'Use the header menu for Settings and Help. Open Plan from the works cards; '
+          'Scroll to Account for Settings and Help. Open Plan from the works cards; '
           'share a dossier from Share dossier.',
       tabIndex: 4,
     ),
@@ -435,14 +435,14 @@ abstract final class AppNavCatalog {
       open: AppNavOpen.playerCard,
     ),
     AppNavEntry(
-      id: 'profile.menu',
+      id: 'profile.account',
       menu: 'Profile',
-      title: 'Profile menu',
+      title: 'Account',
       whyItExists:
-          'Settings and Help stay in the Profile header menu so Plan and dossiers '
-          'are not duplicated elsewhere on the page.',
+          'Settings and Help sit in a bottom Account card so Plan and dossiers '
+          'are not duplicated on the page.',
       howToUse:
-          'On Profile, tap the menu icon in the top right. Choose Settings or Help.',
+          'On Profile, scroll to Account. Tap Settings or Help.',
       tabIndex: 4,
     ),
     AppNavEntry(
@@ -470,7 +470,7 @@ abstract final class AppNavCatalog {
           'Settings hold guide market, pathway, Journey pin, household, appearance, '
           'and account controls in one place.',
       howToUse:
-          'Profile → menu → Settings. Change nationalities, residence, corridor, pathway, '
+          'Profile → Account → Settings. Change nationalities, residence, corridor, pathway, '
           'Journey pin, readiness, appearance, and notifications. Sign out or delete '
           'account from the bottom.',
       tabIndex: 4,
@@ -671,7 +671,7 @@ abstract final class AppNavCatalog {
       menu: 'Settings',
       title: 'AI guide consent',
       whyItExists: 'Turn the AI guide on or off; withdraws Vertex processing.',
-      howToUse: 'Profile → menu → Settings → AI guide.',
+      howToUse: 'Profile → Account → Settings → AI guide.',
       tabIndex: 4,
       open: AppNavOpen.settings,
     ),

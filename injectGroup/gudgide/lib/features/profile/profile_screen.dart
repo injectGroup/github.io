@@ -120,12 +120,6 @@ class ProfileScreen extends StatelessWidget {
               onNotifications: () => NotificationsScreen.open(context),
               onFeedback: () =>
                   showMenuFeedback(context, session, 'Profile'),
-              onOpenSettings: () => SettingsScreen.open(
-                context,
-                session: session,
-                themeController: themeController,
-              ),
-              onOpenHelp: () => HelpSupportScreen.open(context, session),
               onOpenPlayerCard: () => PlayerCardSheet.open(
                 context,
                 session: session,
@@ -359,6 +353,41 @@ class ProfileScreen extends StatelessWidget {
                           _ngDetails(context)
                         else
                           _ukDetails(context),
+                      ],
+                    ),
+                  ),
+                  // Why: Settings + Help only — Plan and dossiers stay on the
+                  // works cards / Share dossier so they are not duplicated.
+                  AppSectionCard(
+                    title: 'Account',
+                    child: Column(
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: AppIcon(
+                            GudgideIcon.settings,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Settings'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => SettingsScreen.open(
+                            context,
+                            session: session,
+                            themeController: themeController,
+                          ),
+                        ),
+                        ListTile(
+                          key: CoachTourTargets.profileHelp,
+                          contentPadding: EdgeInsets.zero,
+                          leading: AppIcon(
+                            GudgideIcon.supportAgent,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Help'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () =>
+                              HelpSupportScreen.open(context, session),
+                        ),
                       ],
                     ),
                   ),
@@ -792,8 +821,6 @@ class _ProfileHero extends StatelessWidget {
     required this.trustLabel,
     required this.onNotifications,
     required this.onFeedback,
-    required this.onOpenSettings,
-    required this.onOpenHelp,
     required this.onOpenPlayerCard,
     required this.onEditName,
     required this.onOpenPhoto,
@@ -813,8 +840,6 @@ class _ProfileHero extends StatelessWidget {
   final String trustLabel;
   final VoidCallback onNotifications;
   final VoidCallback onFeedback;
-  final VoidCallback onOpenSettings;
-  final VoidCallback onOpenHelp;
   final VoidCallback onOpenPlayerCard;
   final VoidCallback onEditName;
   final VoidCallback onOpenPhoto;
@@ -880,40 +905,6 @@ class _ProfileHero extends StatelessWidget {
                               onPressed: onFeedback,
                               // Why: match Discover/Chat feedback — actionable, not near-background chrome tint.
                               icon: const AppIcon(GudgideIcon.feedback),
-                            ),
-                            // Why: Settings / Help live in the header menu so Plan
-                            // and Dossiers are not duplicated in a Shortcuts grid.
-                            PopupMenuButton<String>(
-                              key: CoachTourTargets.profileHelp,
-                              tooltip: 'Profile menu',
-                              onSelected: (value) {
-                                switch (value) {
-                                  case 'settings':
-                                    onOpenSettings();
-                                  case 'help':
-                                    onOpenHelp();
-                                }
-                              },
-                              itemBuilder: (context) => [
-                                const PopupMenuItem(
-                                  value: 'settings',
-                                  child: ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    leading: AppIcon(GudgideIcon.settings),
-                                    title: Text('Settings'),
-                                  ),
-                                ),
-                                const PopupMenuItem(
-                                  value: 'help',
-                                  child: ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    leading:
-                                        AppIcon(GudgideIcon.supportAgent),
-                                    title: Text('Help'),
-                                  ),
-                                ),
-                              ],
-                              icon: const AppIcon(GudgideIcon.menu),
                             ),
                           ],
                         ),
