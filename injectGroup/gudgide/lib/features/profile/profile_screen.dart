@@ -120,6 +120,12 @@ class ProfileScreen extends StatelessWidget {
               onNotifications: () => NotificationsScreen.open(context),
               onFeedback: () =>
                   showMenuFeedback(context, session, 'Profile'),
+              onOpenSettings: () => SettingsScreen.open(
+                context,
+                session: session,
+                themeController: themeController,
+              ),
+              onOpenHelp: () => HelpSupportScreen.open(context, session),
               onOpenPlayerCard: () => PlayerCardSheet.open(
                 context,
                 session: session,
@@ -355,48 +361,6 @@ class ProfileScreen extends StatelessWidget {
                           _ukDetails(context),
                       ],
                     ),
-                  ),
-                  _ProfileQuickLinks(
-                    links: [
-                      _QuickLinkData(
-                        icon: GudgideIcon.settings,
-                        label: 'Settings',
-                        onTap: () => SettingsScreen.open(
-                          context,
-                          session: session,
-                          themeController: themeController,
-                        ),
-                      ),
-                      _QuickLinkData(
-                        icon: GudgideIcon.premium,
-                        label: 'Plan · $planLabel',
-                        onTap: () => PlanScreen.open(context, session),
-                      ),
-                      _QuickLinkData(
-                        key: CoachTourTargets.profileHelp,
-                        icon: GudgideIcon.supportAgent,
-                        label: 'Help',
-                        onTap: () =>
-                            HelpSupportScreen.open(context, session),
-                      ),
-                      _QuickLinkData(
-                        icon: GudgideIcon.share,
-                        label: 'Dossiers',
-                        onTap: () {
-                          final progress = session.journey ??
-                              JourneyProgress(
-                                pathway: session.pathway,
-                                corridor: session.corridor,
-                                readinessStage: session.readinessStage,
-                              );
-                          ShareDossierSheet.open(
-                            context,
-                            session: session,
-                            progress: progress,
-                          );
-                        },
-                      ),
-                    ],
                   ),
                   const SizedBox(height: 8),
                   _TrustStrip(scheme: scheme),
@@ -828,6 +792,8 @@ class _ProfileHero extends StatelessWidget {
     required this.trustLabel,
     required this.onNotifications,
     required this.onFeedback,
+    required this.onOpenSettings,
+    required this.onOpenHelp,
     required this.onOpenPlayerCard,
     required this.onEditName,
     required this.onOpenPhoto,
@@ -847,6 +813,8 @@ class _ProfileHero extends StatelessWidget {
   final String trustLabel;
   final VoidCallback onNotifications;
   final VoidCallback onFeedback;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onOpenHelp;
   final VoidCallback onOpenPlayerCard;
   final VoidCallback onEditName;
   final VoidCallback onOpenPhoto;
@@ -912,6 +880,40 @@ class _ProfileHero extends StatelessWidget {
                               onPressed: onFeedback,
                               // Why: match Discover/Chat feedback — actionable, not near-background chrome tint.
                               icon: const AppIcon(GudgideIcon.feedback),
+                            ),
+                            // Why: Settings / Help live in the header menu so Plan
+                            // and Dossiers are not duplicated in a Shortcuts grid.
+                            PopupMenuButton<String>(
+                              key: CoachTourTargets.profileHelp,
+                              tooltip: 'Profile menu',
+                              onSelected: (value) {
+                                switch (value) {
+                                  case 'settings':
+                                    onOpenSettings();
+                                  case 'help':
+                                    onOpenHelp();
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                const PopupMenuItem(
+                                  value: 'settings',
+                                  child: ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: AppIcon(GudgideIcon.settings),
+                                    title: Text('Settings'),
+                                  ),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'help',
+                                  child: ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading:
+                                        AppIcon(GudgideIcon.supportAgent),
+                                    title: Text('Help'),
+                                  ),
+                                ),
+                              ],
+                              icon: const AppIcon(GudgideIcon.menu),
                             ),
                           ],
                         ),
@@ -1193,78 +1195,6 @@ class _ProfileWorksSection extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickLinkData {
-  const _QuickLinkData({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.key,
-  });
-
-  final GudgideIcon icon;
-  final String label;
-  final VoidCallback onTap;
-  final Key? key;
-}
-
-class _ProfileQuickLinks extends StatelessWidget {
-  const _ProfileQuickLinks({required this.links});
-
-  final List<_QuickLinkData> links;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Shortcuts', style: textTheme.titleMedium),
-          const SizedBox(height: 12),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: links.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisExtent: 48,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 10,
-            ),
-            itemBuilder: (context, index) {
-              final link = links[index];
-              return InkWell(
-                key: link.key,
-                onTap: link.onTap,
-                borderRadius: BorderRadius.circular(12),
-                child: Row(
-                  children: [
-                    AppIcon(link.icon, size: 20, color: scheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        link.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               );
             },

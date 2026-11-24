@@ -185,8 +185,10 @@ const SECTIONS = [
     id: "profile.home",
     menu: "Profile",
     title: "Profile home",
-    whyItExists: "Identity hub: photo, completion, shortcuts to Settings, Plan, Help.",
-    howToUse: "Open Profile. Use Shortcuts for Settings, Plan, Help, and Dossiers.",
+    whyItExists:
+      "Identity hub: photo, completion, Plan, and dossiers — Settings and Help in the header menu.",
+    howToUse:
+      "Open Profile. Use the header menu for Settings and Help. Open Plan from works cards; share a dossier from Share dossier.",
   },
   {
     id: "profile.identity",
@@ -216,11 +218,12 @@ const SECTIONS = [
     tip: "Pinned badges show on your card and as a nametag cue in community chat.",
   },
   {
-    id: "profile.shortcuts",
+    id: "profile.menu",
     menu: "Profile",
-    title: "Shortcuts",
-    whyItExists: "Fast jumps to Settings, Plan, Help, and Dossiers.",
-    howToUse: "Use Profile → Shortcuts.",
+    title: "Profile menu",
+    whyItExists:
+      "Settings and Help stay in the Profile header menu so Plan and dossiers are not duplicated.",
+    howToUse: "On Profile, tap the menu icon in the top right. Choose Settings or Help.",
   },
   {
     id: "settings.home",
@@ -228,7 +231,7 @@ const SECTIONS = [
     title: "Settings",
     whyItExists:
       "Guide market, pathway, Journey pin, household, appearance, and account controls.",
-    howToUse: "Profile → Settings. Change corridor, pathway, pin, readiness, appearance; sign out or delete account at the bottom.",
+    howToUse: "Profile → menu → Settings. Change corridor, pathway, pin, readiness, appearance; sign out or delete account at the bottom.",
   },
   {
     id: "settings.guide",
@@ -352,7 +355,7 @@ const SECTIONS = [
     menu: "Settings",
     title: "AI guide consent",
     whyItExists: "Turn the AI guide on or off; withdraws Vertex processing.",
-    howToUse: "Profile → Settings → AI guide.",
+    howToUse: "Profile → menu → Settings → AI guide.",
   },
 ];
 
