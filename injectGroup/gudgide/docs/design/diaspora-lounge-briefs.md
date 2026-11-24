@@ -1,27 +1,43 @@
 # Diaspora Lounge briefs (App Store gate)
 
 **Product:** gudgide Community  
-**Status:** Adopted (v1)  
+**Status:** Adopted (v2 — AI-managed intake)  
 **HLD parent:** [../architecture.md](../architecture.md)  
-**Companions:** [chat-macro-phases.md](./chat-macro-phases.md) · [chat-unread-and-refresh.md](./chat-unread-and-refresh.md) · [reporting-and-risk.md](./reporting-and-risk.md)
+**Companions:** [chat-macro-phases.md](./chat-macro-phases.md) · [chat-unread-and-refresh.md](./chat-unread-and-refresh.md) · [reporting-and-risk.md](./reporting-and-risk.md) · [topic-research.md](./topic-research.md)
 
 ## Decision
 
-Staff compose shared **diaspora discussion briefs**. After human approve + schedule, Cloud Functions dual-write the **identical** body into `uk_general` and `ng_general` as `gudgide AI` messages (`messageKind: diaspora_brief`). Members discuss in-thread; `@gudgide` follow-ups use the existing credit path. The brief itself is a system broadcast (no AI credit charge).
+The AI **watches** diaspora news and social channels (same trust pattern as Knowledge `watchCorpus`), drafts shared **discussion briefs**, and staff **approve**. After approve, the AI fills the next Mon/Wed/Fri **08:00 UTC** cadence slot when staff did not set a time. Cloud Functions dual-write the **identical** body into `uk_general` and `ng_general` as `gudgide AI` messages (`messageKind: diaspora_brief`). Members discuss in-thread; `@gudgide` follow-ups use the existing credit path. The brief itself is a system broadcast (no AI credit charge).
 
 ### Editorial test
 
 > Would a Nigerian in London **and** a Brit planning Nigeria both have a reason to talk about this?
 
-If only one corridor cares, **reject for Lounge**. Corridor-only stories are out of scope for v1 (no Journey-room news in this ship).
+If only one corridor cares, **reject / dismiss for Lounge**. Corridor-only stories are out of scope for v1 (no Journey-room news in this ship).
 
 ### Cadence
 
-Mon / Wed / Fri target window **08:00 UTC** (morning for UK and NG). Staff may schedule fewer; do not exceed ~3/week without a later telemetry decision. No RSS / auto-ingest.
+Mon / Wed / Fri target window **08:00 UTC** (morning for UK and NG). AI proposes this slot on draft; staff may override. Do not exceed ~3/week without a later telemetry decision.
+
+## Flow
+
+```mermaid
+flowchart LR
+  Sched["watchDiasporaBriefChannels (daily 07:00 UTC)"] --> Chan["diasporaBriefChannels"]
+  Staff["Admin: Watch now"] --> Run["runDiasporaBriefWatchNow"]
+  Chan --> G["Gemini + Google Search"]
+  Run --> G
+  G --> Draft["diasporaBriefings status=draft origin=ai_watch"]
+  Draft --> Admin["Admin → Knowledge → Briefs"]
+  Admin -->|Approve| Appr["status=approved + scheduledFor"]
+  Admin -->|Dismiss| Dis["status=dismissed"]
+  Appr --> Pub["publishDueDiasporaBriefs every 15m"]
+  Pub --> Lounge["uk_general + ng_general"]
+```
 
 ## App Store mapping
 
-| Need | How v1 meets it |
+| Need | How v2 meets it |
 | --- | --- |
 | Apple 1.2 — AI / UGC reportable | Existing **Report this reply** on `fromAi` Lounge bubbles |
 | Clear AI labeling | Nametag **gudgide AI** + **Brief** chip; not peer UGC |
@@ -32,9 +48,31 @@ Mon / Wed / Fri target window **08:00 UTC** (morning for UK and NG). Staff may s
 
 ## Data
 
-Collection `diasporaBriefings/{contentId}` — draft → approved → published | withdrawn.  
+### `diasporaBriefings/{contentId}`
+
+draft → approved → published | withdrawn | dismissed.
+
+| Field | Meaning |
+| --- | --- |
+| `origin` | `staff` (manual compose) or `ai_watch` |
+| `channelId`, `channelKind` | Which watch channel produced the draft |
+| `sourceFingerprint` | Hash of primary URL (dedupe) |
+| `proposedScheduledFor` | AI cadence suggestion before approve |
+| `scheduledFor`, `scheduleSource` | Final publish time (`staff` / `ai_proposed` / `ai_cadence`) |
+| `citations`, `tags`, … | Same as v1 |
+
 Lounge messages carry `messageKind`, `contentId`, `citations`, idempotent `clientId: brief-{contentId}-{roomId}`.
+
+### `diasporaBriefChannels/{id}`
+
+Seeded official/news/social queries plus AI-discovered channels. Tracks `seenUrls`, `lastCheckedAt`, `lastError`. System doc `_watchMeta` holds manual-run cooldown.
 
 ## Explicit non-goals
 
-RSS ingest · sticky strip · email digest · FCM for briefs · Journey corridor briefs · fake peer engagement bots
+Sticky strip · email digest · FCM for briefs · Journey corridor briefs · fake peer engagement bots · auto-publish without human approve
+
+## Operating it
+
+- Deploy: `firebase deploy --only functions:watchDiasporaBriefChannels,functions:runDiasporaBriefWatchNow,functions:approveDiasporaBrief,functions:dismissDiasporaBrief,functions:publishDueDiasporaBriefs,firestore:rules --project gudgide`
+- Cost: up to ~5 grounded Gemini calls/day on the schedule; staff “Watch now” uses up to 3 with a 2-minute cooldown.
+- Needs the Functions service account to call Vertex (same as topic research / ragChat).

@@ -82,6 +82,10 @@ const {
 } = require("./lib/topicResearch");
 const diasporaBriefs = require("./lib/diasporaBriefs");
 const {
+  runDiasporaBriefWatch,
+  MANUAL_WATCH_COOLDOWN_MS,
+} = require("./lib/diasporaBriefWatch");
+const {
   applyApproval,
   archiveKnowledgeVersion,
   buildControlMetadata,
@@ -5635,7 +5639,10 @@ exports.upsertDiasporaBrief = onCall(async (request) => {
   return { ok: true, contentId: ref.id, status: "draft" };
 });
 
-/** Staff: approve a draft (requires scheduledFor + citations when tagged). */
+/**
+ * Staff: approve a draft. If no schedule is set, the AI cadence slot
+ * (next Mon/Wed/Fri 08:00 UTC) or the AI-proposed time is applied.
+ */
 exports.approveDiasporaBrief = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   const contentId = String(request.data?.contentId || "").trim();
@@ -5652,17 +5659,125 @@ exports.approveDiasporaBrief = onCall(async (request) => {
   if (!result.ok) {
     throw new HttpsError("failed-precondition", result.error);
   }
+  const patch = {
+    status: "approved",
+    approvedBy: uid,
+    approvedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+    scheduleSource: result.fields.scheduleSource || "staff",
+  };
+  if (result.fields.scheduledFor instanceof Date) {
+    patch.scheduledFor = Timestamp.fromDate(result.fields.scheduledFor);
+  }
+  await ref.set(patch, { merge: true });
+  return {
+    ok: true,
+    contentId,
+    status: "approved",
+    scheduledFor:
+      result.fields.scheduledFor instanceof Date
+        ? result.fields.scheduledFor.toISOString()
+        : null,
+    scheduleSource: result.fields.scheduleSource || null,
+  };
+});
+
+/** Staff: dismiss an AI draft (never published). */
+exports.dismissDiasporaBrief = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const contentId = String(request.data?.contentId || "").trim();
+  if (!contentId) {
+    throw new HttpsError("invalid-argument", "contentId required");
+  }
+  const ref = db.collection(DIASPORA_BRIEFINGS).doc(contentId);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new HttpsError("not-found", "Brief not found");
+  }
+  const result = diasporaBriefs.applyDismiss(snap.data() || {}, uid);
+  if (!result.ok) {
+    throw new HttpsError("failed-precondition", result.error);
+  }
   await ref.set(
     {
-      status: "approved",
-      approvedBy: uid,
-      approvedAt: FieldValue.serverTimestamp(),
+      status: "dismissed",
+      dismissedBy: uid,
+      dismissedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true }
   );
-  return { ok: true, contentId, status: "approved" };
+  return { ok: true, contentId, status: "dismissed" };
 });
+
+/**
+ * Daily AI channel watch — drafts Lounge briefs for staff review.
+ * Schedule: every day 07:00 UTC (before Mon/Wed/Fri 08:00 publish window).
+ */
+exports.watchDiasporaBriefChannels = onSchedule(
+  {
+    schedule: "0 7 * * *",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    const summary = await runDiasporaBriefWatch(db, {
+      limit: 5,
+      FieldValue,
+      Timestamp,
+    });
+    console.info("diaspora_brief_watch_complete", summary);
+    return summary;
+  }
+);
+
+/**
+ * Staff: run channel watch now (Admin → Knowledge → Briefs → Watch now).
+ */
+exports.runDiasporaBriefWatchNow = onCall(
+  { timeoutSeconds: 180, memory: "512MiB" },
+  async (request) => {
+    await requireStaffUid(request);
+    const metaRef = db.collection("diasporaBriefChannels").doc("_watchMeta");
+    const metaSnap = await metaRef.get();
+    const lastRun = metaSnap.data()?.lastManualAt?.toDate?.();
+    if (
+      lastRun &&
+      Date.now() - lastRun.getTime() < MANUAL_WATCH_COOLDOWN_MS
+    ) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Channel watch just ran. Try again in a couple of minutes."
+      );
+    }
+    const summary = await runDiasporaBriefWatch(db, {
+      limit: 3,
+      budgetMs: 150000,
+      FieldValue,
+      Timestamp,
+    });
+    await metaRef.set(
+      {
+        lastManualAt: FieldValue.serverTimestamp(),
+        lastManualSummary: {
+          drafts: summary.drafts,
+          channels: summary.channels,
+          failed: summary.failed,
+        },
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return {
+      ok: true,
+      drafts: summary.drafts,
+      channels: summary.channels,
+      failed: summary.failed,
+      created: summary.created || [],
+    };
+  }
+);
 
 /**
  * Staff: soft-hide both Lounge copies and mark briefing withdrawn.

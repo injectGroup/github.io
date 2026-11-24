@@ -4,7 +4,7 @@ import 'package:gudgide/services/diaspora_brief_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// Admin → Knowledge → Briefs: compose, approve, withdraw diaspora Lounge posts.
+/// Admin → Knowledge → Briefs: AI drafts + compose, approve, withdraw Lounge posts.
 class DiasporaBriefsPanel extends StatefulWidget {
   const DiasporaBriefsPanel({super.key, required this.session, this.service});
 
@@ -29,6 +29,7 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
   DateTime? _scheduledFor;
   String? _editingId;
   bool _busy = false;
+  bool _watching = false;
 
   @override
   void dispose() {
@@ -155,6 +156,28 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
     );
   }
 
+  Future<void> _dismiss(String id) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final result = await _service.dismiss(id);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message ?? '')),
+    );
+  }
+
+  Future<void> _watchNow() async {
+    if (_watching || _busy) return;
+    setState(() => _watching = true);
+    final result = await _service.watchNow();
+    if (!mounted) return;
+    setState(() => _watching = false);
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message ?? '')),
+    );
+  }
+
   Future<void> _withdraw(String id) async {
     if (_busy) return;
     final confirm = await showDialog<bool>(
@@ -197,10 +220,36 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
           hideAfterFirstOpen: false,
           storageKey: 'admin_diaspora_briefs',
           child: Text(
-            'Shared discussion openers for both Community Lounges. Pass the '
-            'editorial test (UK and NG members both care), add official '
-            'sources for immigration/policy tags, approve, then schedule. '
-            'Target window: Mon/Wed/Fri 08:00 UTC. No Profile inbox notify.',
+            'The AI watches news and social channels daily, drafts briefs here, '
+            'and after you approve it schedules the next Mon/Wed/Fri 08:00 UTC '
+            'slot (unless you set a time). Pass the editorial test (UK and NG '
+            'members both care). No Profile inbox notify on publish.',
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppSectionCard(
+          title: 'AI channel watch',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Finds updates across official, news, and social channels, '
+                'then opens drafts for review — same HITL pattern as Knowledge reviews.',
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: (_watching || _busy) ? null : _watchNow,
+                icon: _watching
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.travel_explore),
+                label: Text(_watching ? 'Watching…' : 'Watch channels now'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -319,10 +368,12 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
                 child: Center(child: CircularProgressIndicator()),
               );
             }
-            final briefs = snapshot.data!;
+            final briefs = snapshot.data!
+                .where((b) => !b.isDismissed)
+                .toList(growable: false);
             if (briefs.isEmpty) {
               return Text(
-                'No briefs yet. Compose a draft above.',
+                'No briefs yet. Run Watch channels now or compose a draft.',
                 style: theme.textTheme.bodyMedium,
               );
             }
@@ -335,8 +386,15 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          '${b.status.toUpperCase()}'
-                          '${b.scheduledFor != null ? ' · ${b.scheduledFor!.toUtc().toIso8601String()}' : ''}',
+                          [
+                            b.status.toUpperCase(),
+                            if (b.isAiOrigin) 'AI',
+                            if (b.channelId.isNotEmpty) b.channelId,
+                            if (b.scheduledFor != null)
+                              b.scheduledFor!.toUtc().toIso8601String()
+                            else if (b.proposedScheduledFor != null)
+                              'proposed ${b.proposedScheduledFor!.toUtc().toIso8601String()}',
+                          ].join(' · '),
                           style: theme.textTheme.labelLarge,
                         ),
                         if (b.body.isNotEmpty) ...[
@@ -345,6 +403,15 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
                             b.body,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        if (b.primaryUrl.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            b.primaryUrl,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
                           ),
                         ],
                         const SizedBox(height: 10),
@@ -364,7 +431,18 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
                                 onPressed: _busy
                                     ? null
                                     : () => _approve(b.id),
-                                child: const Text('Approve'),
+                                child: Text(
+                                  b.scheduledFor == null
+                                      ? 'Approve (AI schedules)'
+                                      : 'Approve',
+                                ),
+                              ),
+                            if (b.isDraft && b.isAiOrigin)
+                              TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _dismiss(b.id),
+                                child: const Text('Dismiss'),
                               ),
                             if (b.isPublished || b.isApproved)
                               TextButton(

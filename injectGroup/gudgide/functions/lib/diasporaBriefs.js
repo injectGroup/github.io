@@ -4,10 +4,22 @@
  * App Store gate needs citations for policy tags, clear AI labeling, withdraw.
  */
 
+const crypto = require("crypto");
+
 const LOUNGE_ROOMS = ["uk_general", "ng_general"];
 const KIND = "news_discussion";
 const MESSAGE_KIND = "diaspora_brief";
-const STATUSES = new Set(["draft", "approved", "published", "withdrawn"]);
+const STATUSES = new Set([
+  "draft",
+  "approved",
+  "published",
+  "withdrawn",
+  "dismissed",
+]);
+
+/** Target publish weekdays (UTC): Mon=1, Wed=3, Fri=5. */
+const CADENCE_WEEKDAYS = Object.freeze([1, 3, 5]);
+const CADENCE_HOUR_UTC = 8;
 
 /** Tags that require at least one citation before approve/publish. */
 const CITATION_REQUIRED_TAGS = new Set([
@@ -239,17 +251,99 @@ function normalizeDraftInput(data, actorUid) {
 }
 
 /**
+ * Next Mon/Wed/Fri 08:00 UTC at or after `now` (exclusive of "now" when on the
+ * hour already past — always the next future slot so approve never schedules
+ * an immediate past tick).
+ * @param {Date} [now]
+ * @returns {Date}
+ */
+function proposeNextCadenceSlot(now = new Date()) {
+  const base = now instanceof Date ? new Date(now.getTime()) : new Date();
+  if (Number.isNaN(base.getTime())) {
+    return proposeNextCadenceSlot(new Date());
+  }
+  // Start searching from the next whole minute so a tick at exactly 08:00
+  // still lands on a future slot when called mid-publish.
+  const cursor = new Date(base.getTime() + 60 * 1000);
+  cursor.setUTCSeconds(0, 0);
+  for (let i = 0; i < 14; i += 1) {
+    const day = new Date(
+      Date.UTC(
+        cursor.getUTCFullYear(),
+        cursor.getUTCMonth(),
+        cursor.getUTCDate() + i,
+        CADENCE_HOUR_UTC,
+        0,
+        0,
+        0
+      )
+    );
+    const weekday = day.getUTCDay(); // 0 Sun … 6 Sat
+    if (!CADENCE_WEEKDAYS.includes(weekday)) continue;
+    if (day.getTime() > base.getTime()) return day;
+  }
+  // Fallback: one week out Monday 08:00 UTC
+  const fallback = new Date(base.getTime() + 7 * 24 * 60 * 60 * 1000);
+  fallback.setUTCHours(CADENCE_HOUR_UTC, 0, 0, 0);
+  return fallback;
+}
+
+/**
+ * Stable fingerprint for a primary source URL (dedupe AI drafts).
+ * @param {string} url
+ */
+function sourceFingerprint(url) {
+  const raw = String(url || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\/+$/, "");
+  if (!raw) return "";
+  return crypto.createHash("sha256").update(raw).digest("hex").slice(0, 32);
+}
+
+/**
+ * Coerce Firestore Timestamp / Date / string into a Date or null.
+ * @param {unknown} value
+ * @returns {Date|null}
+ */
+function coerceScheduleDate(value) {
+  if (!value) return null;
+  if (typeof value.toDate === "function") {
+    const d = value.toDate();
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
  * @param {object} brief
  * @param {string} actorUid
+ * @param {{ now?: Date }} [opts]
  */
-function applyApprove(brief, actorUid) {
-  if (!brief || brief.status === "published" || brief.status === "withdrawn") {
-    return { ok: false, error: "Cannot approve a published or withdrawn brief" };
+function applyApprove(brief, actorUid, opts = {}) {
+  if (
+    !brief ||
+    brief.status === "published" ||
+    brief.status === "withdrawn" ||
+    brief.status === "dismissed"
+  ) {
+    return {
+      ok: false,
+      error: "Cannot approve a published, withdrawn, or dismissed brief",
+    };
   }
   const citeCheck = validateCitationsForTags(brief);
   if (!citeCheck.ok) return citeCheck;
-  if (!brief.scheduledFor) {
-    return { ok: false, error: "Set scheduledFor before approve" };
+  const now = opts.now instanceof Date ? opts.now : new Date();
+  let scheduledFor = coerceScheduleDate(brief.scheduledFor);
+  if (!scheduledFor) {
+    scheduledFor =
+      coerceScheduleDate(brief.proposedScheduledFor) ||
+      proposeNextCadenceSlot(now);
   }
   const text = assembleBriefBody(brief);
   if (!text || text === "Diaspora brief") {
@@ -260,6 +354,30 @@ function applyApprove(brief, actorUid) {
     fields: {
       status: "approved",
       approvedBy: String(actorUid || "").trim(),
+      scheduledFor,
+      scheduleSource: brief.scheduledFor
+        ? "staff"
+        : brief.proposedScheduledFor
+          ? "ai_proposed"
+          : "ai_cadence",
+    },
+  };
+}
+
+/**
+ * Staff dismiss an AI draft (never published).
+ * @param {object} brief
+ * @param {string} actorUid
+ */
+function applyDismiss(brief, actorUid) {
+  if (!brief || brief.status !== "draft") {
+    return { ok: false, error: "Only drafts can be dismissed" };
+  }
+  return {
+    ok: true,
+    fields: {
+      status: "dismissed",
+      dismissedBy: String(actorUid || "").trim(),
     },
   };
 }
@@ -271,6 +389,8 @@ module.exports = {
   STATUSES,
   CITATION_REQUIRED_TAGS,
   NOT_LEGAL_ADVICE_LINE,
+  CADENCE_WEEKDAYS,
+  CADENCE_HOUR_UTC,
   normalizeCitations,
   normalizeTags,
   tagsRequireCitation,
@@ -281,4 +401,8 @@ module.exports = {
   buildLoungeMessagePayload,
   normalizeDraftInput,
   applyApprove,
+  applyDismiss,
+  proposeNextCadenceSlot,
+  sourceFingerprint,
+  coerceScheduleDate,
 };

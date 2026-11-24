@@ -7,6 +7,9 @@ const {
   validateCitationsForTags,
   normalizeDraftInput,
   applyApprove,
+  applyDismiss,
+  proposeNextCadenceSlot,
+  sourceFingerprint,
   buildLoungeMessagePayload,
   NOT_LEGAL_ADVICE_LINE,
   MESSAGE_KIND,
@@ -124,7 +127,7 @@ describe("diasporaBriefs draft approve", () => {
     assert.equal(r.ok, false);
   });
 
-  it("applyApprove needs schedule and citations for policy", () => {
+  it("applyApprove needs citations for policy and can AI-schedule", () => {
     const bad = applyApprove(
       {
         status: "draft",
@@ -151,6 +154,46 @@ describe("diasporaBriefs draft approve", () => {
     );
     assert.equal(good.ok, true);
     assert.equal(good.fields.status, "approved");
+    assert.equal(good.fields.scheduleSource, "staff");
+
+    const now = new Date("2026-11-24T12:00:00Z"); // Tuesday → next Wed 08:00 UTC
+    const ai = applyApprove(
+      {
+        status: "draft",
+        title: "Remittance",
+        body: "Fees moved.",
+        tags: ["remittance"],
+        citations: [{ title: "News", url: "https://example.com/a" }],
+      },
+      "staff1",
+      { now }
+    );
+    assert.equal(ai.ok, true);
+    assert.equal(ai.fields.scheduleSource, "ai_cadence");
+    assert.equal(ai.fields.scheduledFor.toISOString(), "2026-11-25T08:00:00.000Z");
+  });
+
+  it("applyDismiss only works on drafts", () => {
+    assert.equal(applyDismiss({ status: "approved" }, "s").ok, false);
+    assert.equal(applyDismiss({ status: "draft" }, "s").ok, true);
+  });
+});
+
+describe("diasporaBriefs cadence + fingerprint", () => {
+  it("proposeNextCadenceSlot picks next Mon/Wed/Fri 08:00 UTC", () => {
+    // Tuesday noon → Wednesday 08:00 (2026-11-25)
+    const wed = proposeNextCadenceSlot(new Date("2026-11-24T12:00:00Z"));
+    assert.equal(wed.toISOString(), "2026-11-25T08:00:00.000Z");
+    // Friday 09:00 → Monday 08:00
+    const mon = proposeNextCadenceSlot(new Date("2026-11-27T09:00:00Z"));
+    assert.equal(mon.toISOString(), "2026-11-30T08:00:00.000Z");
+  });
+
+  it("sourceFingerprint is stable for trailing slash", () => {
+    const a = sourceFingerprint("https://Example.com/path/");
+    const b = sourceFingerprint("https://example.com/path");
+    assert.equal(a, b);
+    assert.equal(a.length, 32);
   });
 });
 

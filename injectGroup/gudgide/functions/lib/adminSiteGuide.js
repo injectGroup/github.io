@@ -164,8 +164,8 @@ const SECTIONS = [
     module: "briefs",
     title: "Diaspora Lounge briefs",
     privilege: "knowledge",
-    why: "Staff-approved shared diaspora discussion briefs for both Lounges (App Store gate).",
-    how: "Knowledge → Briefs. Compose, approve, schedule, withdraw.",
+    why: "AI watches news/social channels and drafts Lounge briefs; staff approve before publish (App Store gate).",
+    how: "Knowledge → Briefs. Review AI drafts, approve (AI schedules Mon/Wed/Fri), or compose manually.",
   },
   {
     id: "admin.partners.crm",

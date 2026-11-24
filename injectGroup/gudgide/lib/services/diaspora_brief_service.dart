@@ -88,12 +88,14 @@ class DiasporaBriefService {
           .httpsCallable('approveDiasporaBrief')
           .call(<String, dynamic>{'contentId': contentId});
       final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      final scheduled = data['scheduledFor']?.toString();
+      final okMessage = scheduled != null && scheduled.isNotEmpty
+          ? 'Approved — AI will publish at $scheduled.'
+          : 'Approved — will publish at the scheduled time.';
       return DiasporaBriefActionResult(
         ok: data['ok'] == true,
         contentId: contentId,
-        message: data['ok'] == true
-            ? 'Approved — will publish at the scheduled time.'
-            : 'Could not approve.',
+        message: data['ok'] == true ? okMessage : 'Could not approve.',
       );
     } on FirebaseFunctionsException catch (e) {
       return DiasporaBriefActionResult(
@@ -104,6 +106,62 @@ class DiasporaBriefService {
       return const DiasporaBriefActionResult(
         ok: false,
         message: 'Could not approve. Try again.',
+      );
+    }
+  }
+
+  Future<DiasporaBriefActionResult> dismiss(String contentId) async {
+    try {
+      final response = await _functions
+          .httpsCallable('dismissDiasporaBrief')
+          .call(<String, dynamic>{'contentId': contentId});
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      return DiasporaBriefActionResult(
+        ok: data['ok'] == true,
+        contentId: contentId,
+        message: data['ok'] == true
+            ? 'Dismissed — will not publish.'
+            : 'Could not dismiss.',
+      );
+    } on FirebaseFunctionsException catch (e) {
+      return DiasporaBriefActionResult(
+        ok: false,
+        message: e.message ?? e.code,
+      );
+    } catch (e) {
+      return const DiasporaBriefActionResult(
+        ok: false,
+        message: 'Could not dismiss. Try again.',
+      );
+    }
+  }
+
+  /// Staff: trigger AI channel watch now (cooldown enforced server-side).
+  Future<DiasporaBriefActionResult> watchNow() async {
+    try {
+      final response = await _functions
+          .httpsCallable('runDiasporaBriefWatchNow')
+          .call(<String, dynamic>{});
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      final drafts = data['drafts'];
+      final n = drafts is num ? drafts.toInt() : 0;
+      return DiasporaBriefActionResult(
+        ok: data['ok'] == true,
+        message: data['ok'] == true
+            ? (n == 0
+                ? 'Watch finished — no new drafts.'
+                : 'Watch finished — $n new draft${n == 1 ? '' : 's'}.')
+            : 'Watch failed.',
+      );
+    } on FirebaseFunctionsException catch (e) {
+      return DiasporaBriefActionResult(
+        ok: false,
+        message: e.message ?? e.code,
+      );
+    } catch (e) {
+      return const DiasporaBriefActionResult(
+        ok: false,
+        message: 'Could not run watch. Try again.',
       );
     }
   }
@@ -165,6 +223,10 @@ class DiasporaBrief {
     this.tags = const [],
     this.citations = const [],
     this.scheduledFor,
+    this.proposedScheduledFor,
+    this.origin = 'staff',
+    this.channelId = '',
+    this.primaryUrl = '',
     this.notLegalAdvice = true,
     this.updatedAt,
   });
@@ -178,6 +240,10 @@ class DiasporaBrief {
   final List<String> tags;
   final List<DiasporaBriefCitation> citations;
   final DateTime? scheduledFor;
+  final DateTime? proposedScheduledFor;
+  final String origin;
+  final String channelId;
+  final String primaryUrl;
   final bool notLegalAdvice;
   final DateTime? updatedAt;
 
@@ -185,6 +251,8 @@ class DiasporaBrief {
   bool get isApproved => status == 'approved';
   bool get isPublished => status == 'published';
   bool get isWithdrawn => status == 'withdrawn';
+  bool get isDismissed => status == 'dismissed';
+  bool get isAiOrigin => origin == 'ai_watch';
 
   factory DiasporaBrief.fromDoc(
     DocumentSnapshot<Map<String, dynamic>> doc,
@@ -216,6 +284,9 @@ class DiasporaBrief {
     DateTime? scheduled;
     final s = d['scheduledFor'];
     if (s is Timestamp) scheduled = s.toDate();
+    DateTime? proposed;
+    final p = d['proposedScheduledFor'];
+    if (p is Timestamp) proposed = p.toDate();
     DateTime? updated;
     final u = d['updatedAt'];
     if (u is Timestamp) updated = u.toDate();
@@ -229,6 +300,10 @@ class DiasporaBrief {
       tags: tags,
       citations: cites,
       scheduledFor: scheduled,
+      proposedScheduledFor: proposed,
+      origin: d['origin']?.toString() ?? 'staff',
+      channelId: d['channelId']?.toString() ?? '',
+      primaryUrl: d['primaryUrl']?.toString() ?? '',
       notLegalAdvice: d['notLegalAdvice'] != false,
       updatedAt: updated,
     );
