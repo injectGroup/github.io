@@ -114,6 +114,8 @@ class UserProfile {
     this.planTier = PlanTier.free,
     this.notificationsEnabled = true,
     this.emailNotificationsEnabled = true,
+    this.messageNotificationSoundId = 'tide',
+    this.systemNotificationSoundId = 'haze',
     this.staffJobTitle = '',
     this.staffDepartment = '',
     this.staffDepartmentId = '',
@@ -198,6 +200,12 @@ class UserProfile {
   /// Notification email only. Security mail (sign-in codes, password reset,
   /// email change) is transactional and ignores this switch.
   bool emailNotificationsEnabled;
+
+  /// Built-in tone id for chat message alerts (`tide` / `haze` / `ember`).
+  String messageNotificationSoundId;
+
+  /// Built-in tone id for Journey / Workspace / inbox system alerts.
+  String systemNotificationSoundId;
 
   /// Employment title shown on the Staff ID card (Admin profile).
   String staffJobTitle;
@@ -474,6 +482,8 @@ class UserProfile {
     'preferredCompanion': preferredCompanion.name,
     'notificationsEnabled': notificationsEnabled,
     'emailNotificationsEnabled': emailNotificationsEnabled,
+    'messageNotificationSoundId': messageNotificationSoundId,
+    'systemNotificationSoundId': systemNotificationSoundId,
     'staffJobTitle': staffJobTitle,
     'staffDepartment': staffDepartment,
     'staffDepartmentId': staffDepartmentId,
@@ -572,6 +582,16 @@ class UserProfile {
       notificationsEnabled: data['notificationsEnabled'] != false,
       // Why: profiles saved before this field existed keep getting email.
       emailNotificationsEnabled: data['emailNotificationsEnabled'] != false,
+      messageNotificationSoundId:
+          (data['messageNotificationSoundId'] as String?)?.trim().isNotEmpty ==
+                  true
+              ? (data['messageNotificationSoundId'] as String).trim()
+              : 'tide',
+      systemNotificationSoundId:
+          (data['systemNotificationSoundId'] as String?)?.trim().isNotEmpty ==
+                  true
+              ? (data['systemNotificationSoundId'] as String).trim()
+              : 'haze',
       staffJobTitle: (data['staffJobTitle'] as String?) ?? '',
       staffDepartment: (data['staffDepartment'] as String?) ?? '',
       staffDepartmentId: (data['staffDepartmentId'] as String?) ?? '',
@@ -644,6 +664,8 @@ class UserProfile {
     PlanTier? planTier,
     bool? notificationsEnabled,
     bool? emailNotificationsEnabled,
+    String? messageNotificationSoundId,
+    String? systemNotificationSoundId,
     String? staffJobTitle,
     String? staffDepartment,
     String? staffDepartmentId,
@@ -695,6 +717,10 @@ class UserProfile {
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       emailNotificationsEnabled:
           emailNotificationsEnabled ?? this.emailNotificationsEnabled,
+      messageNotificationSoundId:
+          messageNotificationSoundId ?? this.messageNotificationSoundId,
+      systemNotificationSoundId:
+          systemNotificationSoundId ?? this.systemNotificationSoundId,
       staffJobTitle: staffJobTitle ?? this.staffJobTitle,
       staffDepartment: staffDepartment ?? this.staffDepartment,
       staffDepartmentId: staffDepartmentId ?? this.staffDepartmentId,

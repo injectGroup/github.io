@@ -32,6 +32,7 @@ import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/composer_draft_store.dart';
 import 'package:gudgide/services/moderation.dart';
 import 'package:gudgide/services/member_report_service.dart';
+import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/moderation_client.dart';
 import 'package:gudgide/services/rag_client.dart';
@@ -50,6 +51,7 @@ import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:gudgide/widgets/top_notice.dart';
+
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
@@ -85,6 +87,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Live tail advanced while the member is scrolled up on the Chat tab.
   bool _newMessagesBelow = false;
+
+  /// Foreign messages landed while Chat was off-screen — do not auto-clear
+  /// unread until the member is back on Chat and at the newest messages.
+  bool _arrivedUnreadWhileAway = false;
   String? roomId;
 
   /// Why: soft-default home room only until the member picks another this session.
@@ -197,12 +203,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void didUpdateWidget(covariant ChatScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.tabActive && widget.tabActive) {
-      _maybeMarkCurrentRoomRead();
+      // Why: activity that arrived off-tab must stay unread until the member
+      // actually views the newest messages (scroll / jump), not merely opens Chat.
+      if (_arrivedUnreadWhileAway) {
+        if (_isAtNewest()) {
+          _maybeMarkCurrentRoomRead();
+        } else if (mounted) {
+          setState(() => _newMessagesBelow = true);
+        }
+      } else {
+        _maybeMarkCurrentRoomRead();
+      }
     }
   }
 
   bool _isAtNewest() {
-    if (!scrollController.hasClients) return true;
+    // Why: without a live viewport we cannot claim the member has seen the
+    // newest messages (IndexedStack off-tab / mid-rebuild).
+    if (!scrollController.hasClients) return false;
     final position = scrollController.position;
     return position.pixels >= position.maxScrollExtent - 48;
   }
@@ -217,7 +235,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } else {
       _newMessagesBelow = false;
     }
+    _arrivedUnreadWhileAway = false;
     unawaited(_chatUnread.markRoomRead(id));
+  }
+
+  void _playMessageSoundIfNeeded() {
+    if (!widget.session.profile.notificationsEnabled) return;
+    unawaited(
+      NotificationSoundService().playMessage(
+        soundId: widget.session.profile.messageNotificationSoundId,
+        notificationsEnabled: true,
+      ),
+    );
   }
 
   Future<void> _refreshCurrentRoom() async {
@@ -254,7 +283,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _jumpToNewMessages() {
-    setState(() => _newMessagesBelow = false);
+    setState(() {
+      _newMessagesBelow = false;
+      _arrivedUnreadWhileAway = false;
+    });
     _scrollToBottom();
     _maybeMarkCurrentRoomRead();
   }
@@ -455,7 +487,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     unawaited(
       ChatScrollAnchor.save(room, atNewest ? null : _topVisibleMessageId()),
     );
-    if (atNewest) {
+    // Why: scroll-extent changes while IndexedStack keeps Chat mounted must
+    // not clear badges when the member is on another shell tab.
+    if (atNewest && widget.tabActive) {
       _maybeMarkCurrentRoomRead();
     }
   }
@@ -764,10 +798,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       });
       unawaited(_syncLiveAuthorPhotos());
       if (!addedForeign) return;
-      if (widget.tabActive && _isAtNewest()) {
+      if (!widget.tabActive) {
+        _arrivedUnreadWhileAway = true;
+        _playMessageSoundIfNeeded();
+        return;
+      }
+      if (_isAtNewest()) {
         _maybeMarkCurrentRoomRead();
-      } else if (widget.tabActive && mounted) {
+      } else if (mounted) {
         setState(() => _newMessagesBelow = true);
+        _playMessageSoundIfNeeded();
       }
     });
   }

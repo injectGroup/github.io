@@ -29,6 +29,8 @@ A room is unread when `lastMessageAt > lastReadAt`, the author is not the viewer
 
 Mark read when the Chat tab is visible and the member is at the newest messages (or jumps there / sends) — also stamps `lastReadMessageCount` from the room seq.
 
+**Nav badge vs room dropdown:** while the Chat tab is inactive, the shell Chat badge shows unread room count. While Chat is active, the nav badge hides and per-room red pills in the room dropdown carry the signal. Activity that arrives while Chat is off-tab must **not** auto-mark read from IndexedStack scroll/extent churn; it clears only after the member returns to Chat and scrolls to / jumps to the newest messages (or is already at newest and viewing them).
+
 ## Pull-to-refresh
 
 | Surface | Behaviour |

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -12,8 +14,12 @@ class WorkspaceLocalNotifications {
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  final NotificationSoundService _sounds = NotificationSoundService();
 
-  Future<void> ensureInitialized() async {
+  Future<void> ensureInitialized({
+    GudgideNotificationSound systemTone =
+        GudgideNotificationSound.systemDefault,
+  }) async {
     if (kIsWeb || _ready) return;
     try {
       tz_data.initializeTimeZones();
@@ -21,6 +27,10 @@ class WorkspaceLocalNotifications {
       const ios = DarwinInitializationSettings();
       await _plugin.initialize(
         settings: const InitializationSettings(android: android, iOS: ios),
+      );
+      await _sounds.ensureChannels(
+        messageTone: GudgideNotificationSound.messageDefault,
+        systemTone: systemTone,
       );
       _ready = true;
     } catch (e) {
@@ -31,12 +41,22 @@ class WorkspaceLocalNotifications {
   Future<void> syncMonthEvents(
     List<WorkspaceCalendarEvent> events, {
     required bool notificationsEnabled,
+    String? systemSoundId,
   }) async {
     if (kIsWeb || !notificationsEnabled) return;
-    await ensureInitialized();
+    final tone = GudgideNotificationSound.fromId(
+      systemSoundId,
+      fallback: GudgideNotificationSound.systemDefault,
+    );
+    await ensureInitialized(systemTone: tone);
     if (!_ready) return;
     try {
       await _plugin.cancelAll();
+      // Why: recreate channel when the member changes system tone in Settings.
+      await _sounds.ensureChannels(
+        messageTone: GudgideNotificationSound.messageDefault,
+        systemTone: tone,
+      );
       final pending = events
           .where((e) =>
               e.status == WorkspaceEventStatus.pending &&
@@ -55,14 +75,7 @@ class WorkspaceLocalNotifications {
           title: 'gudgide deadline',
           body: event.title,
           scheduledDate: when,
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'workspace_deadlines',
-              'Workspace deadlines',
-              channelDescription: 'Relocation calendar reminders',
-            ),
-            iOS: DarwinNotificationDetails(),
-          ),
+          notificationDetails: _sounds.detailsForSystem(tone),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
       }

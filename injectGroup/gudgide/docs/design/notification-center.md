@@ -23,6 +23,7 @@ Give every signed-in member a durable **in-app inbox** of cross-feature events (
 - **Settings:** two independent switches, both saved to `users/{uid}` on change (a failed save reverts the switch):
   - **In-app notifications** — `notificationsEnabled` gates **new** inbox writes (and Workspace local reminders)
   - **Email notifications** — `emailNotificationsEnabled` (default on; missing field reads as on). Security mail (sign-in codes, password reset, email change) is transactional and ignores it. Marketing-style emitters (today: destination country launch) must check this field before sending to members. Waitlist opt-in emails are consent for that launch notice.
+  - **Sounds** — three soothing tones (`tide` / `haze` / `ember`). Defaults: chat messages → `tide`, system / Workspace → `haze`. Stored as `messageNotificationSoundId` and `systemNotificationSoundId`. Mobile Settings also deep-links to OS notification settings so members can tune hardware banners/channels.
 
 ## Firestore
 

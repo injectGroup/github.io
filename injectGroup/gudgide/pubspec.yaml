@@ -38,6 +38,7 @@ dependencies:
   share_plus: ^13.3.1
   google_mlkit_document_scanner: ^0.7.2
   http: ^1.6.0
+  audioplayers: ^6.8.1
 
 # Why: ios_liquid_glass also depends on liquid_glass_easy — pin the same
 # vendored build so selection glass does not fade after travel.
@@ -78,6 +79,7 @@ flutter:
     - assets/onboarding/welcome_community_chat.jpg
     - assets/onboarding/welcome_discover_services.jpg
     - assets/onboarding/welcome_journey_steps.jpg
+    - assets/sounds/
     - assets/icons/ui/outline/
     - assets/icons/ui/filled/
     - assets/icons/brand/png/1x/

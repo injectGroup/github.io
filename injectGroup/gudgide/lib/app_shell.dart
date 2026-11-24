@@ -23,6 +23,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/chat_unread_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/notification_service.dart';
+import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -64,6 +65,7 @@ class _AppShellState extends State<AppShell> {
   Stream<int>? _chatUnreadStream;
   Corridor? _chatUnreadCorridor;
   bool? _chatUnreadPlus;
+  int? _lastInboxUnread;
 
   /// Stable stream so StreamBuilder does not re-baseline on every rebuild.
   Stream<int> _watchChatUnread({
@@ -271,7 +273,10 @@ class _AppShellState extends State<AppShell> {
                   isPlus: chatPlus,
                 ),
                 builder: (context, snap) {
-                  final unread = snap.data ?? 0;
+                  // Why: while Chat is open, unread lives on the room dropdown
+                  // — the nav badge is only for "you're elsewhere".
+                  final unread =
+                      index == 0 ? 0 : (snap.data ?? 0);
                   return Badge(
                     isLabelVisible: unread > 0,
                     label: Text(
@@ -299,6 +304,23 @@ class _AppShellState extends State<AppShell> {
                 stream: NotificationService().watchMeta(),
                 builder: (context, snap) {
                   final unread = snap.data?.unreadCount ?? 0;
+                  final previous = _lastInboxUnread;
+                  if (previous != unread) {
+                    _lastInboxUnread = unread;
+                    // Why: schedule outside build — StreamBuilder rebuilds are
+                    // not a safe place to start audio.
+                    if (previous != null &&
+                        unread > previous &&
+                        index != 4 &&
+                        session.profile.notificationsEnabled) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        NotificationSoundService().playSystem(
+                          soundId:
+                              session.profile.systemNotificationSoundId,
+                        );
+                      });
+                    }
+                  }
                   return Badge(
                     isLabelVisible: unread > 0,
                     label: Text(

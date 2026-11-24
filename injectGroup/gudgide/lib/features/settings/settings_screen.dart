@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
@@ -18,6 +20,7 @@ import 'package:gudgide/features/settings/forget_device_dialog.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/services/journey_service.dart';
+import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
@@ -371,6 +374,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   apply: session.setEmailNotificationsEnabled,
                 ),
               ),
+              ListTile(
+                title: const Text('Chat message sound'),
+                subtitle: Text(
+                  GudgideNotificationSound.fromId(
+                    session.profile.messageNotificationSoundId,
+                    fallback: GudgideNotificationSound.messageDefault,
+                  ).label,
+                ),
+                trailing: const AppIcon(GudgideIcon.edit),
+                onTap: () => _pickNotificationSound(
+                  kind: _NotificationSoundKind.message,
+                ),
+              ),
+              ListTile(
+                title: const Text('System alert sound'),
+                subtitle: Text(
+                  GudgideNotificationSound.fromId(
+                    session.profile.systemNotificationSoundId,
+                    fallback: GudgideNotificationSound.systemDefault,
+                  ).label,
+                ),
+                trailing: const AppIcon(GudgideIcon.edit),
+                onTap: () => _pickNotificationSound(
+                  kind: _NotificationSoundKind.system,
+                ),
+              ),
+              if (!kIsWeb)
+                ListTile(
+                  title: const Text('Device notification settings'),
+                  subtitle: const Text(
+                    'Banners, badges, and channel sounds on this phone',
+                  ),
+                  trailing: const AppIcon(GudgideIcon.chevronRight),
+                  onTap: _openDeviceNotificationSettings,
+                ),
               SwitchListTile(
                 title: const Text('AI guide'),
                 subtitle: const Text(
@@ -550,6 +588,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save your notification setting. Try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _pickNotificationSound({
+    required _NotificationSoundKind kind,
+  }) async {
+    final sounds = NotificationSoundService();
+    final currentId = kind == _NotificationSoundKind.message
+        ? session.profile.messageNotificationSoundId
+        : session.profile.systemNotificationSoundId;
+    final current = GudgideNotificationSound.fromId(
+      currentId,
+      fallback: kind == _NotificationSoundKind.message
+          ? GudgideNotificationSound.messageDefault
+          : GudgideNotificationSound.systemDefault,
+    );
+    final picked = await OptionPickerScreen.open<GudgideNotificationSound>(
+      context,
+      title: kind == _NotificationSoundKind.message
+          ? 'Chat message sound'
+          : 'System alert sound',
+      options: [
+        for (final tone in GudgideNotificationSound.values)
+          PickerOption(
+            value: tone,
+            label: '${tone.label} — ${tone.subtitle}',
+          ),
+      ],
+      selected: current,
+    );
+    if (!mounted || picked == null) {
+      await sounds.dispose();
+      return;
+    }
+    await sounds.play(picked, notificationsEnabled: true);
+    final previous = currentId;
+    if (kind == _NotificationSoundKind.message) {
+      session.setMessageNotificationSoundId(picked.id);
+    } else {
+      session.setSystemNotificationSoundId(picked.id);
+    }
+    try {
+      await AuthService().persistProfile(session);
+      await sounds.ensureChannels(
+        messageTone: GudgideNotificationSound.fromId(
+          session.profile.messageNotificationSoundId,
+          fallback: GudgideNotificationSound.messageDefault,
+        ),
+        systemTone: GudgideNotificationSound.fromId(
+          session.profile.systemNotificationSoundId,
+          fallback: GudgideNotificationSound.systemDefault,
+        ),
+      );
+    } catch (e) {
+      debugPrint('settings_sound_save_failed: ${e.runtimeType}');
+      if (kind == _NotificationSoundKind.message) {
+        session.setMessageNotificationSoundId(previous);
+      } else {
+        session.setSystemNotificationSoundId(previous);
+      }
+      if (mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your sound choice. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      await sounds.dispose();
+    }
+  }
+
+  Future<void> _openDeviceNotificationSettings() async {
+    final sounds = NotificationSoundService();
+    final opened = await sounds.openDeviceNotificationSettings();
+    await sounds.dispose();
+    if (!opened && mounted) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open device notification settings from here.',
+          ),
         ),
       );
     }
@@ -898,3 +1020,5 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 }
+
+enum _NotificationSoundKind { message, system }

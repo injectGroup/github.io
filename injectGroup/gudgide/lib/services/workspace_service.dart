@@ -381,6 +381,7 @@ class WorkspaceService {
     await _localNotifs.syncMonthEvents(
       merged,
       notificationsEnabled: session.profile.notificationsEnabled,
+      systemSoundId: session.profile.systemNotificationSoundId,
     );
   }
 
@@ -731,6 +732,7 @@ class WorkspaceService {
     await _localNotifs.syncMonthEvents(
       existing,
       notificationsEnabled: session.profile.notificationsEnabled,
+      systemSoundId: session.profile.systemNotificationSoundId,
     );
     return event;
   }
