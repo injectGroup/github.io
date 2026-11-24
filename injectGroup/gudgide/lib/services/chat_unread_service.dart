@@ -6,6 +6,14 @@ import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 
+String _chatUnreadErrorDetail(Object e) {
+  if (e is FirebaseException) {
+    final msg = (e.message ?? '').trim();
+    return msg.isEmpty ? e.code : '${e.code} $msg';
+  }
+  return '$e';
+}
+
 /// Pure unread decision — keep in step with `functions/lib/chatRoomActivity.js`.
 @visibleForTesting
 bool chatRoomIsUnread({
@@ -204,7 +212,9 @@ class ChatUnreadService {
               unawaited(baselineMissing());
               emit();
             }, onError: (Object e) {
-              debugPrint('chat_unread_room_failed id=$id: ${e.runtimeType}');
+              debugPrint(
+                'chat_unread_room_failed id=$id: ${_chatUnreadErrorDetail(e)}',
+              );
               roomSnap[id] = {};
               emit();
             }),
@@ -222,7 +232,9 @@ class ChatUnreadService {
           unawaited(baselineMissing());
           emit();
         }, onError: (Object e) {
-          debugPrint('chat_unread_reads_failed: ${e.runtimeType}');
+          debugPrint(
+            'chat_unread_reads_failed: ${_chatUnreadErrorDetail(e)}',
+          );
           // Why: still allow baseline of missing watermarks so a rules/network
           // blip does not leave the member without any read state forever.
           readsReady = true;

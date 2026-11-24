@@ -68,6 +68,14 @@ class _AppShellState extends State<AppShell> {
   int? _lastInboxUnread;
   int? _lastChatUnread;
 
+  /// Drop cached unread watches when the member loses community chat access.
+  void _clearChatUnreadWatch() {
+    _chatUnreadStream = null;
+    _chatUnreadCorridor = null;
+    _chatUnreadPlus = null;
+    _lastChatUnread = null;
+  }
+
   /// Stable stream so StreamBuilder does not re-baseline on every rebuild.
   Stream<int> _watchChatUnread({
     required Corridor corridor,
@@ -268,6 +276,16 @@ class _AppShellState extends State<AppShell> {
             'Chat',
             GudgideIcon.navChat,
             iconBuilder: (context, glyph) {
+              // Why: identity < 100 (common after UK→NG corridor flip before
+              // NG docs) cannot read chatRooms — opening unread watches only
+              // yields permission-denied noise + Uncaught Error on web.
+              if (!session.canJoinCommunityChat) {
+                if (_chatUnreadStream != null) _clearChatUnreadWatch();
+                return AppIcon(
+                  GudgideIcon.navChat,
+                  size: glyph.size,
+                );
+              }
               return StreamBuilder<int>(
                 stream: _watchChatUnread(
                   corridor: session.corridor,
