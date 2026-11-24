@@ -1,36 +1,39 @@
-# Organization layer (after Apple gate)
+# Organization layer (behind FeatureFlags.organization)
 
-**Status:** deferred — `FeatureFlags.organization = false`  
-**Yuzu:** `gudgide-org-*` after-gate tasks
+**Status:** implemented behind flag — `FeatureFlags.organization = false` (App Store Path A)  
+**Yuzu:** `task-1795262773310` + Team Layer A/B slices  
+**Server:** `GUDGIDE_FEATURE_ORGANIZATION=1` mirrors the Flutter flag (keep unset/false in review deploys)
 
 ## Intent
 
 Separate **company ops** (people, departments, meetings, targets, promotions) from **product Admin** (Safety · Knowledge · Partners · CRM). Dual identity (member + staff) stays.
 
-## Do not ship in App Store review build
+## Layer A (ships in review build)
 
-- Departments UI / org chart
-- Meetings calendar (`org/meetings` — reuse Workspace **chrome**, not member calendar data)
-- Targets / OKRs (canonical `metrics` collection shared with Dashboard)
-- Promotions evidence UI (decouple ladder from privilege packs)
-- Seventh Admin bottom-tab destination
+| Surface | Behaviour |
+| --- | --- |
+| Team → Invites | MFA-gated `inviteStaff` / `resendStaffInvite`; branded email; 14-day expiry; pack snapshot |
+| Accept | `acceptStaffInvite` stamps employment, dual-writes `staffProfiles`, **auto-applies** suggested privilege pack + `privilege_auto_grant` audit |
+| Team → Departments | **Catalog** (Dart `GudGideOrg`) — not a live org chart |
+| Team → Privileges / Audit | Packs + named audit filters (Layer A) |
 
-## Preferred schema (post-gate)
+## Layer B (code present; UI only when flag true)
+
+Do **not** flip the flag in production until the employment-law checklist below is owned.
 
 | Collection | Purpose |
 | --- | --- |
-| `staffProfiles/{uid}` | Employment fields off `users` |
-| `departments/{id}` | Dept + leadUid |
-| `org/meetings/{id}` | Staff rituals |
-| `metrics/{id}` | KPI source of truth |
-| `promotionCases/{id}` | Evidence packs |
+| `staffProfiles/{uid}` | Employment fields (dual-write with `users.staffDepartmentId` / `staffTeamId`) |
+| `departments/{id}` (+ `teams/{teamId}`) | Live catalog seed via `seedOrgCatalog` |
+| `orgMeetings/{id}` | Staff rituals (design `org/meetings` → flat collection) |
+| `metrics/{id}` | KPI / OKR source of truth |
+| `promotionCases/{id}` | Evidence packs — **never** auto-grant privilege packs |
 
-Grow **Team** modules first; add a seventh tab only if needed later.
+Team modules when flag true: Live Departments roster · People · Meetings · Targets · Promotions · Employment checklist. Still **no seventh Admin bottom tab**.
 
-## Seeded catalog (pre-gate — `lib/core/org_departments.dart`)
+## Seeded catalog (always — `lib/core/org_departments.dart`)
 
-Used by Team → Invites / Departments and Staff settings (ids on
-`adminInvites` + `users.staffDepartmentId` / `staffTeamId`):
+Used by Invites / Catalog Departments and Staff settings when flag is false:
 
 | Department | Teams (examples) |
 | --- | --- |
@@ -44,9 +47,9 @@ Used by Team → Invites / Departments and Staff settings (ids on
 
 ## Explicit never
 
-Staff impersonation · bulk PII export without audit · outbound email-from-Admin outside queues.
+Staff impersonation · bulk PII export without audit · outbound email-from-Admin outside invite + existing queues.
 
-## Employment law checklist (deferred — counsel/ops)
+## Employment law checklist (counsel/ops — flip gate)
 
 When UK staff or workers are hired (not required for App Store Path A):
 

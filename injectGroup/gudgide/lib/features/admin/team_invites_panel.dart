@@ -62,18 +62,11 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
     setState(() => _busy = false);
     if (result.ok) {
       invite.clear();
-      final dept = GudGideOrg.departmentById(deptId);
-      final packHint = dept?.suggestedPrivilegePackId;
-      final pack = packHint == null
-          ? null
-          : AdminPrivilegePacks.byId(packHint);
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            pack == null
-                ? 'Invite sent. $email will see Staff / admin in Settings.'
-                : 'Invite sent to $email · ${dept!.label}. '
-                    'Assign the "${pack.label}" pack after they accept.',
+            result.message ??
+                'Invite sent. $email will see Staff / admin in Settings.',
           ),
         ),
       );
@@ -94,6 +87,21 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
           result.ok
               ? 'Revoked ${row.email}'
               : (result.message ?? 'Revoke failed'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _resend(AdminInviteRecord row) async {
+    final result =
+        await _admin.resendInvite(widget.session, email: row.email);
+    if (!mounted) return;
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.ok
+              ? (result.message ?? 'Invite resent')
+              : (result.message ?? 'Resend failed'),
         ),
       ),
     );
@@ -122,7 +130,8 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
           child: Text(
             isSuper
                 ? 'Invite staff by email into a department (and optional team). '
-                    'They see the Staff / admin switch in Settings. Partner invites '
+                    'They receive an email and accept from Settings → Staff / admin. '
+                    'The suggested privilege pack applies on accept. Partner invites '
                     'also appear here when sent from Partners CRM.'
                 : 'Staff can view this console; only the super admin manages invites.',
           ),
@@ -168,7 +177,12 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
                 if (dept != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    '${dept.owns} · Admin: ${dept.adminSurface}',
+                    [
+                      dept.owns,
+                      'Admin: ${dept.adminSurface}',
+                      if (dept.suggestedPrivilegePackId != null)
+                        'Pack on accept: ${AdminPrivilegePacks.byId(dept.suggestedPrivilegePackId!)?.label ?? dept.suggestedPrivilegePackId}',
+                    ].join(' · '),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
@@ -231,22 +245,36 @@ class _TeamInvitesPanelState extends State<TeamInvitesPanel> {
                       subtitle: Text(
                         [
                           row.role,
+                          row.statusLabel,
                           if ((row.departmentLabel ?? '').isNotEmpty)
                             row.departmentLabel!,
                           if ((row.teamLabel ?? '').isNotEmpty) row.teamLabel!,
+                          if ((row.suggestedPrivilegePackId ?? '').isNotEmpty)
+                            'pack ${row.suggestedPrivilegePackId}',
                           if (row.partnerId != null)
                             'partner ${row.partnerId}',
                           'created ${_fmt(row.createdAt)}',
-                          row.acceptedAt != null
-                              ? 'accepted ${_fmt(row.acceptedAt)}'
-                              : 'pending',
+                          if (row.expiresAt != null && !row.isAccepted)
+                            'expires ${_fmt(row.expiresAt)}',
+                          if (row.acceptedAt != null)
+                            'accepted ${_fmt(row.acceptedAt)}',
                         ].join(' · '),
                       ),
-                      trailing: isSuper
-                          ? IconButton(
-                              tooltip: 'Revoke',
-                              onPressed: () => _revoke(row),
-                              icon: const AppIcon(GudgideIcon.delete),
+                      trailing: isSuper && !row.isAccepted
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Resend',
+                                  onPressed: () => _resend(row),
+                                  icon: const AppIcon(GudgideIcon.refresh),
+                                ),
+                                IconButton(
+                                  tooltip: 'Revoke',
+                                  onPressed: () => _revoke(row),
+                                  icon: const AppIcon(GudgideIcon.delete),
+                                ),
+                              ],
                             )
                           : null,
                     ),

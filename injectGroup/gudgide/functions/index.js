@@ -5269,6 +5269,100 @@ exports.revokeAdminInvite = onCall(async (request) => {
   return adminOps.revokeAdminInvite(db, uid, request.data || {});
 });
 
+/** Super admin: create/update staff invite + branded email. */
+exports.inviteStaff = onCall({ secrets: [mailPass] }, async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
+  let pass = null;
+  try {
+    pass = mailPass.value();
+  } catch (_) {
+    pass = null;
+  }
+  return adminOps.inviteStaff(db, uid, request.data || {}, {
+    sendMailFn: pass
+      ? async (payload) => safeSendMail(pass, payload)
+      : undefined,
+  });
+});
+
+/** Super admin: resend staff invite email and refresh expiry. */
+exports.resendStaffInvite = onCall({ secrets: [mailPass] }, async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
+  let pass = null;
+  try {
+    pass = mailPass.value();
+  } catch (_) {
+    pass = null;
+  }
+  return adminOps.resendStaffInvite(db, uid, request.data || {}, {
+    sendMailFn: pass
+      ? async (payload) => safeSendMail(pass, payload)
+      : undefined,
+  });
+});
+
+/**
+ * Invitee accepts staff invite (roles + employment + suggested pack).
+ * Auth required; email must match the invite doc.
+ */
+exports.acceptStaffInvite = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const email =
+    request.data?.email ||
+    request.auth?.token?.email ||
+    "";
+  return adminOps.acceptStaffInvite(db, uid, { email });
+});
+
+/** Super admin: seed departments/teams from GudGideOrg catalog (flag may stay false). */
+exports.seedOrgCatalog = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
+  const orgLayer = require("./lib/orgLayer");
+  return orgLayer.seedOrgCatalog(db, uid);
+});
+
+/** Super admin: move staff between department/team (Organization hub). */
+exports.moveStaffOrgPlacement = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
+  const orgLayer = require("./lib/orgLayer");
+  return orgLayer.moveStaffOrgPlacement(db, uid, request.data || {});
+});
+
+exports.upsertOrgMeeting = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
+  const orgLayer = require("./lib/orgLayer");
+  return orgLayer.upsertOrgMeeting(db, uid, request.data || {});
+});
+
+exports.upsertOrgMetric = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
+  const orgLayer = require("./lib/orgLayer");
+  return orgLayer.upsertOrgMetric(db, uid, request.data || {});
+});
+
+exports.createPromotionCase = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const customerSafe = require("./lib/customerSafe");
+  await customerSafe.requireSuperAdminMfa(db, request, uid);
+  const orgLayer = require("./lib/orgLayer");
+  return orgLayer.createPromotionCase(db, uid, request.data || {});
+});
+
 exports.setAdminPrivileges = onCall(async (request) => {
   const uid = await requireStaffUid(request);
   const customerSafe = require("./lib/customerSafe");

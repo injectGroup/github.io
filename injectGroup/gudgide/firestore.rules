@@ -662,6 +662,37 @@ service cloud.firestore {
       allow create, update, delete: if hasRole('superAdmin');
     }
 
+    // Organization layer (UI gated by FeatureFlags.organization). Writes Functions-owned.
+    match /departments/{deptId} {
+      allow read: if isStaff();
+      allow write: if false;
+      match /teams/{teamId} {
+        allow read: if isStaff();
+        allow write: if false;
+      }
+    }
+
+    match /staffProfiles/{staffUid} {
+      allow read: if isStaff() || (signedIn() && staffUid == uid());
+      allow write: if false;
+    }
+
+    // Why: design `org/meetings/{id}` maps to flat `orgMeetings` (Firestore path shape).
+    match /orgMeetings/{meetingId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /metrics/{metricId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /promotionCases/{caseId} {
+      allow read: if isStaff() || (signedIn() && resource.data.subjectUid == uid());
+      allow write: if false;
+    }
+
     // OTP hashes are written only by Cloud Functions (Admin SDK).
     match /emailOtps/{userId} {
       allow read, write: if false;

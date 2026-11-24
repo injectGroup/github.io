@@ -460,9 +460,9 @@ abstract final class StaffKnowledgeCatalog {
       body:
           'Invites require a department (Trust & Safety, Knowledge, CS, '
           'Partnerships, Insights, People/Ops, or Platform) and an optional team. '
-          'The invitee accepts from Settings → Staff / admin; employment labels '
-          'copy onto their Staff ID. After accept, assign the suggested privilege '
-          'pack so Training can enrol them.',
+          'The invitee gets an email, then accepts from Settings → Staff / admin. '
+          'Employment labels copy onto their Staff ID and the department’s '
+          'suggested privilege pack applies automatically on accept.',
       adminDeepLink: 'admin.team.invites',
       requiredPrivilege: AdminPrivilege.team,
     ),
@@ -472,9 +472,10 @@ abstract final class StaffKnowledgeCatalog {
       title: 'Departments & teams',
       summary: 'Company structure used on invites and Staff ID.',
       body:
-          'Team → Departments lists the seven GudGide departments and their '
-          'squads. Use the same catalog when inviting or editing Staff settings. '
-          'Meetings, targets, and promotions stay behind the Organization flag.',
+          'Team → Departments is the catalog of seven GudGide departments and '
+          'their squads (not a live org chart). Use the same labels when '
+          'inviting or editing Staff settings. Live roster, meetings, targets, '
+          'and promotions stay behind the Organization flag.',
       adminDeepLink: 'admin.team.departments',
       requiredPrivilege: AdminPrivilege.team,
     ),
@@ -485,9 +486,21 @@ abstract final class StaffKnowledgeCatalog {
       summary: 'Grant or revoke module access on staff.',
       body:
           'Privileges is super-admin only for grant/revoke. Pick the least set the '
-          'person needs. Granting Safety or Knowledge also assigns the matching '
-          'Training session.',
+          'person needs. Accepting an invite auto-applies the suggested pack; '
+          'you can still tighten or expand grants here. Granting Safety or '
+          'Knowledge also assigns the matching Training session.',
       adminDeepLink: 'admin.team.privileges',
+    ),
+    StaffTutorial(
+      id: 'team.audit',
+      category: StaffKnowledgeCategory.team,
+      title: 'Team audit',
+      summary: 'Review PII views and privilege changes.',
+      body:
+          'Team → Audit (super admin) lists recent adminAudit events with actor '
+          'and target names when available. Filter by action family. Privilege '
+          'grants show before/after when the payload is present.',
+      adminDeepLink: 'admin.team.audit',
     ),
 
     // ——— ISO grounding (meta — how the inventory works) ———

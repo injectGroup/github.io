@@ -76,6 +76,24 @@ void main() {
     expect(staff.profile.staffDepartmentId, GudGideOrg.trustSafety.id);
     expect(staff.profile.staffDepartment, GudGideOrg.trustSafety.label);
     expect(staff.profile.staffTeamId, 'ts_flags');
+    expect(staff.adminPrivileges, contains('safety'));
+    expect(staff.adminPrivileges, contains('dashboard'));
+    expect(enabled.message, contains('Safety agent'));
+  });
+
+  test('accept auto-applies onboarding pack with people_ops invite', () async {
+    final first = sessionFor(uid: 'u1', email: 'owner@gudgide.com');
+    await access.setAdminEnabled(first, enabled: true);
+    await access.inviteStaff(
+      first,
+      email: 'ops@gudgide.com',
+      departmentId: GudGideOrg.peopleOps.id,
+    );
+    final staff = sessionFor(uid: 'u4', email: 'ops@gudgide.com');
+    final enabled = await access.setAdminEnabled(staff, enabled: true);
+    expect(enabled.ok, isTrue);
+    expect(staff.adminPrivileges, contains('team'));
+    expect(staff.adminPrivileges, contains('knowledge'));
   });
 
   test('invite without department fails', () async {

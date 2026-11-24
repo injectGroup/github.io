@@ -13,11 +13,11 @@ class TeamDepartmentsPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppSectionIntro(
-          title: 'Departments & teams',
+          title: 'Departments catalog',
           child: Text(
-            'Canonical company structure for staff invites and Staff ID. '
-            'Full Organization hub (meetings, targets, promotions) stays '
-            'post App Store gate.',
+            'Canonical company structure for staff invites and Staff ID — '
+            'not a live org chart. Full Organization hub (live roster, '
+            'meetings, targets, promotions) stays behind the Organization flag.',
             style: GudGideChromeText.description(context),
           ),
         ),

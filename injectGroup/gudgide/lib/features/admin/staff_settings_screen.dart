@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/ops_email_alert_prefs.dart';
 import 'package:gudgide/core/org_departments.dart';
@@ -262,9 +263,18 @@ class StaffSettingsScreen extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: const AppIcon(GudgideIcon.groups, size: 22),
                       title: const Text('Department & team'),
-                      subtitle: Text(placement),
-                      trailing: const AppIcon(GudgideIcon.chevronRight, size: 18),
-                      onTap: () => _editOrgPlacement(context),
+                      subtitle: Text(
+                        FeatureFlags.organization
+                            ? '$placement · ask Team to move you'
+                            : placement,
+                      ),
+                      trailing: FeatureFlags.organization
+                          ? null
+                          : const AppIcon(GudgideIcon.chevronRight, size: 18),
+                      // Why: when Organization hub is on, placement is manager-owned.
+                      onTap: FeatureFlags.organization
+                          ? null
+                          : () => _editOrgPlacement(context),
                     ),
                   ],
                 ),

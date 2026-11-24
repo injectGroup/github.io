@@ -46,3 +46,14 @@ Safety agent · Knowledge · CS lite · Partners · Insights · On-call CS · On
 
 - `adminPrivileges: string[]` + `adminPrivilegeMeta` (Functions-owned)
 - Callable: `setAdminPrivileges` `{ userId, privileges, privilegeMeta? }`
+- Audit: `adminAudit` action `setAdminPrivileges` with `payload.before` / `payload.after`
+
+## Auto-grant on staff invite accept
+
+When a staff invite includes `suggestedPrivilegePackId` (snapshotted from the department catalog at invite time), `acceptStaffInvite` applies that pack on accept:
+
+- Writes `adminPrivileges` + optional `expiresAt` meta (e.g. Onboarding 7 days)
+- Enrols matching Training sessions (same as manual grant)
+- Audits `privilege_auto_grant` with pack id
+
+Super admin can still tighten or expand grants on Team → Privileges afterward.

@@ -22,7 +22,9 @@ abstract final class FeatureFlags {
   /// Agency desk follow-up, sponsored listings.
   static const bool companyListings = false;
 
-  /// Organization layer (departments, meetings, targets, promotions).
+  /// Organization layer (live departments, meetings, targets, promotions).
   /// Why: after Apple gate only — keep false in the review build.
+  /// Server mirror: `GUDGIDE_FEATURE_ORGANIZATION=1` in functions/lib/featureFlags.js.
+  /// Flip only after employment-law checklist in docs/design/organization-layer.md.
   static const bool organization = false;
 }

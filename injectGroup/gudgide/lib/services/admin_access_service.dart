@@ -24,8 +24,11 @@ class AdminInviteRecord {
     this.departmentLabel,
     this.teamId,
     this.teamLabel,
+    this.suggestedPrivilegePackId,
+    this.status,
     this.createdAt,
     this.acceptedAt,
+    this.expiresAt,
     this.invitedByUid,
   });
 
@@ -36,9 +39,29 @@ class AdminInviteRecord {
   final String? departmentLabel;
   final String? teamId;
   final String? teamLabel;
+  final String? suggestedPrivilegePackId;
+  final String? status;
   final DateTime? createdAt;
   final DateTime? acceptedAt;
+  final DateTime? expiresAt;
   final String? invitedByUid;
+
+  bool get isAccepted => acceptedAt != null || status == 'accepted';
+
+  bool get isExpired {
+    if (isAccepted) return false;
+    if (status == 'expired') return true;
+    final exp = expiresAt;
+    if (exp == null) return false;
+    return exp.isBefore(DateTime.now());
+  }
+
+  String get statusLabel {
+    if (isAccepted) return 'accepted';
+    if (status == 'revoked') return 'revoked';
+    if (isExpired) return 'expired';
+    return 'pending';
+  }
 
   factory AdminInviteRecord.fromDoc(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
@@ -61,8 +84,12 @@ class AdminInviteRecord {
       teamId: teamId,
       teamLabel: data['teamLabel']?.toString() ??
           GudGideOrg.teamLabel(departmentId, teamId),
+      suggestedPrivilegePackId:
+          data['suggestedPrivilegePackId']?.toString(),
+      status: data['status']?.toString(),
       createdAt: ts('createdAt'),
       acceptedAt: ts('acceptedAt'),
+      expiresAt: ts('expiresAt'),
       invitedByUid: data['invitedByUid']?.toString(),
     );
   }
@@ -82,6 +109,11 @@ abstract class AdminAccessClient {
     required String email,
     required String departmentId,
     String? teamId,
+  });
+
+  Future<AdminSwitchResult> resendInvite(
+    SessionState session, {
+    required String email,
   });
 
   Stream<List<AdminInviteRecord>> watchInvites({int limit = 50});
@@ -273,6 +305,12 @@ class FakeAdminAccess implements AdminAccessClient {
     if (!roles.contains(role)) roles.add(role);
     _store.rolesByUid[uid] = roles;
     final inviteMeta = _inviteMeta[email];
+    if (inviteMeta != null && inviteMeta.isExpired) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Invite expired — ask the super admin to resend',
+      );
+    }
     final dept = GudGideOrg.departmentById(inviteMeta?.departmentId);
     final team = GudGideOrg.teamById(
       inviteMeta?.departmentId,
@@ -288,13 +326,44 @@ class FakeAdminAccess implements AdminAccessClient {
         ),
       );
     }
+    final packId = inviteMeta?.suggestedPrivilegePackId ??
+        dept?.suggestedPrivilegePackId;
+    final pack =
+        packId == null ? null : AdminPrivilegePacks.byId(packId);
+    if (pack != null && role == 'staff') {
+      _store.privilegesByUid[uid] = List<String>.from(pack.privileges);
+    }
+    if (inviteMeta != null) {
+      _inviteMeta[email] = AdminInviteRecord(
+        email: inviteMeta.email,
+        role: inviteMeta.role,
+        departmentId: inviteMeta.departmentId,
+        departmentLabel: inviteMeta.departmentLabel,
+        teamId: inviteMeta.teamId,
+        teamLabel: inviteMeta.teamLabel,
+        suggestedPrivilegePackId: inviteMeta.suggestedPrivilegePackId,
+        status: 'accepted',
+        createdAt: inviteMeta.createdAt,
+        acceptedAt: DateTime.now(),
+        expiresAt: inviteMeta.expiresAt,
+        invitedByUid: inviteMeta.invitedByUid,
+      );
+    }
+    final privileges = effectiveAdminPrivileges(
+      roles: roles,
+      storedPrivileges: _store.privilegesByUid[uid],
+    );
     session.applyAdminAccess(
       roles: roles,
       bootstrapClaimed: true,
       canSeeAdminSwitch: true,
       isAdmin: true,
+      adminPrivileges: privileges,
     );
-    return const AdminSwitchResult(ok: true);
+    final packNote = pack == null
+        ? null
+        : 'Privileges applied: ${pack.label}';
+    return AdminSwitchResult(ok: true, message: packNote);
   }
 
   @override
@@ -325,6 +394,8 @@ class FakeAdminAccess implements AdminAccessClient {
       );
     }
     final team = GudGideOrg.teamById(dept.id, teamId);
+    final packId = dept.suggestedPrivilegePackId;
+    final pack = packId == null ? null : AdminPrivilegePacks.byId(packId);
     _store.invitesByEmail[normalized] = 'staff';
     _inviteMeta[normalized] = AdminInviteRecord(
       email: normalized,
@@ -333,12 +404,58 @@ class FakeAdminAccess implements AdminAccessClient {
       departmentLabel: dept.label,
       teamId: team?.id,
       teamLabel: team?.label,
+      suggestedPrivilegePackId: packId,
+      status: 'pending',
       createdAt: DateTime.now(),
+      expiresAt: DateTime.now().add(const Duration(days: 14)),
     );
     if (!session.staffEmails.contains(normalized)) {
       session.inviteStaff(normalized);
     }
-    return const AdminSwitchResult(ok: true);
+    return AdminSwitchResult(
+      ok: true,
+      message: pack == null
+          ? null
+          : 'Invite sent · ${pack.label} will apply on accept',
+    );
+  }
+
+  @override
+  Future<AdminSwitchResult> resendInvite(
+    SessionState session, {
+    required String email,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can resend invites.',
+      );
+    }
+    final normalized = _normalizeEmail(email);
+    final existing = _inviteMeta[normalized];
+    if (existing == null) {
+      return const AdminSwitchResult(ok: false, message: 'Invite not found');
+    }
+    if (existing.isAccepted) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Invite already accepted',
+      );
+    }
+    _inviteMeta[normalized] = AdminInviteRecord(
+      email: existing.email,
+      role: existing.role,
+      departmentId: existing.departmentId,
+      departmentLabel: existing.departmentLabel,
+      teamId: existing.teamId,
+      teamLabel: existing.teamLabel,
+      suggestedPrivilegePackId: existing.suggestedPrivilegePackId,
+      status: 'pending',
+      createdAt: existing.createdAt,
+      expiresAt: DateTime.now().add(const Duration(days: 14)),
+      invitedByUid: existing.invitedByUid,
+    );
+    return const AdminSwitchResult(ok: true, message: 'Invite resent');
   }
 
   @override
@@ -679,52 +796,64 @@ class AdminAccessService implements AdminAccessClient {
         );
       }
 
-      final inviteData = invite.data() ?? const <String, dynamic>{};
-      final role = '${inviteData['role'] ?? 'staff'}';
-      final nextRoles = List<String>.from(session.roles);
-      if (!nextRoles.contains(role)) nextRoles.add(role);
-      final dept = GudGideOrg.departmentById(
-        inviteData['departmentId']?.toString(),
-      );
-      final team = GudGideOrg.teamById(
-        dept?.id,
-        inviteData['teamId']?.toString(),
-      );
-      final employment = <String, dynamic>{
-        'roles': nextRoles,
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
-      if (dept != null) {
-        employment['staffDepartment'] = dept.label;
-        employment['staffDepartmentId'] = dept.id;
-        employment['staffTeam'] = team?.label ?? '';
-        employment['staffTeamId'] = team?.id ?? '';
-      }
-      await _db
-          .collection('users')
-          .doc(uid)
-          .set(employment, SetOptions(merge: true));
-      await _inviteRef(email).set({
-        'acceptedAt': FieldValue.serverTimestamp(),
-        'acceptedByUid': uid,
-      }, SetOptions(merge: true));
-      if (dept != null) {
-        session.patchProfile(
-          (cur) => cur.copyWith(
-            staffDepartment: dept.label,
-            staffDepartmentId: dept.id,
-            staffTeam: team?.label ?? '',
-            staffTeamId: team?.id ?? '',
-          ),
+      // Why: Functions owns pack auto-grant + audit; client must not forge privileges.
+      try {
+        final response =
+            await _functions.httpsCallable('acceptStaffInvite').call({
+          'email': email,
+        });
+        final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+        if (data['ok'] != true) {
+          return const AdminSwitchResult(
+            ok: false,
+            message: 'Could not accept invite.',
+          );
+        }
+        final rolesRaw = data['roles'];
+        final nextRoles = rolesRaw is List
+            ? rolesRaw.map((e) => '$e').toList()
+            : List<String>.from(session.roles);
+        final deptId = data['departmentId']?.toString();
+        final teamId = data['teamId']?.toString();
+        final dept = GudGideOrg.departmentById(deptId);
+        final team = GudGideOrg.teamById(dept?.id, teamId);
+        if (dept != null) {
+          session.patchProfile(
+            (cur) => cur.copyWith(
+              staffDepartment: dept.label,
+              staffDepartmentId: dept.id,
+              staffTeam: team?.label ?? '',
+              staffTeamId: team?.id ?? '',
+            ),
+          );
+        }
+        final privRaw = data['privileges'];
+        final privileges = privRaw is List
+            ? privRaw.map((e) => '$e').toList()
+            : effectiveAdminPrivileges(
+                roles: nextRoles,
+                storedPrivileges: session.adminPrivileges,
+              );
+        session.applyAdminAccess(
+          roles: nextRoles,
+          bootstrapClaimed: true,
+          canSeeAdminSwitch: true,
+          isAdmin: true,
+          adminPrivileges: privileges,
+        );
+        final packLabel = data['packLabel']?.toString();
+        return AdminSwitchResult(
+          ok: true,
+          message: (packLabel != null && packLabel.isNotEmpty)
+              ? 'Privileges applied: $packLabel'
+              : null,
+        );
+      } on FirebaseFunctionsException catch (e) {
+        return AdminSwitchResult(
+          ok: false,
+          message: e.message ?? e.code,
         );
       }
-      session.applyAdminAccess(
-        roles: nextRoles,
-        bootstrapClaimed: true,
-        canSeeAdminSwitch: true,
-        isAdmin: true,
-      );
-      return const AdminSwitchResult(ok: true);
     } on FirebaseException catch (e) {
       debugPrint('admin setAdminEnabled failed: ${e.code} ${e.message}');
       return AdminSwitchResult(
@@ -774,28 +903,60 @@ class AdminAccessService implements AdminAccessClient {
         message: 'Pick a department for this invite.',
       );
     }
-    final team = GudGideOrg.teamById(dept.id, teamId);
-    final inviter = _auth.currentUser?.uid;
     try {
-      await _inviteRef(normalized).set({
+      final response = await _functions.httpsCallable('inviteStaff').call({
         'email': normalized,
-        'role': 'staff',
         'departmentId': dept.id,
-        'departmentLabel': dept.label,
-        'teamId': team?.id,
-        'teamLabel': team?.label,
-        'invitedByUid': inviter,
-        'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      if (!session.staffEmails.contains(normalized)) {
-        session.inviteStaff(normalized);
+        'teamId': teamId,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      if (data['ok'] == true) {
+        if (!session.staffEmails.contains(normalized)) {
+          session.inviteStaff(normalized);
+        }
+        final packLabel = data['packLabel']?.toString();
+        return AdminSwitchResult(
+          ok: true,
+          message: (packLabel != null && packLabel.isNotEmpty)
+              ? 'Invite sent · $packLabel will apply on accept'
+              : 'Invite sent. $normalized will see Staff / admin in Settings.',
+        );
       }
-      return const AdminSwitchResult(ok: true);
+      return const AdminSwitchResult(ok: false, message: 'Invite failed.');
+    } on FirebaseFunctionsException catch (e) {
+      return AdminSwitchResult(ok: false, message: e.message ?? e.code);
     } on FirebaseException catch (e) {
       return AdminSwitchResult(
         ok: false,
         message: e.message ?? 'Invite failed (${e.code}).',
       );
+    }
+  }
+
+  @override
+  Future<AdminSwitchResult> resendInvite(
+    SessionState session, {
+    required String email,
+  }) async {
+    if (!session.roles.contains('superAdmin')) {
+      return const AdminSwitchResult(
+        ok: false,
+        message: 'Only the super admin can resend invites.',
+      );
+    }
+    final normalized = _normalizeEmail(email);
+    try {
+      final response =
+          await _functions.httpsCallable('resendStaffInvite').call({
+        'email': normalized,
+      });
+      final data = Map<String, dynamic>.from(response.data as Map? ?? {});
+      if (data['ok'] == true) {
+        return const AdminSwitchResult(ok: true, message: 'Invite resent');
+      }
+      return const AdminSwitchResult(ok: false, message: 'Resend failed.');
+    } on FirebaseFunctionsException catch (e) {
+      return AdminSwitchResult(ok: false, message: e.message ?? e.code);
     }
   }
 

@@ -213,6 +213,15 @@ const SECTIONS = [
     how: "Team → Invites.",
   },
   {
+    id: "admin.team.departments",
+    tab: "team",
+    module: "departments",
+    title: "Departments catalog",
+    privilege: "team",
+    why: "Canonical department and team labels for invites and Staff ID.",
+    how: "Team → Departments. Live org chart stays behind the Organization flag.",
+  },
+  {
     id: "admin.team.privileges",
     tab: "team",
     module: "privileges",
@@ -221,6 +230,16 @@ const SECTIONS = [
     superAdminOnly: true,
     why: "Grant or revoke module privileges.",
     how: "Team → Privileges (super admin only).",
+  },
+  {
+    id: "admin.team.audit",
+    tab: "team",
+    module: "audit",
+    title: "Team audit",
+    privilege: null,
+    superAdminOnly: true,
+    why: "Recent staff PII views and privilege changes.",
+    how: "Team → Audit (super admin only).",
   },
   {
     id: "admin.team.security",

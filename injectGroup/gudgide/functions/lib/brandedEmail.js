@@ -1174,6 +1174,88 @@ function buildPartnershipRequestEmail(opts) {
  * One-time staff MFA backup codes (security hero). Never BCC — codes are credentials.
  * @param {{ email?: string, codes: string[] }} opts
  */
+/**
+ * Staff Admin invite — sign in with this email, then Settings → Staff / admin.
+ * BCC team@ via sendMail default (ops copy of who was invited).
+ * @param {{
+ *   email: string,
+ *   departmentLabel?: string,
+ *   teamLabel?: string,
+ *   packLabel?: string,
+ *   expiresAt?: Date | null,
+ * }} opts
+ */
+function buildStaffInviteEmail(opts) {
+  const email = String(opts.email || "").trim().toLowerCase();
+  const dept = String(opts.departmentLabel || "").trim();
+  const team = String(opts.teamLabel || "").trim();
+  const pack = String(opts.packLabel || "").trim();
+  const expires = opts.expiresAt instanceof Date ? opts.expiresAt : null;
+  const expiryLine = expires
+    ? `This invite expires on ${expires.toISOString().slice(0, 10)}.`
+    : "";
+  const placement = [dept, team].filter(Boolean).join(" · ");
+  const subject = "You're invited to gudgide Admin";
+  const text = [
+    "gudgide Admin invite",
+    "",
+    "You have been invited to the gudgide staff Admin console.",
+    email ? `Sign in with: ${email}` : "",
+    placement ? `Department: ${placement}` : "",
+    pack
+      ? `When you accept, the "${pack}" privilege pack will apply automatically.`
+      : "A super admin will assign Admin privileges after you accept.",
+    expiryLine,
+    "",
+    "Steps:",
+    "1. Open the app and sign in with this email (verify if prompted).",
+    "2. Go to Settings → Staff / admin and turn the switch on.",
+    "",
+    `Open app: ${APP_URL}`,
+    `Need help? ${SUPPORT_EMAIL}`,
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  const sectionsHtml = `<tr>
+            <td style="padding:8px 28px 16px 28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
+              <ol style="margin:0;padding-left:22px;">
+                <li style="margin:0 0 8px 0;">Sign in with <strong>${escapeHtml(email)}</strong> (verify the address if prompted).</li>
+                <li style="margin:0 0 8px 0;">Open <strong>Settings → Staff / admin</strong> and turn the switch on.</li>
+              </ol>
+              ${
+                pack
+                  ? `<p style="margin:12px 0 0 0;">Accepting applies the <strong>${escapeHtml(pack)}</strong> privilege pack automatically.</p>`
+                  : ""
+              }
+              ${
+                expiryLine
+                  ? `<p style="margin:12px 0 0 0;color:${GOLD.muted};">${escapeHtml(expiryLine)}</p>`
+                  : ""
+              }
+            </td>
+          </tr>`;
+
+  return buildBrandedShell({
+    subject,
+    preheader: "Accept your gudgide Admin invite in Settings.",
+    headline: "Admin invite",
+    lead: placement
+      ? `You are invited to join ${placement} on the gudgide Admin console.`
+      : "You are invited to the gudgide Admin console.",
+    metaLine: email ? `Invite for ${email}` : "Staff invite",
+    highlightTitle: "Next step",
+    highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#ffffff;">Settings → Staff / admin</p>`,
+    highlightHint: "Use the same email address this message was sent to.",
+    sectionsHtml,
+    ctaLabel: "Open gudgide",
+    ctaUrl: APP_URL,
+    footerNote: SECURITY_FOOTER_NOTE,
+    heroVariant: "security",
+    text,
+  });
+}
+
 function buildMfaBackupCodesEmail(opts) {
   const email = String(opts.email || "").trim().toLowerCase();
   const codes = Array.isArray(opts.codes)
@@ -1254,4 +1336,5 @@ module.exports = {
   buildPasswordResetEmail,
   buildEmailChangeEmail,
   buildMfaBackupCodesEmail,
+  buildStaffInviteEmail,
 };

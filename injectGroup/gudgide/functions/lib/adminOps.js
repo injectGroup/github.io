@@ -476,8 +476,297 @@ async function revokeAdminInvite(db, actorUid, { email }) {
   const ref = db.collection("adminInvites").doc(normalized);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Invite not found");
+  await ref.set(
+    {
+      status: "revoked",
+      revokedAt: FieldValue.serverTimestamp(),
+      revokedByUid: actorUid,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
   await ref.delete();
   return { ok: true, email: normalized };
+}
+
+const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Super admin creates/updates a pending staff invite and emails the invitee.
+ * @param {{ sendMailFn?: Function }} mail
+ */
+async function inviteStaff(
+  db,
+  actorUid,
+  { email, departmentId, teamId },
+  mail = {}
+) {
+  await requireSuperAdmin(db, actorUid);
+  const orgCatalog = require("./orgCatalog");
+  const branded = require("./brandedEmail");
+  const normalized = normalizeEmail(email);
+  if (!normalized || !normalized.includes("@")) {
+    throw new HttpsError("invalid-argument", "Valid email required");
+  }
+  const dept = orgCatalog.departmentById(departmentId);
+  if (!dept) {
+    throw new HttpsError("invalid-argument", "Pick a department for this invite.");
+  }
+  const team = orgCatalog.teamById(dept.id, teamId);
+  const packId = dept.suggestedPrivilegePackId || null;
+  const pack = packId ? orgCatalog.packById(packId) : null;
+  const expiresAt = Timestamp.fromMillis(Date.now() + INVITE_TTL_MS);
+  const ref = db.collection("adminInvites").doc(normalized);
+  const existing = await ref.get();
+  if (existing.exists && existing.data()?.acceptedAt) {
+    throw new HttpsError(
+      "failed-precondition",
+      "That email already accepted an invite"
+    );
+  }
+  await ref.set(
+    {
+      email: normalized,
+      role: "staff",
+      departmentId: dept.id,
+      departmentLabel: dept.label,
+      teamId: team?.id || null,
+      teamLabel: team?.label || null,
+      suggestedPrivilegePackId: packId,
+      status: "pending",
+      expiresAt,
+      invitedByUid: actorUid,
+      createdAt: existing.exists
+        ? existing.data()?.createdAt || FieldValue.serverTimestamp()
+        : FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+      lastEmailedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  let emailed = false;
+  if (typeof mail.sendMailFn === "function") {
+    const built = branded.buildStaffInviteEmail({
+      email: normalized,
+      departmentLabel: dept.label,
+      teamLabel: team?.label || "",
+      packLabel: pack?.label || "",
+      expiresAt: expiresAt.toDate(),
+    });
+    await mail.sendMailFn({
+      to: normalized,
+      subject: built.subject,
+      text: built.text,
+      html: built.html,
+      attachments: built.attachments,
+      // Why: ops copy of who was invited — existing BCC pattern, not a blast list.
+      bccReporting: true,
+    });
+    emailed = true;
+  }
+
+  return {
+    ok: true,
+    email: normalized,
+    departmentId: dept.id,
+    teamId: team?.id || null,
+    suggestedPrivilegePackId: packId,
+    packLabel: pack?.label || null,
+    emailed,
+  };
+}
+
+/** Resend invite email and refresh expiresAt for a pending invite. */
+async function resendStaffInvite(db, actorUid, { email }, mail = {}) {
+  await requireSuperAdmin(db, actorUid);
+  const orgCatalog = require("./orgCatalog");
+  const branded = require("./brandedEmail");
+  const normalized = normalizeEmail(email);
+  const ref = db.collection("adminInvites").doc(normalized);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Invite not found");
+  const data = snap.data() || {};
+  if (data.acceptedAt) {
+    throw new HttpsError("failed-precondition", "Invite already accepted");
+  }
+  const expiresAt = Timestamp.fromMillis(Date.now() + INVITE_TTL_MS);
+  const packId = data.suggestedPrivilegePackId || null;
+  const pack = packId ? orgCatalog.packById(packId) : null;
+  await ref.set(
+    {
+      status: "pending",
+      expiresAt,
+      updatedAt: FieldValue.serverTimestamp(),
+      lastEmailedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  let emailed = false;
+  if (typeof mail.sendMailFn === "function") {
+    const built = branded.buildStaffInviteEmail({
+      email: normalized,
+      departmentLabel: data.departmentLabel || "",
+      teamLabel: data.teamLabel || "",
+      packLabel: pack?.label || "",
+      expiresAt: expiresAt.toDate(),
+    });
+    await mail.sendMailFn({
+      to: normalized,
+      subject: built.subject,
+      text: built.text,
+      html: built.html,
+      attachments: built.attachments,
+      bccReporting: true,
+    });
+    emailed = true;
+  }
+  return { ok: true, email: normalized, emailed };
+}
+
+/**
+ * Invitee accepts staff invite: roles + employment + suggested pack.
+ * Privileges are Functions-owned (clients cannot forge packs).
+ */
+async function acceptStaffInvite(db, actorUid, { email }) {
+  const orgCatalog = require("./orgCatalog");
+  const normalized = normalizeEmail(email);
+  if (!normalized || !normalized.includes("@")) {
+    throw new HttpsError("invalid-argument", "Valid email required");
+  }
+  const userRef = db.collection("users").doc(actorUid);
+  const userSnap = await userRef.get();
+  const userEmail = normalizeEmail(
+    userSnap.data()?.email || ""
+  );
+  if (userEmail && userEmail !== normalized) {
+    throw new HttpsError(
+      "permission-denied",
+      "Invite email must match your signed-in account"
+    );
+  }
+  const inviteRef = db.collection("adminInvites").doc(normalized);
+  const inviteSnap = await inviteRef.get();
+  if (!inviteSnap.exists) {
+    throw new HttpsError("not-found", "Invite not found");
+  }
+  const invite = inviteSnap.data() || {};
+  if (invite.status === "revoked") {
+    throw new HttpsError("failed-precondition", "Invite was revoked");
+  }
+  if (invite.acceptedAt) {
+    return { ok: true, alreadyAccepted: true };
+  }
+  const expiresAt = invite.expiresAt;
+  if (expiresAt && typeof expiresAt.toMillis === "function") {
+    if (expiresAt.toMillis() < Date.now()) {
+      await inviteRef.set(
+        { status: "expired", updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+      throw new HttpsError(
+        "failed-precondition",
+        "Invite expired — ask the super admin to resend"
+      );
+    }
+  }
+  const role = String(invite.role || "staff");
+  const roles = Array.isArray(userSnap.data()?.roles)
+    ? [...userSnap.data().roles]
+    : [];
+  if (!roles.includes(role)) roles.push(role);
+
+  const dept = orgCatalog.departmentById(invite.departmentId);
+  const team = orgCatalog.teamById(dept?.id, invite.teamId);
+  const employment = {
+    roles,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  if (dept) {
+    employment.staffDepartment = dept.label;
+    employment.staffDepartmentId = dept.id;
+    employment.staffTeam = team?.label || "";
+    employment.staffTeamId = team?.id || "";
+  }
+
+  const packId =
+    invite.suggestedPrivilegePackId ||
+    dept?.suggestedPrivilegePackId ||
+    null;
+  const pack = packId ? orgCatalog.packById(packId) : null;
+  let privileges = null;
+  let privilegeMeta = {};
+  if (pack && role === "staff") {
+    privileges = [...pack.privileges].sort();
+    if (pack.defaultExpiryDays) {
+      const ms =
+        Date.now() + Number(pack.defaultExpiryDays) * 24 * 60 * 60 * 1000;
+      for (const p of privileges) {
+        privilegeMeta[p] = { expiresAt: Timestamp.fromMillis(ms) };
+      }
+    }
+    employment.adminPrivileges = privileges;
+    employment.adminPrivilegeMeta = privilegeMeta;
+    employment.adminPrivilegesUpdatedAt = FieldValue.serverTimestamp();
+    employment.adminPrivilegesUpdatedByUid = "system:invite_auto_grant";
+  }
+
+  await userRef.set(employment, { merge: true });
+  // Why: Layer B staffProfiles dual-write; users.* stays for Layer A compatibility.
+  try {
+    const orgLayer = require("./orgLayer");
+    await orgLayer.writeStaffEmployment(db, actorUid, {
+      staffDepartment: employment.staffDepartment || "",
+      staffDepartmentId: employment.staffDepartmentId || "",
+      staffTeam: employment.staffTeam || "",
+      staffTeamId: employment.staffTeamId || "",
+    });
+  } catch (err) {
+    console.warn(
+      "staffProfiles_dual_write_failed",
+      String(err?.message || err).slice(0, 200)
+    );
+  }
+  await inviteRef.set(
+    {
+      status: "accepted",
+      acceptedAt: FieldValue.serverTimestamp(),
+      acceptedByUid: actorUid,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  if (privileges) {
+    await db.collection("adminAudit").add({
+      actorUid: "system:invite_auto_grant",
+      targetUid: actorUid,
+      action: "privilege_auto_grant",
+      payload: {
+        before: [],
+        after: privileges,
+        packId,
+        inviteEmail: normalized,
+      },
+      at: FieldValue.serverTimestamp(),
+    });
+    await ensureStaffTrainingSessions(db, actorUid, privileges).catch((err) =>
+      console.warn(
+        "staff_training_assign_failed",
+        String(err?.message || err).slice(0, 200)
+      )
+    );
+  }
+
+  return {
+    ok: true,
+    roles,
+    departmentId: dept?.id || null,
+    teamId: team?.id || null,
+    privileges,
+    packId,
+    packLabel: pack?.label || null,
+  };
 }
 
 /** Assignable Admin privilege ids (keep in sync with lib/core/admin_privileges.dart). */
@@ -561,6 +850,11 @@ async function setAdminPrivileges(
       "Privileges apply to staff accounts only"
     );
   }
+  const before = expandLegacyPrivilegeList(
+    Array.isArray(snap.data()?.adminPrivileges)
+      ? snap.data().adminPrivileges
+      : []
+  ).sort();
   await userRef.set(
     {
       adminPrivileges: next,
@@ -571,6 +865,13 @@ async function setAdminPrivileges(
     },
     { merge: true }
   );
+  await db.collection("adminAudit").add({
+    actorUid,
+    targetUid: uid,
+    action: "setAdminPrivileges",
+    payload: { before, after: next },
+    at: FieldValue.serverTimestamp(),
+  });
   // Why: new privileges should auto-enrol matching Knowledge Training sessions.
   await ensureStaffTrainingSessions(db, uid, next).catch((err) =>
     console.warn(
@@ -819,6 +1120,9 @@ module.exports = {
   grantMemberPlan,
   setClusterStatus,
   revokeAdminInvite,
+  inviteStaff,
+  resendStaffInvite,
+  acceptStaffInvite,
   setAdminPrivileges,
   setStaffRoles,
   claimAdminCase,

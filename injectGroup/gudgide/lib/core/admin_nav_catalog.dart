@@ -242,12 +242,32 @@ abstract final class AdminNavCatalog {
       requiredPrivilege: AdminPrivilege.team,
     ),
     AdminNavEntry(
+      id: 'admin.team.departments',
+      tab: 'team',
+      module: 'departments',
+      title: 'Departments catalog',
+      whyItExists:
+          'Canonical department and team labels for invites and Staff ID.',
+      howToUse:
+          'Team → Departments. Live org chart stays behind the Organization flag.',
+      requiredPrivilege: AdminPrivilege.team,
+    ),
+    AdminNavEntry(
       id: 'admin.team.privileges',
       tab: 'team',
       module: 'privileges',
       title: 'Team privileges',
       whyItExists: 'Grant or revoke module privileges on staff.',
       howToUse: 'Team → Privileges (super admin only).',
+      superAdminOnly: true,
+    ),
+    AdminNavEntry(
+      id: 'admin.team.audit',
+      tab: 'team',
+      module: 'audit',
+      title: 'Team audit',
+      whyItExists: 'Recent staff PII views and privilege changes.',
+      howToUse: 'Team → Audit (super admin only).',
       superAdminOnly: true,
     ),
     AdminNavEntry(

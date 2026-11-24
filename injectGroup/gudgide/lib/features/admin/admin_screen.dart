@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/admin_privileges.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -32,6 +33,9 @@ import 'package:gudgide/features/admin/staff_settings_screen.dart';
 import 'package:gudgide/features/admin/team_audit_panel.dart';
 import 'package:gudgide/features/admin/team_departments_panel.dart';
 import 'package:gudgide/features/admin/team_invites_panel.dart';
+import 'package:gudgide/features/admin/team_live_departments_panel.dart';
+import 'package:gudgide/features/admin/team_org_hub_panels.dart';
+import 'package:gudgide/features/admin/team_people_panel.dart';
 import 'package:gudgide/features/admin/team_privileges_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
 import 'package:gudgide/features/admin/diaspora_briefs_panel.dart';
@@ -698,7 +702,9 @@ class _AdminScreenState extends State<AdminScreen> {
       AdminConsoleTab.team => AdminModuleShell(
           key: key,
           title: 'Team',
-          blurb: 'Departments, invites, privilege packs, and audit.',
+          blurb: FeatureFlags.organization
+              ? 'Live org, invites, privileges, meetings, and audit.'
+              : 'Departments catalog, invites, privilege packs, and audit.',
           externalModuleId: _module,
           initialModuleId: 'invites',
           modules: [
@@ -717,11 +723,26 @@ class _AdminScreenState extends State<AdminScreen> {
               id: 'departments',
               label: 'Departments',
               icon: GudgideIcon.folder,
-              subtitle: 'Org chart',
-              builder: (_) => const SingleChildScrollView(
-                child: TeamDepartmentsPanel(),
+              subtitle: FeatureFlags.organization ? 'Live roster' : 'Catalog',
+              builder: (_) => SingleChildScrollView(
+                child: FeatureFlags.organization
+                    ? TeamLiveDepartmentsPanel(session: widget.session)
+                    : const TeamDepartmentsPanel(),
               ),
             ),
+            if (FeatureFlags.organization)
+              AdminModule(
+                id: 'people',
+                label: 'People',
+                icon: GudgideIcon.user,
+                subtitle: 'Directory',
+                builder: (_) => SingleChildScrollView(
+                  child: TeamPeoplePanel(
+                    session: widget.session,
+                    adminAccess: widget.adminAccess,
+                  ),
+                ),
+              ),
             if (_isSuper)
               AdminModule(
                 id: 'privileges',
@@ -745,6 +766,42 @@ class _AdminScreenState extends State<AdminScreen> {
                   child: TeamAuditPanel(),
                 ),
               ),
+            if (FeatureFlags.organization) ...[
+              AdminModule(
+                id: 'meetings',
+                label: 'Meetings',
+                icon: GudgideIcon.calendarDay,
+                builder: (_) => SingleChildScrollView(
+                  child: TeamMeetingsPanel(session: widget.session),
+                ),
+              ),
+              AdminModule(
+                id: 'targets',
+                label: 'Targets',
+                icon: GudgideIcon.insights,
+                subtitle: 'OKRs',
+                builder: (_) => SingleChildScrollView(
+                  child: TeamTargetsPanel(session: widget.session),
+                ),
+              ),
+              AdminModule(
+                id: 'promotions',
+                label: 'Promotions',
+                icon: GudgideIcon.checkCircle,
+                builder: (_) => SingleChildScrollView(
+                  child: TeamPromotionsPanel(session: widget.session),
+                ),
+              ),
+              AdminModule(
+                id: 'employment',
+                label: 'Employment',
+                icon: GudgideIcon.document,
+                subtitle: 'Checklist',
+                builder: (_) => const SingleChildScrollView(
+                  child: TeamEmploymentChecklistPanel(),
+                ),
+              ),
+            ],
           ],
         ),
     };
