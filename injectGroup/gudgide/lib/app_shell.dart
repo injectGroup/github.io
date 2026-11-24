@@ -66,6 +66,7 @@ class _AppShellState extends State<AppShell> {
   Corridor? _chatUnreadCorridor;
   bool? _chatUnreadPlus;
   int? _lastInboxUnread;
+  int? _lastChatUnread;
 
   /// Stable stream so StreamBuilder does not re-baseline on every rebuild.
   Stream<int> _watchChatUnread({
@@ -275,8 +276,26 @@ class _AppShellState extends State<AppShell> {
                 builder: (context, snap) {
                   // Why: while Chat is open, unread lives on the room dropdown
                   // — the nav badge is only for "you're elsewhere".
-                  final unread =
-                      index == 0 ? 0 : (snap.data ?? 0);
+                  final roomsUnread = snap.data ?? 0;
+                  final previous = _lastChatUnread;
+                  if (previous != roomsUnread) {
+                    _lastChatUnread = roomsUnread;
+                    // Why: ChatScreen only hears the live tail of the open
+                    // room — shell plays the message tone when any accessible
+                    // room goes unread while the member is on another tab.
+                    if (previous != null &&
+                        roomsUnread > previous &&
+                        index != 0 &&
+                        session.profile.notificationsEnabled) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        NotificationSoundService().playMessage(
+                          soundId:
+                              session.profile.messageNotificationSoundId,
+                        );
+                      });
+                    }
+                  }
+                  final unread = index == 0 ? 0 : roomsUnread;
                   return Badge(
                     isLabelVisible: unread > 0,
                     label: Text(

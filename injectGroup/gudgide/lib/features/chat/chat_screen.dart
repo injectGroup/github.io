@@ -78,6 +78,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final scrollController = ScrollController();
   final composerFocus = FocusNode();
 
+  /// Stable unread stream so ListView rebuilds do not re-baseline watermarks.
+  Stream<Map<String, int>>? _unreadByRoomStream;
+  Corridor? _unreadByRoomCorridor;
+  bool? _unreadByRoomPlus;
+
   /// The `@name` / `#topic` word under the cursor; drives the suggestion strip.
   ComposerToken? _composerToken;
 
@@ -247,6 +252,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         notificationsEnabled: true,
       ),
     );
+  }
+
+  /// Why: `watchUnreadByRoom` opens Firestore listeners + may baseline; a new
+  /// stream on every build would cancel/relisten and race-clear badges.
+  Stream<Map<String, int>> _watchUnreadByRoom({
+    required Corridor corridor,
+    required bool isPlus,
+  }) {
+    if (_unreadByRoomStream != null &&
+        _unreadByRoomCorridor == corridor &&
+        _unreadByRoomPlus == isPlus) {
+      return _unreadByRoomStream!;
+    }
+    _unreadByRoomCorridor = corridor;
+    _unreadByRoomPlus = isPlus;
+    _unreadByRoomStream = _chatUnread.watchUnreadByRoom(
+      corridor: corridor,
+      isPlus: isPlus,
+    );
+    return _unreadByRoomStream!;
   }
 
   Future<void> _refreshCurrentRoom() async {
@@ -799,8 +824,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       unawaited(_syncLiveAuthorPhotos());
       if (!addedForeign) return;
       if (!widget.tabActive) {
+        // Why: tone comes from AppShell when unread room count rises — playing
+        // here too would double-chime the same foreign post.
         _arrivedUnreadWhileAway = true;
-        _playMessageSoundIfNeeded();
         return;
       }
       if (_isAtNewest()) {
@@ -1493,7 +1519,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   Expanded(
                     child: _useRooms
                         ? StreamBuilder<Map<String, int>>(
-                            stream: _chatUnread.watchUnreadByRoom(
+                            stream: _watchUnreadByRoom(
                               corridor: session.corridor,
                               isPlus: _isPlus,
                             ),

@@ -60,6 +60,23 @@ String formatChatUnreadLabel(int count) {
   return '$count';
 }
 
+/// Whether first-run watermark baseline may write `chatReadState` rows.
+///
+/// Why: room activity can arrive before read watermarks; baselining too early
+/// stamps `lastReadAt` onto a fresh `lastMessageAt` and clears the Chat badge.
+@visibleForTesting
+bool chatUnreadShouldBaseline({
+  required bool alreadyBaselined,
+  required bool readsReady,
+  required int roomSnapCount,
+  required int roomIdCount,
+}) {
+  if (alreadyBaselined) return false;
+  if (!readsReady) return false;
+  if (roomSnapCount < roomIdCount) return false;
+  return true;
+}
+
 class _ReadWatermark {
   const _ReadWatermark({this.lastReadAt, this.lastReadMessageCount});
 
@@ -108,6 +125,11 @@ class ChatUnreadService {
     var roomSnap = <String, Map<String, dynamic>>{};
     var readSnap = <String, _ReadWatermark>{};
     var baselined = false;
+    // Why: room snapshots can arrive before chatReadState. Baselining then
+    // would stamp lastReadAt to a brand-new lastMessageAt and wipe the badge
+    // the member never saw (especially when a StreamBuilder recreates this
+    // watch on every Chat rebuild).
+    var readsReady = false;
 
     void emit() {
       if (controller.isClosed) return;
@@ -130,10 +152,14 @@ class ChatUnreadService {
     }
 
     Future<void> baselineMissing() async {
-      if (baselined) return;
-      // Why: wait until every room doc has been seen once so we do not
-      // baseline against an empty lastMessageAt and then miss older activity.
-      if (roomSnap.length < roomIds.length) return;
+      if (!chatUnreadShouldBaseline(
+        alreadyBaselined: baselined,
+        readsReady: readsReady,
+        roomSnapCount: roomSnap.length,
+        roomIdCount: roomIds.length,
+      )) {
+        return;
+      }
       baselined = true;
       final batch = _db.batch();
       var writes = 0;
@@ -192,10 +218,15 @@ class ChatUnreadService {
                 lastReadMessageCount: _asInt(d.data()['lastReadMessageCount']),
               ),
           };
+          readsReady = true;
           unawaited(baselineMissing());
           emit();
         }, onError: (Object e) {
           debugPrint('chat_unread_reads_failed: ${e.runtimeType}');
+          // Why: still allow baseline of missing watermarks so a rules/network
+          // blip does not leave the member without any read state forever.
+          readsReady = true;
+          unawaited(baselineMissing());
           if (!controller.isClosed) controller.add(const {});
         });
       },

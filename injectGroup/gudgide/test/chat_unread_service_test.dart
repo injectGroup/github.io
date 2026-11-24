@@ -115,4 +115,45 @@ void main() {
       expect(formatChatUnreadLabel(100), '99+');
     });
   });
+
+  group('chatUnreadBaselineGate', () {
+    test('shouldBaselineWatermarks requires reads ready and full room set', () {
+      expect(
+        chatUnreadShouldBaseline(
+          alreadyBaselined: false,
+          readsReady: false,
+          roomSnapCount: 3,
+          roomIdCount: 3,
+        ),
+        isFalse,
+      );
+      expect(
+        chatUnreadShouldBaseline(
+          alreadyBaselined: false,
+          readsReady: true,
+          roomSnapCount: 2,
+          roomIdCount: 3,
+        ),
+        isFalse,
+      );
+      expect(
+        chatUnreadShouldBaseline(
+          alreadyBaselined: true,
+          readsReady: true,
+          roomSnapCount: 3,
+          roomIdCount: 3,
+        ),
+        isFalse,
+      );
+      expect(
+        chatUnreadShouldBaseline(
+          alreadyBaselined: false,
+          readsReady: true,
+          roomSnapCount: 3,
+          roomIdCount: 3,
+        ),
+        isTrue,
+      );
+    });
+  });
 }
