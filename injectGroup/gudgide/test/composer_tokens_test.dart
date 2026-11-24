@@ -152,9 +152,11 @@ void main() {
       ]);
       expect(intro.first.text, contains('Community Lounge'));
       expect(intro.first.text, contains('general chat'));
+      expect(intro.first.text, contains('diaspora discussion briefs'));
       expect(intro.first.text.toLowerCase(), isNot(contains('stage of the journey')));
       final rules = intro.last.text;
       expect(rules, contains('general community chat'));
+      expect(rules, contains('Shared diaspora briefs'));
       expect(rules, isNot(contains('Stay on your stage')));
       expect(rules, contains('Do not share contact details'));
       expect(rules, contains('@gudgide'));

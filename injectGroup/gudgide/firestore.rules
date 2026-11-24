@@ -460,6 +460,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Staff-approved diaspora Lounge briefs — Functions write; staff read in Admin.
+    match /diasporaBriefings/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
     // Keyword analytics Layer A — Functions write; staff read for Admin Insights.
     match /keywordHits/{id} {
       allow read: if isStaff();

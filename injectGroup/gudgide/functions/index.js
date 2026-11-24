@@ -80,6 +80,7 @@ const {
   researchTopic,
   runDueTopicResearch,
 } = require("./lib/topicResearch");
+const diasporaBriefs = require("./lib/diasporaBriefs");
 const {
   applyApproval,
   archiveKnowledgeVersion,
@@ -700,6 +701,8 @@ async function publishAiRoomMessage({
   citations,
   appActions,
   clientId,
+  messageKind,
+  contentId,
 }) {
   if (!ALLOWED_CHAT_ROOMS.has(roomId)) return null;
   const body = String(text || "").trim();
@@ -713,6 +716,24 @@ async function publishAiRoomMessage({
     `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const cites = normalizeCitations(citations);
   const actions = normalizeAppActions(appActions);
+  const kind = String(messageKind || "").trim();
+  const briefId = String(contentId || "").trim();
+  // Why: briefs reuse the same clientId per room so scheduler retries stay idempotent.
+  if (kind && safeClientId) {
+    const existing = await db
+      .collection("chatRooms")
+      .doc(roomId)
+      .collection("messages")
+      .where("clientId", "==", safeClientId)
+      .limit(1)
+      .get();
+    if (!existing.empty) {
+      const doc = existing.docs[0];
+      if (doc.data()?.status === "active") {
+        return { id: doc.id, clientId: safeClientId, reused: true };
+      }
+    }
+  }
   const ref = await db
     .collection("chatRooms")
     .doc(roomId)
@@ -733,6 +754,8 @@ async function publishAiRoomMessage({
       verifiedCount: 0,
       citations: cites,
       appActions: actions,
+      ...(kind ? { messageKind: kind } : {}),
+      ...(briefId ? { contentId: briefId } : {}),
       authorNametag: {
         displayName: companion === "agency" ? "Agency Guide" : "gudgide AI",
         level: 0,
@@ -5514,4 +5537,225 @@ exports.listCountryLaunchCampaigns = onCall(async (request) => {
     throw new HttpsError("internal", "list_failed");
   }
 });
+
+const DIASPORA_BRIEFINGS = "diasporaBriefings";
+
+/**
+ * Dual-write one approved briefing into both Lounges (idempotent).
+ * @returns {{ ok: boolean, contentId: string, roomMessageIds?: object, reason?: string }}
+ */
+async function publishOneDiasporaBrief(contentId, briefData) {
+  const decision = diasporaBriefs.decidePublishDue(briefData, new Date());
+  if (!decision.publish) {
+    return { ok: false, contentId, reason: decision.reason };
+  }
+  const text = diasporaBriefs.assembleBriefBody(briefData);
+  const cites = diasporaBriefs.normalizeCitations(briefData.citations);
+  const roomMessageIds = {
+    ...(briefData.roomMessageIds && typeof briefData.roomMessageIds === "object"
+      ? briefData.roomMessageIds
+      : {}),
+  };
+  for (const roomId of diasporaBriefs.LOUNGE_ROOMS) {
+    if (roomMessageIds[roomId]) continue;
+    const meta = ROOM_META[roomId] || {};
+    const published = await publishAiRoomMessage({
+      roomId,
+      text,
+      corridor: meta.corridor || null,
+      topic: "general",
+      citations: cites,
+      clientId: diasporaBriefs.briefClientId(contentId, roomId),
+      messageKind: diasporaBriefs.MESSAGE_KIND,
+      contentId,
+    });
+    if (!published?.id) {
+      throw new Error(`brief_publish_failed_${roomId}`);
+    }
+    roomMessageIds[roomId] = published.id;
+  }
+  await db.collection(DIASPORA_BRIEFINGS).doc(contentId).set(
+    {
+      status: "published",
+      publishedAt: FieldValue.serverTimestamp(),
+      roomMessageIds,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return { ok: true, contentId, roomMessageIds };
+}
+
+/** Staff: create or update a draft diaspora Lounge brief. */
+exports.upsertDiasporaBrief = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const data = request.data || {};
+  const contentIdRaw = String(data.contentId || "").trim();
+  const normalized = diasporaBriefs.normalizeDraftInput(data, uid);
+  if (!normalized.ok) {
+    throw new HttpsError("invalid-argument", normalized.error);
+  }
+  const ref = contentIdRaw
+    ? db.collection(DIASPORA_BRIEFINGS).doc(contentIdRaw)
+    : db.collection(DIASPORA_BRIEFINGS).doc();
+  const existing = await ref.get();
+  if (existing.exists) {
+    const prior = existing.data() || {};
+    if (prior.status === "published" || prior.status === "withdrawn") {
+      throw new HttpsError(
+        "failed-precondition",
+        "Cannot edit a published or withdrawn brief"
+      );
+    }
+  }
+  const fields = { ...normalized.fields };
+  const payload = {
+    title: fields.title,
+    body: fields.body,
+    whyItMatters: fields.whyItMatters,
+    discussionPrompt: fields.discussionPrompt,
+    tags: fields.tags,
+    citations: fields.citations,
+    notLegalAdvice: fields.notLegalAdvice,
+    kind: fields.kind,
+    status: "draft",
+    updatedBy: uid,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  if (fields.scheduledFor) {
+    payload.scheduledFor = Timestamp.fromDate(fields.scheduledFor);
+  } else if (data.clearSchedule === true) {
+    payload.scheduledFor = FieldValue.delete();
+  }
+  if (!existing.exists) {
+    payload.createdAt = FieldValue.serverTimestamp();
+    payload.createdBy = uid;
+  }
+  await ref.set(payload, { merge: true });
+  return { ok: true, contentId: ref.id, status: "draft" };
+});
+
+/** Staff: approve a draft (requires scheduledFor + citations when tagged). */
+exports.approveDiasporaBrief = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const contentId = String(request.data?.contentId || "").trim();
+  if (!contentId) {
+    throw new HttpsError("invalid-argument", "contentId required");
+  }
+  const ref = db.collection(DIASPORA_BRIEFINGS).doc(contentId);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new HttpsError("not-found", "Brief not found");
+  }
+  const brief = snap.data() || {};
+  const result = diasporaBriefs.applyApprove(brief, uid);
+  if (!result.ok) {
+    throw new HttpsError("failed-precondition", result.error);
+  }
+  await ref.set(
+    {
+      status: "approved",
+      approvedBy: uid,
+      approvedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return { ok: true, contentId, status: "approved" };
+});
+
+/**
+ * Staff: soft-hide both Lounge copies and mark briefing withdrawn.
+ * Why: App Store / T&S need a fast path to remove a bad AI broadcast.
+ */
+exports.withdrawDiasporaBrief = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  const contentId = String(request.data?.contentId || "").trim();
+  if (!contentId) {
+    throw new HttpsError("invalid-argument", "contentId required");
+  }
+  const ref = db.collection(DIASPORA_BRIEFINGS).doc(contentId);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new HttpsError("not-found", "Brief not found");
+  }
+  const brief = snap.data() || {};
+  const ids =
+    brief.roomMessageIds && typeof brief.roomMessageIds === "object"
+      ? brief.roomMessageIds
+      : {};
+  const batch = db.batch();
+  for (const roomId of diasporaBriefs.LOUNGE_ROOMS) {
+    const messageId = String(ids[roomId] || "").trim();
+    if (!messageId) continue;
+    const msgRef = db
+      .collection("chatRooms")
+      .doc(roomId)
+      .collection("messages")
+      .doc(messageId);
+    batch.set(
+      msgRef,
+      {
+        status: "hidden",
+        moderation: {
+          reason: "diaspora_brief_withdrawn",
+          reviewerUid: uid,
+          at: FieldValue.serverTimestamp(),
+        },
+      },
+      { merge: true }
+    );
+  }
+  batch.set(
+    ref,
+    {
+      status: "withdrawn",
+      withdrawnBy: uid,
+      withdrawnAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  await batch.commit();
+  return { ok: true, contentId, status: "withdrawn" };
+});
+
+/**
+ * Every 15 minutes: publish approved briefs whose scheduledFor is due.
+ * Schedule: `*/15 * * * *` UTC.
+ */
+exports.publishDueDiasporaBriefs = onSchedule(
+  {
+    schedule: "*/15 * * * *",
+    timeZone: "UTC",
+    timeoutSeconds: 120,
+    memory: "256MiB",
+  },
+  async () => {
+    const now = Timestamp.now();
+    const snap = await db
+      .collection(DIASPORA_BRIEFINGS)
+      .where("status", "==", "approved")
+      .where("scheduledFor", "<=", now)
+      .limit(20)
+      .get();
+    let published = 0;
+    let skipped = 0;
+    for (const doc of snap.docs) {
+      try {
+        const result = await publishOneDiasporaBrief(doc.id, doc.data() || {});
+        if (result.ok) published += 1;
+        else skipped += 1;
+      } catch (e) {
+        console.error("diaspora_brief_publish_failed", {
+          contentId: doc.id,
+          message: e?.message || String(e),
+        });
+        skipped += 1;
+      }
+    }
+    console.info("diaspora_briefs_publish_tick", { published, skipped });
+    return { published, skipped };
+  }
+);
 

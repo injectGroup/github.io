@@ -34,6 +34,7 @@ import 'package:gudgide/features/admin/team_departments_panel.dart';
 import 'package:gudgide/features/admin/team_invites_panel.dart';
 import 'package:gudgide/features/admin/team_privileges_panel.dart';
 import 'package:gudgide/features/admin/topic_research_panel.dart';
+import 'package:gudgide/features/admin/diaspora_briefs_panel.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -651,6 +652,12 @@ class _AdminScreenState extends State<AdminScreen> {
               label: 'Library',
               icon: GudgideIcon.document,
               builder: (_) => KnowledgeLibraryPanel(session: widget.session),
+            ),
+            AdminModule(
+              id: 'briefs',
+              label: 'Briefs',
+              icon: GudgideIcon.chat,
+              builder: (_) => DiasporaBriefsPanel(session: widget.session),
             ),
           ],
         ),

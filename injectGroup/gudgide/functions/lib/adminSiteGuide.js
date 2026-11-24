@@ -159,6 +159,15 @@ const SECTIONS = [
     how: "Knowledge → Library.",
   },
   {
+    id: "admin.knowledge.briefs",
+    tab: "knowledge",
+    module: "briefs",
+    title: "Diaspora Lounge briefs",
+    privilege: "knowledge",
+    why: "Staff-approved shared diaspora discussion briefs for both Lounges (App Store gate).",
+    how: "Knowledge → Briefs. Compose, approve, schedule, withdraw.",
+  },
+  {
     id: "admin.partners.crm",
     tab: "partners",
     module: "crm",

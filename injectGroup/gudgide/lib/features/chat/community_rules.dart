@@ -8,7 +8,7 @@ const kCommunityRulesMessageId = 'community-rules';
 const kLoungeWelcomeText = '''
 Welcome to the Community Lounge. I am gudgide, your guide here.
 
-This room is for general chat with your corridor community — ask about anything, share experience, and learn from each other. Tag me with @gudgide when you want a guide answer (that uses your AI credits). Please read the community rules below before you post.
+This room is for general chat with your corridor community — ask about anything, share experience, and learn from each other. I may post shared diaspora discussion briefs for both corridors; reply to discuss, and use Report this reply if something looks wrong. Tag me with @gudgide when you want a guide answer (that uses your AI credits). Please read the community rules below before you post.
 ''';
 
 /// Journey-room welcome — stage-aligned peer + guide chat.
@@ -46,7 +46,7 @@ const kLoungeRulesText = '''
 ## Community rules
 
 **Keep it open and useful**
-1. This Lounge is for general community chat in your corridor. Talk about travel, settling, work, daily life, or anything that helps other members.
+1. This Lounge is for general community chat in your corridor. Talk about travel, settling, work, daily life, or anything that helps other members. Shared diaspora briefs from me are discussion starters for everyone — not official government notices.
 2. For stage-by-stage Journey help, switch to a Journey room (Launchpad, Arrival, or Wealth) from the dropdown at the top.
 
 $kCommunitySharedRulesBody

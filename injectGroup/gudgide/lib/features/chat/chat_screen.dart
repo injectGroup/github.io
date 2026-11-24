@@ -1799,6 +1799,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               final m = visible[i - intros.length];
               final canReport =
                   uid != null && m.authorId != uid && !m.fromAi && !m.isSystem;
+              // Why: diaspora briefs are AI openers — allow Reply so peers can
+              // discuss; Report this reply remains the App Store 1.2 path.
+              final canReplyToBrief =
+                  uid != null &&
+                  m.isDiasporaBrief &&
+                  _canWriteCurrentRoom;
               final bubble = _RoomBubble(
                 message: m,
                 isMine: m.authorId == uid,
@@ -1812,7 +1818,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 helpfulGiven: _givenReactions.containsKey('${m.id}:helpful'),
                 verifiedGiven: _givenReactions.containsKey('${m.id}:verified'),
                 onReport: canReport ? () => _openReport(m, uid) : null,
-                onReply: canReport && _canWriteCurrentRoom
+                onReply: (canReport || canReplyToBrief) && _canWriteCurrentRoom
                     ? () => _startReply(m)
                     : null,
                 onReportReply: uid != null && m.fromAi && !m.isSystem
@@ -2125,6 +2131,15 @@ class _RoomBubble extends StatelessWidget {
                         text: name,
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
+                      if (message.isDiasporaBrief)
+                        TextSpan(
+                          text: ' · Brief',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
                       if (message.priority)
                         TextSpan(
                           text: ' · priority',
@@ -2170,6 +2185,27 @@ class _RoomBubble extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (message.isDiasporaBrief) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: onBubble.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Brief',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: onBubble,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                         if (message.replyTo != null) ...[
                           _ReplyQuote(reply: message.replyTo!, color: onBubble),
                           const SizedBox(height: 8),
@@ -2211,11 +2247,28 @@ class _RoomBubble extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (onReportReply != null)
-                  TextButton.icon(
-                    onPressed: onReportReply,
-                    icon: const AppIcon(GudgideIcon.flag, size: 16),
-                    label: const Text('Report this reply'),
+                if (onReportReply != null ||
+                    (message.isDiasporaBrief && onReply != null))
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (message.isDiasporaBrief && onReply != null)
+                          TextButton.icon(
+                            onPressed: onReply,
+                            icon: const AppIcon(GudgideIcon.reply, size: 16),
+                            label: const Text('Reply'),
+                          ),
+                        if (onReportReply != null)
+                          TextButton.icon(
+                            onPressed: onReportReply,
+                            icon: const AppIcon(GudgideIcon.flag, size: 16),
+                            label: const Text('Report this reply'),
+                          ),
+                      ],
+                    ),
                   ),
                 if (!isAi && !isMine) ...[
                   const SizedBox(height: 4),

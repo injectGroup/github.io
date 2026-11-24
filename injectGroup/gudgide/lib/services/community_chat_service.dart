@@ -413,6 +413,8 @@ class RoomMessage {
     this.replyTo,
     this.cautionAcknowledged = false,
     this.cautionKind,
+    this.messageKind,
+    this.contentId,
   });
 
   final String id;
@@ -433,6 +435,15 @@ class RoomMessage {
   final int verifiedCount;
   final String? aiNote;
   final bool priority;
+
+  /// Server kind for AI broadcasts — e.g. `diaspora_brief` (Lounge news opener).
+  final String? messageKind;
+
+  /// Shared id when [messageKind] is a dual-written diaspora brief.
+  final String? contentId;
+
+  /// Staff-approved diaspora discussion brief in Community Lounge.
+  bool get isDiasporaBrief => messageKind == 'diaspora_brief';
 
   /// Official sources shown inside the AI bubble (persisted on room docs).
   final List<Map<String, String>> citations;
@@ -491,6 +502,8 @@ class RoomMessage {
         });
       }
     }
+    final kindRaw = d['messageKind']?.toString().trim();
+    final contentRaw = d['contentId']?.toString().trim();
     return RoomMessage(
       id: doc.id,
       authorId: (d['authorId'] as String?) ?? '',
@@ -512,6 +525,8 @@ class RoomMessage {
       appActions: appActions,
       replyTo: ReplyRef.fromMap(d['replyTo']),
       cautionAcknowledged: d['cautionAcknowledged'] == true,
+      messageKind: (kindRaw == null || kindRaw.isEmpty) ? null : kindRaw,
+      contentId: (contentRaw == null || contentRaw.isEmpty) ? null : contentRaw,
       cautionKind: d['cautionKind'] as String?,
     );
   }
