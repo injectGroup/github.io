@@ -612,6 +612,12 @@ class RagClient {
       }
       if (extract.isEmpty) extract = null;
     }
+    // Why: some callable payloads surface autofillText at the top level when
+    // nested extract was truncated — still unlock Journey Your answer.
+    final topAutofill = data['autofillText']?.toString().trim();
+    if (topAutofill != null && topAutofill.isNotEmpty) {
+      extract = {...?extract, 'autofillText': topAutofill};
+    }
 
     // Why: web callable payloads sometimes surface non-String JSON values.
     final text = data['text']?.toString().trim();

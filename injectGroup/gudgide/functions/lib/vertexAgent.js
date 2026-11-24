@@ -567,7 +567,7 @@ END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Do not narrate next-stage unlock / button mechanics in chat.
 - Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
 - Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button.
-- Submit / calculator kinds: never auto-submit and never claim you pressed a sheet button; the member still uses the sheet primary action. On the closing turn, when you set autofillText and/or stageComplete, say briefly that you have prepared a draft in Your answer on this Journey step, they can review and save it, and they can always find it later in Workspace → Notes. Never call that draft a “step sheet”.
+- Submit / calculator kinds: never auto-submit and never claim you pressed a sheet button; the member still uses the sheet primary action. On the closing turn you MUST set extract.autofillText to the full plain-text draft AND stageComplete=true, then say briefly that you have prepared a draft in Your answer on this Journey step, they can review and save it, and they can always find it later in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call that draft a “step sheet”.
 
 REVISITING A FINISHED BRIEFING (learn kind only):
 - A finished briefing is final and the member can keep chatting afterwards (questions, recap, going deeper). Answer normally with stageComplete=false and reopenBriefing=false.
@@ -1276,6 +1276,28 @@ async function runVertexAgent(ctx, handlers) {
             onboardingState
           );
 
+  // Why: submit/calculator kinds hide Your answer until ready. If the model
+  // claims a draft is ready in prose but dropped autofillText (truncation),
+  // still mark stageComplete so the client reveals the form.
+  let outExtract = sanitized.extract;
+  let outStageComplete = Boolean(sanitized.stageComplete);
+  if (surface === "journey") {
+    const kind = String(journeyTaskKind || "");
+    const submitLike = /submitText|submitFile|calculator/i.test(kind);
+    const autofill = String(outExtract?.autofillText || "").trim();
+    const claimsDraft =
+      /prepared[\s\S]{0,80}draft|review and save|your answer|suggested draft/i.test(
+        String(sanitized.text || "")
+      );
+    if (submitLike && claimsDraft && !autofill) {
+      outStageComplete = true;
+      console.warn("journey_draft_claim_without_autofill", {
+        journeyTaskId: journeyTaskId || null,
+        kind,
+      });
+    }
+  }
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
@@ -1284,10 +1306,10 @@ async function runVertexAgent(ctx, handlers) {
     citations: citations.slice(0, 10),
     appActions,
     hitl: Boolean(parsed.hitl) || hitlForced,
-    stageComplete: sanitized.stageComplete,
+    stageComplete: outStageComplete,
     // Why: Journey-only unlock so a member can re-finish a briefing they revisit.
     reopenBriefing: surface === "journey" && parsed.reopenBriefing === true,
-    extract: sanitized.extract,
+    extract: outExtract,
     onboardingActions,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
     escalationId,

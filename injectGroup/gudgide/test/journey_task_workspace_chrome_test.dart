@@ -241,6 +241,12 @@ void main() {
       reason: 'Companion autofill must apply even when the form already has text',
     );
     expect(
+      source.contains('companionTextClaimsFormDraftReady') ||
+          source.contains('journey_form_reveal'),
+      isTrue,
+      reason: 'Chat draft-ready claims must unlock Your answer',
+    );
+    expect(
       RegExp(
         r'if\s*\(\s*_text\.text\.trim\(\)\.isEmpty\s*\)\s*\{\s*_text\.text\s*=',
       ).hasMatch(source),

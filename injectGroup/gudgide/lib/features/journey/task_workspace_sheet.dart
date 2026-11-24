@@ -10,6 +10,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
+import 'package:gudgide/features/journey/journey_form_reveal.dart';
 import 'package:gudgide/features/journey/journey_known_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
@@ -179,13 +180,35 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
 
   final GlobalKey _submissionFormKey = GlobalKey();
 
-  /// Companion finished this step (explicit ready and/or a draft to host).
+  /// Companion finished this step (explicit ready, draft payload, or chat claim).
   bool _processReadyFromReply({
     required bool stageComplete,
     String? autofill,
+    String? modelText,
   }) {
-    final draft = autofill?.trim() ?? '';
-    return stageComplete || draft.isNotEmpty;
+    if (!_hasSubmissionForm) {
+      return stageComplete || (autofill ?? '').trim().isNotEmpty;
+    }
+    return companionProcessReadyFromSignals(
+      stageComplete: stageComplete,
+      autofillText: autofill,
+      modelText: modelText,
+    );
+  }
+
+  /// Resolve autofill from extract or in-chat Suggested draft; apply + unlock.
+  String? _resolveAndApplyAutofill({
+    required String modelText,
+    String? autofillFromReply,
+  }) {
+    var autofill = autofillFromReply?.trim();
+    if (autofill == null || autofill.isEmpty) {
+      autofill = companionSuggestedDraftFromText(modelText);
+    }
+    if (autofill != null && autofill.isNotEmpty) {
+      _applyAutofillFromCompanion(autofill);
+    }
+    return autofill;
   }
 
   /// Unlock the end-of-chat form; scroll it into view on first reveal.
@@ -239,6 +262,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: companion opens immediately; local welcome at most once per Journey.
     _companionOpen = true;
     _restoreCompanionHistory();
+    // Why: if a past model turn already claimed the draft is ready but extract
+    // never unlocked the form, still show Your answer on reopen.
+    if (!_companionProcessReady && _hasSubmissionForm) {
+      for (final row in _history.reversed) {
+        if (row['role'] != 'model') continue;
+        final text = row['text'] ?? '';
+        if (!companionTextClaimsFormDraftReady(text)) continue;
+        _companionProcessReady = true;
+        final salvaged = companionSuggestedDraftFromText(text);
+        if (salvaged != null &&
+            salvaged.isNotEmpty &&
+            _text.text.trim().isEmpty) {
+          _applyAutofillFromCompanion(salvaged);
+        }
+        break;
+      }
+    }
     unawaited(_restoreCompanionComposerDraft());
     if (_revealSubmissionForm) {
       _scrollSubmissionFormIntoView();
@@ -537,18 +577,22 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
             'Thanks — I can see your notes for this step. Tell me if you '
             'want me to tighten them.';
       }
-      final autofill = reply.autofillText?.trim();
+      var autofill = reply.autofillText?.trim();
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
-        _applyAutofillFromCompanion(autofill);
       }
+      autofill = _resolveAndApplyAutofill(
+        modelText: modelText,
+        autofillFromReply: autofill,
+      );
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
+        modelText: modelText,
       );
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);
@@ -649,16 +693,20 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
-      final autofill = reply.autofillText?.trim();
+      var autofill = reply.autofillText?.trim();
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
-        _applyAutofillFromCompanion(autofill);
       }
+      autofill = _resolveAndApplyAutofill(
+        modelText: modelText,
+        autofillFromReply: autofill,
+      );
       _formDraftSentToCompanion = _text.text.trim();
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
+        modelText: modelText,
       );
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);
@@ -1294,22 +1342,28 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         context: _journeyAskContext(),
       );
       if (!mounted) return;
-      final autofill = reply.autofillText?.trim();
+      var autofill = reply.autofillText?.trim();
       var modelText = reply.text;
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
-        // Why: companion hosts the form — apply even when the member already typed.
-        _applyAutofillFromCompanion(autofill);
       }
+      // Why: companion hosts the form — apply even when the member already typed;
+      // also salvage when chat claims a draft but extract.autofillText was dropped.
+      autofill = _resolveAndApplyAutofill(
+        modelText: modelText,
+        autofillFromReply: autofill,
+      );
       _formDraftSentToCompanion = _text.text.trim();
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
-      // Why: stageComplete = process done (incl. “already passed”); draft also unlocks.
+      // Why: stageComplete / autofill unlock; chat “draft ready” claims also unlock
+      // so Your answer cannot stay hidden after the companion says it is there.
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
+        modelText: modelText,
       );
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);
