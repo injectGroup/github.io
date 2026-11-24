@@ -454,6 +454,59 @@ void main() {
     });
   });
 
+  group('roomMessageIsTeamLane', () {
+    RoomMessage msg({
+      bool fromAi = false,
+      bool isSystem = false,
+      bool fromStaff = false,
+    }) =>
+        RoomMessage(
+          id: 'm',
+          authorId: 'u1',
+          text: 'hi',
+          createdAt: DateTime(2026, 1, 1),
+          status: 'active',
+          clientId: 'c',
+          fromAi: fromAi,
+          isSystem: isSystem,
+          fromStaff: fromStaff,
+        );
+
+    test('AI and system sit on the team lane', () {
+      expect(
+        roomMessageIsTeamLane(msg(fromAi: true), isMine: false),
+        isTrue,
+      );
+      expect(
+        roomMessageIsTeamLane(msg(isSystem: true), isMine: false),
+        isTrue,
+      );
+    });
+
+    test('stamped staff sits on the team lane for every viewer', () {
+      expect(
+        roomMessageIsTeamLane(msg(fromStaff: true), isMine: false),
+        isTrue,
+      );
+    });
+
+    test('ordinary members stay on the customer lane', () {
+      expect(roomMessageIsTeamLane(msg(), isMine: false), isFalse);
+      expect(roomMessageIsTeamLane(msg(), isMine: true), isFalse);
+    });
+
+    test('staff viewer keeps own unstamped send on the team lane', () {
+      expect(
+        roomMessageIsTeamLane(msg(), isMine: true, viewerIsStaff: true),
+        isTrue,
+      );
+      expect(
+        roomMessageIsTeamLane(msg(), isMine: false, viewerIsStaff: true),
+        isFalse,
+      );
+    });
+  });
+
   test('a server stamp replaces the pending nametag in the merged list', () {
     final pending = RoomMessage(
       id: 'm1',

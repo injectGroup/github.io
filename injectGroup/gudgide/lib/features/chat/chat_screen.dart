@@ -1831,9 +1831,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   uid != null &&
                   m.isDiasporaBrief &&
                   _canWriteCurrentRoom;
+              final viewerIsStaff = widget.session.roles.contains('staff') ||
+                  widget.session.roles.contains('superAdmin');
               final bubble = _RoomBubble(
                 message: m,
                 isMine: m.authorId == uid,
+                viewerIsStaff: viewerIsStaff,
                 sessionPhotoUrl: widget.session.profile.profilePhotoUrl,
                 sessionPhotoBytes: widget.session.profilePhotoBytes,
                 liveAuthorPhotoUrl: _liveAuthorPhotos[m.authorId] ?? '',
@@ -2034,6 +2037,7 @@ class _RoomBubble extends StatelessWidget {
     required this.isMine,
     required this.onReactHelpful,
     required this.onReactVerified,
+    this.viewerIsStaff = false,
     this.helpfulCount,
     this.verifiedCount,
     this.helpfulGiven = false,
@@ -2049,6 +2053,9 @@ class _RoomBubble extends StatelessWidget {
 
   final RoomMessage message;
   final bool isMine;
+
+  /// Session has staff / superAdmin — own unstamped sends stay on the team lane.
+  final bool viewerIsStaff;
   final String sessionPhotoUrl;
   final Uint8List? sessionPhotoBytes;
 
@@ -2081,10 +2088,14 @@ class _RoomBubble extends StatelessWidget {
     final chatColors = GudGideChatColors.of(context);
     final tag = message.nametag;
     final isAi = message.fromAi || message.isSystem;
-    // Why: AI/team lines sit left; every member (the user and other members)
-    // sits right, so the guide reads as a separate voice.
-    final alignRight = !isAi;
-    final mine = isMine && !isAi;
+    // Why: AI + staff/superAdmin share the left/team lane; members stay right.
+    final isTeamLane = roomMessageIsTeamLane(
+      message,
+      isMine: isMine,
+      viewerIsStaff: viewerIsStaff,
+    );
+    final alignRight = !isTeamLane;
+    final mine = isMine && !isTeamLane;
     final name = tag?.displayName ?? (isAi ? 'gudgide AI' : 'Member');
     // Why: level / badge / trust stay on the Progress Card (avatar tap) —
     // the thread only shows name + photo so bubbles stay scannable.
@@ -2107,13 +2118,15 @@ class _RoomBubble extends StatelessWidget {
         ? chatColors.onUserBubble
         : scheme.onSurface;
 
-    // Why: mine → live session photo; others → live publicProfiles over nametag.
-    final avatarUrl = mine
+    // Why: own staff sends use the live session photo even on the team lane
+    // (mine is false there so the bubble colour stays non-member).
+    final useSessionPhoto = isMine && !isAi;
+    final avatarUrl = useSessionPhoto
         ? (ProfilePhotoAvatar.httpUrl(sessionPhotoUrl) ?? tag?.photoUrl ?? '')
         : (ProfilePhotoAvatar.httpUrl(liveAuthorPhotoUrl) ??
             tag?.photoUrl ??
             '');
-    final avatarBytes = mine ? sessionPhotoBytes : null;
+    final avatarBytes = useSessionPhoto ? sessionPhotoBytes : null;
 
     final avatar = InkWell(
       onTap: onOpenCard,
@@ -2160,6 +2173,15 @@ class _RoomBubble extends StatelessWidget {
                       if (message.isDiasporaBrief)
                         TextSpan(
                           text: ' · Brief',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      if (message.fromStaff && !isAi)
+                        TextSpan(
+                          text: ' · Staff',
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 color: scheme.primary,
@@ -2300,10 +2322,12 @@ class _RoomBubble extends StatelessWidget {
                   const SizedBox(height: 4),
                   // Why: one row always — compact buttons, and scaleDown shrinks
                   // the row on very narrow phones instead of wrapping to a
-                  // second line.
+                  // second line. Match the bubble lane (staff/team stays left).
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
+                    alignment: alignRight
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

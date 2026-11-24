@@ -4876,12 +4876,26 @@ async function serverNametagFor(authorId) {
   return nametagFromUser(snap.exists ? snap.data() : null);
 }
 
+/** True when users/{uid}.roles includes staff or superAdmin. */
+async function authorIsStaff(authorId) {
+  const uid = String(authorId || "");
+  if (!uid) return false;
+  const snap = await db.collection("users").doc(uid).get();
+  const roles = Array.isArray(snap.data()?.roles)
+    ? snap.data().roles.map(String)
+    : [];
+  return roles.includes("staff") || roles.includes("superAdmin");
+}
+
 /**
  * Replaces the nametag a member's app wrote on a new message with one built
  * from server data, and marks it `nametagVerified` so readers can tell.
+ * Also stamps `fromStaff` from the author's roles so chat UI can keep staff
+ * bubbles on the AI/team lane (clients must not claim fromStaff).
  * Why: the app writes name, level, tier and Trust Score itself, so a modified
- * client could claim any of them. Rules stop clients setting `nametagVerified`.
- * Until this runs (a second or two) readers treat the claims as unverified.
+ * client could claim any of them. Rules stop clients setting `nametagVerified`
+ * or fromStaff true. Until this runs (a second or two) readers treat the
+ * claims as unverified.
  * Design: docs/design/public-profile.md
  */
 exports.stampMessageNametag = onDocumentCreated(
@@ -4896,9 +4910,14 @@ exports.stampMessageNametag = onDocumentCreated(
     if (!authorId) return;
     const { roomId, messageId } = event.params;
     try {
+      const [authorNametag, fromStaff] = await Promise.all([
+        serverNametagFor(authorId),
+        authorIsStaff(authorId),
+      ]);
       await snap.ref.update({
-        authorNametag: await serverNametagFor(authorId),
+        authorNametag,
         nametagVerified: true,
+        fromStaff,
       });
     } catch (err) {
       // Why: the message stays readable but unverified; scripts/backfillMessageNametags.js heals it.

@@ -392,6 +392,21 @@ class ReplyRef {
   };
 }
 
+/// True when the bubble belongs on the guide/team side (left), away from
+/// ordinary members.
+///
+/// Why: AI + staff/superAdmin share one lane so customers stay visually
+/// separate. [viewerIsStaff] covers the author's own unstamped optimistic
+/// send and legacy messages that predate server `fromStaff`.
+bool roomMessageIsTeamLane(
+  RoomMessage message, {
+  required bool isMine,
+  bool viewerIsStaff = false,
+}) {
+  if (message.fromAi || message.isSystem || message.fromStaff) return true;
+  return isMine && viewerIsStaff;
+}
+
 class RoomMessage {
   RoomMessage({
     required this.id,
@@ -404,6 +419,7 @@ class RoomMessage {
     this.nametagVerified = false,
     this.fromAi = false,
     this.isSystem = false,
+    this.fromStaff = false,
     this.helpfulCount = 0,
     this.verifiedCount = 0,
     this.aiNote,
@@ -431,6 +447,10 @@ class RoomMessage {
   final bool nametagVerified;
   final bool fromAi;
   final bool isSystem;
+
+  /// Server-stamped when the author has staff / superAdmin (clients must not
+  /// claim this — same integrity pattern as [fromAi]).
+  final bool fromStaff;
   final int helpfulCount;
   final int verifiedCount;
   final String? aiNote;
@@ -517,6 +537,7 @@ class RoomMessage {
       nametagVerified: d['nametagVerified'] == true,
       fromAi: d['fromAi'] == true,
       isSystem: d['isSystem'] == true,
+      fromStaff: d['fromStaff'] == true,
       helpfulCount: (d['helpfulCount'] as num?)?.toInt() ?? 0,
       verifiedCount: (d['verifiedCount'] as num?)?.toInt() ?? 0,
       aiNote: d['aiNote'] as String?,
@@ -691,6 +712,10 @@ class CommunityChatService {
     final silverPriority =
         priority || session.profile.reputation.tier != ReputationTier.member;
     final trimmed = text.trim();
+    // Why: optimistic lane only — Firestore create must keep fromStaff false;
+    // stampMessageNametag sets the real value from users/{uid}.roles.
+    final authorIsStaff = session.roles.contains('staff') ||
+        session.roles.contains('superAdmin');
 
     final ref = await _db
         .collection('chatRooms')
@@ -708,6 +733,7 @@ class CommunityChatService {
           'authorNametag': nametag.toMap(),
           'fromAi': false,
           'isSystem': false,
+          'fromStaff': false,
           'helpfulCount': 0,
           'verifiedCount': 0,
           'priority': silverPriority,
@@ -731,6 +757,7 @@ class CommunityChatService {
       status: 'active',
       clientId: clientId,
       nametag: nametag,
+      fromStaff: authorIsStaff,
       priority: silverPriority,
       replyTo: replyTo,
       cautionAcknowledged: cautionAcknowledged,

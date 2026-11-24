@@ -71,6 +71,7 @@ const appMessage = (extra = {}) => ({
   },
   fromAi: false,
   isSystem: false,
+  fromStaff: false,
   helpfulCount: 0,
   verifiedCount: 0,
   priority: false,
@@ -95,6 +96,10 @@ test("a message without the optional flags is accepted", async () => {
 test("a member cannot post as the AI guide or the system", async () => {
   await assertFails(setDoc(message("m1"), appMessage({ fromAi: true })));
   await assertFails(setDoc(message("m2"), appMessage({ isSystem: true })));
+});
+
+test("a member cannot claim a staff/team lane flag", async () => {
+  await assertFails(setDoc(message("m1"), appMessage({ fromStaff: true })));
 });
 
 test("a member cannot create a message with reaction counts", async () => {

@@ -407,11 +407,13 @@ service cloud.firestore {
           && request.resource.data.authorId == uid()
           && request.resource.data.keys().hasAll(['authorId', 'text', 'clientId', 'status'])
           // Why: these are Functions-owned. The app sends the neutral values
-          // below (fromAi/isSystem false, counts 0), so older builds still
-          // post; anything else would let a member pose as the AI guide, fake
-          // reactions, or claim a verified nametag (stampMessageNametag).
+          // below (fromAi/isSystem/fromStaff false, counts 0), so older builds
+          // still post; anything else would let a member pose as the AI guide
+          // or staff, fake reactions, or claim a verified nametag
+          // (stampMessageNametag).
           && request.resource.data.get('fromAi', false) == false
           && request.resource.data.get('isSystem', false) == false
+          && request.resource.data.get('fromStaff', false) == false
           && request.resource.data.get('helpfulCount', 0) == 0
           && request.resource.data.get('verifiedCount', 0) == 0
           && !request.resource.data.keys().hasAny([
