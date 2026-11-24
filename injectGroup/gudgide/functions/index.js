@@ -5722,11 +5722,11 @@ exports.withdrawDiasporaBrief = onCall(async (request) => {
 
 /**
  * Every 15 minutes: publish approved briefs whose scheduledFor is due.
- * Schedule: `*/15 * * * *` UTC.
+ * Schedule: every 15 minutes UTC (cron step-15).
  */
 exports.publishDueDiasporaBriefs = onSchedule(
   {
-    schedule: "*/15 * * * *",
+    schedule: "every 15 minutes",
     timeZone: "UTC",
     timeoutSeconds: 120,
     memory: "256MiB",
