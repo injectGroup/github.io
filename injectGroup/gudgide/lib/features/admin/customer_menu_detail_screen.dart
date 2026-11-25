@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/customer_menu_stats.dart';
-import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/customer_directory_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -188,11 +187,8 @@ class CustomerMenuDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (menu.id == 'profile')
-            AppSectionCard(
-              title: 'Member code',
-              child: _kv('Opaque code', customerOpaqueCode(stats.row.uid)),
-            ),
+          // Why: opaque codes stay machine-side (search / deep links). Profile
+          // detail already surfaces Plan and every account sub-stat above.
         ],
       ),
     );

@@ -161,22 +161,26 @@ class _CustomerProfileBody extends StatelessWidget {
     final title = CustomerDisplay.title(
       canViewPersonalDetails: canViewPersonalDetails,
       uid: row.uid,
-      fullLegalName: row.fullLegalName,
-      email: row.email,
+      fullLegalName: row.fullLegalName.isNotEmpty
+          ? row.fullLegalName
+          : stats.profile.fullLegalName,
+      email: row.email.isNotEmpty ? row.email : stats.profile.email,
+      planTier: row.planTier,
+      corridor: row.corridor,
+      pathway: row.pathway,
     );
     final subtitle = CustomerDisplay.subtitle(
       canViewPersonalDetails: canViewPersonalDetails,
       uid: row.uid,
-      email: row.email,
+      email: row.email.isNotEmpty ? row.email : stats.profile.email,
       planTier: row.planTier,
       corridor: row.corridor,
       emailVerified: row.emailVerified,
     );
-    final planLabel = row.planTier == 'plus' ? 'Plus' : 'Free';
-    final corridorLabel =
-        row.corridor.isEmpty ? '—' : row.corridor.toUpperCase();
+    final planLabel = CustomerDisplay.planLabel(row.planTier);
+    final corridorLabel = CustomerDisplay.corridorLabel(row.corridor);
     final statusLabel =
-        row.accountStatus.isEmpty ? 'active' : row.accountStatus;
+        row.accountStatus.trim().isEmpty ? 'active' : row.accountStatus.trim();
 
     final menus = CustomerMenuStatsBuilder.fromPayload(
       menus: stats.menusRaw,
@@ -253,7 +257,24 @@ class _CustomerProfileBody extends StatelessWidget {
                           label: menu.title,
                           value: menu.headline,
                           detail: menu.detail,
-                          subStats: menu.subStats.take(3).toList(),
+                          // Why: Profile/Plan account stats always stay on the
+                          // tile (wrap); other menus keep a compact strip of 3.
+                          subStats: menu.id == 'profile'
+                              ? menu.subStats
+                                  .where(
+                                    (s) =>
+                                        s.section == 'Account' &&
+                                        const {
+                                          'Plan',
+                                          'Corridor',
+                                          'Identity completion',
+                                          'Status',
+                                          'Email verified',
+                                        }.contains(s.label),
+                                  )
+                                  .toList()
+                              : menu.subStats.take(3).toList(),
+                          wrapSubStats: menu.id == 'profile',
                           onTap: () => CustomerMenuDetailScreen.open(
                             context,
                             menu: menu,
@@ -283,6 +304,7 @@ class _MenuKpiTile extends StatelessWidget {
     required this.detail,
     required this.subStats,
     required this.onTap,
+    this.wrapSubStats = false,
   });
 
   final GudgideIcon icon;
@@ -292,6 +314,9 @@ class _MenuKpiTile extends StatelessWidget {
   final String detail;
   final List<CustomerMenuSubStat> subStats;
   final VoidCallback onTap;
+
+  /// When true, key sub-stats wrap so Plan/account details stay readable.
+  final bool wrapSubStats;
 
   @override
   Widget build(BuildContext context) {
@@ -363,20 +388,36 @@ class _MenuKpiTile extends StatelessWidget {
               ),
               if (subStats.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                // Why: key sub-stats sit in a horizontal row inside the tile.
-                Row(
-                  children: [
-                    for (var i = 0; i < subStats.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 6),
-                      Expanded(
-                        child: _MiniSubStat(
-                          label: subStats[i].label,
-                          value: subStats[i].value,
+                if (wrapSubStats)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final s in subStats)
+                        SizedBox(
+                          width: 96,
+                          child: _MiniSubStat(
+                            label: s.label,
+                            value: s.value,
+                          ),
                         ),
-                      ),
                     ],
-                  ],
-                ),
+                  )
+                else
+                  // Why: compact menus keep a single horizontal strip.
+                  Row(
+                    children: [
+                      for (var i = 0; i < subStats.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 6),
+                        Expanded(
+                          child: _MiniSubStat(
+                            label: subStats[i].label,
+                            value: subStats[i].value,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
               ],
             ],
           ),
@@ -528,14 +569,16 @@ class _CustomerHeroCard extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             // Why: status chips sit in a horizontal wrap — not a vertical stack.
+            // Why: Plan + corridor + identity + status always show — never an
+            // opaque member code. "Identity %" is completion, not a customer id.
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _Chip(label: planLabel),
-                _Chip(label: corridorLabel),
-                _Chip(label: statusLabel),
-                _Chip(label: 'ID $identityPercent%'),
+                _Chip(label: 'Plan $planLabel'),
+                _Chip(label: 'Corridor $corridorLabel'),
+                _Chip(label: 'Identity $identityPercent%'),
+                _Chip(label: 'Status $statusLabel'),
                 if (banned)
                   _Chip(
                     label: 'Banned',

@@ -150,8 +150,7 @@ abstract final class CustomerTicketSummary {
     String uid = '',
   }) {
     if (user == null || user.isEmpty) {
-      final id = uid.trim();
-      return id.isEmpty ? '' : 'Customer ${customerOpaqueCode(id)}';
+      return uid.trim().isEmpty ? '' : 'Member';
     }
     final memberUid = '${user['uid'] ?? uid}'.trim();
     final corridor = '${user['corridor'] ?? ''}'.trim();
@@ -182,39 +181,73 @@ abstract final class CustomerTicketSummary {
       ].join(' · ');
     }
 
-    final opaque = '${user['opaqueCode'] ?? ''}'.trim().isNotEmpty
-        ? '${user['opaqueCode']}'.trim()
-        : (memberUid.isEmpty ? 'Member' : customerOpaqueCode(memberUid));
+    // Why: ticket briefings for ops staff lead with plan/corridor — not M-codes.
     return [
-      opaque,
       plan,
       if (corridor.isNotEmpty) corridor.toUpperCase(),
       if (pathway.isNotEmpty) pathway,
       if (readiness.isNotEmpty) readiness,
       ?identity,
+      if (memberUid.isEmpty && corridor.isEmpty && pathway.isEmpty) 'Member',
     ].join(' · ');
   }
 }
 
 /// Presentation helpers for list / subtitle lines.
 abstract final class CustomerDisplay {
+  /// Human plan label for cards (Plus / Free).
+  static String planLabel(String planTier) =>
+      planTier.trim().toLowerCase() == 'plus' ? 'Plus' : 'Free';
+
+  /// Human corridor label (uppercased) or em dash when unknown.
+  static String corridorLabel(String corridor) {
+    final c = corridor.trim();
+    return c.isEmpty ? '—' : c.toUpperCase();
+  }
+
+  /// Ops-safe member title — never a Firebase uid or opaque M-code.
+  ///
+  /// Why: humans scan plan/corridor; opaque codes are for search / deep links.
+  static String opsTitle({
+    String planTier = 'free',
+    String corridor = '',
+    String pathway = '',
+  }) {
+    final plan = planLabel(planTier);
+    final corr = corridor.trim().isEmpty ? null : corridor.trim().toUpperCase();
+    final path = pathway.trim().isEmpty ? null : pathway.trim();
+    return [plan, ?corr, ?path].join(' · ');
+  }
+
   /// Title for directory rows and AppBar.
+  ///
+  /// Why: contact name/email only when privileged. Ops titles use plan/corridor
+  /// — never a Firebase uid or opaque M-code.
   static String title({
     required bool canViewPersonalDetails,
     required String uid,
     String fullLegalName = '',
     String email = '',
+    String planTier = 'free',
+    String corridor = '',
+    String pathway = '',
   }) {
     if (canViewPersonalDetails) {
       final n = fullLegalName.trim();
       if (n.isNotEmpty) return n;
       final e = email.trim();
       if (e.isNotEmpty) return e;
+      return 'Member';
     }
-    return 'Customer ${customerOpaqueCode(uid)}';
+    // uid kept in signature for call-site stability; humans never see it here.
+    return opsTitle(
+      planTier: planTier,
+      corridor: corridor,
+      pathway: pathway,
+    );
   }
 
-  /// Subtitle without leaking PII to staff.
+  /// Subtitle without leaking PII or machine ids to staff.
   static String subtitle({
     required bool canViewPersonalDetails,
     required String uid,
@@ -223,8 +256,8 @@ abstract final class CustomerDisplay {
     String corridor = '',
     bool emailVerified = false,
   }) {
-    final plan = planTier.trim().toLowerCase() == 'plus' ? 'Plus' : 'Free';
-    final corridorLabel = corridor.trim().isEmpty
+    final plan = planLabel(planTier);
+    final corridorPart = corridor.trim().isEmpty
         ? null
         : corridor.trim().toUpperCase();
     if (canViewPersonalDetails) {
@@ -232,14 +265,14 @@ abstract final class CustomerDisplay {
         if (email.trim().isNotEmpty) email.trim(),
         emailVerified ? 'verified' : 'unverified',
         plan,
-        ?corridorLabel,
+        ?corridorPart,
       ];
       return parts.join(' · ');
     }
+    // Why: opaque codes stay out of the subtitle — plan/corridor are enough.
     final parts = <String>[
-      customerOpaqueCode(uid),
       plan,
-      ?corridorLabel,
+      ?corridorPart,
       emailVerified ? 'email verified' : 'email unverified',
     ];
     return parts.join(' · ');

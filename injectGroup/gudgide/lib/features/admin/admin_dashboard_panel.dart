@@ -697,6 +697,7 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                                     uid: m.uid,
                                     fullLegalName: m.fullLegalName,
                                     email: m.email,
+                                    planTier: m.planTier,
                                   ),
                                 ),
                                 subtitle: Text(

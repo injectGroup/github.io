@@ -116,14 +116,19 @@ class RelocationProfilesPanel extends StatelessWidget {
                         .where((s) => s.trim().isNotEmpty)
                         .join(' ');
                     final email = '${data['email'] ?? ''}'.trim();
+                    final pathway = '${data['pathway'] ?? ''}'.trim();
+                    final corridor = '${data['corridor'] ?? ''}'.trim();
+                    final planTier = '${data['planTier'] ?? 'free'}'.trim();
                     final title = CustomerDisplay.title(
                       canViewPersonalDetails: canPii,
                       uid: doc.id,
                       fullLegalName:
                           legal.isNotEmpty ? legal : legacyName,
                       email: email,
+                      planTier: planTier,
+                      corridor: corridor,
+                      pathway: pathway,
                     );
-                    final pathway = '${data['pathway'] ?? ''}'.trim();
                     final lines = <String>[];
                     for (final e in _labels.entries) {
                       final v = '${rp[e.key] ?? ''}'.trim();
@@ -132,7 +137,11 @@ class RelocationProfilesPanel extends StatelessWidget {
                     return KnowledgeItemCard(
                       title: title,
                       subtitle: [
-                        if (!canPii) customerOpaqueCode(doc.id),
+                        if (!canPii)
+                          CustomerDisplay.opsTitle(
+                            planTier: planTier,
+                            corridor: corridor,
+                          ),
                         if (pathway.isNotEmpty) pathway,
                         ...lines.take(3),
                         if (lines.length > 3) '+${lines.length - 3} more',

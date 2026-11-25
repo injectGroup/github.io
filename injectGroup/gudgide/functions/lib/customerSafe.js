@@ -281,8 +281,12 @@ function relocationProfileSummary(data) {
 }
 
 function contactLayer(data) {
+  // Why: some older accounts only have Auth/displayName mirrored; CRM cards
+  // should still show a human name when contact PII is allowed.
+  const legal = String(data.fullLegalName || "").trim();
+  const display = String(data.displayName || "").trim();
   return {
-    fullLegalName: String(data.fullLegalName || "").trim(),
+    fullLegalName: legal || display,
     email: String(data.email || "").trim().toLowerCase(),
     phone: String(data.phone || data.phoneUk || data.phoneNg || "").trim(),
     phoneUk: String(data.phoneUk || "").trim(),

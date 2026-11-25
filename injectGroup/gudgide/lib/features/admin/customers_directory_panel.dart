@@ -615,6 +615,9 @@ class _MiniRing extends StatelessWidget {
 }
 
 /// Vertical contact card — avatar on top so two fit side-by-side on phones.
+///
+/// Why: Plan / Corridor / Identity / Status always render as a 2×2 key-stat
+/// grid — humans never hunt for plan details or read machine ids as the title.
 class _CustomerSummaryCard extends StatelessWidget {
   const _CustomerSummaryCard({
     required this.row,
@@ -635,6 +638,9 @@ class _CustomerSummaryCard extends StatelessWidget {
       uid: row.uid,
       fullLegalName: row.fullLegalName,
       email: row.email,
+      planTier: row.planTier,
+      corridor: row.corridor,
+      pathway: row.pathway,
     );
     final subtitle = CustomerDisplay.subtitle(
       canViewPersonalDetails: canViewPersonalDetails,
@@ -644,11 +650,10 @@ class _CustomerSummaryCard extends StatelessWidget {
       corridor: row.corridor,
       emailVerified: row.emailVerified,
     );
-    final planLabel = row.planTier == 'plus' ? 'Plus' : 'Free';
-    final corridorLabel =
-        row.corridor.isEmpty ? '—' : row.corridor.toUpperCase();
+    final planLabel = CustomerDisplay.planLabel(row.planTier);
+    final corridorLabel = CustomerDisplay.corridorLabel(row.corridor);
     final statusLabel =
-        row.accountStatus.isEmpty ? 'active' : row.accountStatus;
+        row.accountStatus.trim().isEmpty ? 'active' : row.accountStatus.trim();
     final identity = row.identityLevel.clamp(0, 100);
 
     return Material(
@@ -704,6 +709,7 @@ class _CustomerSummaryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
+              // Why: always show all four key stats — Plan is never omitted.
               Row(
                 children: [
                   Expanded(
@@ -723,31 +729,44 @@ class _CustomerSummaryCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              _KeyMetric(
-                label: 'Identity',
-                value: '$identity%',
-                progress: identity / 100.0,
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: 6,
+              Row(
                 children: [
-                  _ListTag(label: statusLabel),
-                  _ListTag(label: row.opaqueCode()),
-                  if (row.emailVerified)
-                    _ListTag(
-                      label: 'Verified',
-                      color: GudGideColors.success,
+                  Expanded(
+                    child: _KeyMetric(
+                      label: 'Identity',
+                      value: '$identity%',
+                      progress: identity / 100.0,
                     ),
-                  if (row.banned)
-                    _ListTag(
-                      label: 'Banned',
-                      color: scheme.error,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _KeyMetric(
+                      label: 'Status',
+                      value: statusLabel,
                     ),
+                  ),
                 ],
               ),
+              if (row.emailVerified || row.banned) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (row.emailVerified)
+                      _ListTag(
+                        label: 'Verified',
+                        color: GudGideColors.success,
+                      ),
+                    if (row.banned)
+                      _ListTag(
+                        label: 'Banned',
+                        color: scheme.error,
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -777,17 +796,22 @@ class _CustomerListTile extends StatelessWidget {
       uid: row.uid,
       fullLegalName: row.fullLegalName,
       email: row.email,
+      planTier: row.planTier,
+      corridor: row.corridor,
+      pathway: row.pathway,
     );
-    final planLabel = row.planTier == 'plus' ? 'Plus' : 'Free';
-    final corridorLabel =
-        row.corridor.isEmpty ? '—' : row.corridor.toUpperCase();
+    final planLabel = CustomerDisplay.planLabel(row.planTier);
+    final corridorLabel = CustomerDisplay.corridorLabel(row.corridor);
+    final statusLabel =
+        row.accountStatus.trim().isEmpty ? 'active' : row.accountStatus.trim();
+    // Why: list meta is human plan/corridor/identity/status — no opaque codes.
     final meta = [
-      planLabel,
-      corridorLabel,
+      'Plan $planLabel',
+      'Corridor $corridorLabel',
+      'Identity ${row.identityLevel.clamp(0, 100)}%',
+      'Status $statusLabel',
       if (row.emailVerified) 'Verified',
       if (row.banned) 'Banned',
-      '${row.identityLevel}% ID',
-      row.opaqueCode(),
     ].join(' · ');
 
     return Material(

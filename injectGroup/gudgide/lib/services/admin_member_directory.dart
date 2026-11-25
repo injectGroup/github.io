@@ -21,13 +21,13 @@ class AdminMemberIdentity {
   final String planTier;
   final bool emailVerified;
 
-  /// Registration ID staff should read first.
+  /// Registration label staff should read first (never a machine uid / M-code).
   String get registrationId {
     final e = email.trim();
     if (e.isNotEmpty) return e;
     final n = fullLegalName.trim();
     if (n.isNotEmpty) return n;
-    return 'Customer ${customerOpaqueCode(uid)}';
+    return CustomerDisplay.planLabel(planTier);
   }
 
   String get displayName {
@@ -35,7 +35,7 @@ class AdminMemberIdentity {
     if (n.isNotEmpty) return n;
     final e = email.trim();
     if (e.isNotEmpty) return e.split('@').first;
-    return 'Customer ${customerOpaqueCode(uid)}';
+    return CustomerDisplay.planLabel(planTier);
   }
 
   String get listLine {

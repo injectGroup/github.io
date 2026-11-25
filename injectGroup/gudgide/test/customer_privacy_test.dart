@@ -36,16 +36,21 @@ void main() {
   });
 
   group('CustomerDisplay', () {
-    test('staff title uses opaque code without email or legal name', () {
+    test('ops title never shows legal name, email, or opaque machine id', () {
       final title = CustomerDisplay.title(
         canViewPersonalDetails: false,
         uid: 'abc123uid',
         fullLegalName: 'Ada Lovelace',
         email: 'ada@gudgide.com',
+        planTier: 'plus',
+        corridor: 'uk',
+        pathway: 'study',
       );
-      expect(title, startsWith('Customer M-'));
+      expect(title, 'Plus · UK · study');
       expect(title.contains('Ada'), isFalse);
       expect(title.contains('@'), isFalse);
+      expect(title.contains('M-'), isFalse);
+      expect(title.toLowerCase().contains('customer'), isFalse);
     });
 
     test('super admin title prefers legal name', () {
@@ -60,7 +65,25 @@ void main() {
       );
     });
 
-    test('staff subtitle never includes email', () {
+    test('privileged empty name falls back to email then Member', () {
+      expect(
+        CustomerDisplay.title(
+          canViewPersonalDetails: true,
+          uid: 'abc123uid',
+          email: 'ada@gudgide.com',
+        ),
+        'ada@gudgide.com',
+      );
+      expect(
+        CustomerDisplay.title(
+          canViewPersonalDetails: true,
+          uid: 'abc123uid',
+        ),
+        'Member',
+      );
+    });
+
+    test('staff subtitle never includes email or opaque code', () {
       final sub = CustomerDisplay.subtitle(
         canViewPersonalDetails: false,
         uid: 'abc123uid',
@@ -70,6 +93,7 @@ void main() {
         emailVerified: true,
       );
       expect(sub.contains('@'), isFalse);
+      expect(sub.contains('M-'), isFalse);
       expect(sub.contains('Plus'), isTrue);
       expect(sub.contains('UK'), isTrue);
       expect(sub.contains('email verified'), isTrue);
@@ -163,7 +187,7 @@ void main() {
       expect(line.contains('Ada'), isFalse);
       expect(line.contains('@'), isFalse);
       expect(line.contains('+44'), isFalse);
-      expect(line.contains('M-TEST'), isTrue);
+      expect(line.contains('M-TEST'), isFalse);
       expect(line.contains('Plus'), isTrue);
       expect(line.contains('UK'), isTrue);
       expect(line.contains('identity 80%'), isTrue);
