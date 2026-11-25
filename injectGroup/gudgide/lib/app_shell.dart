@@ -21,6 +21,7 @@ import 'package:gudgide/features/launch/brand_cold_start_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
+import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -75,6 +76,7 @@ class _AppShellState extends State<AppShell> {
   int _cachedInboxUnread = 0;
   int _cachedChatUnread = 0;
   bool _osNotificationsPrimed = false;
+  bool _consumingNotificationLaunch = false;
 
   /// Drop cached unread watches when the member loses community chat access.
   void _clearChatUnreadWatch() {
@@ -146,6 +148,7 @@ class _AppShellState extends State<AppShell> {
       themeController: widget.themeController,
       onSelectTab: selectTab,
     );
+    NotificationLaunch.pending.addListener(_onNotificationLaunchRequested);
     // Why: offline / widget tests have no Auth persistence — paint immediately.
     if (!widget.firebaseReady) {
       _authRestoreDone = true;
@@ -156,10 +159,84 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    NotificationLaunch.pending.removeListener(_onNotificationLaunchRequested);
     _coachTour.dispose();
     _appNav.dispose();
     DeviceOsNotifications.instance.dispose();
     super.dispose();
+  }
+
+  void _onNotificationLaunchRequested() {
+    if (!mounted || !widget.session.onboardingComplete) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_consumeNotificationLaunch());
+    });
+  }
+
+  /// OS shade / cold-start tap → exact deep link (and chat message when set).
+  Future<void> _consumeNotificationLaunch() async {
+    if (_consumingNotificationLaunch || !mounted) return;
+    if (!widget.session.onboardingComplete) return;
+    final target = NotificationLaunch.take();
+    if (target == null) return;
+    _consumingNotificationLaunch = true;
+    try {
+      final notifId = target.notificationId?.trim();
+      if (notifId != null && notifId.isNotEmpty) {
+        try {
+          await NotificationService().markRead(notifId);
+        } catch (_) {
+          // Still open the destination if mark-read fails.
+        }
+      }
+      if (!mounted) return;
+      await openNotificationDestination(context, target);
+    } finally {
+      _consumingNotificationLaunch = false;
+    }
+  }
+
+  Future<AppNotification?> _latestUnreadInbox() async {
+    try {
+      final items = await NotificationService().loadInboxOnce(limit: 8);
+      for (final item in items) {
+        if (item.isUnread) return item;
+      }
+    } catch (_) {
+      // Banner can still show a generic count.
+    }
+    return null;
+  }
+
+  /// OS inbox banner carries the newest unread so a tap opens that alert.
+  Future<void> _postInboxOsBump({
+    required int unreadCount,
+    required bool onProfileTab,
+  }) async {
+    if (!mounted) return;
+    final session = widget.session;
+    _syncHapticsFromProfile();
+    AppHaptics.medium();
+    NotificationSoundService().playSystem(
+      soundId: session.profile.systemNotificationSoundId,
+    );
+    final latest = await _latestUnreadInbox();
+    if (!mounted) return;
+    final openTarget = latest == null
+        ? const NotificationOpenTarget(deepLink: 'profile.notifications')
+        : NotificationOpenTarget.fromAppNotification(latest);
+    await DeviceOsNotifications.instance.onInboxUnreadBump(
+      unreadCount: unreadCount,
+      badgeTotal: _badgeTotal,
+      notificationsEnabled: session.profile.notificationsEnabled,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
+      messageSoundId: session.profile.messageNotificationSoundId,
+      systemSoundId: session.profile.systemNotificationSoundId,
+      onProfileTab: onProfileTab,
+      title: latest?.title,
+      body: latest?.body,
+      openTarget: openTarget,
+    );
   }
 
   int get _badgeTotal => _cachedInboxUnread + _cachedChatUnread;
@@ -348,18 +425,23 @@ class _AppShellState extends State<AppShell> {
                           soundId:
                               session.profile.messageNotificationSoundId,
                         );
-                        DeviceOsNotifications.instance.onChatUnreadBump(
-                          unreadCount: roomsUnread,
-                          badgeTotal: _badgeTotal,
-                          notificationsEnabled:
-                              session.profile.notificationsEnabled,
-                          vibrationEnabled:
-                              session.profile.notificationVibrationEnabled,
-                          messageSoundId:
-                              session.profile.messageNotificationSoundId,
-                          systemSoundId:
-                              session.profile.systemNotificationSoundId,
-                          onChatTab: index == 0,
+                        unawaited(
+                          DeviceOsNotifications.instance.onChatUnreadBump(
+                            unreadCount: roomsUnread,
+                            badgeTotal: _badgeTotal,
+                            notificationsEnabled:
+                                session.profile.notificationsEnabled,
+                            vibrationEnabled:
+                                session.profile.notificationVibrationEnabled,
+                            messageSoundId:
+                                session.profile.messageNotificationSoundId,
+                            systemSoundId:
+                                session.profile.systemNotificationSoundId,
+                            onChatTab: index == 0,
+                            openTarget: const NotificationOpenTarget(
+                              deepLink: 'chat.home',
+                            ),
+                          ),
                         );
                       });
                     } else if (previous != null) {
@@ -407,25 +489,10 @@ class _AppShellState extends State<AppShell> {
                         unread > previous &&
                         session.profile.notificationsEnabled) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
-                        _syncHapticsFromProfile();
-                        AppHaptics.medium();
-                        NotificationSoundService().playSystem(
-                          soundId:
-                              session.profile.systemNotificationSoundId,
-                        );
-                        DeviceOsNotifications.instance.onInboxUnreadBump(
+                        unawaited(_postInboxOsBump(
                           unreadCount: unread,
-                          badgeTotal: _badgeTotal,
-                          notificationsEnabled:
-                              session.profile.notificationsEnabled,
-                          vibrationEnabled:
-                              session.profile.notificationVibrationEnabled,
-                          messageSoundId:
-                              session.profile.messageNotificationSoundId,
-                          systemSoundId:
-                              session.profile.systemNotificationSoundId,
                           onProfileTab: index == 4,
-                        );
+                        ));
                       });
                     } else if (previous != null) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -529,6 +596,12 @@ class _AppShellState extends State<AppShell> {
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
+        // Why: OS tap may have arrived before onboarding finished painting.
+        if (NotificationLaunch.pending.value != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_consumeNotificationLaunch());
+          });
+        }
 
         return AppNavScope(
           controller: _appNav,

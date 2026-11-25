@@ -1,0 +1,138 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
+import 'package:gudgide/features/notifications/notification_models.dart';
+import 'package:gudgide/services/community_chat_service.dart';
+
+/// Exact destination for an inbox or OS notification tap.
+///
+/// Why: deepLink stays a catalog id; optional room/message ids let Chat focus
+/// one bubble instead of only switching to the Chat tab.
+@immutable
+class NotificationOpenTarget {
+  const NotificationOpenTarget({
+    this.notificationId,
+    this.deepLink,
+    this.roomId,
+    this.messageId,
+  });
+
+  final String? notificationId;
+  final String? deepLink;
+  final String? roomId;
+  final String? messageId;
+
+  bool get hasRoute {
+    final link = deepLink?.trim() ?? '';
+    return link.isNotEmpty;
+  }
+
+  factory NotificationOpenTarget.fromAppNotification(AppNotification item) {
+    return NotificationOpenTarget(
+      notificationId: item.id,
+      deepLink: item.deepLink,
+      roomId: item.targetRoomId,
+      messageId: item.targetMessageId,
+    );
+  }
+}
+
+/// Pending OS / cold-start notification tap. Consumed by [AppShell] once the
+/// member shell is ready (same pattern as [ChatFocus]).
+abstract final class NotificationLaunch {
+  static final ValueNotifier<NotificationOpenTarget?> pending =
+      ValueNotifier<NotificationOpenTarget?>(null);
+
+  static void request(NotificationOpenTarget target) {
+    if (!target.hasRoute &&
+        (target.roomId == null || target.messageId == null)) {
+      return;
+    }
+    pending.value = target;
+  }
+
+  static NotificationOpenTarget? take() {
+    final next = pending.value;
+    pending.value = null;
+    return next;
+  }
+}
+
+/// Compact JSON for `flutter_local_notifications` payloads (size-capped OS).
+String encodeOsNotificationPayload(NotificationOpenTarget target) {
+  final map = <String, String>{};
+  final id = target.notificationId?.trim();
+  final deepLink = target.deepLink?.trim();
+  final roomId = target.roomId?.trim();
+  final messageId = target.messageId?.trim();
+  if (id != null && id.isNotEmpty) map['id'] = id;
+  if (deepLink != null && deepLink.isNotEmpty) map['d'] = deepLink;
+  if (roomId != null && roomId.isNotEmpty) map['r'] = roomId;
+  if (messageId != null && messageId.isNotEmpty) map['m'] = messageId;
+  return jsonEncode(map);
+}
+
+/// Parses an OS payload; returns null when empty or malformed.
+NotificationOpenTarget? decodeOsNotificationPayload(String? raw) {
+  final text = raw?.trim() ?? '';
+  if (text.isEmpty) return null;
+  try {
+    final decoded = jsonDecode(text);
+    if (decoded is! Map) return null;
+    String? pick(String key) {
+      final value = decoded[key]?.toString().trim() ?? '';
+      return value.isEmpty ? null : value;
+    }
+
+    final target = NotificationOpenTarget(
+      notificationId: pick('id'),
+      deepLink: pick('d'),
+      roomId: pick('r'),
+      messageId: pick('m'),
+    );
+    if (!target.hasRoute &&
+        (target.roomId == null || target.messageId == null)) {
+      return null;
+    }
+    return target;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Sets [ChatFocus] when the alert points at a chat message, then opens the
+/// catalog deep link (tab / sheet).
+Future<void> openNotificationDestination(
+  BuildContext context,
+  NotificationOpenTarget target,
+) async {
+  final link = target.deepLink?.trim() ?? '';
+  final roomId = target.roomId?.trim();
+  final messageId = target.messageId?.trim();
+  final opensChat = link.isEmpty || link.startsWith('chat.');
+  if (opensChat && roomId != null && messageId != null) {
+    ChatFocus.pending.value = ChatMessageTarget(
+      roomId: roomId,
+      messageId: messageId,
+    );
+  }
+  if (link.isEmpty) {
+    if (roomId != null && messageId != null) {
+      await openAppNavTarget(context, 'chat.home');
+    }
+    return;
+  }
+  await openAppNavTarget(context, link);
+}
+
+/// Inbox row tap — mark-read is the caller's job.
+Future<void> openAppNotification(
+  BuildContext context,
+  AppNotification item,
+) {
+  return openNotificationDestination(
+    context,
+    NotificationOpenTarget.fromAppNotification(item),
+  );
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
+import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
@@ -25,24 +26,11 @@ class WorkspaceLocalNotifications {
     if (kIsWeb || _ready) return;
     try {
       tz_data.initializeTimeZones();
-      // Why: shared OS init requests alert/sound/badge and wires channels once.
+      // Why: DeviceOsNotifications owns plugin.initialize (tap → exact deep
+      // link). Re-initialising here would wipe that response handler.
       await DeviceOsNotifications.instance.ensureInitialized(
         systemTone: systemTone,
         vibrationEnabled: vibrationEnabled,
-      );
-      const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const ios = DarwinInitializationSettings(
-        requestAlertPermission: true,
-        requestSoundPermission: true,
-        requestBadgePermission: true,
-        defaultPresentAlert: true,
-        defaultPresentSound: true,
-        defaultPresentBadge: true,
-        defaultPresentBanner: true,
-        defaultPresentList: true,
-      );
-      await _plugin.initialize(
-        settings: const InitializationSettings(android: android, iOS: ios),
       );
       await _sounds.ensureChannels(
         messageTone: GudgideNotificationSound.messageDefault,
@@ -106,6 +94,10 @@ class WorkspaceLocalNotifications {
             vibrationEnabled: vibrationEnabled,
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          // Why: tap opens Workspace calendar (not a bare app resume).
+          payload: encodeOsNotificationPayload(
+            const NotificationOpenTarget(deepLink: 'workspace.calendar'),
+          ),
         );
       }
     } catch (e) {

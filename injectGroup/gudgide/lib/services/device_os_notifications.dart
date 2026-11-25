@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
+import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 
 /// Bridges in-app alert bumps to OS notification shade + app icon badge.
@@ -9,7 +10,8 @@ import 'package:gudgide/services/notification_sound_service.dart';
 /// Why: FCM is deferred, but while the process is alive we can still surface
 /// chat/inbox activity as native banners (sound + vibration) and keep the
 /// launcher badge in sync. Workspace deadlines stay on
-/// [WorkspaceLocalNotifications].
+/// [WorkspaceLocalNotifications]. Tapping a banner opens the exact deep link
+/// via [NotificationLaunch] (not only resuming the app).
 class DeviceOsNotifications with WidgetsBindingObserver {
   DeviceOsNotifications({
     FlutterLocalNotificationsPlugin? plugin,
@@ -28,6 +30,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
 
   bool _ready = false;
   bool _observingLifecycle = false;
+  bool _launchDetailsConsumed = false;
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
   int _lastBadge = -1;
   int _messageSeq = 0;
@@ -75,6 +78,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       );
       await _plugin.initialize(
         settings: const InitializationSettings(android: android, iOS: ios),
+        onDidReceiveNotificationResponse: _onNotificationResponse,
       );
       await requestPermissions();
       await _sounds.ensureChannels(
@@ -83,8 +87,32 @@ class DeviceOsNotifications with WidgetsBindingObserver {
         vibrationEnabled: vibrationEnabled,
       );
       _ready = true;
+      await _consumeLaunchDetails();
     } catch (e) {
       debugPrint('device_os_notifications_init: $e');
+    }
+  }
+
+  void _onNotificationResponse(NotificationResponse response) {
+    final target = decodeOsNotificationPayload(response.payload);
+    if (target == null) return;
+    NotificationLaunch.request(target);
+  }
+
+  /// Cold start: OS opened the app from a shade tap before Dart was ready.
+  Future<void> _consumeLaunchDetails() async {
+    if (_launchDetailsConsumed) return;
+    _launchDetailsConsumed = true;
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp != true) return;
+      final target = decodeOsNotificationPayload(
+        details!.notificationResponse?.payload,
+      );
+      if (target == null) return;
+      NotificationLaunch.request(target);
+    } catch (e) {
+      debugPrint('device_os_launch_details_failed: ${e.runtimeType}');
     }
   }
 
@@ -129,6 +157,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     required String? messageSoundId,
     required String? systemSoundId,
     bool onChatTab = false,
+    NotificationOpenTarget? openTarget,
   }) async {
     if (kIsWeb || !notificationsEnabled) {
       await syncBadge(0);
@@ -152,6 +181,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     final shouldPopup = !onChatTab || isBackgrounded;
     if (shouldPopup && unreadCount > 0) {
       _messageSeq = (_messageSeq + 1) % 8000;
+      final target = openTarget ??
+          const NotificationOpenTarget(deepLink: 'chat.home');
       try {
         await _plugin.show(
           id: _messageNotifBase + _messageSeq,
@@ -164,6 +195,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
             vibrationEnabled: vibrationEnabled,
             badgeNumber: badgeTotal,
           ),
+          payload: encodeOsNotificationPayload(target),
         );
       } catch (e) {
         debugPrint('device_os_chat_show_failed: ${e.runtimeType}');
@@ -183,6 +215,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     bool onProfileTab = false,
     String? title,
     String? body,
+    NotificationOpenTarget? openTarget,
   }) async {
     if (kIsWeb || !notificationsEnabled) {
       await syncBadge(0);
@@ -206,6 +239,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     final shouldPopup = !onProfileTab || isBackgrounded;
     if (shouldPopup && unreadCount > 0) {
       _systemSeq = (_systemSeq + 1) % 8000;
+      final target = openTarget ??
+          const NotificationOpenTarget(deepLink: 'profile.notifications');
       try {
         await _plugin.show(
           id: _systemNotifBase + _systemSeq,
@@ -222,6 +257,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
             vibrationEnabled: vibrationEnabled,
             badgeNumber: badgeTotal,
           ),
+          payload: encodeOsNotificationPayload(target),
         );
       } catch (e) {
         debugPrint('device_os_inbox_show_failed: ${e.runtimeType}');

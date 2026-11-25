@@ -4035,8 +4035,10 @@ exports.reactToMessage = onCall(async (request) => {
         result.type === "verified"
           ? "A member marked your reply as Verified. +1 trust point."
           : "A member marked your reply as Helpful. +1 trust point.",
-      deepLink: "profile.player_card",
+      // Why: open the exact message that earned the points, not only Progress Card.
+      deepLink: "chat.home",
       sourceId: `peer_${roomId}_${messageId}_${uid}`,
+      target: { roomId, messageId },
     }).catch((err) =>
       console.warn("notif_reputation_failed", err?.message || String(err))
     );
@@ -4250,8 +4252,9 @@ exports.onChatMessageCreated = onDocumentCreated(
           type: "reputation",
           title: "AI verified your reply",
           body: `Your community answer earned +${delta} trust points.`,
-          deepLink: "profile.player_card",
+          deepLink: "chat.home",
           sourceId: `ai_audit_${roomId}_${messageId}`,
+          target: { roomId, messageId },
         }).catch((err) =>
           console.warn("notif_ai_rep_failed", err?.message || String(err))
         );

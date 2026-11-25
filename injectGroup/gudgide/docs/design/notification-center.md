@@ -20,6 +20,8 @@ Give every signed-in member a durable **in-app inbox** of cross-feature events (
 - **Entry:** Profile hero **top-left** bell (`GudgideIcon.notifications`) + unread badge  
 - **Screen:** pushed `NotificationsScreen` — newest first, mark one / mark all read, empty state  
 - **Deep links:** `deepLink` field uses [`AppNavCatalog`](../../lib/core/app_nav_catalog.dart) ids (e.g. `workspace.rescue`, `journey.home`)  
+- **Exact item:** optional `target: { roomId, messageId }` focuses one chat bubble (reply / reputation). Inbox taps and OS shade taps share `openNotificationDestination` / `NotificationLaunch` so a banner opens the same place — not only the parent tab.  
+
 - **Settings:** two independent switches, both saved to `users/{uid}` on change (a failed save reverts the switch):
   - **In-app notifications** — `notificationsEnabled` gates **new** inbox writes (and Workspace local reminders)
   - **Email notifications** — `emailNotificationsEnabled` (default on; missing field reads as on). Security mail (sign-in codes, password reset, email change) is transactional and ignores it. Marketing-style emitters (today: destination country launch) must check this field before sending to members. Waitlist opt-in emails are consent for that launch notice.

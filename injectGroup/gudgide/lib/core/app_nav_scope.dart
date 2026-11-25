@@ -98,6 +98,15 @@ class AppNavController {
       onSelectTab(entry.tabIndex!);
     }
 
+    // Why: rescue / calendar / day-chat live on the Calendar section — a bare
+    // Workspace tab switch left members on Goals/Notes/Documents.
+    if (targetId == 'workspace.rescue' ||
+        targetId == 'workspace.calendar' ||
+        targetId == 'workspace.home' ||
+        targetId == 'workspace.day_chat') {
+      WorkspaceFocus.request(WorkspaceSection.calendar);
+    }
+
     // Let IndexedStack paint the tab before pushing a secondary route.
     await Future<void>.delayed(Duration.zero);
     if (!shellContext.mounted) return;
