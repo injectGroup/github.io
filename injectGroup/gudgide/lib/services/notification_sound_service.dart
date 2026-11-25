@@ -192,6 +192,15 @@ class NotificationSoundService {
   /// banners, badges, and channel sound overrides.
   Future<bool> openDeviceNotificationSettings() async {
     if (kIsWeb) return false;
+    // Why: use the plugin's cross-platform entry first (Android / iOS / macOS).
+    // Older code only probed Android then iOS, so macOS never opened, and a
+    // falsey platform result skipped a working app-settings fallback too early.
+    try {
+      final opened = await _plugin.openAppNotificationSettings();
+      if (opened == true) return true;
+    } catch (e) {
+      debugPrint('open_notification_settings_failed: ${e.runtimeType}');
+    }
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
@@ -207,6 +216,14 @@ class NotificationSoundService {
       if (openedIos == true) return true;
     } catch (e) {
       debugPrint('open_ios_notification_settings_failed: ${e.runtimeType}');
+    }
+    try {
+      final macos = _plugin.resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin>();
+      final openedMacos = await macos?.openAppNotificationSettings();
+      if (openedMacos == true) return true;
+    } catch (e) {
+      debugPrint('open_macos_notification_settings_failed: ${e.runtimeType}');
     }
     try {
       return await Geolocator.openAppSettings();

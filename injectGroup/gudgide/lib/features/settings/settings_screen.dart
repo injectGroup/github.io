@@ -583,7 +583,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Why: the switch flips at once so it feels instant, but the Functions-side
   /// gate reads Firestore, so a failed save reverts it rather than showing a
-  /// choice that was never stored.
+  /// choice that was never stored. Permission prompts stay best-effort so an OS
+  /// deny does not undo a preference that already saved.
   Future<void> _saveNotificationSwitch(
     bool enabled, {
     required bool previous,
@@ -591,9 +592,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) async {
     apply(enabled);
     try {
-      await AuthService().persistProfile(session);
+      await AuthService().persistNotificationPrefs(session);
       if (enabled && !kIsWeb) {
-        await DeviceOsNotifications.instance.requestPermissions();
+        unawaited(DeviceOsNotifications.instance.requestPermissions());
       }
     } catch (e) {
       debugPrint('settings_notification_save_failed: ${e.runtimeType}');
@@ -613,17 +614,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     AppHaptics.enabled = enabled;
     if (enabled) await AppHaptics.selection();
     try {
-      await AuthService().persistProfile(session);
-      await NotificationSoundService().ensureChannels(
-        messageTone: GudgideNotificationSound.fromId(
-          session.profile.messageNotificationSoundId,
-          fallback: GudgideNotificationSound.messageDefault,
+      await AuthService().persistNotificationPrefs(session);
+      unawaited(
+        NotificationSoundService().ensureChannels(
+          messageTone: GudgideNotificationSound.fromId(
+            session.profile.messageNotificationSoundId,
+            fallback: GudgideNotificationSound.messageDefault,
+          ),
+          systemTone: GudgideNotificationSound.fromId(
+            session.profile.systemNotificationSoundId,
+            fallback: GudgideNotificationSound.systemDefault,
+          ),
+          vibrationEnabled: enabled,
         ),
-        systemTone: GudgideNotificationSound.fromId(
-          session.profile.systemNotificationSoundId,
-          fallback: GudgideNotificationSound.systemDefault,
-        ),
-        vibrationEnabled: enabled,
       );
     } catch (e) {
       debugPrint('settings_vibration_save_failed: ${e.runtimeType}');
@@ -677,17 +680,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       session.setSystemNotificationSoundId(picked.id);
     }
     try {
-      await AuthService().persistProfile(session);
-      await sounds.ensureChannels(
-        messageTone: GudgideNotificationSound.fromId(
-          session.profile.messageNotificationSoundId,
-          fallback: GudgideNotificationSound.messageDefault,
+      await AuthService().persistNotificationPrefs(session);
+      unawaited(
+        sounds.ensureChannels(
+          messageTone: GudgideNotificationSound.fromId(
+            session.profile.messageNotificationSoundId,
+            fallback: GudgideNotificationSound.messageDefault,
+          ),
+          systemTone: GudgideNotificationSound.fromId(
+            session.profile.systemNotificationSoundId,
+            fallback: GudgideNotificationSound.systemDefault,
+          ),
+          vibrationEnabled: session.profile.notificationVibrationEnabled,
         ),
-        systemTone: GudgideNotificationSound.fromId(
-          session.profile.systemNotificationSoundId,
-          fallback: GudgideNotificationSound.systemDefault,
-        ),
-        vibrationEnabled: session.profile.notificationVibrationEnabled,
       );
     } catch (e) {
       debugPrint('settings_sound_save_failed: ${e.runtimeType}');
@@ -709,6 +714,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openDeviceNotificationSettings() async {
+    try {
+      await DeviceOsNotifications.instance.ensureInitialized(
+        messageTone: GudgideNotificationSound.fromId(
+          session.profile.messageNotificationSoundId,
+          fallback: GudgideNotificationSound.messageDefault,
+        ),
+        systemTone: GudgideNotificationSound.fromId(
+          session.profile.systemNotificationSoundId,
+          fallback: GudgideNotificationSound.systemDefault,
+        ),
+        vibrationEnabled: session.profile.notificationVibrationEnabled,
+      );
+    } catch (e) {
+      debugPrint('settings_os_notif_init_failed: ${e.runtimeType}');
+    }
     final sounds = NotificationSoundService();
     final opened = await sounds.openDeviceNotificationSettings();
     await sounds.dispose();

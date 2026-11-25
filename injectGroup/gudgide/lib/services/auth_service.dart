@@ -694,6 +694,93 @@ class AuthService implements AccountAuthClient {
     }, SetOptions(merge: true));
   }
 
+  /// Saves only notification preference fields on `users/{uid}`.
+  ///
+  /// Why: Settings toggles used full [persistProfile], which also rewrites
+  /// identity / contact fields and identityVerification. A rules denial on any
+  /// of those snapped the switch back even when the preference itself was fine.
+  /// A narrow merge avoids that and keeps the live user-doc watch from racing
+  /// unrelated profile stamps into a failed save.
+  Future<void> persistNotificationPrefs(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) {
+      throw StateError('not_signed_in');
+    }
+    final profile = session.profile;
+    _holdNotificationPrefs(session);
+    try {
+      await _db.collection('users').doc(uid).set({
+        'notificationsEnabled': profile.notificationsEnabled,
+        'emailNotificationsEnabled': profile.emailNotificationsEnabled,
+        'notificationVibrationEnabled': profile.notificationVibrationEnabled,
+        'messageNotificationSoundId': profile.messageNotificationSoundId,
+        'systemNotificationSoundId': profile.systemNotificationSoundId,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      _clearNotificationPrefsHold();
+      rethrow;
+    }
+  }
+
+  /// Brief window where live user-doc snapshots must not overwrite in-flight
+  /// Settings notification choices (optimistic UI vs delayed snapshot apply).
+  static DateTime? _notificationPrefsHoldUntil;
+  static SessionState? _notificationPrefsHoldSession;
+  static bool? _heldNotificationsEnabled;
+  static bool? _heldEmailNotificationsEnabled;
+  static bool? _heldNotificationVibrationEnabled;
+  static String? _heldMessageNotificationSoundId;
+  static String? _heldSystemNotificationSoundId;
+
+  void _holdNotificationPrefs(SessionState session) {
+    _notificationPrefsHoldSession = session;
+    _notificationPrefsHoldUntil =
+        DateTime.now().add(const Duration(seconds: 3));
+    _heldNotificationsEnabled = session.profile.notificationsEnabled;
+    _heldEmailNotificationsEnabled = session.profile.emailNotificationsEnabled;
+    _heldNotificationVibrationEnabled =
+        session.profile.notificationVibrationEnabled;
+    _heldMessageNotificationSoundId =
+        session.profile.messageNotificationSoundId;
+    _heldSystemNotificationSoundId =
+        session.profile.systemNotificationSoundId;
+  }
+
+  void _clearNotificationPrefsHold() {
+    _notificationPrefsHoldUntil = null;
+    _notificationPrefsHoldSession = null;
+    _heldNotificationsEnabled = null;
+    _heldEmailNotificationsEnabled = null;
+    _heldNotificationVibrationEnabled = null;
+    _heldMessageNotificationSoundId = null;
+    _heldSystemNotificationSoundId = null;
+  }
+
+  UserProfile _mergeHeldNotificationPrefs(
+    SessionState session,
+    UserProfile loaded,
+  ) {
+    final until = _notificationPrefsHoldUntil;
+    if (until == null || DateTime.now().isAfter(until)) {
+      _clearNotificationPrefsHold();
+      return loaded;
+    }
+    if (!identical(_notificationPrefsHoldSession, session)) return loaded;
+    return loaded.copyWith(
+      notificationsEnabled:
+          _heldNotificationsEnabled ?? loaded.notificationsEnabled,
+      emailNotificationsEnabled:
+          _heldEmailNotificationsEnabled ?? loaded.emailNotificationsEnabled,
+      notificationVibrationEnabled: _heldNotificationVibrationEnabled ??
+          loaded.notificationVibrationEnabled,
+      messageNotificationSoundId:
+          _heldMessageNotificationSoundId ?? loaded.messageNotificationSoundId,
+      systemNotificationSoundId:
+          _heldSystemNotificationSoundId ?? loaded.systemNotificationSoundId,
+    );
+  }
+
   /// Mirrors the server stamp so lock / cooldown UI reacts without a reload.
   void _recordStampsLocally(SessionState session, Set<String> fields) {
     final now = DateTime.now();
@@ -940,6 +1027,9 @@ class AuthService implements AccountAuthClient {
         loaded.profilePhotoUrl.trim().isNotEmpty) {
       loaded = loaded.copyWith(profilePhotoUrl: '');
     }
+    // Why: a delayed snapshot from before Settings saved must not snap the
+    // notification switches / sound picks back while the narrow write is live.
+    loaded = _mergeHeldNotificationPrefs(session, loaded);
     session.applyProfile(loaded);
     // Why: Auth is source of truth for emailVerified after restore.
     if (user.emailVerified && !session.profile.emailVerified) {
