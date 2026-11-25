@@ -787,7 +787,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 id: 'audit',
                 label: 'Audit',
                 icon: GudgideIcon.insights,
-                subtitle: 'PII views',
+                subtitle: 'PII · privileges',
                 builder: (_) => const SingleChildScrollView(
                   child: TeamAuditPanel(),
                 ),
