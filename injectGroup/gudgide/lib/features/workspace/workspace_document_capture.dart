@@ -24,13 +24,31 @@ class WorkspaceDocCaptureResult {
 /// Google-style document capture where the platform allows it.
 ///
 /// Android: ML Kit Document Scanner (edge detect, crop, filters).
-/// Elsewhere: camera / gallery via [ImagePicker]; caller opens refine UI.
+/// Elsewhere (or ML Kit cancel): camera capture; caller opens refine UI.
 abstract final class WorkspaceDocumentCapture {
   static bool get supportsNativeScan =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  static Future<WorkspaceDocCaptureResult?> scanDocument() =>
-      scanDocumentNative();
+  /// True when Scan should appear in the sheet (every platform — native or
+  /// camera → refine).
+  static bool get offersScan => true;
+
+  static Future<WorkspaceDocCaptureResult?> scanDocument() async {
+    if (supportsNativeScan) {
+      final native = await scanDocumentNative();
+      if (native != null) return native;
+    }
+    // Why: iOS / web / cancelled Play Services still need a scan path that
+    // lands in the Drive-style refine editor.
+    final picked = await pickImage(ImageSource.camera);
+    if (picked == null) return null;
+    return WorkspaceDocCaptureResult(
+      bytes: picked.bytes,
+      fileName: picked.fileName,
+      kind: WorkspaceDocCaptureKind.scan,
+      contentType: picked.contentType,
+    );
+  }
 
   static Future<WorkspaceDocCaptureResult?> pickImage(ImageSource source) async {
     final picked = await ImagePicker().pickImage(

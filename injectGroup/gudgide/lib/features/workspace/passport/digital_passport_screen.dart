@@ -63,19 +63,23 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
               ListTile(
                 leading: const Icon(Icons.document_scanner_outlined),
                 title: const Text('Scan document'),
-                enabled: WorkspaceDocumentCapture.supportsNativeScan,
-                onTap: WorkspaceDocumentCapture.supportsNativeScan
-                    ? () => Navigator.pop(ctx, WorkspaceDocCaptureKind.scan)
-                    : null,
+                subtitle: Text(
+                  WorkspaceDocumentCapture.supportsNativeScan
+                      ? 'Google edge detect, then edit crop and filters'
+                      : 'Photo then crop corners, rotate, and filters',
+                ),
+                onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.scan),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_camera_outlined),
                 title: const Text('Take photo'),
+                subtitle: const Text('Then crop, rotate, and filters'),
                 onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.camera),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library_outlined),
                 title: const Text('Choose from gallery'),
+                subtitle: const Text('Then crop, rotate, and filters'),
                 onTap: () =>
                     Navigator.pop(ctx, WorkspaceDocCaptureKind.gallery),
               ),
@@ -105,7 +109,7 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
     final refined = await WorkspaceDocumentRefineScreen.open(
       context,
       bytes: captured.bytes,
-      title: 'Refine passport page',
+      title: 'Edit passport page',
     );
     if (refined == null || !mounted) return;
 

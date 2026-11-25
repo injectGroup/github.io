@@ -26,9 +26,11 @@ void main() {
     expect(AppNavOpen.values, contains(AppNavOpen.notes));
   });
 
-  test('native scan is Android-only; refine covers other platforms', () {
-    // Why: ML Kit Document Scanner is Android-only; capture API must stay safe.
+  test('native scan is Android-only; Scan is offered on every platform', () {
+    // Why: ML Kit Document Scanner is Android-only; other platforms still offer
+    // Scan via camera → Drive-style refine.
     expect(WorkspaceDocumentCapture.supportsNativeScan, isA<bool>());
+    expect(WorkspaceDocumentCapture.offersScan, isTrue);
   });
 }
 

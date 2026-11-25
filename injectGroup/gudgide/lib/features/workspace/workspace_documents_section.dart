@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -254,25 +252,26 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
               'Scan with edge detection when available, or refine a photo.',
             ),
           ),
-          if (WorkspaceDocumentCapture.supportsNativeScan)
-            ListTile(
-              leading: const AppIcon(GudgideIcon.camera, size: 22),
-              title: const Text('Scan document'),
-              subtitle: const Text(
-                'Google edge detect, crop, and filters',
-              ),
-              onTap: () => Navigator.pop(ctx, 'scan'),
+          ListTile(
+            leading: const AppIcon(GudgideIcon.camera, size: 22),
+            title: const Text('Scan document'),
+            subtitle: Text(
+              WorkspaceDocumentCapture.supportsNativeScan
+                  ? 'Google edge detect, then crop, rotate, and filters'
+                  : 'Photo then crop corners, rotate, and filters',
             ),
+            onTap: () => Navigator.pop(ctx, 'scan'),
+          ),
           ListTile(
             leading: const AppIcon(GudgideIcon.camera, size: 22),
             title: const Text('Take photo'),
-            subtitle: const Text('Then trim, rotate, and enhance'),
+            subtitle: const Text('Then crop, rotate, and filters'),
             onTap: () => Navigator.pop(ctx, 'camera'),
           ),
           ListTile(
             leading: const AppIcon(GudgideIcon.image, size: 22),
             title: const Text('Choose from gallery'),
-            subtitle: const Text('Then trim, rotate, and enhance'),
+            subtitle: const Text('Then crop, rotate, and filters'),
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
         ],
@@ -323,10 +322,6 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       WorkspaceDocCaptureResult? captured;
       if (captureKind == 'scan') {
         captured = await WorkspaceDocumentCapture.scanDocument();
-        // Why: if Play Services scan is cancelled, fall back to camera+refine.
-        captured ??= await WorkspaceDocumentCapture.pickImage(
-          ImageSource.camera,
-        );
       } else if (captureKind == 'camera') {
         captured = await WorkspaceDocumentCapture.pickImage(ImageSource.camera);
       } else {
@@ -339,21 +334,19 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         return;
       }
 
-      Uint8List bytes = captured.bytes;
-      var fileName = captured.fileName;
-      // Native scan already refined; camera/gallery open the refine sheet.
-      if (captured.kind != WorkspaceDocCaptureKind.scan && mounted) {
-        setState(() => _uploading = false);
-        final refined = await WorkspaceDocumentRefineScreen.open(
-          context,
-          bytes: bytes,
-          title: 'Refine ${item.title}',
-        );
-        if (refined == null || !mounted) return;
-        bytes = refined;
-        fileName = '${item.id}_refined.png';
-        setState(() => _uploading = true);
-      }
+      // Why: always open Drive-style refine so crop / rotate / filters are
+      // available even after Android ML Kit (member can tap Done quickly).
+      if (!mounted) return;
+      setState(() => _uploading = false);
+      final refined = await WorkspaceDocumentRefineScreen.open(
+        context,
+        bytes: captured.bytes,
+        title: 'Edit ${item.title}',
+      );
+      if (refined == null || !mounted) return;
+      final bytes = refined;
+      final fileName = '${item.id}_refined.png';
+      setState(() => _uploading = true);
 
       await service.uploadDocument(
         item: item,

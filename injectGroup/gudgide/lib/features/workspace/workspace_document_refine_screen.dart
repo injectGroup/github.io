@@ -1,20 +1,18 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/features/workspace/workspace_document_refine_math.dart';
 
-/// Refine a captured document: crop, rotate, optional high-contrast pass.
+/// Refine a captured document: corner crop, rotate, Drive-style filters.
 ///
-/// Why: iOS / web lack ML Kit Document Scanner; this mirrors Google Drive’s
-/// post-capture crop/rotate/filter step without claiming edge AI on those platforms.
+/// Why: Android ML Kit already offers Google’s scan UI; iOS / web / camera /
+/// gallery need the same crop · rotate · filter step before vault upload.
 class WorkspaceDocumentRefineScreen extends StatefulWidget {
   const WorkspaceDocumentRefineScreen({
     super.key,
     required this.bytes,
-    this.title = 'Refine document',
+    this.title = 'Edit scan',
   });
 
   final Uint8List bytes;
@@ -23,7 +21,7 @@ class WorkspaceDocumentRefineScreen extends StatefulWidget {
   static Future<Uint8List?> open(
     BuildContext context, {
     required Uint8List bytes,
-    String title = 'Refine document',
+    String title = 'Edit scan',
   }) {
     return Navigator.of(context).push<Uint8List>(
       MaterialPageRoute(
@@ -44,19 +42,19 @@ class WorkspaceDocumentRefineScreen extends StatefulWidget {
 class _WorkspaceDocumentRefineScreenState
     extends State<WorkspaceDocumentRefineScreen> {
   ui.Image? _image;
+  Uint8List? _previewBytes;
   bool _loading = true;
   bool _saving = false;
+  bool _rotating = false;
   String? _error;
-  int _quarterTurns = 0;
-  bool _highContrast = false;
-
-  /// Normalized crop inset (0–0.45) from each edge — simple edge trim.
-  double _inset = 0.02;
+  DocumentRefineQuad _quad = DocumentRefineQuad.inset();
+  DocumentRefineFilter _filter = DocumentRefineFilter.original;
+  int? _dragCorner;
 
   @override
   void initState() {
     super.initState();
-    _decode();
+    _decode(widget.bytes);
   }
 
   @override
@@ -65,16 +63,23 @@ class _WorkspaceDocumentRefineScreenState
     super.dispose();
   }
 
-  Future<void> _decode() async {
+  Future<void> _decode(Uint8List bytes) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final codec = await ui.instantiateImageCodec(widget.bytes);
+      final codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
       if (!mounted) {
         frame.image.dispose();
         return;
       }
+      _image?.dispose();
       setState(() {
         _image = frame.image;
+        _previewBytes = bytes;
+        _quad = DocumentRefineQuad.inset();
         _loading = false;
       });
     } catch (e) {
@@ -86,180 +91,307 @@ class _WorkspaceDocumentRefineScreenState
     }
   }
 
+  Future<void> _rotate({required bool clockwise}) async {
+    final src = _image;
+    if (src == null || _rotating || _saving) return;
+    setState(() => _rotating = true);
+    try {
+      final rotated = clockwise
+          ? await DocumentRefineMath.rotateImageCw(src)
+          : await DocumentRefineMath.rotateImageCcw(src);
+      final bd = await rotated.toByteData(format: ui.ImageByteFormat.png);
+      if (bd == null) {
+        rotated.dispose();
+        throw StateError('rotate_encode_failed');
+      }
+      final bytes = bd.buffer.asUint8List();
+      if (!mounted) {
+        rotated.dispose();
+        return;
+      }
+      src.dispose();
+      setState(() {
+        _image = rotated;
+        _previewBytes = bytes;
+        _quad = clockwise
+            ? DocumentRefineMath.rotateCw(_quad)
+            : DocumentRefineMath.rotateCcw(_quad);
+        _rotating = false;
+      });
+    } catch (e) {
+      debugPrint('workspace_doc_refine_rotate: $e');
+      if (!mounted) return;
+      setState(() {
+        _rotating = false;
+        _error = 'Could not rotate this image.';
+      });
+    }
+  }
+
   Future<void> _save() async {
     final src = _image;
-    if (src == null) return;
+    if (src == null || _saving) return;
     setState(() => _saving = true);
     try {
-      final turns = _quarterTurns % 4;
-      final rotatedW = turns.isOdd ? src.height : src.width;
-      final rotatedH = turns.isOdd ? src.width : src.height;
-      final outW = math.max(
-        1,
-        rotatedW - (rotatedW * _inset).round().clamp(0, rotatedW ~/ 3) * 2,
+      final out = await DocumentRefineMath.warpToPng(
+        src: src,
+        quad: _quad,
+        filter: _filter,
       );
-      final outH = math.max(
-        1,
-        rotatedH - (rotatedH * _inset).round().clamp(0, rotatedH ~/ 3) * 2,
-      );
-
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder);
-      canvas.translate(outW / 2, outH / 2);
-      canvas.rotate(turns * math.pi / 2);
-      final drawW = turns.isOdd ? outH.toDouble() : outW.toDouble();
-      final drawH = turns.isOdd ? outW.toDouble() : outH.toDouble();
-      // Why: crop insets are applied in original image space before rotation.
-      final origInsetX = (src.width * _inset).round().clamp(0, src.width ~/ 3);
-      final origInsetY =
-          (src.height * _inset).round().clamp(0, src.height ~/ 3);
-      final origSrc = Rect.fromLTWH(
-        origInsetX.toDouble(),
-        origInsetY.toDouble(),
-        (src.width - origInsetX * 2).toDouble(),
-        (src.height - origInsetY * 2).toDouble(),
-      );
-      final paint = Paint()
-        ..filterQuality = FilterQuality.high
-        ..colorFilter = _highContrast
-            ? const ColorFilter.matrix(<double>[
-                1.4, 0, 0, 0, -40,
-                0, 1.4, 0, 0, -40,
-                0, 0, 1.4, 0, -40,
-                0, 0, 0, 1, 0,
-              ])
-            : null;
-      canvas.drawImageRect(
-        src,
-        origSrc,
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: drawW,
-          height: drawH,
-        ),
-        paint,
-      );
-      final picture = recorder.endRecording();
-      final out = await picture.toImage(outW, outH);
-      final bd = await out.toByteData(format: ui.ImageByteFormat.png);
-      out.dispose();
-      picture.dispose();
-      if (bd == null) throw StateError('encode_failed');
       if (!mounted) return;
-      Navigator.of(context).pop(bd.buffer.asUint8List());
+      Navigator.of(context).pop(out);
     } catch (e) {
       debugPrint('workspace_doc_refine: $e');
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Could not save the refined image.';
+        _error = 'Could not save the edited scan.';
       });
     }
+  }
+
+  String _filterLabel(DocumentRefineFilter f) {
+    return switch (f) {
+      DocumentRefineFilter.original => 'Original',
+      DocumentRefineFilter.auto => 'Auto',
+      DocumentRefineFilter.grayscale => 'Grayscale',
+      DocumentRefineFilter.blackAndWhite => 'B&W',
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final busy = _saving || _rotating || _loading;
     return Scaffold(
+      backgroundColor: Colors.black,
       appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
         title: Text(widget.title),
         actions: [
           TextButton(
-            onPressed: _saving || _image == null ? null : _save,
+            onPressed: busy || _image == null ? null : _save,
             child: _saving
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
-                : const Text('Use photo'),
+                : const Text('Done'),
           ),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text(_error!))
+          : _error != null && _image == null
+              ? Center(
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                )
               : Column(
                   children: [
-                    Expanded(
-                      child: ColoredBox(
-                        color: scheme.surfaceContainerHighest,
-                        child: Center(
-                            child: RotatedBox(
-                            quarterTurns: _quarterTurns,
-                            child: Padding(
-                              padding: EdgeInsets.all(
-                                24 + (_inset * 80),
-                              ),
-                              child: _highContrast
-                                  ? ColorFiltered(
-                                      colorFilter: const ColorFilter.matrix(
-                                        <double>[
-                                          1.4, 0, 0, 0, -40,
-                                          0, 1.4, 0, 0, -40,
-                                          0, 0, 1.4, 0, -40,
-                                          0, 0, 0, 1, 0,
-                                        ],
-                                      ),
-                                      child: Image.memory(
-                                        widget.bytes,
-                                        fit: BoxFit.contain,
-                                      ),
-                                    )
-                                  : Image.memory(
-                                      widget.bytes,
-                                      fit: BoxFit.contain,
-                                    ),
-                            ),
+                    if (_error != null)
+                      MaterialBanner(
+                        content: Text(_error!),
+                        actions: [
+                          TextButton(
+                            onPressed: () => setState(() => _error = null),
+                            child: const Text('OK'),
                           ),
-                        ),
+                        ],
+                      ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final img = _image;
+                          final viewport = Size(
+                            constraints.maxWidth,
+                            constraints.maxHeight,
+                          );
+                          final fitted = img == null
+                              ? Rect.zero
+                              : DocumentRefineMath.containRect(
+                                  Size(
+                                    img.width.toDouble(),
+                                    img.height.toDouble(),
+                                  ),
+                                  viewport,
+                                );
+                          final matrix =
+                              DocumentRefineMath.colorMatrix(_filter);
+                          Widget image = _previewBytes == null
+                              ? const SizedBox.shrink()
+                              : Image.memory(
+                                  _previewBytes!,
+                                  fit: BoxFit.contain,
+                                  width: fitted.width,
+                                  height: fitted.height,
+                                  gaplessPlayback: true,
+                                );
+                          if (matrix != null) {
+                            image = ColorFiltered(
+                              colorFilter: ColorFilter.matrix(matrix),
+                              child: image,
+                            );
+                          }
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanStart: (d) {
+                              final hit = DocumentRefineMath.hitTestCorner(
+                                local: d.localPosition,
+                                quad: _quad,
+                                fitted: fitted,
+                              );
+                              setState(() => _dragCorner = hit);
+                            },
+                            onPanUpdate: (d) {
+                              final i = _dragCorner;
+                              if (i == null) return;
+                              final norm = DocumentRefineMath.displayToNorm(
+                                d.localPosition,
+                                fitted,
+                              );
+                              final next = DocumentRefineMath.clampCorner(
+                                index: i,
+                                raw: norm,
+                                current: _quad,
+                              );
+                              setState(
+                                () => _quad = _quad.withCorner(i, next),
+                              );
+                            },
+                            onPanEnd: (_) => setState(() => _dragCorner = null),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ColoredBox(
+                                  color: scheme.surfaceContainerHighest
+                                      .withValues(alpha: 0.2),
+                                ),
+                                Positioned.fromRect(
+                                  rect: fitted,
+                                  child: image,
+                                ),
+                                CustomPaint(
+                                  painter: _DocumentCropOverlayPainter(
+                                    quad: _quad,
+                                    fitted: fitted,
+                                    accent: scheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
                     SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      top: false,
+                      child: Container(
+                        color: const Color(0xFF121212),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Trim edges',
-                              style: Theme.of(context).textTheme.labelLarge,
+                              'Drag the corners to crop · rotate · pick a filter',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: Colors.white70),
                             ),
-                            Slider(
-                              value: _inset,
-                              min: 0,
-                              max: 0.2,
-                              label: '${(_inset * 100).round()}%',
-                              onChanged: (v) => setState(() => _inset = v),
+                            const SizedBox(height: 10),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final f in DocumentRefineFilter.values)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        label: Text(_filterLabel(f)),
+                                        selected: _filter == f,
+                                        onSelected: busy
+                                            ? null
+                                            : (_) =>
+                                                setState(() => _filter = f),
+                                        selectedColor: scheme.primaryContainer,
+                                        labelStyle: TextStyle(
+                                          color: _filter == f
+                                              ? scheme.onPrimaryContainer
+                                              : Colors.white,
+                                        ),
+                                        backgroundColor:
+                                            Colors.white.withValues(alpha: 0.08),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
+                            const SizedBox(height: 10),
+                            Row(
                               children: [
-                                OutlinedButton.icon(
-                                  onPressed: () => setState(
-                                    () => _quarterTurns = (_quarterTurns + 1) % 4,
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _rotate(clockwise: false),
+                                    icon: const Icon(
+                                      Icons.rotate_left,
+                                      color: Colors.white,
+                                    ),
+                                    label: const Text('Rotate left'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      side: BorderSide(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  icon: const AppIcon(GudgideIcon.refresh, size: 18),
-                                  label: const Text('Rotate'),
                                 ),
-                                FilterChip(
-                                  label: const Text('High contrast'),
-                                  selected: _highContrast,
-                                  onSelected: (v) =>
-                                      setState(() => _highContrast = v),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _rotate(clockwise: true),
+                                    icon: const Icon(
+                                      Icons.rotate_right,
+                                      color: Colors.white,
+                                    ),
+                                    label: const Text('Rotate right'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      side: BorderSide(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              'On Android, Scan document uses Google’s edge detection. '
-                              'Here you can trim, rotate, and boost contrast before saving.',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => setState(
+                                        () => _quad = DocumentRefineQuad.inset(),
+                                      ),
+                              child: const Text(
+                                'Reset crop',
+                                style: TextStyle(color: Colors.white70),
+                              ),
                             ),
                           ],
                         ),
@@ -268,5 +400,62 @@ class _WorkspaceDocumentRefineScreenState
                   ],
                 ),
     );
+  }
+}
+
+class _DocumentCropOverlayPainter extends CustomPainter {
+  _DocumentCropOverlayPainter({
+    required this.quad,
+    required this.fitted,
+    required this.accent,
+  });
+
+  final DocumentRefineQuad quad;
+  final Rect fitted;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (fitted == Rect.zero) return;
+    final points = [
+      for (final c in quad.corners)
+        DocumentRefineMath.normToDisplay(c, fitted),
+    ];
+    final path = Path()..addPolygon(points, true);
+
+    // Dim outside the crop polygon.
+    final dim = Path()
+      ..addRect(Offset.zero & size)
+      ..addPath(path, Offset.zero)
+      ..fillType = PathFillType.evenOdd;
+    canvas.drawPath(
+      dim,
+      Paint()..color = Colors.black.withValues(alpha: 0.55),
+    );
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    final handleFill = Paint()..color = Colors.white;
+    final handleStroke = Paint()
+      ..color = accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (final p in points) {
+      canvas.drawCircle(p, 11, handleFill);
+      canvas.drawCircle(p, 11, handleStroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DocumentCropOverlayPainter oldDelegate) {
+    return oldDelegate.quad != quad ||
+        oldDelegate.fitted != fitted ||
+        oldDelegate.accent != accent;
   }
 }
