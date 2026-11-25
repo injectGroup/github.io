@@ -56,9 +56,10 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 4. Primary strip — **Add document** · **Check names and dates** (Plus)
 5. Segment bar — All / Shared / Student / Work / Travel (pathway-driven; only applicable segments)
 6. Passport strip on **All** and **Travel** (single Add → any country → upload; delete supported) — see [`digital-passports.md`](./digital-passports.md)
-7. Checklist body — scaffold titles + **full-bleed rows** (Journey Stages exception style); per-row Add for catalog items
-8. Top **Add other** — custom labelled paper + category (Shared/Student/Work/Travel); tall near-full-height sheet
-9. `AppSectionCard` only for consistency-check results and optional help
+7. Licences strip on **All**, **Travel**, and **Shared**; National IDs strip on **All** and **Shared** — see [`digital-id-cards.md`](./digital-id-cards.md)
+8. Checklist body — scaffold titles + **full-bleed rows** (Journey Stages exception style); per-row Add for catalog items
+9. Top **Add other** — custom labelled paper + category (Shared/Student/Work/Travel); tall near-full-height sheet
+10. `AppSectionCard` only for consistency-check results and optional help
 
 ### Document segments (views over one vault)
 
@@ -75,6 +76,8 @@ Default segment = Student or Work when that is the member’s pathway; else Shar
 A passport may appear under Student, Work, and Travel via **tags** — never duplicate uploads.
 
 **Digital passport books (Travel):** UK and Nigeria booklet experiences (passport-shaped strip, Pages + Flip book, sample → upload) are specified in [`digital-passports.md`](./digital-passports.md). Full-book pages live under `users/{uid}/digitalPassports` — separate from the Profile bio identity tile.
+
+**Digital ID cards (licences + national IDs):** Card-shaped strips (front/back sample → upload, Pages + card flip; NINO is one page) are specified in [`digital-id-cards.md`](./digital-id-cards.md). Copies live under `users/{uid}/digitalLicences` and `users/{uid}/digitalNationalIds` — separate from Profile UK ID / NIN verification tiles.
 
 ### Profile identity link
 

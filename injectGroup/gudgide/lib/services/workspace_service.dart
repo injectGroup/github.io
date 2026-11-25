@@ -6,6 +6,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/workspace/id_cards/digital_id_card_models.dart';
+import 'package:gudgide/features/workspace/id_cards/digital_licence_models.dart';
+import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_goal_models.dart';
@@ -47,6 +50,12 @@ class WorkspaceService {
 
   CollectionReference<Map<String, dynamic>> _passportsCol(String uid) =>
       _db.collection('users').doc(uid).collection('digitalPassports');
+
+  CollectionReference<Map<String, dynamic>> _licencesCol(String uid) =>
+      _db.collection('users').doc(uid).collection('digitalLicences');
+
+  CollectionReference<Map<String, dynamic>> _nationalIdsCol(String uid) =>
+      _db.collection('users').doc(uid).collection('digitalNationalIds');
 
   DocumentReference<Map<String, dynamic>> _metaRef(String uid) => _db
       .collection('users')
@@ -905,6 +914,202 @@ class WorkspaceService {
     );
     // Why: local:// is not network-viewable — still record so progress counts
     // in debug; UI falls back to sample when hasUpload is false.
+    book = book.copyWith(pages: pages, updatedAt: DateTime.now().toUtc());
+    await ref.set(book.toFirestore(), SetOptions(merge: true));
+    return book;
+  }
+
+  // --- Digital driving licences ---------------------------------------
+
+  Stream<List<DigitalLicenceBook>> watchLicences() {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const []);
+    return _licencesCol(uid).snapshots().map((snap) {
+      final books = snap.docs
+          .map((d) => DigitalLicenceBook.fromFirestore(d.id, d.data()))
+          .toList();
+      books.sort((a, b) {
+        final byCountry = a.country.iso.compareTo(b.country.iso);
+        if (byCountry != 0) return byCountry;
+        return (a.createdAt ?? DateTime(0))
+            .compareTo(b.createdAt ?? DateTime(0));
+      });
+      return books;
+    });
+  }
+
+  Stream<DigitalLicenceBook?> watchLicence(String licenceId) {
+    final uid = _uid;
+    if (uid == null) return Stream.value(null);
+    return _licencesCol(uid).doc(licenceId).snapshots().map((snap) {
+      if (!snap.exists || snap.data() == null) return null;
+      return DigitalLicenceBook.fromFirestore(snap.id, snap.data()!);
+    });
+  }
+
+  Future<DigitalLicenceBook> createLicence({
+    required DigitalIdCountry country,
+    String label = '',
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final id = _uuid.v4();
+    final book = DigitalLicenceTemplates.newSampleBook(
+      id: id,
+      country: country,
+      label: label,
+    );
+    await _licencesCol(uid).doc(id).set(book.toFirestore());
+    return book;
+  }
+
+  Future<void> deleteLicence(String licenceId) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final id = licenceId.trim();
+    if (id.isEmpty) throw StateError('licence_id_required');
+    await _licencesCol(uid).doc(id).delete();
+  }
+
+  Future<DigitalLicenceBook> uploadLicencePage({
+    required String licenceId,
+    required int pageIndex,
+    required List<int> bytes,
+    required String fileName,
+    required String contentType,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final ref = _licencesCol(uid).doc(licenceId);
+    final snap = await ref.get();
+    if (!snap.exists || snap.data() == null) {
+      throw StateError('licence_not_found');
+    }
+    var book = DigitalLicenceBook.fromFirestore(snap.id, snap.data()!);
+    final pages = List<DigitalIdPage>.from(book.pages);
+    final i = pages.indexWhere((p) => p.index == pageIndex);
+    if (i < 0) throw StateError('page_not_found');
+
+    String downloadUrl;
+    String? storagePath;
+    if (kDebugMode && uid.startsWith('local')) {
+      downloadUrl = 'local://digitalLicences/$licenceId/$fileName';
+      storagePath = downloadUrl;
+    } else {
+      downloadUrl = await IdentityUploadService().uploadIdentityImage(
+        bytes: Uint8List.fromList(bytes),
+        label: 'digitalLicence_${licenceId}_p$pageIndex',
+        contentType: contentType,
+      );
+      storagePath =
+          'users/$uid/identity/digitalLicence_${licenceId}_p$pageIndex';
+    }
+
+    pages[i] = pages[i].copyWith(
+      downloadUrl: downloadUrl,
+      storagePath: storagePath,
+      contentType: contentType,
+      updatedAt: DateTime.now().toUtc(),
+    );
+    book = book.copyWith(pages: pages, updatedAt: DateTime.now().toUtc());
+    await ref.set(book.toFirestore(), SetOptions(merge: true));
+    return book;
+  }
+
+  // --- Digital national IDs (NIN / ID card / NINO) ---------------------
+
+  Stream<List<DigitalNationalIdBook>> watchNationalIds() {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const []);
+    return _nationalIdsCol(uid).snapshots().map((snap) {
+      final books = snap.docs
+          .map((d) => DigitalNationalIdBook.fromFirestore(d.id, d.data()))
+          .toList();
+      books.sort((a, b) {
+        final byKind = a.kind.name.compareTo(b.kind.name);
+        if (byKind != 0) return byKind;
+        return (a.createdAt ?? DateTime(0))
+            .compareTo(b.createdAt ?? DateTime(0));
+      });
+      return books;
+    });
+  }
+
+  Stream<DigitalNationalIdBook?> watchNationalId(String nationalIdId) {
+    final uid = _uid;
+    if (uid == null) return Stream.value(null);
+    return _nationalIdsCol(uid).doc(nationalIdId).snapshots().map((snap) {
+      if (!snap.exists || snap.data() == null) return null;
+      return DigitalNationalIdBook.fromFirestore(snap.id, snap.data()!);
+    });
+  }
+
+  Future<DigitalNationalIdBook> createNationalId({
+    required DigitalNationalIdKind kind,
+    DigitalIdCountry? country,
+    String label = '',
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final id = _uuid.v4();
+    final book = DigitalNationalIdTemplates.newSampleBook(
+      id: id,
+      kind: kind,
+      country: country,
+      label: label,
+    );
+    await _nationalIdsCol(uid).doc(id).set(book.toFirestore());
+    return book;
+  }
+
+  Future<void> deleteNationalId(String nationalIdId) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final id = nationalIdId.trim();
+    if (id.isEmpty) throw StateError('national_id_required');
+    await _nationalIdsCol(uid).doc(id).delete();
+  }
+
+  Future<DigitalNationalIdBook> uploadNationalIdPage({
+    required String nationalIdId,
+    required int pageIndex,
+    required List<int> bytes,
+    required String fileName,
+    required String contentType,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final ref = _nationalIdsCol(uid).doc(nationalIdId);
+    final snap = await ref.get();
+    if (!snap.exists || snap.data() == null) {
+      throw StateError('national_id_not_found');
+    }
+    var book = DigitalNationalIdBook.fromFirestore(snap.id, snap.data()!);
+    final pages = List<DigitalIdPage>.from(book.pages);
+    final i = pages.indexWhere((p) => p.index == pageIndex);
+    if (i < 0) throw StateError('page_not_found');
+
+    String downloadUrl;
+    String? storagePath;
+    if (kDebugMode && uid.startsWith('local')) {
+      downloadUrl = 'local://digitalNationalIds/$nationalIdId/$fileName';
+      storagePath = downloadUrl;
+    } else {
+      downloadUrl = await IdentityUploadService().uploadIdentityImage(
+        bytes: Uint8List.fromList(bytes),
+        label: 'digitalNationalId_${nationalIdId}_p$pageIndex',
+        contentType: contentType,
+      );
+      storagePath =
+          'users/$uid/identity/digitalNationalId_${nationalIdId}_p$pageIndex';
+    }
+
+    pages[i] = pages[i].copyWith(
+      downloadUrl: downloadUrl,
+      storagePath: storagePath,
+      contentType: contentType,
+      updatedAt: DateTime.now().toUtc(),
+    );
     book = book.copyWith(pages: pages, updatedAt: DateTime.now().toUtc());
     await ref.set(book.toFirestore(), SetOptions(merge: true));
     return book;

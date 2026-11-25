@@ -9,6 +9,8 @@ import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/workspace/id_cards/digital_licence_strip.dart';
+import 'package:gudgide/features/workspace/id_cards/digital_national_id_strip.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
@@ -657,6 +659,17 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                     _segment == WorkspaceDocSection.travel) ...[
                   const SizedBox(height: 8),
                   DigitalPassportStrip(service: service),
+                ],
+                if (_segment == WorkspaceDocSection.all ||
+                    _segment == WorkspaceDocSection.travel ||
+                    _segment == WorkspaceDocSection.shared) ...[
+                  const SizedBox(height: 4),
+                  DigitalLicenceStrip(service: service),
+                ],
+                if (_segment == WorkspaceDocSection.all ||
+                    _segment == WorkspaceDocSection.shared) ...[
+                  const SizedBox(height: 4),
+                  DigitalNationalIdStrip(service: service),
                 ],
                 if (_checkResult != null) ...[
                   const SizedBox(height: 8),

@@ -305,6 +305,16 @@ service cloud.firestore {
         allow read, write: if signedIn() && uid() == userId;
       }
 
+      // Digital driving licences — owner CRUD; page bytes via upload callable / Storage.
+      match /digitalLicences/{licenceId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
+      // Digital national IDs (NIN / ID card / NINO) — owner CRUD.
+      match /digitalNationalIds/{nationalIdId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
       // AI-proposed Workspace mutations awaiting Confirm — Functions write only.
       match /workspacePending/{actionId} {
         allow read: if signedIn() && uid() == userId;
