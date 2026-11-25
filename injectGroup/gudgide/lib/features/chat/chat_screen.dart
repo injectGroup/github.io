@@ -2615,8 +2615,12 @@ class _ChatUnreadPill extends StatelessWidget {
   }
 }
 
-/// Tappable room title → sheet listing Lounge + Journey rooms with unread pills.
-class _RoomPickerBar extends StatelessWidget {
+/// Tappable room title → anchored dropdown (Lounge + Journey) with unread pills.
+///
+/// Why: the control looks like a dropdown; a bottom sheet opened from the
+/// screen edge and broke that affordance. OverlayPortal pins the menu under
+/// the trigger.
+class _RoomPickerBar extends StatefulWidget {
   const _RoomPickerBar({
     required this.rooms,
     required this.selectedId,
@@ -2637,141 +2641,227 @@ class _RoomPickerBar extends StatelessWidget {
   final Map<String, int> unreadByRoom;
   final ValueChanged<String> onSelect;
 
+  @override
+  State<_RoomPickerBar> createState() => _RoomPickerBarState();
+}
+
+class _RoomPickerBarState extends State<_RoomPickerBar> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+  double _triggerWidth = 280;
+
   ChatRoomInfo? get _selected {
-    final want = selectedId ?? homeRoomId;
-    for (final r in rooms) {
+    final want = widget.selectedId ?? widget.homeRoomId;
+    for (final r in widget.rooms) {
       if (r.id == want) return r;
     }
-    for (final r in rooms) {
-      if (r.id == homeRoomId) return r;
+    for (final r in widget.rooms) {
+      if (r.id == widget.homeRoomId) return r;
     }
     return null;
   }
 
-  int _unreadFor(String roomId) => unreadByRoom[roomId] ?? 0;
+  int _unreadFor(String roomId) => widget.unreadByRoom[roomId] ?? 0;
 
   int get _headerUnreadTotal {
     var total = 0;
-    for (final count in unreadByRoom.values) {
+    for (final count in widget.unreadByRoom.values) {
       total += count;
     }
     return total > 99 ? 99 : total;
   }
 
-  Future<void> _openPicker(BuildContext context) async {
-    final loungeRooms = rooms.where((r) => r.isLounge).toList();
-    final journeyRooms = rooms.where((r) => r.isJourney).toList();
-    final chosen = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        Widget sectionHeader(String title, {required int sectionUnread}) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(title, style: Theme.of(ctx).textTheme.titleSmall),
-                ),
-                if (sectionUnread > 0)
-                  _ChatUnreadPill(count: sectionUnread, compact: true),
-              ],
-            ),
-          );
-        }
+  void _toggle() {
+    if (widget.rooms.isEmpty) return;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      _triggerWidth = box.size.width;
+    }
+    if (_portal.isShowing) {
+      _portal.hide();
+    } else {
+      _portal.show();
+    }
+    setState(() {});
+  }
 
-        Widget roomTile(ChatRoomInfo r) {
-          final subtitle = r.isLounge
-              ? 'Peer community · Free'
-              : r.educationOnly
-              ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
-              : 'Stages ${r.stageMin}–${r.stageMax}';
-          final unread = _unreadFor(r.id);
-          final access = roomAccessBadge(
-            roomAccessForStage(
-              userStage: userStage,
-              room: r,
-              isPlus: isPlus,
-            ),
-          );
-          return ListTile(
-            title: Text(r.title),
-            subtitle: Text(subtitle),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  access,
-                  style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
-                        color: Theme.of(ctx).colorScheme.primary,
-                      ),
+  void _close() {
+    if (!_portal.isShowing) return;
+    _portal.hide();
+    setState(() {});
+  }
+
+  void _pick(String id) {
+    _close();
+    widget.onSelect(id);
+  }
+
+  int _sectionUnread(Iterable<ChatRoomInfo> list) {
+    var total = 0;
+    for (final r in list) {
+      total += _unreadFor(r.id);
+    }
+    return total > 99 ? 99 : total;
+  }
+
+  Widget _sectionHeader(BuildContext context, String title, {required int sectionUnread}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title, style: Theme.of(context).textTheme.labelLarge),
+          ),
+          if (sectionUnread > 0)
+            _ChatUnreadPill(count: sectionUnread, compact: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _roomTile(BuildContext context, ChatRoomInfo r) {
+    final selectedId = widget.selectedId ?? widget.homeRoomId;
+    final selected = r.id == selectedId;
+    final subtitle = r.isLounge
+        ? 'Peer community · Free'
+        : r.educationOnly
+            ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
+            : 'Stages ${r.stageMin}–${r.stageMax}';
+    final unread = _unreadFor(r.id);
+    final access = roomAccessBadge(
+      roomAccessForStage(
+        userStage: widget.userStage,
+        room: r,
+        isPlus: widget.isPlus,
+      ),
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected
+          ? scheme.primaryContainer.withValues(alpha: 0.45)
+          : Colors.transparent,
+      child: InkWell(
+        onTap: () => _pick(r.id),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      r.title,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
                 ),
-                if (unread > 0) ...[
-                  const SizedBox(width: 10),
-                  _ChatUnreadPill(count: unread),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    access,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  if (unread > 0) ...[
+                    const SizedBox(height: 6),
+                    _ChatUnreadPill(count: unread, compact: true),
+                  ],
                 ],
-              ],
-            ),
-            selected: r.id == (selectedId ?? homeRoomId),
-            onTap: () => Navigator.pop(ctx, r.id),
-          );
-        }
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-        int sectionUnread(Iterable<ChatRoomInfo> list) {
-          var total = 0;
-          for (final r in list) {
-            total += _unreadFor(r.id);
-          }
-          return total > 99 ? 99 : total;
-        }
+  Widget _menu(BuildContext context) {
+    final loungeRooms = widget.rooms.where((r) => r.isLounge).toList();
+    final journeyRooms = widget.rooms.where((r) => r.isJourney).toList();
+    final scheme = Theme.of(context).colorScheme;
+    final media = MediaQuery.sizeOf(context);
+    final maxHeight = (media.height * 0.48).clamp(220.0, 420.0);
+    final width = _triggerWidth.clamp(240.0, media.width - 24);
 
-        return SafeArea(
+    return Material(
+      elevation: 10,
+      shadowColor: scheme.shadow.withValues(alpha: 0.35),
+      color: scheme.surface,
+      surfaceTintColor: scheme.surfaceTint,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width, maxHeight: maxHeight),
+        child: SizedBox(
+          width: width,
           child: ListView(
+            padding: const EdgeInsets.only(bottom: 8),
             shrinkWrap: true,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 8, 4),
+                padding: const EdgeInsets.fromLTRB(12, 12, 8, 4),
                 child: Row(
                   children: [
-                    IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const AppIcon(GudgideIcon.close),
-                    ),
                     Expanded(
                       child: Text(
                         'Chat rooms',
-                        style: Theme.of(ctx).textTheme.titleMedium,
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
                     if (_headerUnreadTotal > 0)
                       Padding(
-                        padding: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.only(right: 4),
                         child: _ChatUnreadPill(count: _headerUnreadTotal),
                       ),
+                    IconButton(
+                      tooltip: 'Close',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _close,
+                      icon: const AppIcon(GudgideIcon.close, size: 18),
+                    ),
                   ],
                 ),
               ),
               if (loungeRooms.isNotEmpty) ...[
-                sectionHeader(
+                _sectionHeader(
+                  context,
                   'Community Lounge',
-                  sectionUnread: sectionUnread(loungeRooms),
+                  sectionUnread: _sectionUnread(loungeRooms),
                 ),
-                for (final r in loungeRooms) roomTile(r),
+                for (final r in loungeRooms) _roomTile(context, r),
               ],
               if (journeyRooms.isNotEmpty) ...[
-                sectionHeader(
-                  isPlus ? 'Journey chat rooms' : 'Journey chat rooms (Plus)',
-                  sectionUnread: sectionUnread(journeyRooms),
+                _sectionHeader(
+                  context,
+                  widget.isPlus
+                      ? 'Journey chat rooms'
+                      : 'Journey chat rooms (Plus)',
+                  sectionUnread: _sectionUnread(journeyRooms),
                 ),
-                for (final r in journeyRooms) roomTile(r),
+                for (final r in journeyRooms) _roomTile(context, r),
               ],
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
-    if (chosen != null) onSelect(chosen);
   }
 
   @override
@@ -2780,51 +2870,92 @@ class _RoomPickerBar extends StatelessWidget {
     final access = selected == null
         ? null
         : roomAccessForStage(
-            userStage: userStage,
+            userStage: widget.userStage,
             room: selected,
-            isPlus: isPlus,
+            isPlus: widget.isPlus,
           );
     final headerUnread = _headerUnreadTotal;
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest
-          .withValues(alpha: 0.55),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: rooms.isEmpty ? null : () => _openPicker(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
+    final open = _portal.isShowing;
+
+    return CompositedTransformTarget(
+      link: _link,
+      child: OverlayPortal(
+        controller: _portal,
+        overlayChildBuilder: (context) {
+          return Stack(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      selected?.title ?? 'Select a room',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    if (access != null)
-                      Text(
-                        roomAccessBadge(access),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
+              // Why: dismiss on outside tap without stealing the trigger hit.
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _close,
+                  child: const ColoredBox(color: Color(0x00000000)),
                 ),
               ),
-              if (headerUnread > 0) ...[
-                _ChatUnreadPill(count: headerUnread, compact: true),
-                const SizedBox(width: 8),
-              ],
-              AppIcon(
-                GudgideIcon.expand,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              CompositedTransformFollower(
+                link: _link,
+                showWhenUnlinked: false,
+                targetAnchor: Alignment.bottomLeft,
+                followerAnchor: Alignment.topLeft,
+                offset: const Offset(0, 6),
+                child: _menu(context),
               ),
             ],
+          );
+        },
+        child: Material(
+          color: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest
+              .withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: widget.rooms.isEmpty ? null : _toggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selected?.title ?? 'Select a room',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        if (access != null)
+                          Text(
+                            roomAccessBadge(access),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (headerUnread > 0) ...[
+                    _ChatUnreadPill(count: headerUnread, compact: true),
+                    const SizedBox(width: 8),
+                  ],
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: AppIcon(
+                      GudgideIcon.expand,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
