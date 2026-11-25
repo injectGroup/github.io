@@ -168,6 +168,12 @@ class _WorkspaceDocumentRefineScreenState
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+        ),
         title: Text(widget.title),
         actions: [
           TextButton(
@@ -181,7 +187,10 @@ class _WorkspaceDocumentRefineScreenState
                       color: Colors.white,
                     ),
                   )
-                : const Text('Done'),
+                : const Text(
+                    'Done',
+                    style: TextStyle(color: Colors.white),
+                  ),
           ),
         ],
       ),
@@ -315,21 +324,29 @@ class _WorkspaceDocumentRefineScreenState
                                   for (final f in DocumentRefineFilter.values)
                                     Padding(
                                       padding: const EdgeInsets.only(right: 8),
-                                      child: ChoiceChip(
+                                      child: FilterChip(
                                         label: Text(_filterLabel(f)),
                                         selected: _filter == f,
+                                        showCheckmark: false,
                                         onSelected: busy
                                             ? null
                                             : (_) =>
                                                 setState(() => _filter = f),
-                                        selectedColor: scheme.primaryContainer,
+                                        // Why: unselected ChoiceChip labels were
+                                        // invisible on the dark bar until selected.
+                                        selectedColor: scheme.primary,
+                                        backgroundColor: const Color(0xFF2A2A2A),
+                                        side: BorderSide(
+                                          color: _filter == f
+                                              ? scheme.primary
+                                              : Colors.white54,
+                                        ),
                                         labelStyle: TextStyle(
                                           color: _filter == f
-                                              ? scheme.onPrimaryContainer
+                                              ? scheme.onPrimary
                                               : Colors.white,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                        backgroundColor:
-                                            Colors.white.withValues(alpha: 0.08),
                                       ),
                                     ),
                                 ],

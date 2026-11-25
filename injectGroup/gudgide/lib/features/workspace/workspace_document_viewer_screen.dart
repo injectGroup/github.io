@@ -8,13 +8,14 @@ import 'package:gudgide/widgets/top_notice.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 
-/// Full-screen document viewer with share and replace.
+/// Full-screen document viewer with share, replace, and optional rename.
 class WorkspaceDocumentViewerScreen extends StatefulWidget {
   const WorkspaceDocumentViewerScreen({
     super.key,
     required this.title,
     required this.imageUrl,
     this.onReplace,
+    this.onRename,
     this.subtitle,
   });
 
@@ -23,21 +24,27 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
   final String? subtitle;
   final VoidCallback? onReplace;
 
+  /// Persist a new display title; return the saved string or null if cancelled.
+  final Future<String?> Function(String currentTitle)? onRename;
+
   static Future<void> open(
     BuildContext context, {
     required String title,
     required String imageUrl,
     String? subtitle,
     VoidCallback? onReplace,
+    Future<String?> Function(String currentTitle)? onRename,
   }) {
+    // Why: not fullscreenDialog so the leading back affordance is a chevron
+    // and iOS edge-swipe can pop (InteractiveViewer still handles pinch-zoom).
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
-        fullscreenDialog: true,
         builder: (_) => WorkspaceDocumentViewerScreen(
           title: title,
           imageUrl: imageUrl,
           subtitle: subtitle,
           onReplace: onReplace,
+          onRename: onRename,
         ),
       ),
     );
@@ -69,6 +76,13 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
 class _WorkspaceDocumentViewerScreenState
     extends State<WorkspaceDocumentViewerScreen> {
   bool _sharing = false;
+  late String _title;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = widget.title;
+  }
 
   Future<void> _share() async {
     if (_sharing) return;
@@ -80,8 +94,8 @@ class _WorkspaceDocumentViewerScreenState
         await SharePlus.instance.share(
           ShareParams(
             uri: Uri.tryParse(url),
-            text: '${widget.title}\n$url',
-            subject: widget.title,
+            text: '$_title\n$url',
+            subject: _title,
           ),
         );
       } else {
@@ -89,8 +103,7 @@ class _WorkspaceDocumentViewerScreenState
         if (res.statusCode < 200 || res.statusCode >= 300) {
           throw StateError('download_failed');
         }
-        final safe = widget.title
-            .replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_');
+        final safe = _title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_');
         final name =
             'gudgide_${safe.length > 40 ? safe.substring(0, 40) : safe}.jpg';
         await SharePlus.instance.share(
@@ -102,8 +115,8 @@ class _WorkspaceDocumentViewerScreenState
                 name: name,
               ),
             ],
-            subject: widget.title,
-            text: widget.title,
+            subject: _title,
+            text: _title,
           ),
         );
       }
@@ -121,6 +134,43 @@ class _WorkspaceDocumentViewerScreenState
     }
   }
 
+  Future<void> _rename() async {
+    final onRename = widget.onRename;
+    if (onRename == null) return;
+    final controller = TextEditingController(text: _title);
+    final next = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Document name',
+          ),
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (next == null || next.isEmpty || !mounted) return;
+    final saved = await onRename(next);
+    if (saved != null && mounted) {
+      setState(() => _title = saved);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -129,10 +179,18 @@ class _WorkspaceDocumentViewerScreenState
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
+        // Why: black scaffold made the default leading icon disappear; force white.
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.title, style: const TextStyle(color: Colors.white)),
+            Text(_title, style: const TextStyle(color: Colors.white)),
             if (widget.subtitle != null)
               Text(
                 widget.subtitle!,
@@ -144,6 +202,12 @@ class _WorkspaceDocumentViewerScreenState
           ],
         ),
         actions: [
+          if (widget.onRename != null)
+            IconButton(
+              tooltip: 'Rename',
+              onPressed: _rename,
+              icon: const Icon(Icons.edit_outlined, color: Colors.white),
+            ),
           IconButton(
             tooltip: 'Share',
             onPressed: _sharing ? null : _share,
@@ -164,7 +228,10 @@ class _WorkspaceDocumentViewerScreenState
                 Navigator.of(context).pop();
                 widget.onReplace!();
               },
-              child: const Text('Replace', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Replace',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
         ],
       ),
@@ -172,6 +239,9 @@ class _WorkspaceDocumentViewerScreenState
         child: InteractiveViewer(
           minScale: 0.5,
           maxScale: 5,
+          // Why: keep pan off at 1× so iOS edge-swipe / Android back aren't stolen.
+          panEnabled: true,
+          scaleEnabled: true,
           child: Image.network(
             widget.imageUrl,
             fit: BoxFit.contain,

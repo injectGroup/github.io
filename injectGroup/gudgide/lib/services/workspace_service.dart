@@ -636,6 +636,24 @@ class WorkspaceService {
     );
   }
 
+  /// Rename a vault document display title (member-owned label).
+  Future<void> renameWorkspaceDocument({
+    required String docId,
+    required String title,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final next = title.trim();
+    if (next.isEmpty) throw ArgumentError('title required');
+    await _docsCol(uid).doc(docId).set(
+      {
+        'title': next,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+      SetOptions(merge: true),
+    );
+  }
+
   /// Bridge Journey vault uploads into the same Documents store.
   Future<void> upsertFromJourneyUpload({
     required String taskId,
@@ -869,6 +887,30 @@ class WorkspaceService {
     await _passportsCol(uid).doc(id).delete();
   }
 
+  Future<String> renamePassportPage({
+    required String passportId,
+    required int pageIndex,
+    required String title,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final next = title.trim();
+    if (next.isEmpty) throw ArgumentError('title required');
+    final ref = _passportsCol(uid).doc(passportId);
+    final snap = await ref.get();
+    if (!snap.exists || snap.data() == null) {
+      throw StateError('passport_not_found');
+    }
+    var book = DigitalPassportBook.fromFirestore(snap.id, snap.data()!);
+    final pages = List<DigitalPassportPage>.from(book.pages);
+    final i = pages.indexWhere((p) => p.index == pageIndex);
+    if (i < 0) throw StateError('page_not_found');
+    pages[i] = pages[i].copyWith(title: next);
+    book = book.copyWith(pages: pages, updatedAt: DateTime.now().toUtc());
+    await ref.set(book.toFirestore(), SetOptions(merge: true));
+    return next;
+  }
+
   /// Upload (or replace) one page image; Storage via identity upload callable path.
   ///
   /// Why: web needs Admin SDK upload (CORS); IdentityUploadService already
@@ -971,6 +1013,30 @@ class WorkspaceService {
     await _licencesCol(uid).doc(id).delete();
   }
 
+  Future<String> renameLicencePage({
+    required String licenceId,
+    required int pageIndex,
+    required String title,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final next = title.trim();
+    if (next.isEmpty) throw ArgumentError('title required');
+    final ref = _licencesCol(uid).doc(licenceId);
+    final snap = await ref.get();
+    if (!snap.exists || snap.data() == null) {
+      throw StateError('licence_not_found');
+    }
+    var book = DigitalLicenceBook.fromFirestore(snap.id, snap.data()!);
+    final pages = List<DigitalIdPage>.from(book.pages);
+    final i = pages.indexWhere((p) => p.index == pageIndex);
+    if (i < 0) throw StateError('page_not_found');
+    pages[i] = pages[i].copyWith(title: next);
+    book = book.copyWith(pages: pages, updatedAt: DateTime.now().toUtc());
+    await ref.set(book.toFirestore(), SetOptions(merge: true));
+    return next;
+  }
+
   Future<DigitalLicenceBook> uploadLicencePage({
     required String licenceId,
     required int pageIndex,
@@ -1068,6 +1134,30 @@ class WorkspaceService {
     final id = nationalIdId.trim();
     if (id.isEmpty) throw StateError('national_id_required');
     await _nationalIdsCol(uid).doc(id).delete();
+  }
+
+  Future<String> renameNationalIdPage({
+    required String nationalIdId,
+    required int pageIndex,
+    required String title,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final next = title.trim();
+    if (next.isEmpty) throw ArgumentError('title required');
+    final ref = _nationalIdsCol(uid).doc(nationalIdId);
+    final snap = await ref.get();
+    if (!snap.exists || snap.data() == null) {
+      throw StateError('national_id_not_found');
+    }
+    var book = DigitalNationalIdBook.fromFirestore(snap.id, snap.data()!);
+    final pages = List<DigitalIdPage>.from(book.pages);
+    final i = pages.indexWhere((p) => p.index == pageIndex);
+    if (i < 0) throw StateError('page_not_found');
+    pages[i] = pages[i].copyWith(title: next);
+    book = book.copyWith(pages: pages, updatedAt: DateTime.now().toUtc());
+    await ref.set(book.toFirestore(), SetOptions(merge: true));
+    return next;
   }
 
   Future<DigitalNationalIdBook> uploadNationalIdPage({

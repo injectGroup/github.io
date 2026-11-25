@@ -7,6 +7,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_id_card_sample.dart'
 import 'package:gudgide/features/workspace/id_cards/digital_licence_models.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
 import 'package:gudgide/services/workspace_service.dart';
@@ -52,22 +53,45 @@ class _DigitalLicenceScreenState extends State<DigitalLicenceScreen> {
 
   Future<void> _upload(DigitalLicenceBook book, int pageIndex) async {
     if (_uploading) return;
-    final bytes = await _captureAndRefine(context, title: 'Refine licence face');
-    if (bytes == null || !mounted) return;
+    final start = book.pages.indexWhere((p) => p.index == pageIndex);
+    final assignments = await _captureAssign(
+      context,
+      editTitle: 'Assign licence scans',
+      targets: [
+        for (final p in book.pages)
+          WorkspaceScanTargetSlot(
+            id: 'licence_${book.id}_${p.index}',
+            label: p.title,
+            pageIndex: p.index,
+          ),
+      ],
+      startTargetIndex: start < 0 ? 0 : start,
+    );
+    if (assignments == null || assignments.isEmpty || !mounted) return;
     setState(() => _uploading = true);
     final messenger = TopNoticeMessenger.of(context);
     try {
-      await widget.service.uploadLicencePage(
-        licenceId: book.id,
-        pageIndex: pageIndex,
-        bytes: bytes,
-        fileName: 'licence_page_$pageIndex.jpg',
-        contentType: 'image/jpeg',
-      );
+      for (final a in assignments) {
+        final idx = a.slot.pageIndex;
+        if (idx == null) continue;
+        await widget.service.uploadLicencePage(
+          licenceId: book.id,
+          pageIndex: idx,
+          bytes: a.bytes,
+          fileName: 'licence_page_$idx.jpg',
+          contentType: 'image/jpeg',
+        );
+      }
       await AppHaptics.success();
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Face saved to your digital licence.')),
+        SnackBar(
+          content: Text(
+            assignments.length == 1
+                ? 'Face saved to your digital licence.'
+                : '${assignments.length} faces saved to your digital licence.',
+          ),
+        ),
       );
     } catch (e) {
       await AppHaptics.warning();
@@ -157,6 +181,11 @@ class _DigitalLicenceScreenState extends State<DigitalLicenceScreen> {
                   imageUrl: page.downloadUrl!,
                   subtitle: book.displayTitle,
                   onReplace: () => _upload(book, page.index),
+                  onRename: (current) => widget.service.renameLicencePage(
+                    licenceId: book.id,
+                    pageIndex: page.index,
+                    title: current,
+                  ),
                 );
               } else {
                 await _upload(book, page.index);
@@ -218,23 +247,45 @@ class _DigitalNationalIdScreenState extends State<DigitalNationalIdScreen> {
 
   Future<void> _upload(DigitalNationalIdBook book, int pageIndex) async {
     if (_uploading) return;
-    final bytes =
-        await _captureAndRefine(context, title: 'Refine ID page');
-    if (bytes == null || !mounted) return;
+    final start = book.pages.indexWhere((p) => p.index == pageIndex);
+    final assignments = await _captureAssign(
+      context,
+      editTitle: 'Assign ID scans',
+      targets: [
+        for (final p in book.pages)
+          WorkspaceScanTargetSlot(
+            id: 'nid_${book.id}_${p.index}',
+            label: p.title,
+            pageIndex: p.index,
+          ),
+      ],
+      startTargetIndex: start < 0 ? 0 : start,
+    );
+    if (assignments == null || assignments.isEmpty || !mounted) return;
     setState(() => _uploading = true);
     final messenger = TopNoticeMessenger.of(context);
     try {
-      await widget.service.uploadNationalIdPage(
-        nationalIdId: book.id,
-        pageIndex: pageIndex,
-        bytes: bytes,
-        fileName: 'national_id_page_$pageIndex.jpg',
-        contentType: 'image/jpeg',
-      );
+      for (final a in assignments) {
+        final idx = a.slot.pageIndex;
+        if (idx == null) continue;
+        await widget.service.uploadNationalIdPage(
+          nationalIdId: book.id,
+          pageIndex: idx,
+          bytes: a.bytes,
+          fileName: 'national_id_page_$idx.jpg',
+          contentType: 'image/jpeg',
+        );
+      }
       await AppHaptics.success();
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Page saved to your digital ID.')),
+        SnackBar(
+          content: Text(
+            assignments.length == 1
+                ? 'Page saved to your digital ID.'
+                : '${assignments.length} pages saved to your digital ID.',
+          ),
+        ),
       );
     } catch (e) {
       await AppHaptics.warning();
@@ -324,6 +375,11 @@ class _DigitalNationalIdScreenState extends State<DigitalNationalIdScreen> {
                   imageUrl: page.downloadUrl!,
                   subtitle: book.displayTitle,
                   onReplace: () => _upload(book, page.index),
+                  onRename: (current) => widget.service.renameNationalIdPage(
+                    nationalIdId: book.id,
+                    pageIndex: page.index,
+                    title: current,
+                  ),
                 );
               } else {
                 await _upload(book, page.index);
@@ -561,9 +617,11 @@ class _PagesBody extends StatelessWidget {
   }
 }
 
-Future<List<int>?> _captureAndRefine(
+Future<List<WorkspaceScanAssignment>?> _captureAssign(
   BuildContext context, {
-  required String title,
+  required String editTitle,
+  required List<WorkspaceScanTargetSlot> targets,
+  required int startTargetIndex,
 }) async {
   final messenger = TopNoticeMessenger.of(context);
   final choice = await showModalBottomSheet<WorkspaceDocCaptureKind>(
@@ -579,7 +637,7 @@ Future<List<int>?> _captureAndRefine(
               title: const Text('Scan document'),
               subtitle: Text(
                 WorkspaceDocumentCapture.supportsNativeScan
-                    ? 'Live edge detect, auto-capture, multi-page — then edit'
+                    ? 'Live edge detect, auto-capture, multi-page — then assign'
                     : 'Camera then crop, colour, and edges',
               ),
               onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.scan),
@@ -604,10 +662,12 @@ Future<List<int>?> _captureAndRefine(
   if (choice == null || !context.mounted) return null;
 
   try {
-    return await WorkspaceDocumentScanFlow.captureAndEdit(
+    return await WorkspaceDocumentScanFlow.captureAssignAndEdit(
       context,
       kind: choice,
-      editTitle: 'Edit $title',
+      targets: targets,
+      startTargetIndex: startTargetIndex,
+      editTitle: editTitle,
     );
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Could not capture: $e')));

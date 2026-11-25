@@ -12,6 +12,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_national_id_strip.da
 import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
@@ -186,10 +187,21 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     if (!mounted) return;
     await WorkspaceDocumentViewerScreen.open(
       context,
-      title: row.item.title,
+      title: row.document?.title.trim().isNotEmpty == true
+          ? row.document!.title
+          : row.item.title,
       imageUrl: url,
       subtitle: row.item.sectionTags.map((e) => e.label).join(' · '),
       onReplace: () => _addDocument(preferred: row.item),
+      onRename: row.document == null
+          ? null
+          : (current) async {
+              await service.renameWorkspaceDocument(
+                docId: row.document!.id,
+                title: current,
+              );
+              return current.trim();
+            },
     );
   }
 
@@ -322,22 +334,52 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         'camera' => WorkspaceDocCaptureKind.camera,
         _ => WorkspaceDocCaptureKind.gallery,
       };
-      final refined = await WorkspaceDocumentScanFlow.captureAndEdit(
+      // Why: multi-page Scan from one checklist row fills that row then the
+      // next catalog slots in the same segment; member can rematch manually.
+      final catalog = WorkspaceDocumentCatalog.forMember(
+        pathway: session.pathway,
+        corridor: session.corridor,
+      );
+      final segmentPeers = catalog.where((c) {
+        if (c.id == item.id) return false;
+        if (_segment == WorkspaceDocSection.all) return true;
+        return c.sectionTags.contains(_segment) ||
+            c.sectionTags.contains(WorkspaceDocSection.shared);
+      });
+      final ordered = <WorkspaceDocCatalogItem>[item, ...segmentPeers];
+      final targets = [
+        for (final it in ordered)
+          WorkspaceScanTargetSlot(
+            id: 'vault_${it.id}',
+            label: it.title,
+            checklistItemId: it.id,
+          ),
+      ];
+      const start = 0;
+      final assignments = await WorkspaceDocumentScanFlow.captureAssignAndEdit(
         context,
         kind: kind,
-        editTitle: 'Edit ${item.title}',
+        targets: targets,
+        startTargetIndex: start,
+        editTitle: 'Assign ${item.title} scans',
       );
-      if (refined == null || !mounted) return;
-      final bytes = refined;
-      final fileName = '${item.id}_refined.png';
+      if (assignments == null || assignments.isEmpty || !mounted) return;
       setState(() => _uploading = true);
 
-      await service.uploadDocument(
-        item: item,
-        bytes: bytes,
-        fileName: fileName,
-        contentType: fileName.endsWith('.png') ? 'image/png' : 'image/jpeg',
-      );
+      for (final a in assignments) {
+        final checklistId = a.slot.checklistItemId;
+        if (checklistId == null) continue;
+        final catalog = WorkspaceDocumentCatalog.byId(checklistId) ??
+            (checklistId == item.id ? item : null);
+        if (catalog == null) continue;
+        final fileName = '${catalog.id}_refined.png';
+        await service.uploadDocument(
+          item: catalog,
+          bytes: a.bytes,
+          fileName: fileName,
+          contentType: 'image/png',
+        );
+      }
       if (!mounted) return;
       setState(() => _uploading = false);
       final check = await showDialog<bool>(

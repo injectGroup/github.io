@@ -5,6 +5,7 @@ import 'package:gudgide/features/workspace/passport/digital_passport_flip_book.d
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
 import 'package:gudgide/services/workspace_service.dart';
@@ -64,7 +65,7 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                 title: const Text('Scan document'),
                 subtitle: Text(
                   WorkspaceDocumentCapture.supportsNativeScan
-                      ? 'Live edge detect, auto-capture, multi-page — then edit'
+                      ? 'Live edge detect, auto-capture, multi-page — then assign'
                       : 'Camera then crop, colour, and edges',
                 ),
                 onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.scan),
@@ -89,15 +90,25 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
     );
     if (choice == null || !mounted) return;
 
-    late final List<int> refined;
+    final start = book.pages.indexWhere((p) => p.index == pageIndex);
+    late final List<WorkspaceScanAssignment> assignments;
     try {
-      final bytes = await WorkspaceDocumentScanFlow.captureAndEdit(
+      final result = await WorkspaceDocumentScanFlow.captureAssignAndEdit(
         context,
         kind: choice,
-        editTitle: 'Edit passport page',
+        targets: [
+          for (final p in book.pages)
+            WorkspaceScanTargetSlot(
+              id: 'passport_${book.id}_${p.index}',
+              label: p.title,
+              pageIndex: p.index,
+            ),
+        ],
+        startTargetIndex: start < 0 ? 0 : start,
+        editTitle: 'Assign passport pages',
       );
-      if (bytes == null || !mounted) return;
-      refined = bytes;
+      if (result == null || result.isEmpty || !mounted) return;
+      assignments = result;
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text('Could not capture page: $e')),
@@ -107,19 +118,25 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
 
     setState(() => _uploading = true);
     try {
-      await widget.service.uploadPassportPage(
-        passportId: book.id,
-        pageIndex: pageIndex,
-        bytes: refined,
-        fileName: 'passport_page_$pageIndex.jpg',
-        contentType: 'image/jpeg',
-      );
+      for (final a in assignments) {
+        final idx = a.slot.pageIndex;
+        if (idx == null) continue;
+        await widget.service.uploadPassportPage(
+          passportId: book.id,
+          pageIndex: idx,
+          bytes: a.bytes,
+          fileName: 'passport_page_$idx.jpg',
+          contentType: 'image/jpeg',
+        );
+      }
       await AppHaptics.success();
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Page saved. Update it again whenever you get a new stamp.',
+            assignments.length == 1
+                ? 'Page saved. Update it again whenever you get a new stamp.'
+                : '${assignments.length} pages saved from this Scan.',
           ),
         ),
       );
@@ -141,6 +158,11 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
         imageUrl: page.downloadUrl!,
         subtitle: book.displayTitle,
         onReplace: () => _uploadPage(book, page.index),
+        onRename: (current) => widget.service.renamePassportPage(
+          passportId: book.id,
+          pageIndex: page.index,
+          title: current,
+        ),
       );
     }
     return _uploadPage(book, page.index);
