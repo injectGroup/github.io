@@ -1506,6 +1506,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
               child: Row(
+                // Why: room picker expands in place; keep avatar + actions
+                // pinned to the top of the trigger while the list opens down.
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   BotAvatar(
                     shape: CompanionRouter.shapeFor(headerCompanion),
@@ -1515,7 +1518,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(width: 8),
                   // Why: the room dropdown takes the old title's place so the
-                  // header stays one row and the message list gets the height.
+                  // header stays one control and expands without a second panel.
                   Expanded(
                     child: _useRooms
                         ? StreamBuilder<Map<String, int>>(
@@ -2615,11 +2618,11 @@ class _ChatUnreadPill extends StatelessWidget {
   }
 }
 
-/// Tappable room title → anchored dropdown (Lounge + Journey) with unread pills.
+/// Tappable room title → expands Lounge + Journey list in place with unread pills.
 ///
-/// Why: the control looks like a dropdown; a bottom sheet opened from the
-/// screen edge and broke that affordance. OverlayPortal pins the menu under
-/// the trigger.
+/// Why: a bottom sheet and a floating OverlayPortal both read as a second
+/// section. This control expands downward from the trigger and retracts when
+/// closed or after a room is picked.
 class _RoomPickerBar extends StatefulWidget {
   const _RoomPickerBar({
     required this.rooms,
@@ -2646,9 +2649,7 @@ class _RoomPickerBar extends StatefulWidget {
 }
 
 class _RoomPickerBarState extends State<_RoomPickerBar> {
-  final OverlayPortalController _portal = OverlayPortalController();
-  final LayerLink _link = LayerLink();
-  double _triggerWidth = 280;
+  bool _open = false;
 
   ChatRoomInfo? get _selected {
     final want = widget.selectedId ?? widget.homeRoomId;
@@ -2673,22 +2674,12 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
 
   void _toggle() {
     if (widget.rooms.isEmpty) return;
-    final box = context.findRenderObject() as RenderBox?;
-    if (box != null && box.hasSize) {
-      _triggerWidth = box.size.width;
-    }
-    if (_portal.isShowing) {
-      _portal.hide();
-    } else {
-      _portal.show();
-    }
-    setState(() {});
+    setState(() => _open = !_open);
   }
 
   void _close() {
-    if (!_portal.isShowing) return;
-    _portal.hide();
-    setState(() {});
+    if (!_open) return;
+    setState(() => _open = false);
   }
 
   void _pick(String id) {
@@ -2792,74 +2783,37 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     );
   }
 
-  Widget _menu(BuildContext context) {
+  Widget _expandedList(BuildContext context) {
     final loungeRooms = widget.rooms.where((r) => r.isLounge).toList();
     final journeyRooms = widget.rooms.where((r) => r.isJourney).toList();
-    final scheme = Theme.of(context).colorScheme;
-    final media = MediaQuery.sizeOf(context);
-    final maxHeight = (media.height * 0.48).clamp(220.0, 420.0);
-    final width = _triggerWidth.clamp(240.0, media.width - 24);
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height * 0.42).clamp(180.0, 360.0);
 
-    return Material(
-      elevation: 10,
-      shadowColor: scheme.shadow.withValues(alpha: 0.35),
-      color: scheme.surface,
-      surfaceTintColor: scheme.surfaceTint,
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: width, maxHeight: maxHeight),
-        child: SizedBox(
-          width: width,
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 8),
-            shrinkWrap: true,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 8, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Chat rooms',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ),
-                    if (_headerUnreadTotal > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: _ChatUnreadPill(count: _headerUnreadTotal),
-                      ),
-                    IconButton(
-                      tooltip: 'Close',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: _close,
-                      icon: const AppIcon(GudgideIcon.close, size: 18),
-                    ),
-                  ],
-                ),
-              ),
-              if (loungeRooms.isNotEmpty) ...[
-                _sectionHeader(
-                  context,
-                  'Community Lounge',
-                  sectionUnread: _sectionUnread(loungeRooms),
-                ),
-                for (final r in loungeRooms) _roomTile(context, r),
-              ],
-              if (journeyRooms.isNotEmpty) ...[
-                _sectionHeader(
-                  context,
-                  widget.isPlus
-                      ? 'Journey chat rooms'
-                      : 'Journey chat rooms (Plus)',
-                  sectionUnread: _sectionUnread(journeyRooms),
-                ),
-                for (final r in journeyRooms) _roomTile(context, r),
-              ],
-            ],
-          ),
-        ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 8),
+        shrinkWrap: true,
+        children: [
+          if (loungeRooms.isNotEmpty) ...[
+            _sectionHeader(
+              context,
+              'Community Lounge',
+              sectionUnread: _sectionUnread(loungeRooms),
+            ),
+            for (final r in loungeRooms) _roomTile(context, r),
+          ],
+          if (journeyRooms.isNotEmpty) ...[
+            _sectionHeader(
+              context,
+              widget.isPlus
+                  ? 'Journey chat rooms'
+                  : 'Journey chat rooms (Plus)',
+              sectionUnread: _sectionUnread(journeyRooms),
+            ),
+            for (final r in journeyRooms) _roomTile(context, r),
+          ],
+        ],
       ),
     );
   }
@@ -2875,42 +2829,17 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             isPlus: widget.isPlus,
           );
     final headerUnread = _headerUnreadTotal;
-    final open = _portal.isShowing;
+    final scheme = Theme.of(context).colorScheme;
 
-    return CompositedTransformTarget(
-      link: _link,
-      child: OverlayPortal(
-        controller: _portal,
-        overlayChildBuilder: (context) {
-          return Stack(
-            children: [
-              // Why: dismiss on outside tap without stealing the trigger hit.
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _close,
-                  child: const ColoredBox(color: Color(0x00000000)),
-                ),
-              ),
-              CompositedTransformFollower(
-                link: _link,
-                showWhenUnlinked: false,
-                targetAnchor: Alignment.bottomLeft,
-                followerAnchor: Alignment.topLeft,
-                offset: const Offset(0, 6),
-                child: _menu(context),
-              ),
-            ],
-          );
-        },
-        child: Material(
-          color: Theme.of(context)
-              .colorScheme
-              .surfaceContainerHighest
-              .withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+    return Material(
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
             onTap: widget.rooms.isEmpty ? null : _toggle,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -2933,31 +2862,48 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
                                 .textTheme
                                 .labelSmall
                                 ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                           ),
                       ],
                     ),
                   ),
-                  if (headerUnread > 0) ...[
+                  if (!_open && headerUnread > 0) ...[
                     _ChatUnreadPill(count: headerUnread, compact: true),
                     const SizedBox(width: 8),
                   ],
                   AnimatedRotation(
-                    turns: open ? 0.5 : 0,
+                    turns: _open ? 0.5 : 0,
                     duration: const Duration(milliseconds: 180),
                     child: AppIcon(
                       GudgideIcon.expand,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: _open
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: scheme.outlineVariant.withValues(alpha: 0.55),
+                      ),
+                      _expandedList(context),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }
