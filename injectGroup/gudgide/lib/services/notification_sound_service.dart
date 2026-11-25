@@ -27,6 +27,10 @@ class NotificationSoundService {
   static const messageChannelId = 'gudgide_messages';
   static const systemChannelId = 'gudgide_system';
 
+  /// Short double-pulse so OS banners feel tactile (Android channel + details).
+  static final Int64List _vibrationPattern =
+      Int64List.fromList(const <int>[0, 180, 80, 180]);
+
   Future<void> play(
     GudgideNotificationSound tone, {
     bool notificationsEnabled = true,
@@ -66,17 +70,18 @@ class NotificationSoundService {
     );
   }
 
-  /// Ensures Android channels exist with the member's chosen sounds.
+  /// Ensures Android channels exist with the member's chosen sounds + vibration.
   Future<void> ensureChannels({
     required GudgideNotificationSound messageTone,
     required GudgideNotificationSound systemTone,
+    bool vibrationEnabled = true,
   }) async {
     if (kIsWeb) return;
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       if (android == null) return;
-      // Why: recreate so a Settings tone change updates the channel sound.
+      // Why: recreate so a Settings tone / vibration change updates the channel.
       await android.deleteNotificationChannel(channelId: messageChannelId);
       await android.deleteNotificationChannel(channelId: systemChannelId);
       await android.createNotificationChannel(
@@ -89,6 +94,9 @@ class NotificationSoundService {
             messageTone.platformFileName,
           ),
           playSound: true,
+          enableVibration: vibrationEnabled,
+          vibrationPattern: vibrationEnabled ? _vibrationPattern : null,
+          showBadge: true,
         ),
       );
       await android.createNotificationChannel(
@@ -96,11 +104,14 @@ class NotificationSoundService {
           systemChannelId,
           'System alerts',
           description: 'Journey, Workspace, and account alerts',
-          importance: Importance.defaultImportance,
+          importance: Importance.high,
           sound: RawResourceAndroidNotificationSound(
             systemTone.platformFileName,
           ),
           playSound: true,
+          enableVibration: vibrationEnabled,
+          vibrationPattern: vibrationEnabled ? _vibrationPattern : null,
+          showBadge: true,
         ),
       );
       _channelsReady = true;
@@ -111,25 +122,44 @@ class NotificationSoundService {
 
   bool get channelsReady => _channelsReady;
 
-  NotificationDetails detailsForSystem(GudgideNotificationSound tone) {
+  NotificationDetails detailsForSystem(
+    GudgideNotificationSound tone, {
+    bool vibrationEnabled = true,
+    int? badgeNumber,
+  }) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         systemChannelId,
         'System alerts',
         channelDescription: 'Journey, Workspace, and account alerts',
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
+        importance: Importance.high,
+        priority: Priority.high,
         sound: RawResourceAndroidNotificationSound(tone.platformFileName),
         playSound: true,
+        enableVibration: vibrationEnabled,
+        vibrationPattern: vibrationEnabled ? _vibrationPattern : null,
+        channelShowBadge: true,
+        number: badgeNumber,
+        category: AndroidNotificationCategory.status,
       ),
       iOS: DarwinNotificationDetails(
         sound: '${tone.platformFileName}.wav',
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
         presentSound: true,
+        presentBadge: true,
+        badgeNumber: badgeNumber,
+        interruptionLevel: InterruptionLevel.timeSensitive,
       ),
     );
   }
 
-  NotificationDetails detailsForMessage(GudgideNotificationSound tone) {
+  NotificationDetails detailsForMessage(
+    GudgideNotificationSound tone, {
+    bool vibrationEnabled = true,
+    int? badgeNumber,
+  }) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         messageChannelId,
@@ -139,10 +169,21 @@ class NotificationSoundService {
         priority: Priority.high,
         sound: RawResourceAndroidNotificationSound(tone.platformFileName),
         playSound: true,
+        enableVibration: vibrationEnabled,
+        vibrationPattern: vibrationEnabled ? _vibrationPattern : null,
+        channelShowBadge: true,
+        number: badgeNumber,
+        category: AndroidNotificationCategory.message,
       ),
       iOS: DarwinNotificationDetails(
         sound: '${tone.platformFileName}.wav',
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
         presentSound: true,
+        presentBadge: true,
+        badgeNumber: badgeNumber,
+        interruptionLevel: InterruptionLevel.timeSensitive,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_flip_book.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
@@ -117,6 +118,7 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
         fileName: 'passport_page_$pageIndex.jpg',
         contentType: 'image/jpeg',
       );
+      await AppHaptics.success();
       if (!mounted) return;
       messenger.showSnackBar(
         const SnackBar(
@@ -126,6 +128,7 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
         ),
       );
     } catch (e) {
+      await AppHaptics.warning();
       if (mounted) {
         messenger.showSnackBar(SnackBar(content: Text('Upload failed: $e')));
       }
@@ -149,6 +152,8 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
 
   Future<void> _deleteBook(DigitalPassportBook book) async {
     final messenger = TopNoticeMessenger.of(context);
+    await AppHaptics.medium();
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -171,12 +176,14 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
     if (ok != true || !mounted) return;
     try {
       await widget.service.deletePassport(book.id);
+      await AppHaptics.heavy();
       if (!mounted) return;
       Navigator.of(context).pop();
       messenger.showSnackBar(
         SnackBar(content: Text('${book.displayTitle} deleted')),
       );
     } catch (e) {
+      await AppHaptics.warning();
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(content: Text('Could not delete passport: $e')),
@@ -258,8 +265,10 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                       ),
                     ],
                     selected: {_mode},
-                    onSelectionChanged: (s) =>
-                        setState(() => _mode = s.first),
+                    onSelectionChanged: (s) {
+                      AppHaptics.selection();
+                      setState(() => _mode = s.first);
+                    },
                   ),
                 ),
               Expanded(
@@ -267,7 +276,10 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                     ? _PagesMode(
                         book: book,
                         onOpen: (p) => _openPage(book, p),
-                        onUpload: (p) => _uploadPage(book, p.index),
+                        onUpload: (p) async {
+                          await AppHaptics.medium();
+                          await _uploadPage(book, p.index);
+                        },
                       )
                     : DigitalPassportFlipBook(
                         book: book,

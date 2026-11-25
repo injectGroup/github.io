@@ -7,10 +7,12 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/guide_options.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/features/settings/change_email_screen.dart';
 import 'package:gudgide/features/settings/change_password_screen.dart';
 import 'package:gudgide/core/theme_controller.dart';
@@ -374,6 +376,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   apply: session.setEmailNotificationsEnabled,
                 ),
               ),
+              if (!kIsWeb)
+                SwitchListTile(
+                  title: const Text('Vibration & haptics'),
+                  subtitle: const Text(
+                    'Phone vibration for alerts, plus tactile feedback in the app',
+                  ),
+                  value: session.profile.notificationVibrationEnabled,
+                  onChanged: (on) => _saveVibrationSwitch(on),
+                ),
               ListTile(
                 title: const Text('Chat message sound'),
                 subtitle: Text(
@@ -581,6 +592,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     apply(enabled);
     try {
       await AuthService().persistProfile(session);
+      if (enabled && !kIsWeb) {
+        await DeviceOsNotifications.instance.requestPermissions();
+      }
     } catch (e) {
       debugPrint('settings_notification_save_failed: ${e.runtimeType}');
       apply(previous);
@@ -588,6 +602,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save your notification setting. Try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveVibrationSwitch(bool enabled) async {
+    final previous = session.profile.notificationVibrationEnabled;
+    session.setNotificationVibrationEnabled(enabled);
+    AppHaptics.enabled = enabled;
+    if (enabled) await AppHaptics.selection();
+    try {
+      await AuthService().persistProfile(session);
+      await NotificationSoundService().ensureChannels(
+        messageTone: GudgideNotificationSound.fromId(
+          session.profile.messageNotificationSoundId,
+          fallback: GudgideNotificationSound.messageDefault,
+        ),
+        systemTone: GudgideNotificationSound.fromId(
+          session.profile.systemNotificationSoundId,
+          fallback: GudgideNotificationSound.systemDefault,
+        ),
+        vibrationEnabled: enabled,
+      );
+    } catch (e) {
+      debugPrint('settings_vibration_save_failed: ${e.runtimeType}');
+      session.setNotificationVibrationEnabled(previous);
+      AppHaptics.enabled = previous;
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save your vibration setting. Try again.'),
         ),
       );
     }
@@ -642,6 +687,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           session.profile.systemNotificationSoundId,
           fallback: GudgideNotificationSound.systemDefault,
         ),
+        vibrationEnabled: session.profile.notificationVibrationEnabled,
       );
     } catch (e) {
       debugPrint('settings_sound_save_failed: ${e.runtimeType}');

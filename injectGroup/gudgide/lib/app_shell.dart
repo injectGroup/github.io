@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
@@ -67,6 +72,9 @@ class _AppShellState extends State<AppShell> {
   bool? _chatUnreadPlus;
   int? _lastInboxUnread;
   int? _lastChatUnread;
+  int _cachedInboxUnread = 0;
+  int _cachedChatUnread = 0;
+  bool _osNotificationsPrimed = false;
 
   /// Drop cached unread watches when the member loses community chat access.
   void _clearChatUnreadWatch() {
@@ -150,7 +158,33 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _coachTour.dispose();
     _appNav.dispose();
+    DeviceOsNotifications.instance.dispose();
     super.dispose();
+  }
+
+  int get _badgeTotal => _cachedInboxUnread + _cachedChatUnread;
+
+  void _syncHapticsFromProfile() {
+    AppHaptics.enabled = widget.session.profile.notificationVibrationEnabled;
+  }
+
+  Future<void> _primeOsNotifications() async {
+    if (_osNotificationsPrimed || !widget.firebaseReady) return;
+    if (!widget.session.onboardingComplete) return;
+    if (!widget.session.profile.notificationsEnabled) return;
+    _osNotificationsPrimed = true;
+    _syncHapticsFromProfile();
+    await DeviceOsNotifications.instance.ensureInitialized(
+      messageTone: GudgideNotificationSound.fromId(
+        widget.session.profile.messageNotificationSoundId,
+        fallback: GudgideNotificationSound.messageDefault,
+      ),
+      systemTone: GudgideNotificationSound.fromId(
+        widget.session.profile.systemNotificationSoundId,
+        fallback: GudgideNotificationSound.systemDefault,
+      ),
+      vibrationEnabled: widget.session.profile.notificationVibrationEnabled,
+    );
   }
 
   void _maybeOpenDossierDeepLink(BuildContext context) {
@@ -211,6 +245,8 @@ class _AppShellState extends State<AppShell> {
         }
         if (session.onboardingComplete) {
           _hadCompletedOnboarding = true;
+          _syncHapticsFromProfile();
+          unawaited(_primeOsNotifications());
         } else if (_hadCompletedOnboarding) {
           // Why: return to the branded landing after sign-out, not straight
           // into OnboardingScreen (which auto-opens sign-in for remembered
@@ -296,6 +332,7 @@ class _AppShellState extends State<AppShell> {
                   // — the nav badge is only for "you're elsewhere".
                   final roomsUnread = snap.data ?? 0;
                   final previous = _lastChatUnread;
+                  _cachedChatUnread = roomsUnread;
                   if (previous != roomsUnread) {
                     _lastChatUnread = roomsUnread;
                     // Why: ChatScreen only hears the live tail of the open
@@ -303,13 +340,32 @@ class _AppShellState extends State<AppShell> {
                     // room goes unread while the member is on another tab.
                     if (previous != null &&
                         roomsUnread > previous &&
-                        index != 0 &&
                         session.profile.notificationsEnabled) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _syncHapticsFromProfile();
+                        AppHaptics.light();
                         NotificationSoundService().playMessage(
                           soundId:
                               session.profile.messageNotificationSoundId,
                         );
+                        DeviceOsNotifications.instance.onChatUnreadBump(
+                          unreadCount: roomsUnread,
+                          badgeTotal: _badgeTotal,
+                          notificationsEnabled:
+                              session.profile.notificationsEnabled,
+                          vibrationEnabled:
+                              session.profile.notificationVibrationEnabled,
+                          messageSoundId:
+                              session.profile.messageNotificationSoundId,
+                          systemSoundId:
+                              session.profile.systemNotificationSoundId,
+                          onChatTab: index == 0,
+                        );
+                      });
+                    } else if (previous != null) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        DeviceOsNotifications.instance
+                            .syncBadge(_badgeTotal);
                       });
                     }
                   }
@@ -342,19 +398,39 @@ class _AppShellState extends State<AppShell> {
                 builder: (context, snap) {
                   final unread = snap.data?.unreadCount ?? 0;
                   final previous = _lastInboxUnread;
+                  _cachedInboxUnread = unread;
                   if (previous != unread) {
                     _lastInboxUnread = unread;
                     // Why: schedule outside build — StreamBuilder rebuilds are
-                    // not a safe place to start audio.
+                    // not a safe place to start audio / OS alerts.
                     if (previous != null &&
                         unread > previous &&
-                        index != 4 &&
                         session.profile.notificationsEnabled) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _syncHapticsFromProfile();
+                        AppHaptics.medium();
                         NotificationSoundService().playSystem(
                           soundId:
                               session.profile.systemNotificationSoundId,
                         );
+                        DeviceOsNotifications.instance.onInboxUnreadBump(
+                          unreadCount: unread,
+                          badgeTotal: _badgeTotal,
+                          notificationsEnabled:
+                              session.profile.notificationsEnabled,
+                          vibrationEnabled:
+                              session.profile.notificationVibrationEnabled,
+                          messageSoundId:
+                              session.profile.messageNotificationSoundId,
+                          systemSoundId:
+                              session.profile.systemNotificationSoundId,
+                          onProfileTab: index == 4,
+                        );
+                      });
+                    } else if (previous != null) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        DeviceOsNotifications.instance
+                            .syncBadge(_badgeTotal);
                       });
                     }
                   }

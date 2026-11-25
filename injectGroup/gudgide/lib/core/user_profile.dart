@@ -114,6 +114,7 @@ class UserProfile {
     this.planTier = PlanTier.free,
     this.notificationsEnabled = true,
     this.emailNotificationsEnabled = true,
+    this.notificationVibrationEnabled = true,
     this.messageNotificationSoundId = 'tide',
     this.systemNotificationSoundId = 'haze',
     this.staffJobTitle = '',
@@ -200,6 +201,9 @@ class UserProfile {
   /// Notification email only. Security mail (sign-in codes, password reset,
   /// email change) is transactional and ignores this switch.
   bool emailNotificationsEnabled;
+
+  /// OS notification vibration + in-app haptics (passport flip, hold, delete).
+  bool notificationVibrationEnabled;
 
   /// Built-in tone id for chat message alerts (`tide` / `haze` / `ember`).
   String messageNotificationSoundId;
@@ -482,6 +486,7 @@ class UserProfile {
     'preferredCompanion': preferredCompanion.name,
     'notificationsEnabled': notificationsEnabled,
     'emailNotificationsEnabled': emailNotificationsEnabled,
+    'notificationVibrationEnabled': notificationVibrationEnabled,
     'messageNotificationSoundId': messageNotificationSoundId,
     'systemNotificationSoundId': systemNotificationSoundId,
     'staffJobTitle': staffJobTitle,
@@ -582,6 +587,9 @@ class UserProfile {
       notificationsEnabled: data['notificationsEnabled'] != false,
       // Why: profiles saved before this field existed keep getting email.
       emailNotificationsEnabled: data['emailNotificationsEnabled'] != false,
+      // Why: older profiles keep phone vibration + haptics on by default.
+      notificationVibrationEnabled:
+          data['notificationVibrationEnabled'] != false,
       messageNotificationSoundId:
           (data['messageNotificationSoundId'] as String?)?.trim().isNotEmpty ==
                   true
@@ -664,6 +672,7 @@ class UserProfile {
     PlanTier? planTier,
     bool? notificationsEnabled,
     bool? emailNotificationsEnabled,
+    bool? notificationVibrationEnabled,
     String? messageNotificationSoundId,
     String? systemNotificationSoundId,
     String? staffJobTitle,
@@ -717,6 +726,8 @@ class UserProfile {
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       emailNotificationsEnabled:
           emailNotificationsEnabled ?? this.emailNotificationsEnabled,
+      notificationVibrationEnabled: notificationVibrationEnabled ??
+          this.notificationVibrationEnabled,
       messageNotificationSoundId:
           messageNotificationSoundId ?? this.messageNotificationSoundId,
       systemNotificationSoundId:

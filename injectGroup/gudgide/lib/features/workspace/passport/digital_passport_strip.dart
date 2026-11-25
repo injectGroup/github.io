@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
@@ -22,6 +23,8 @@ class DigitalPassportStrip extends StatelessWidget {
 
   Future<void> _add(BuildContext context) async {
     final messenger = TopNoticeMessenger.of(context);
+    await AppHaptics.selection();
+    if (!context.mounted) return;
     PickerOption<String> option(IsoCountry c) =>
         PickerOption<String>(value: c.code, label: c.label);
 
@@ -63,6 +66,9 @@ class DigitalPassportStrip extends StatelessWidget {
     DigitalPassportBook book,
   ) async {
     final messenger = TopNoticeMessenger.of(context);
+    // Why: long-press hold should feel armed before the delete dialog appears.
+    await AppHaptics.medium();
+    if (!context.mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -86,11 +92,13 @@ class DigitalPassportStrip extends StatelessWidget {
     if (ok != true || !context.mounted) return;
     try {
       await service.deletePassport(book.id);
+      await AppHaptics.heavy();
       if (!context.mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text('${book.displayTitle} deleted')),
       );
     } catch (e) {
+      await AppHaptics.warning();
       messenger.showSnackBar(
         SnackBar(content: Text('Could not delete passport: $e')),
       );
@@ -133,11 +141,15 @@ class DigitalPassportStrip extends StatelessWidget {
                                 ? 'Sample'
                                 : '${book.uploadedPageCount}p')
                             : book.label,
-                        onTap: () => DigitalPassportScreen.open(
-                          context,
-                          service: service,
-                          passportId: book.id,
-                        ),
+                        onTap: () async {
+                          await AppHaptics.light();
+                          if (!context.mounted) return;
+                          await DigitalPassportScreen.open(
+                            context,
+                            service: service,
+                            passportId: book.id,
+                          );
+                        },
                         onLongPress: () => _confirmDelete(context, book),
                       ),
                       const SizedBox(width: 10),

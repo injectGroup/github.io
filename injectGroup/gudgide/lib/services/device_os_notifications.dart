@@ -1,0 +1,289 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:gudgide/core/notification_sounds.dart';
+import 'package:gudgide/services/notification_sound_service.dart';
+
+/// Bridges in-app alert bumps to OS notification shade + app icon badge.
+///
+/// Why: FCM is deferred, but while the process is alive we can still surface
+/// chat/inbox activity as native banners (sound + vibration) and keep the
+/// launcher badge in sync. Workspace deadlines stay on
+/// [WorkspaceLocalNotifications].
+class DeviceOsNotifications with WidgetsBindingObserver {
+  DeviceOsNotifications({
+    FlutterLocalNotificationsPlugin? plugin,
+    NotificationSoundService? sounds,
+  })  : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+        _sounds = sounds ?? NotificationSoundService();
+
+  static final DeviceOsNotifications instance = DeviceOsNotifications();
+
+  final FlutterLocalNotificationsPlugin _plugin;
+  final NotificationSoundService _sounds;
+
+  static const _badgeSyncId = 910001;
+  static const _messageNotifBase = 920000;
+  static const _systemNotifBase = 930000;
+
+  bool _ready = false;
+  bool _observingLifecycle = false;
+  AppLifecycleState _lifecycle = AppLifecycleState.resumed;
+  int _lastBadge = -1;
+  int _messageSeq = 0;
+  int _systemSeq = 0;
+
+  bool get isBackgrounded =>
+      _lifecycle == AppLifecycleState.paused ||
+      _lifecycle == AppLifecycleState.inactive ||
+      _lifecycle == AppLifecycleState.hidden ||
+      _lifecycle == AppLifecycleState.detached;
+
+  Future<void> ensureInitialized({
+    GudgideNotificationSound messageTone =
+        GudgideNotificationSound.messageDefault,
+    GudgideNotificationSound systemTone =
+        GudgideNotificationSound.systemDefault,
+    bool vibrationEnabled = true,
+  }) async {
+    if (kIsWeb) return;
+    if (!_observingLifecycle) {
+      WidgetsBinding.instance.addObserver(this);
+      _observingLifecycle = true;
+      _lifecycle =
+          WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    }
+    if (_ready) {
+      await _sounds.ensureChannels(
+        messageTone: messageTone,
+        systemTone: systemTone,
+        vibrationEnabled: vibrationEnabled,
+      );
+      return;
+    }
+    try {
+      const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const ios = DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestSoundPermission: true,
+        requestBadgePermission: true,
+        defaultPresentAlert: true,
+        defaultPresentSound: true,
+        defaultPresentBadge: true,
+        defaultPresentBanner: true,
+        defaultPresentList: true,
+      );
+      await _plugin.initialize(
+        settings: const InitializationSettings(android: android, iOS: ios),
+      );
+      await requestPermissions();
+      await _sounds.ensureChannels(
+        messageTone: messageTone,
+        systemTone: systemTone,
+        vibrationEnabled: vibrationEnabled,
+      );
+      _ready = true;
+    } catch (e) {
+      debugPrint('device_os_notifications_init: $e');
+    }
+  }
+
+  Future<bool> requestPermissions() async {
+    if (kIsWeb) return false;
+    var granted = false;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final androidOk = await android?.requestNotificationsPermission();
+      if (androidOk == true) granted = true;
+    } catch (e) {
+      debugPrint('android_notification_permission_failed: ${e.runtimeType}');
+    }
+    try {
+      final ios = _plugin.resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>();
+      final iosOk = await ios?.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (iosOk == true) granted = true;
+    } catch (e) {
+      debugPrint('ios_notification_permission_failed: ${e.runtimeType}');
+    }
+    return granted;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
+  }
+
+  /// Posts a chat alert to the OS shade when the member is away from Chat /
+  /// the app is backgrounded; always refreshes the icon badge.
+  Future<void> onChatUnreadBump({
+    required int unreadCount,
+    required int badgeTotal,
+    required bool notificationsEnabled,
+    required bool vibrationEnabled,
+    required String? messageSoundId,
+    required String? systemSoundId,
+    bool onChatTab = false,
+  }) async {
+    if (kIsWeb || !notificationsEnabled) {
+      await syncBadge(0);
+      return;
+    }
+    final messageTone = GudgideNotificationSound.fromId(
+      messageSoundId,
+      fallback: GudgideNotificationSound.messageDefault,
+    );
+    final systemTone = GudgideNotificationSound.fromId(
+      systemSoundId,
+      fallback: GudgideNotificationSound.systemDefault,
+    );
+    await ensureInitialized(
+      messageTone: messageTone,
+      systemTone: systemTone,
+      vibrationEnabled: vibrationEnabled,
+    );
+    if (!_ready) return;
+
+    final shouldPopup = !onChatTab || isBackgrounded;
+    if (shouldPopup && unreadCount > 0) {
+      _messageSeq = (_messageSeq + 1) % 8000;
+      try {
+        await _plugin.show(
+          id: _messageNotifBase + _messageSeq,
+          title: 'New chat activity',
+          body: unreadCount == 1
+              ? 'You have 1 unread message'
+              : 'You have $unreadCount unread messages',
+          notificationDetails: _sounds.detailsForMessage(
+            messageTone,
+            vibrationEnabled: vibrationEnabled,
+            badgeNumber: badgeTotal,
+          ),
+        );
+      } catch (e) {
+        debugPrint('device_os_chat_show_failed: ${e.runtimeType}');
+      }
+    }
+    await syncBadge(badgeTotal);
+  }
+
+  /// Posts a system/inbox alert when Profile is not focused or app is away.
+  Future<void> onInboxUnreadBump({
+    required int unreadCount,
+    required int badgeTotal,
+    required bool notificationsEnabled,
+    required bool vibrationEnabled,
+    required String? messageSoundId,
+    required String? systemSoundId,
+    bool onProfileTab = false,
+    String? title,
+    String? body,
+  }) async {
+    if (kIsWeb || !notificationsEnabled) {
+      await syncBadge(0);
+      return;
+    }
+    final messageTone = GudgideNotificationSound.fromId(
+      messageSoundId,
+      fallback: GudgideNotificationSound.messageDefault,
+    );
+    final systemTone = GudgideNotificationSound.fromId(
+      systemSoundId,
+      fallback: GudgideNotificationSound.systemDefault,
+    );
+    await ensureInitialized(
+      messageTone: messageTone,
+      systemTone: systemTone,
+      vibrationEnabled: vibrationEnabled,
+    );
+    if (!_ready) return;
+
+    final shouldPopup = !onProfileTab || isBackgrounded;
+    if (shouldPopup && unreadCount > 0) {
+      _systemSeq = (_systemSeq + 1) % 8000;
+      try {
+        await _plugin.show(
+          id: _systemNotifBase + _systemSeq,
+          title: (title != null && title.trim().isNotEmpty)
+              ? title.trim()
+              : 'gudgide',
+          body: (body != null && body.trim().isNotEmpty)
+              ? body.trim()
+              : (unreadCount == 1
+                  ? 'You have 1 new alert'
+                  : 'You have $unreadCount new alerts'),
+          notificationDetails: _sounds.detailsForSystem(
+            systemTone,
+            vibrationEnabled: vibrationEnabled,
+            badgeNumber: badgeTotal,
+          ),
+        );
+      } catch (e) {
+        debugPrint('device_os_inbox_show_failed: ${e.runtimeType}');
+      }
+    }
+    await syncBadge(badgeTotal);
+  }
+
+  /// Keeps the home-screen / launcher badge aligned with unread totals.
+  Future<void> syncBadge(int count) async {
+    if (kIsWeb) return;
+    final safe = count < 0 ? 0 : count;
+    if (safe == _lastBadge && _ready) return;
+    if (!_ready) {
+      await ensureInitialized();
+      if (!_ready) return;
+    }
+    _lastBadge = safe;
+    try {
+      // Why: silent Darwin update so clearing / dropping counts still refresh
+      // the icon badge without another banner in Notification Center.
+      await _plugin.show(
+        id: _badgeSyncId,
+        title: '',
+        body: '',
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            NotificationSoundService.systemChannelId,
+            'System alerts',
+            channelDescription: 'Journey, Workspace, and account alerts',
+            importance: Importance.low,
+            priority: Priority.low,
+            playSound: false,
+            enableVibration: false,
+            channelShowBadge: true,
+            number: safe,
+            onlyAlertOnce: true,
+            showWhen: false,
+            silent: true,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: false,
+            presentBanner: false,
+            presentList: false,
+            presentSound: false,
+            presentBadge: true,
+            badgeNumber: safe,
+          ),
+        ),
+      );
+      if (safe == 0) {
+        await _plugin.cancel(id: _badgeSyncId);
+      }
+    } catch (e) {
+      debugPrint('device_os_badge_sync_failed: ${e.runtimeType}');
+    }
+  }
+
+  void dispose() {
+    if (_observingLifecycle) {
+      WidgetsBinding.instance.removeObserver(this);
+      _observingLifecycle = false;
+    }
+  }
+}

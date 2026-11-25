@@ -382,6 +382,7 @@ class WorkspaceService {
       merged,
       notificationsEnabled: session.profile.notificationsEnabled,
       systemSoundId: session.profile.systemNotificationSoundId,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
   }
 
@@ -733,6 +734,7 @@ class WorkspaceService {
       existing,
       notificationsEnabled: session.profile.notificationsEnabled,
       systemSoundId: session.profile.systemNotificationSoundId,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
     return event;
   }

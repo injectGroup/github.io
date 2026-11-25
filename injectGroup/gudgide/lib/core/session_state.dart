@@ -619,6 +619,11 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setNotificationVibrationEnabled(bool value) {
+    profile.notificationVibrationEnabled = value;
+    notifyListeners();
+  }
+
   void setMessageNotificationSoundId(String soundId) {
     profile.messageNotificationSoundId = soundId.trim();
     notifyListeners();

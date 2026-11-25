@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show DisplayFeatureType;
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart';
 
@@ -160,6 +161,8 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     if (_anim.isAnimating || widget.book.pages.isEmpty) return;
     if (openOutward && !_canOpen) return;
     if (!openOutward && !_canClose) return;
+    // Why: subtle tick on leaf open/close (portrait + landscape share this path).
+    AppHaptics.light();
     if (MediaQuery.disableAnimationsOf(context)) {
       setState(() {
         _flipped = openOutward
