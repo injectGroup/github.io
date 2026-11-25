@@ -639,19 +639,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// newest page, then scrolls to it and highlights it.
   Future<void> _consumeChatFocus() async {
     final target = ChatFocus.pending.value;
-    if (target == null || _bootstrapping || !mounted) return;
+    if (target == null || !mounted) return;
+    // Why: leave pending until bootstrap / room page is ready — clearing early
+    // dropped reply deep links that arrived mid-load.
+    if (_bootstrapping || loadingRoom) return;
+    if (!_useRooms) {
+      ChatFocus.pending.value = null;
+      return;
+    }
+
+    final targetRoom = chatRoomById(target.roomId);
+    // Why: Free members can open Lounge replies; Journey stays Plus-only and
+    // the room UI already shows the upgrade notice.
+    if (!_isPlus && (targetRoom == null || targetRoom.isJourney)) {
+      ChatFocus.pending.value = null;
+      if (roomId != target.roomId) {
+        await _switchRoom(target.roomId);
+      }
+      return;
+    }
+
     ChatFocus.pending.value = null;
-    if (!_useRooms) return;
-    // Why: a Free member cannot read Journey rooms, so a reply alert has nothing
-    // to open. The room itself shows the Plus notice.
-    if (!_isPlus) return;
 
     if (roomId != target.roomId) {
       await _switchRoom(target.roomId);
       if (!mounted) return;
     }
     // Why: the alert's message wins over the saved reading position.
-    _restoreEpoch++;
+    final focusEpoch = ++_restoreEpoch;
     _positionRestored = true;
     if (roomId != target.roomId) {
       _showReplyUnavailable();
@@ -660,7 +675,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     if (!roomMessages.any((m) => m.id == target.messageId)) {
       final fetched = await chat.loadMessage(target.roomId, target.messageId);
-      if (!mounted) return;
+      if (!mounted || focusEpoch != _restoreEpoch) return;
       if (fetched == null) {
         _showReplyUnavailable();
         return;
@@ -672,12 +687,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       });
     }
 
+    if (!mounted || focusEpoch != _restoreEpoch) return;
     setState(() => _highlightedMessageId = target.messageId);
     _highlightTimer?.cancel();
     _highlightTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _highlightedMessageId = null);
     });
-    _scrollToMessage(target.messageId);
+    _scrollToMessage(target.messageId, epoch: focusEpoch);
   }
 
   void _showReplyUnavailable() {
@@ -836,6 +852,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _playMessageSoundIfNeeded();
       }
     });
+    // Why: a reply deep link may have arrived while this room was still loading.
+    unawaited(_consumeChatFocus());
   }
 
   Future<void> _loadOlder() async {
@@ -1549,20 +1567,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             style: GudGideChromeText.pageTitle(context),
                           )
                         : const SizedBox.shrink(),
-                  ),
-                  // Why: temporary Hosting parity mark — if web Chat lacks
-                  // "· 8", the browser is still on a frozen shell, not the
-                  // current tree. Remove once web/iPhone parity is confirmed.
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Text(
-                      '· 8',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                    ),
                   ),
                   if (guideThinking)
                     Padding(

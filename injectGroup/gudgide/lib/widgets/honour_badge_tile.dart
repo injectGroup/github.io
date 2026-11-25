@@ -23,7 +23,6 @@ class HonourBadgeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final face = honourBadgeFace(badge.id);
-    final scheme = Theme.of(context).colorScheme;
     final markSize = size * (face.mark.length > 1 ? 0.28 : 0.36);
 
     final tile = Semantics(
@@ -54,17 +53,6 @@ class HonourBadgeTile extends StatelessWidget {
                   height: 1,
                   letterSpacing: face.mark.length > 1 ? -0.5 : 0,
                   color: GudGideColors.primary,
-                  shadows: [
-                    Shadow(
-                      color: scheme.surface.withValues(alpha: 0.9),
-                      blurRadius: 6,
-                    ),
-                    Shadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      offset: const Offset(0, 1),
-                      blurRadius: 2,
-                    ),
-                  ],
                 ),
               ),
             ),
