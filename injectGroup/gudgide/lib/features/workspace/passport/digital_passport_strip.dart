@@ -67,7 +67,7 @@ class DigitalPassportStrip extends StatelessWidget {
   ) async {
     final messenger = TopNoticeMessenger.of(context);
     // Why: long-press hold should feel armed before the delete dialog appears.
-    await AppHaptics.medium();
+    await AppHaptics.hold();
     if (!context.mounted) return;
     final ok = await showDialog<bool>(
       context: context,

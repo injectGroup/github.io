@@ -43,7 +43,7 @@ Workspace → Documents
 | National IDs strip | Same; kind shown on thumb / title |
 | Detail | Title = country + kind; **Pages \| Flip**; delete in app bar |
 | Pages mode | Front/back (or single NINO page); sample until upload; Replace |
-| Flip | 2-face card flip (tap/gesture); landscape may show both faces; honour reduced motion |
+| Flip | 2-face card flip (tap/gesture); landscape shows both faces edge-to-edge (no headers/menus); **tap one face → fullscreen that face; tap again → two-page**; honour reduced motion |
 | NINO | Single page (letter/card scan) — Flip still shows that one face |
 
 ### Relationship to Profile & Documents vault

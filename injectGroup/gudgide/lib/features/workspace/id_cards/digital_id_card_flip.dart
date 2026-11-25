@@ -9,6 +9,8 @@ import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.d
 /// 2-face (or single-face) digital ID card flip.
 ///
 /// Why: licences / NIN cards are plastic faces — not passport leaf books.
+/// Landscape shows both faces; tap one face to fullscreen it, tap again to
+/// return to the two-page spread.
 class DigitalIdCardFlip extends StatefulWidget {
   const DigitalIdCardFlip({
     super.key,
@@ -17,6 +19,7 @@ class DigitalIdCardFlip extends StatefulWidget {
     required this.headline,
     this.nationalKind,
     this.initialIndex = 0,
+    this.immersive = false,
     this.onPageChanged,
   });
 
@@ -25,6 +28,9 @@ class DigitalIdCardFlip extends StatefulWidget {
   final String headline;
   final DigitalNationalIdKind? nationalKind;
   final int initialIndex;
+
+  /// Landscape fullscreen chrome-off parent — maximize card faces.
+  final bool immersive;
   final ValueChanged<int>? onPageChanged;
 
   @override
@@ -35,6 +41,9 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late int _index;
+
+  /// Landscape only: null = two-page spread; 0/1 = that face fullscreen.
+  int? _focusedFace;
 
   @override
   void initState() {
@@ -59,6 +68,7 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
     if (target == _index) return;
     final reduce = MediaQuery.disableAnimationsOf(context);
     await AppHaptics.selection();
+    if (!mounted) return;
     if (reduce) {
       _controller.value = target == 0 ? 0 : 1;
     } else if (target > _index) {
@@ -76,6 +86,29 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
     _flipTo(_index == 0 ? 1 : 0);
   }
 
+  Future<void> _toggleFocusedFace(int face) async {
+    final next = _focusedFace == face ? null : face;
+    await AppHaptics.selection();
+    if (!mounted) return;
+    setState(() {
+      _focusedFace = next;
+      if (next != null) {
+        _index = next;
+        _controller.value = next == 0 ? 0 : 1;
+        widget.onPageChanged?.call(_index);
+      }
+    });
+  }
+
+  Widget _face(DigitalIdPage page) {
+    return DigitalIdCardPageFace(
+      country: widget.country,
+      page: page,
+      headline: widget.headline,
+      nationalKind: widget.nationalKind,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final landscape =
@@ -85,22 +118,50 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
       return const Center(child: Text('No pages'));
     }
 
-    // Landscape with 2 faces: show both side-by-side (no flip needed).
+    // Leaving landscape clears focused face so portrait flip stays simple.
+    if (!landscape && _focusedFace != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _focusedFace != null) {
+          setState(() => _focusedFace = null);
+        }
+      });
+    }
+
+    final pad = widget.immersive ? 4.0 : 16.0;
+
+    // Landscape with 2 faces: two-page spread, or one focused fullscreen face.
     if (landscape && pages.length >= 2) {
+      final focused = _focusedFace;
+      if (focused != null) {
+        final faceIndex = focused.clamp(0, pages.length - 1);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _toggleFocusedFace(faceIndex),
+          child: Padding(
+            padding: EdgeInsets.all(pad),
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 1.586,
+                child: _face(pages[faceIndex]),
+              ),
+            ),
+          ),
+        );
+      }
+
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(pad),
         child: Row(
           children: [
             for (var i = 0; i < 2; i++) ...[
-              if (i > 0) const SizedBox(width: 12),
+              if (i > 0) SizedBox(width: widget.immersive ? 8 : 12),
               Expanded(
-                child: AspectRatio(
-                  aspectRatio: 1.586,
-                  child: DigitalIdCardPageFace(
-                    country: widget.country,
-                    page: pages[i],
-                    headline: widget.headline,
-                    nationalKind: widget.nationalKind,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _toggleFocusedFace(i),
+                  child: AspectRatio(
+                    aspectRatio: 1.586,
+                    child: _face(pages[i]),
                   ),
                 ),
               ),
@@ -113,6 +174,13 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
     final single = pages.length == 1;
     return GestureDetector(
       onTap: single ? null : _toggle,
+      onLongPress: single
+          ? null
+          : () async {
+              await AppHaptics.hold();
+              if (!mounted) return;
+              _toggle();
+            },
       onHorizontalDragEnd: single
           ? null
           : (details) {
@@ -125,16 +193,11 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
             },
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(widget.immersive ? 12 : 24),
           child: AspectRatio(
             aspectRatio: 1.586,
             child: single
-                ? DigitalIdCardPageFace(
-                    country: widget.country,
-                    page: pages.first,
-                    headline: widget.headline,
-                    nationalKind: widget.nationalKind,
-                  )
+                ? _face(pages.first)
                 : AnimatedBuilder(
                     animation: _controller,
                     builder: (context, _) {
@@ -150,12 +213,7 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
                           alignment: Alignment.center,
                           transform: Matrix4.identity()
                             ..rotateY(showBack ? math.pi : 0),
-                          child: DigitalIdCardPageFace(
-                            country: widget.country,
-                            page: showBack ? pages[1] : pages[0],
-                            headline: widget.headline,
-                            nationalKind: widget.nationalKind,
-                          ),
+                          child: _face(showBack ? pages[1] : pages[0]),
                         ),
                       );
                     },

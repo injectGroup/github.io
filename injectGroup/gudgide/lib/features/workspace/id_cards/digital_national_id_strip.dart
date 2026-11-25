@@ -102,6 +102,8 @@ class DigitalNationalIdStrip extends StatelessWidget {
     BuildContext context,
     DigitalNationalIdBook book,
   ) async {
+    await AppHaptics.hold();
+    if (!context.mounted) return;
     final messenger = TopNoticeMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,

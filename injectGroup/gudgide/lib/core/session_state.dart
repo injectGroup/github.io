@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/user_profile.dart';
@@ -461,12 +462,14 @@ class SessionState extends ChangeNotifier {
   void applyProfile(UserProfile next, {bool notify = true}) {
     profile = next;
     _syncIdentityLevel();
+    AppHaptics.enabled = profile.notificationVibrationEnabled;
     if (notify) notifyListeners();
   }
 
   void patchProfile(UserProfile Function(UserProfile current) update) {
     profile = update(profile);
     _syncIdentityLevel();
+    AppHaptics.enabled = profile.notificationVibrationEnabled;
     notifyListeners();
   }
 
@@ -621,6 +624,7 @@ class SessionState extends ChangeNotifier {
 
   void setNotificationVibrationEnabled(bool value) {
     profile.notificationVibrationEnabled = value;
+    AppHaptics.enabled = value;
     notifyListeners();
   }
 

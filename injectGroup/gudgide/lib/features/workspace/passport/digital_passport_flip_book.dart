@@ -25,11 +25,15 @@ class DigitalPassportFlipBook extends StatefulWidget {
     super.key,
     required this.book,
     this.initialIndex = 0,
+    this.immersive = false,
     this.onPageChanged,
   });
 
   final DigitalPassportBook book;
   final int initialIndex;
+
+  /// Landscape fullscreen: zero chrome padding / hide spread caption.
+  final bool immersive;
   final ValueChanged<int>? onPageChanged;
 
   /// Landscape / book-style foldable → two pages. Portrait → one full-height page.
@@ -78,6 +82,9 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
   int _turningLeaf = -1;
 
   double _drag = 0;
+
+  /// Why: one hold buzz per drag arming — not every pixel of movement.
+  bool _holdArmedHaptic = false;
 
   @override
   void initState() {
@@ -157,12 +164,13 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
   bool get _canOpen => _flipped < _leaves.length;
   bool get _canClose => _flipped > 0;
 
-  void _startTurn({required bool openOutward, double from = 0}) {
+  Future<void> _startTurn({required bool openOutward, double from = 0}) async {
     if (_anim.isAnimating || widget.book.pages.isEmpty) return;
     if (openOutward && !_canOpen) return;
     if (!openOutward && !_canClose) return;
     // Why: subtle tick on leaf open/close (portrait + landscape share this path).
-    AppHaptics.light();
+    await AppHaptics.light();
+    if (!mounted) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       setState(() {
         _flipped = openOutward
@@ -176,6 +184,7 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
       _turnDir = openOutward ? 1 : -1;
       _turningLeaf = openOutward ? _flipped : _flipped - 1;
       _drag = 0;
+      _holdArmedHaptic = false;
     });
     _anim.forward(from: from.clamp(0.0, 1.0));
   }
@@ -187,6 +196,14 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     var next = _drag - delta / pageWidth;
     if (next > 0 && !_canOpen) next = 0;
     if (next < 0 && !_canClose) next = 0;
+    final armed = next.abs() >= 0.12;
+    if (armed && !_holdArmedHaptic) {
+      _holdArmedHaptic = true;
+      // Why: hold/drag threshold feels like gripping the leaf before the flip.
+      AppHaptics.hold();
+    } else if (!armed) {
+      _holdArmedHaptic = false;
+    }
     setState(() {
       _drag = next.clamp(-1.0, 1.0);
       if (_drag > 0) {
@@ -202,6 +219,7 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
   }
 
   void _onDragEnd(DragEndDetails d) {
+    _holdArmedHaptic = false;
     if (_anim.isAnimating || _turningLeaf < 0) {
       setState(() {
         _drag = 0;
@@ -248,6 +266,7 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     }
 
     final twoPage = DigitalPassportFlipBook.useTwoPageSpread(context);
+    final immersive = widget.immersive;
     final label = _spreadLabel(twoPage: twoPage);
 
     return Column(
@@ -255,19 +274,26 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final pad = twoPage ? 8.0 : 12.0;
+              // Immersive landscape: edge-to-edge book; portrait keeps gutter.
+              final pad = immersive ? 2.0 : (twoPage ? 8.0 : 12.0);
               final maxW = constraints.maxWidth - pad * 2;
               final maxH = constraints.maxHeight - pad;
 
-              late final double pageW;
-              late final double pageH;
-              late final double bookW;
-              late final double spineX;
+              late double pageW;
+              late double pageH;
+              late double bookW;
+              late double spineX;
 
               if (twoPage) {
-                // Landscape: fit two passport faces side-by-side.
+                // Landscape: fit two passport faces side-by-side (fill height).
                 pageH = math.min(maxH, maxW / (2 * _kPassportAspect));
-                pageW = pageH * _kPassportAspect;
+                if (immersive) {
+                  pageH = maxH;
+                  pageW = math.min(pageH * _kPassportAspect, maxW / 2);
+                  pageH = pageW / _kPassportAspect;
+                } else {
+                  pageW = pageH * _kPassportAspect;
+                }
                 bookW = pageW * 2;
                 spineX = pageW;
               } else {
@@ -362,14 +388,15 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium,
-            textAlign: TextAlign.center,
+        if (!immersive)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium,
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
       ],
     );
   }

@@ -61,6 +61,8 @@ class DigitalLicenceStrip extends StatelessWidget {
     BuildContext context,
     DigitalLicenceBook book,
   ) async {
+    await AppHaptics.hold();
+    if (!context.mounted) return;
     final messenger = TopNoticeMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,

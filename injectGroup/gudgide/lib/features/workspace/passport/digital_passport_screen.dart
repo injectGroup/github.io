@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/workspace/document_immersive.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_flip_book.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart';
@@ -48,6 +49,31 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
   _PassportViewMode _mode = _PassportViewMode.pages;
   bool _uploading = false;
   int _focusIndex = 0;
+  bool _immersiveApplied = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncImmersiveChrome();
+  }
+
+  @override
+  void dispose() {
+    if (_immersiveApplied) {
+      DocumentImmersive.restore();
+    }
+    super.dispose();
+  }
+
+  void _syncImmersiveChrome() {
+    final want = DocumentImmersive.shouldHideChrome(
+      context,
+      flipMode: _mode == _PassportViewMode.flipBook,
+    );
+    if (want == _immersiveApplied) return;
+    _immersiveApplied = want;
+    DocumentImmersive.apply(want);
+  }
 
   Future<void> _uploadPage(DigitalPassportBook book, int pageIndex) async {
     if (_uploading) return;
@@ -170,7 +196,7 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
 
   Future<void> _deleteBook(DigitalPassportBook book) async {
     final messenger = TopNoticeMessenger.of(context);
-    await AppHaptics.medium();
+    await AppHaptics.hold();
     if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
@@ -227,42 +253,41 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
           );
         }
 
-        // Landscape / two-page flip: hide Pages|Flip menu for open-book space.
-        final immersiveFlip = _mode == _PassportViewMode.flipBook &&
-            DigitalPassportFlipBook.hideFlipChrome(context);
+        // Landscape / foldable flip: remove all headers/menus; document fills screen.
+        final immersiveFlip = DocumentImmersive.shouldHideChrome(
+          context,
+          flipMode: _mode == _PassportViewMode.flipBook,
+        );
+        // Why: sync after orientation/mode settle so System UI matches chrome.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _syncImmersiveChrome();
+        });
 
         return Scaffold(
-          appBar: AppBar(
-            // Landscape / foldable flip: slim chrome so the open book can breathe.
-            toolbarHeight: immersiveFlip ? 40 : kToolbarHeight,
-            title: immersiveFlip ? null : Text(book.displayTitle),
-            actions: [
-              if (_uploading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Center(
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                )
-              else if (!immersiveFlip)
-                IconButton(
-                  tooltip: 'Delete passport',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _deleteBook(book),
-                )
-              else
-                IconButton(
-                  tooltip: 'Pages view',
-                  icon: const Icon(Icons.view_agenda_outlined),
-                  onPressed: () =>
-                      setState(() => _mode = _PassportViewMode.pages),
+          appBar: immersiveFlip
+              ? null
+              : AppBar(
+                  title: Text(book.displayTitle),
+                  actions: [
+                    if (_uploading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      )
+                    else
+                      IconButton(
+                        tooltip: 'Delete passport',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _deleteBook(book),
+                      ),
+                  ],
                 ),
-            ],
-          ),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -283,9 +308,11 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                       ),
                     ],
                     selected: {_mode},
-                    onSelectionChanged: (s) {
-                      AppHaptics.selection();
+                    onSelectionChanged: (s) async {
+                      await AppHaptics.selection();
+                      if (!mounted) return;
                       setState(() => _mode = s.first);
+                      _syncImmersiveChrome();
                     },
                   ),
                 ),
@@ -295,13 +322,14 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                         book: book,
                         onOpen: (p) => _openPage(book, p),
                         onUpload: (p) async {
-                          await AppHaptics.medium();
+                          await AppHaptics.hold();
                           await _uploadPage(book, p.index);
                         },
                       )
                     : DigitalPassportFlipBook(
                         book: book,
                         initialIndex: _focusIndex,
+                        immersive: immersiveFlip,
                         onPageChanged: (i) => _focusIndex = i,
                       ),
               ),

@@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
 ///
 /// Why: passport flip / hold / delete and notification bumps should feel native
 /// on phones; web and vibration-off profiles must stay silent.
+///
+/// Note: iOS Simulator and many desktop builds silently no-op platform haptics;
+/// feedback is for physical devices. Prefer awaiting these helpers so the
+/// platform channel flush is not dropped by a hot-reload race.
 class AppHaptics {
   AppHaptics._();
 
@@ -14,63 +18,34 @@ class AppHaptics {
 
   static bool get _canBuzz => !kIsWeb && enabled;
 
-  /// Soft tick — page turn, selection, light confirm.
-  static Future<void> light() async {
+  static Future<void> _run(Future<void> Function() action, String tag) async {
     if (!_canBuzz) return;
     try {
-      await HapticFeedback.lightImpact();
+      await action();
     } catch (e) {
-      debugPrint('app_haptics_light_failed: ${e.runtimeType}');
+      debugPrint('app_haptics_${tag}_failed: ${e.runtimeType}');
     }
   }
 
-  /// Noticeable press — long-press / hold arming.
-  static Future<void> medium() async {
-    if (!_canBuzz) return;
-    try {
-      await HapticFeedback.mediumImpact();
-    } catch (e) {
-      debugPrint('app_haptics_medium_failed: ${e.runtimeType}');
-    }
-  }
+  /// Soft tick — page turn, selection, light confirm.
+  static Future<void> light() => _run(HapticFeedback.lightImpact, 'light');
+
+  /// Noticeable press — long-press / hold arming / drag threshold.
+  static Future<void> medium() => _run(HapticFeedback.mediumImpact, 'medium');
 
   /// Stronger pulse — destructive confirm / delete committed.
-  static Future<void> heavy() async {
-    if (!_canBuzz) return;
-    try {
-      await HapticFeedback.heavyImpact();
-    } catch (e) {
-      debugPrint('app_haptics_heavy_failed: ${e.runtimeType}');
-    }
-  }
+  static Future<void> heavy() => _run(HapticFeedback.heavyImpact, 'heavy');
 
   /// Discrete picker / segment tick.
-  static Future<void> selection() async {
-    if (!_canBuzz) return;
-    try {
-      await HapticFeedback.selectionClick();
-    } catch (e) {
-      debugPrint('app_haptics_selection_failed: ${e.runtimeType}');
-    }
-  }
+  static Future<void> selection() =>
+      _run(HapticFeedback.selectionClick, 'selection');
 
   /// Soft success after a saved action.
-  static Future<void> success() async {
-    if (!_canBuzz) return;
-    try {
-      await HapticFeedback.lightImpact();
-    } catch (e) {
-      debugPrint('app_haptics_success_failed: ${e.runtimeType}');
-    }
-  }
+  static Future<void> success() => _run(HapticFeedback.lightImpact, 'success');
 
   /// Warning / error buzz.
-  static Future<void> warning() async {
-    if (!_canBuzz) return;
-    try {
-      await HapticFeedback.vibrate();
-    } catch (e) {
-      debugPrint('app_haptics_warning_failed: ${e.runtimeType}');
-    }
-  }
+  static Future<void> warning() => _run(HapticFeedback.vibrate, 'warning');
+
+  /// Arm a hold (long-press start) — same weight as [medium], named for call sites.
+  static Future<void> hold() => medium();
 }

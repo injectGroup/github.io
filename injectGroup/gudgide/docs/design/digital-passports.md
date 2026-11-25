@@ -71,7 +71,7 @@ Uploading the bio page in the book **may** offer “also set as Profile passport
 - Pattern: CSS-style 3D book (`preserve-3d` / `rotateY` 0→−π, `transform-origin` at the spine) — leaves open **outward**, not inward or desk-slide. Flutter uses a **negative** Matrix4 perspective so the leaf lifts toward the camera (positive folds inward).
 - Leaves are physical sheets (front + back page faces). Closed on the cover; each outward turn lays a leaf on the left and reveals the next right face until the back cover. Do **not** ClipRect the turn — clipping the left swing looks like an inward fold.
 - **Portrait (vertical):** one full-height page on the right with a left gutter for the outward swing (not a half-width open-book frame).
-- **Landscape (horizontal):** two-page open spread; Pages|Flip menu chrome hides for space.
+- **Landscape (horizontal):** two-page open spread; **all** headers/menus hide and the book goes edge-to-edge (system UI immersive). Portrait / Pages restores chrome.
 - **Foldable** with a vertical hinge: keep the two-page passport spread.
 - iOS must allow landscape (`UISupportedInterfaceOrientations` includes landscape left/right) or the phone will not rotate.
 - No manual Horizontal / Vertical control — uses `MediaQuery` orientation + `displayFeatures`.

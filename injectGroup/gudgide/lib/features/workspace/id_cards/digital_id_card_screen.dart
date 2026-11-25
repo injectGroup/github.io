@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/workspace/document_immersive.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_id_card_flip.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_id_card_models.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_id_card_sample.dart';
@@ -50,6 +51,31 @@ class _DigitalLicenceScreenState extends State<DigitalLicenceScreen> {
   _IdCardViewMode _mode = _IdCardViewMode.pages;
   bool _uploading = false;
   int _focusIndex = 0;
+  bool _immersiveApplied = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncImmersiveChrome();
+  }
+
+  @override
+  void dispose() {
+    if (_immersiveApplied) {
+      DocumentImmersive.restore();
+    }
+    super.dispose();
+  }
+
+  void _syncImmersiveChrome() {
+    final want = DocumentImmersive.shouldHideChrome(
+      context,
+      flipMode: _mode == _IdCardViewMode.flip,
+    );
+    if (want == _immersiveApplied) return;
+    _immersiveApplied = want;
+    DocumentImmersive.apply(want);
+  }
 
   Future<void> _upload(DigitalLicenceBook book, int pageIndex) async {
     if (_uploading) return;
@@ -104,6 +130,8 @@ class _DigitalLicenceScreenState extends State<DigitalLicenceScreen> {
   }
 
   Future<void> _delete(DigitalLicenceBook book) async {
+    await AppHaptics.hold();
+    if (!mounted) return;
     final messenger = TopNoticeMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -157,11 +185,22 @@ class _DigitalLicenceScreenState extends State<DigitalLicenceScreen> {
             ),
           );
         }
+        final immersive = DocumentImmersive.shouldHideChrome(
+          context,
+          flipMode: _mode == _IdCardViewMode.flip,
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _syncImmersiveChrome();
+        });
         return _IdCardScaffold(
           title: book.displayTitle,
           mode: _mode,
+          immersive: immersive,
           uploading: _uploading,
-          onModeChanged: (m) => setState(() => _mode = m),
+          onModeChanged: (m) {
+            setState(() => _mode = m);
+            _syncImmersiveChrome();
+          },
           onDelete: () => _delete(book),
           pagesBody: _PagesBody(
             country: book.country,
@@ -192,7 +231,7 @@ class _DigitalLicenceScreenState extends State<DigitalLicenceScreen> {
               }
             },
             onUpload: (page) async {
-              await AppHaptics.medium();
+              await AppHaptics.hold();
               await _upload(book, page.index);
             },
           ),
@@ -201,6 +240,7 @@ class _DigitalLicenceScreenState extends State<DigitalLicenceScreen> {
             pages: book.pages,
             headline: 'DRIVING LICENCE',
             initialIndex: _focusIndex,
+            immersive: immersive,
             onPageChanged: (i) => _focusIndex = i,
           ),
         );
@@ -244,6 +284,31 @@ class _DigitalNationalIdScreenState extends State<DigitalNationalIdScreen> {
   _IdCardViewMode _mode = _IdCardViewMode.pages;
   bool _uploading = false;
   int _focusIndex = 0;
+  bool _immersiveApplied = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncImmersiveChrome();
+  }
+
+  @override
+  void dispose() {
+    if (_immersiveApplied) {
+      DocumentImmersive.restore();
+    }
+    super.dispose();
+  }
+
+  void _syncImmersiveChrome() {
+    final want = DocumentImmersive.shouldHideChrome(
+      context,
+      flipMode: _mode == _IdCardViewMode.flip,
+    );
+    if (want == _immersiveApplied) return;
+    _immersiveApplied = want;
+    DocumentImmersive.apply(want);
+  }
 
   Future<void> _upload(DigitalNationalIdBook book, int pageIndex) async {
     if (_uploading) return;
@@ -298,6 +363,8 @@ class _DigitalNationalIdScreenState extends State<DigitalNationalIdScreen> {
   }
 
   Future<void> _delete(DigitalNationalIdBook book) async {
+    await AppHaptics.hold();
+    if (!mounted) return;
     final messenger = TopNoticeMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -351,11 +418,22 @@ class _DigitalNationalIdScreenState extends State<DigitalNationalIdScreen> {
             ),
           );
         }
+        final immersive = DocumentImmersive.shouldHideChrome(
+          context,
+          flipMode: _mode == _IdCardViewMode.flip,
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _syncImmersiveChrome();
+        });
         return _IdCardScaffold(
           title: book.displayTitle,
           mode: _mode,
+          immersive: immersive,
           uploading: _uploading,
-          onModeChanged: (m) => setState(() => _mode = m),
+          onModeChanged: (m) {
+            setState(() => _mode = m);
+            _syncImmersiveChrome();
+          },
           onDelete: () => _delete(book),
           pagesBody: _PagesBody(
             country: book.country,
@@ -386,7 +464,7 @@ class _DigitalNationalIdScreenState extends State<DigitalNationalIdScreen> {
               }
             },
             onUpload: (page) async {
-              await AppHaptics.medium();
+              await AppHaptics.hold();
               await _upload(book, page.index);
             },
           ),
@@ -396,6 +474,7 @@ class _DigitalNationalIdScreenState extends State<DigitalNationalIdScreen> {
             headline: book.kind.label.toUpperCase(),
             nationalKind: book.kind,
             initialIndex: _focusIndex,
+            immersive: immersive,
             onPageChanged: (i) => _focusIndex = i,
           ),
         );
@@ -413,11 +492,13 @@ class _IdCardScaffold extends StatelessWidget {
     required this.onDelete,
     required this.pagesBody,
     required this.flipBody,
+    this.immersive = false,
   });
 
   final String title;
   final _IdCardViewMode mode;
   final bool uploading;
+  final bool immersive;
   final ValueChanged<_IdCardViewMode> onModeChanged;
   final VoidCallback onDelete;
   final Widget pagesBody;
@@ -426,53 +507,56 @@ class _IdCardScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          if (uploading)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            )
-          else
-            IconButton(
-              tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: onDelete,
+      appBar: immersive
+          ? null
+          : AppBar(
+              title: Text(title),
+              actions: [
+                if (uploading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                else
+                  IconButton(
+                    tooltip: 'Delete',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: onDelete,
+                  ),
+              ],
             ),
-        ],
-      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SegmentedButton<_IdCardViewMode>(
-              segments: const [
-                ButtonSegment(
-                  value: _IdCardViewMode.pages,
-                  label: Text('Pages'),
-                  icon: Icon(Icons.view_agenda_outlined, size: 18),
-                ),
-                ButtonSegment(
-                  value: _IdCardViewMode.flip,
-                  label: Text('Flip'),
-                  icon: Icon(Icons.flip_outlined, size: 18),
-                ),
-              ],
-              selected: {mode},
-              onSelectionChanged: (s) {
-                AppHaptics.selection();
-                onModeChanged(s.first);
-              },
+          if (!immersive)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SegmentedButton<_IdCardViewMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: _IdCardViewMode.pages,
+                    label: Text('Pages'),
+                    icon: Icon(Icons.view_agenda_outlined, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: _IdCardViewMode.flip,
+                    label: Text('Flip'),
+                    icon: Icon(Icons.flip_outlined, size: 18),
+                  ),
+                ],
+                selected: {mode},
+                onSelectionChanged: (s) async {
+                  await AppHaptics.selection();
+                  onModeChanged(s.first);
+                },
+              ),
             ),
-          ),
           Expanded(
             child: mode == _IdCardViewMode.pages ? pagesBody : flipBody,
           ),
