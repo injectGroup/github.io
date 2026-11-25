@@ -42,7 +42,7 @@ Release Flutter web to Firebase Hosting on project `gudgide`, document mobile in
 
 | Platform | Track | Notes |
 | --- | --- | --- |
-| iOS | TestFlight internal | Bundle `com.gudgide.gudgide` · team `69Q8G9XLBL` · latest upload **1.0.0 (50)**; earlier **1.0.0 (48)**; **1.0.0 (45)** resume incomplete access gate on login (Cynthia); **1.0.0 (44)** location-gate before Start exploring; **1.0.0 (42)** soft-obscure password keyboard; **1.0.0 (41)**; **1.0.0 (33)**; **1.0.0 (31)**; **1.0.0 (23)**; **1.0.0 (22)** Plus IAP + App Review VPN; **1.0.0 (4)** ITMS-90683; first **1.0.0 (1)** |
+| iOS | TestFlight internal | Bundle `com.gudgide.gudgide` · team `69Q8G9XLBL` · latest upload **1.0.0 (51)** VisionKit/ML Kit Scan; earlier **1.0.0 (50)**; **1.0.0 (48)**; **1.0.0 (45)** resume incomplete access gate on login (Cynthia); **1.0.0 (44)** location-gate before Start exploring; **1.0.0 (42)** soft-obscure password keyboard; **1.0.0 (41)**; **1.0.0 (33)**; **1.0.0 (31)**; **1.0.0 (23)**; **1.0.0 (22)** Plus IAP + App Review VPN; **1.0.0 (4)** ITMS-90683; first **1.0.0 (1)** |
 | Android | Play internal testing | Same package family; App Check later |
 
 ### iOS TestFlight runbook
