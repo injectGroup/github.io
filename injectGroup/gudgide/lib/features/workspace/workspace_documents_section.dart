@@ -12,7 +12,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_national_id_strip.da
 import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
-import 'package:gudgide/features/workspace/workspace_document_refine_screen.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
@@ -20,7 +20,6 @@ import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -249,7 +248,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
           const ListTile(
             title: Text('Upload document'),
             subtitle: Text(
-              'Scan with edge detection when available, or refine a photo.',
+              'Scan finds the page and auto-captures; photo and gallery are separate.',
             ),
           ),
           ListTile(
@@ -257,21 +256,21 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
             title: const Text('Scan document'),
             subtitle: Text(
               WorkspaceDocumentCapture.supportsNativeScan
-                  ? 'Google edge detect, then crop, rotate, and filters'
-                  : 'Photo then crop corners, rotate, and filters',
+                  ? 'Live edge detect, auto-capture, multi-page — then edit'
+                  : 'Camera then crop, colour, and edges',
             ),
             onTap: () => Navigator.pop(ctx, 'scan'),
           ),
           ListTile(
             leading: const AppIcon(GudgideIcon.camera, size: 22),
             title: const Text('Take photo'),
-            subtitle: const Text('Then crop, rotate, and filters'),
+            subtitle: const Text('Single shot, then crop and filters'),
             onTap: () => Navigator.pop(ctx, 'camera'),
           ),
           ListTile(
             leading: const AppIcon(GudgideIcon.image, size: 22),
             title: const Text('Choose from gallery'),
-            subtitle: const Text('Then crop, rotate, and filters'),
+            subtitle: const Text('Pick an image, then crop and filters'),
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
         ],
@@ -316,32 +315,17 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     final captureKind = await _promptCaptureKind();
     if (captureKind == null || !mounted) return;
 
-    setState(() => _uploading = true);
     final messenger = TopNoticeMessenger.of(context);
     try {
-      WorkspaceDocCaptureResult? captured;
-      if (captureKind == 'scan') {
-        captured = await WorkspaceDocumentCapture.scanDocument();
-      } else if (captureKind == 'camera') {
-        captured = await WorkspaceDocumentCapture.pickImage(ImageSource.camera);
-      } else {
-        captured = await WorkspaceDocumentCapture.pickImage(
-          ImageSource.gallery,
-        );
-      }
-      if (captured == null) {
-        if (mounted) setState(() => _uploading = false);
-        return;
-      }
-
-      // Why: always open Drive-style refine so crop / rotate / filters are
-      // available even after Android ML Kit (member can tap Done quickly).
-      if (!mounted) return;
-      setState(() => _uploading = false);
-      final refined = await WorkspaceDocumentRefineScreen.open(
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
+      final refined = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
-        bytes: captured.bytes,
-        title: 'Edit ${item.title}',
+        kind: kind,
+        editTitle: 'Edit ${item.title}',
       );
       if (refined == null || !mounted) return;
       final bytes = refined;

@@ -8,7 +8,12 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>gudgide uses your location only while you use the app — for sign-up guidance, Discover near-me results, and Find me on the address form. We do not track you in the background. You can decline and set your country or address yourself.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>gudgide uses the camera so you can photograph identity documents, scan papers into your Workspace Documents vault, and attach photos to your profile and journey tasks.</string>
+	<string>gudgide uses the camera to scan documents with edge detection into your Workspace vault, photograph identity papers, and attach photos to your profile and journey tasks.</string>
+	<!-- Why: cunning_document_scanner VisionKit UI follows CFBundleLocalizations. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>gudgide needs photo library access so you can choose identity document images, add papers to your Workspace Documents vault, and attach images for profile and journey evidence.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

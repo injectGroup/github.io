@@ -36,7 +36,8 @@ dependencies:
   web: ^1.1.1
   in_app_purchase: ^3.3.1
   share_plus: ^13.3.1
-  google_mlkit_document_scanner: ^0.7.2
+  # Why: VisionKit (iOS) + ML Kit (Android) Drive-style live document scanner.
+  cunning_document_scanner: ^3.1.0
   http: ^1.6.0
   audioplayers: ^6.8.1
 
@@ -59,7 +60,7 @@ flutter:
   # Xcode 26+ CoreDevice+LLDB avoids Xcode-automation CONFIGURATION_BUILD_DIR timeouts
   # on wireless iOS 17+ devices (Flutter falls back to Xcode UI automation when LLDB is off).
   config:
-    # Why: google_mlkit_document_scanner is SPM-only; CocoaPods Podfile still used for Firebase.
+    # Why: cunning_document_scanner ships as SPM; CocoaPods Podfile still used for Firebase.
     enable-swift-package-manager: true
     enable-lldb-debugging: true
   uses-material-design: true

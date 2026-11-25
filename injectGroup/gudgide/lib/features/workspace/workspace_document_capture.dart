@@ -21,33 +21,35 @@ class WorkspaceDocCaptureResult {
   final String contentType;
 }
 
-/// Google-style document capture where the platform allows it.
+/// Google Drive–style document capture.
 ///
-/// Android: ML Kit Document Scanner (edge detect, crop, filters).
-/// Elsewhere (or ML Kit cancel): camera capture; caller opens refine UI.
+/// **Scan document** (iOS/Android): native live scanner — edge detect, auto
+/// capture, multi-page (VisionKit / ML Kit). Not the plain system camera.
+/// **Take photo** / **gallery**: ImagePicker, then in-app refine.
+/// Web: Scan is unavailable natively; callers may offer camera + refine.
 abstract final class WorkspaceDocumentCapture {
+  /// Native Drive-style scanner (VisionKit iOS / ML Kit Android).
   static bool get supportsNativeScan =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
-  /// True when Scan should appear in the sheet (every platform — native or
-  /// camera → refine).
+  /// Show Scan in the sheet (native on mobile; web uses camera+refine fallback).
   static bool get offersScan => true;
 
+  /// Multi-page native scan. Empty list = cancel / unavailable.
+  ///
+  /// Does **not** open ImagePicker — that is [pickImage] for Take photo.
+  static Future<List<WorkspaceDocCaptureResult>> scanDocumentPages({
+    int pageLimit = 20,
+  }) =>
+      scanDocumentPagesNative(pageLimit: pageLimit);
+
+  /// First page only — prefer [scanDocumentPages] when multi-page review is used.
   static Future<WorkspaceDocCaptureResult?> scanDocument() async {
-    if (supportsNativeScan) {
-      final native = await scanDocumentNative();
-      if (native != null) return native;
-    }
-    // Why: iOS / web / cancelled Play Services still need a scan path that
-    // lands in the Drive-style refine editor.
-    final picked = await pickImage(ImageSource.camera);
-    if (picked == null) return null;
-    return WorkspaceDocCaptureResult(
-      bytes: picked.bytes,
-      fileName: picked.fileName,
-      kind: WorkspaceDocCaptureKind.scan,
-      contentType: picked.contentType,
-    );
+    final pages = await scanDocumentPages();
+    if (pages.isEmpty) return null;
+    return pages.first;
   }
 
   static Future<WorkspaceDocCaptureResult?> pickImage(ImageSource source) async {
