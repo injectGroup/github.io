@@ -1,15 +1,21 @@
 /**
- * Path A logistics milestones (TB / VAC / visa interview).
+ * Path A logistics + Journey act milestones (Stages 3–7).
  * Why: provisional working windows until the member says booked/done —
- * never invent booked status. Information-only calendar planning, not
- * immigration advice.
+ * never invent booked status. Appointment planning + completion proofs —
+ * not immigration advice / Path B.
  */
 
-const MILESTONE_IDS = Object.freeze([
+const { ACT_MILESTONE_KEYS } = require("./journeyActContracts");
+
+const BASE_LOGISTICS_IDS = Object.freeze([
   "tb_test",
   "vac_biometrics",
   "visa_interview",
   "flight",
+]);
+
+const MILESTONE_IDS = Object.freeze([
+  ...new Set([...BASE_LOGISTICS_IDS, ...(ACT_MILESTONE_KEYS || [])]),
 ]);
 
 const STATUSES = Object.freeze(["provisional", "booked", "done"]);
@@ -127,11 +133,11 @@ function formatLogisticsPlanBlock(milestones, timelineNote) {
   }
   const noteLine = note ? `- timelineNote: ${note.slice(0, 240)}` : "";
   return [
-    "WORKING LOGISTICS PLAN (appointment / calendar planning only — Path A information; NOT immigration advice or route recommendation):",
+    "WORKING ACT / LOGISTICS PLAN (Path A information — appointment/calendar + settle/career completion proofs; NOT immigration advice or route recommendation):",
     ...(lines.length ? lines : ["- (no structured milestones yet)"]),
     ...(noteLine ? [noteLine] : []),
-    "- Status meanings: provisional = working window until booked; booked = member confirmed an appointment; done = completed.",
-    "- Never invent booked/done. Upgrade only when the member clearly says they booked or finished.",
+    "- Status meanings: provisional = working window; booked = member confirmed an appointment/booking; done = member completed the ACT proof for this step.",
+    "- Never invent booked/done. Upgrade only when the member clearly says they booked or finished the required action.",
   ].join("\n");
 }
 

@@ -66,6 +66,21 @@ void main() {
     expect(ids, isNot(contains('s1-workers-track-choice')));
   });
 
+  test('students get Stage 4–5 retention ACT pack (Apple-safe)', () {
+    final ids = JourneyCatalog.tasksFor(pathway: MigrationPathway.students)
+        .map((t) => t.id)
+        .toSet();
+    expect(ids, contains('s4-students-campus-first'));
+    expect(ids, contains('s5-students-work-rules'));
+    expect(ids, contains('s5-students-land-job-search'));
+    expect(ids, contains('s5-students-network-compete'));
+    expect(ids, contains('s5-students-sponsor-ready'));
+    final workers = JourneyCatalog.tasksFor(pathway: MigrationPathway.workers)
+        .map((t) => t.id)
+        .toSet();
+    expect(workers, isNot(contains('s5-students-work-rules')));
+  });
+
   test('stage 1 overview has no stacked chat or profile CTA', () {
     final overview = JourneyCatalog.allTasks
         .firstWhere((t) => t.id == 's1-learn-overview');

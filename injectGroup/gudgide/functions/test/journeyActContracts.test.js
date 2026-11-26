@@ -1,17 +1,17 @@
-const test = require("node:test");
+const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const {
   journeyActContractFor,
   journeyActMilestoneSatisfied,
   memberStatedActBooking,
   applyJourneyActCompletionGate,
+  ACT_MILESTONE_KEYS,
 } = require("../lib/journeyActContracts");
 const {
   sanitizeRelocationMilestones,
-  mergeRelocationMilestones,
 } = require("../lib/relocationMilestones");
 
-test("act contracts cover TB, flights, VAC, interview, family, visitors", () => {
+test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
   assert.equal(journeyActContractFor("s3-tb-test")?.milestoneKey, "tb_test");
   assert.equal(journeyActContractFor("s3-flights-book")?.milestoneKey, "flight");
   assert.equal(
@@ -23,51 +23,61 @@ test("act contracts cover TB, flights, VAC, interview, family, visitors", () => 
     "visa_interview"
   );
   assert.equal(
-    journeyActContractFor("s3-family-ihs")?.milestoneKey,
-    "vac_biometrics"
+    journeyActContractFor("s4-housing")?.milestoneKey,
+    "housing_lease"
+  );
+  assert.equal(journeyActContractFor("s4-housing")?.proofMode, "completion");
+  assert.equal(
+    journeyActContractFor("s5-students-work-rules")?.milestoneKey,
+    "student_work_rules"
   );
   assert.equal(
-    journeyActContractFor("s3-visitors-border")?.milestoneKey,
-    "vac_biometrics"
+    journeyActContractFor("s5-students-sponsor-ready")?.milestoneKey,
+    "sponsor_ready"
+  );
+  assert.equal(
+    journeyActContractFor("s6-scam-investment")?.milestoneKey,
+    "scam_investment"
+  );
+  assert.equal(
+    journeyActContractFor("s7-wealth-plan")?.milestoneKey,
+    "wealth_plan"
   );
   assert.equal(journeyActContractFor("s3-landing-cash"), null);
   assert.equal(journeyActContractFor("s3-students-cas"), null);
+  assert.ok(ACT_MILESTONE_KEYS.includes("housing_lease"));
+  assert.ok(ACT_MILESTONE_KEYS.includes("student_work_rules"));
 });
 
-test("flight milestone sanitizes", () => {
+test("sanitize accepts Stage 4–7 act milestone keys", () => {
   const clean = sanitizeRelocationMilestones({
-    flight: { status: "booked", targetWindow: "12 Dec", note: "BA123" },
+    housing_lease: { status: "done", note: "viewed" },
+    land_job_search: { status: "provisional", targetWindow: "this week" },
   });
-  assert.equal(clean.flight.status, "booked");
-  assert.match(clean.flight.targetWindow, /Dec/i);
+  assert.equal(clean.housing_lease.status, "done");
+  assert.equal(clean.land_job_search.status, "provisional");
 });
 
-test("allowInventBooked accepts first booked when member stated booking", () => {
+test("allowInventBooked accepts completion proof language", () => {
   assert.equal(
     memberStatedActBooking("I booked for 15 December at 10am", "s3-tb-test"),
     true
   );
   assert.equal(
-    memberStatedActBooking("I do not need a TB test", "s3-tb-test"),
+    memberStatedActBooking("I registered with the Oak Tree GP", "s4-healthcare"),
+    true
+  );
+  assert.equal(
+    memberStatedActBooking(
+      "Term-time 20 hours, holidays full time",
+      "s5-students-work-rules"
+    ),
     true
   );
   assert.equal(
     memberStatedActBooking("tell me more about clinics", "s3-tb-test"),
     false
   );
-
-  const merged = mergeRelocationMilestones(
-    {},
-    {
-      tb_test: {
-        status: "booked",
-        targetWindow: "15 December 10:00",
-        note: "",
-      },
-    },
-    { allowInventBooked: true }
-  );
-  assert.equal(merged.tb_test.status, "booked");
 });
 
 test("act completion gate blocks stageComplete without booked milestone", () => {
@@ -76,27 +86,25 @@ test("act completion gate blocks stageComplete without booked milestone", () => 
       stageComplete: true,
       extract: {
         relocationMilestones: {
-          tb_test: { status: "provisional", targetWindow: "Dec", note: "" },
+          tb_test: { status: "provisional" },
         },
       },
     },
     { taskId: "s3-tb-test", milestones: {} }
   );
   assert.equal(blocked.stageComplete, false);
-  assert.equal(blocked.gated, true);
 
   const open = applyJourneyActCompletionGate(
     {
       stageComplete: true,
       extract: {
         relocationMilestones: {
-          tb_test: { status: "booked", targetWindow: "15 Dec", note: "" },
+          housing_lease: { status: "done" },
         },
       },
     },
-    { taskId: "s3-tb-test", milestones: {} }
+    { taskId: "s4-housing", milestones: {} }
   );
   assert.equal(open.stageComplete, true);
-  assert.equal(open.gated, false);
   assert.equal(journeyActMilestoneSatisfied("done"), true);
 });

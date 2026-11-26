@@ -14,8 +14,9 @@ test("isJourneyActionCoachTask covers flights, TB, VAC, filing packs", () => {
   assert.equal(isJourneyActionCoachTask("s3-ng-visa-appointment"), true);
   assert.equal(isJourneyActionCoachTask("s3-learn-visa"), true);
   assert.equal(isJourneyActionCoachTask("s3-students-cas"), true);
+  assert.equal(isJourneyActionCoachTask("s4-healthcare"), true);
+  assert.equal(isJourneyActionCoachTask("s5-students-work-rules"), true);
   assert.equal(isJourneyActionCoachTask("s1-scam-visa-fraud"), false);
-  assert.equal(isJourneyActionCoachTask("s4-healthcare"), false);
 });
 
 test("flights prompt keeps apply-with-you open when profile fields are filled", () => {

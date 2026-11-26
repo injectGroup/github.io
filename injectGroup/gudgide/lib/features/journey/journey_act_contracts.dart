@@ -1,13 +1,22 @@
-/// Phase 1 Stage 3 act-loop contracts (no new [JourneyTaskKind]).
+/// Journey act-loop contracts (Stages 3–7).
 ///
-/// Why: completion must require booking proof (milestone booked/done), not
+/// Why: completion must require real-world proof (milestone booked/done), not
 /// cite-and-close. Keep in sync with `functions/lib/journeyActContracts.js`.
+enum JourneyActProofMode {
+  /// Date/ref → critical calendar + −2d remind.
+  appointment,
+
+  /// Member proves the action (registered, uploaded, checklist, draft).
+  completion,
+}
+
 class JourneyActContract {
   const JourneyActContract({
     required this.taskId,
     required this.milestoneKey,
     required this.command,
     required this.proofHint,
+    this.proofMode = JourneyActProofMode.appointment,
   });
 
   final String taskId;
@@ -20,9 +29,12 @@ class JourneyActContract {
 
   /// What the member must reply with to unlock the gate.
   final String proofHint;
+
+  final JourneyActProofMode proofMode;
 }
 
 const kJourneyActContracts = <String, JourneyActContract>{
+  // —— Stage 3 appointments ——
   's3-tb-test': JourneyActContract(
     taskId: 's3-tb-test',
     milestoneKey: 'tb_test',
@@ -65,6 +77,390 @@ const kJourneyActContracts = <String, JourneyActContract>{
     command:
         'If biometrics is required for your visit, book on the official site and reply here with the date and time.',
     proofHint: 'biometrics date/time, or not-required confirmation',
+  ),
+
+  // —— Stage 4 settle ACTs ——
+  's4-digital-status': JourneyActContract(
+    taskId: 's4-digital-status',
+    milestoneKey: 'digital_status',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Set up or confirm your eVisa / share code on the official site; reply here when it is done (or paste the status you see).',
+    proofHint: 'confirmation that eVisa/share code is set up',
+  ),
+  's4-citizen-ni-id': JourneyActContract(
+    taskId: 's4-citizen-ni-id',
+    milestoneKey: 'ni_id',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm or reclaim your National Insurance number; reply here when you have it (or the application reference).',
+    proofHint: 'NI confirmed or application reference',
+  ),
+  's4-healthcare': JourneyActContract(
+    taskId: 's4-healthcare',
+    milestoneKey: 'gp_registration',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Register with a GP (or confirm you already are); reply here with the practice name or registration date.',
+    proofHint: 'GP practice name or registration confirmation',
+  ),
+  's4-financial-rails': JourneyActContract(
+    taskId: 's4-financial-rails',
+    milestoneKey: 'bank_tax',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Open or confirm a UK bank account and note your tax ID path; reply here when the account is open (or application submitted).',
+    proofHint: 'bank opened / application submitted',
+  ),
+  's4-citizen-electoral-roll': JourneyActContract(
+    taskId: 's4-citizen-electoral-roll',
+    milestoneKey: 'electoral_roll',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Register on the electoral roll (or confirm you are); reply here when done.',
+    proofHint: 'electoral roll registered confirmation',
+  ),
+  's4-housing': JourneyActContract(
+    taskId: 's4-housing',
+    milestoneKey: 'housing_lease',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Find a safe place, review the lease for red flags, then reply with viewing/lease date or upload the lease for review — never pay a deposit before a real viewing.',
+    proofHint: 'viewing/lease date, or lease uploaded + concerns noted',
+  ),
+  's4-family-school': JourneyActContract(
+    taskId: 's4-family-school',
+    milestoneKey: 'school_placement',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Start council school / childcare steps; reply here with application date or place offered.',
+    proofHint: 'school/childcare application or place confirmation',
+  ),
+  's4-council-tax': JourneyActContract(
+    taskId: 's4-council-tax',
+    milestoneKey: 'council_tax',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Contact your local council to register (or ask about student exemption); reply here when registered or when you confirmed exemption.',
+    proofHint: 'registered or exemption confirmed',
+  ),
+  's4-tv-licence': JourneyActContract(
+    taskId: 's4-tv-licence',
+    milestoneKey: 'tv_licence',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Check TV Licensing rules for your address; buy a licence if needed, or reply that you do not need one.',
+    proofHint: 'licence bought, or not-required confirmation',
+  ),
+  's4-driving-licence': JourneyActContract(
+    taskId: 's4-driving-licence',
+    milestoneKey: 'driving_licence',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Check GOV.UK rules for your licence; reply with exchange plan, test plan, or that you will not drive yet.',
+    proofHint: 'exchange/test plan or not-driving confirmation',
+  ),
+  's4-dentist': JourneyActContract(
+    taskId: 's4-dentist',
+    milestoneKey: 'dentist',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Call NHS practices taking new patients; reply with a practice name or wait-list confirmation.',
+    proofHint: 'practice name or wait-list confirmation',
+  ),
+  's4-utilities': JourneyActContract(
+    taskId: 's4-utilities',
+    milestoneKey: 'utilities',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Open or transfer gas/electric/water/broadband as needed; reply when accounts are set (or which are included in rent).',
+    proofHint: 'utilities set up or included-in-rent note',
+  ),
+  's4-tenancy-rights': JourneyActContract(
+    taskId: 's4-tenancy-rights',
+    milestoneKey: 'tenancy_rights',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm your deposit is in an approved scheme and you have the details; reply with the scheme name or that you asked your landlord.',
+    proofHint: 'deposit scheme name or landlord chase confirmation',
+  ),
+  's4-mobile-phone': JourneyActContract(
+    taskId: 's4-mobile-phone',
+    milestoneKey: 'mobile_phone',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Get a UK mobile number; reply here with the number ready (last 4 digits is fine) or SIM ordered.',
+    proofHint: 'UK number ready or SIM ordered',
+  ),
+  's4-scam-housing-job': JourneyActContract(
+    taskId: 's4-scam-housing-job',
+    milestoneKey: 'scam_housing_job',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Run the housing/job scam checklist on any live offer; reply with what you checked and that you will not pay before a verified viewing.',
+    proofHint: 'checklist done + safe next step stated',
+  ),
+  's4-scam-remittance': JourneyActContract(
+    taskId: 's4-scam-remittance',
+    milestoneKey: 'scam_remittance',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Name the regulated provider you will use (or refuse an unsafe offer); reply with that choice.',
+    proofHint: 'regulated provider chosen or scam refused',
+  ),
+  's4-ng-dest-banking-housing': JourneyActContract(
+    taskId: 's4-ng-dest-banking-housing',
+    milestoneKey: 'ng_banking_housing',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Start banking and safe housing steps for Nigeria; reply with what you opened or viewed and any scam checks you ran.',
+    proofHint: 'banking/housing progress + scam check',
+  ),
+  's4-ng-dest-first-90': JourneyActContract(
+    taskId: 's4-ng-dest-first-90',
+    milestoneKey: 'ng_first_90',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Pick your first 90-day admin actions; reply with the top three you will do this week.',
+    proofHint: 'three concrete first-90 actions',
+  ),
+  's4-ng-citizen-admin': JourneyActContract(
+    taskId: 's4-ng-citizen-admin',
+    milestoneKey: 'ng_citizen_admin',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Complete the citizen admin checklist items you still need; reply with what is done.',
+    proofHint: 'admin items completed note',
+  ),
+  's4-students-campus-first': JourneyActContract(
+    taskId: 's4-students-campus-first',
+    milestoneKey: 'campus_settle',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm halls/housing and campus essentials this week; reply with housing status and one scam check you ran.',
+    proofHint: 'housing status + scam check',
+  ),
+
+  // —— Stage 5 ——
+  's5-cv': JourneyActContract(
+    taskId: 's5-cv',
+    milestoneKey: 'cv_localised',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Localise your CV and LinkedIn for UK recruiters; reply when uploaded or list the changes you made.',
+    proofHint: 'CV uploaded or localisation changes listed',
+  ),
+  's5-license': JourneyActContract(
+    taskId: 's5-license',
+    milestoneKey: 'license_conversion',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Map your licence conversion / onboarding steps with dates; reply with the plan or booked exam date.',
+    proofHint: 'conversion plan or exam date',
+  ),
+  's5-credit': JourneyActContract(
+    taskId: 's5-credit',
+    milestoneKey: 'credit_build',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Start one credit-building step (electoral roll, rental reporting, or starter product); reply with what you did.',
+    proofHint: 'credit step completed',
+  ),
+  's5-tax-code': JourneyActContract(
+    taskId: 's5-tax-code',
+    milestoneKey: 'tax_work_rights',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Check your tax code and workplace rights / hours on your payslip or offer; reply with the code and any issue you will raise.',
+    proofHint: 'tax code noted + rights/hours check',
+  ),
+  's5-side-hustle': JourneyActContract(
+    taskId: 's5-side-hust',
+    milestoneKey: 'side_hustle_plan',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm whether your visa allows the side income, then write a one-page plan; reply with allowed/not-allowed and the plan.',
+    proofHint: 'visa-legal check + short plan',
+  ),
+  's5-citizen-self-employment': JourneyActContract(
+    taskId: 's5-citizen-self-employment',
+    milestoneKey: 'self_employment',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Register or plan HMRC self-employment steps; reply with registration status or next filing date.',
+    proofHint: 'HMRC registration or next date',
+  ),
+  's5-citizen-dual-tax': JourneyActContract(
+    taskId: 's5-citizen-dual-tax',
+    milestoneKey: 'dual_tax',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Capture a simple UK/abroad day-count worksheet; reply when the draft is in Draft or Notes.',
+    proofHint: 'day-count worksheet drafted',
+  ),
+  's5-pension': JourneyActContract(
+    taskId: 's5-pension',
+    milestoneKey: 'pension',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Ask payroll or check your portal for workplace pension enrolment; reply with what you found (enrolled / opted out / not yet).',
+    proofHint: 'pension status from employer',
+  ),
+  's5-payslip': JourneyActContract(
+    taskId: 's5-payslip',
+    milestoneKey: 'payslip',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Open your latest payslip and name every deduction; reply with any line you will query.',
+    proofHint: 'payslip lines reviewed',
+  ),
+  's5-self-assessment': JourneyActContract(
+    taskId: 's5-self-assessment',
+    milestoneKey: 'self_assessment',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Check if you must register for Self Assessment; reply with register-by date or not-required.',
+    proofHint: 'register-by date or not-required',
+  ),
+  's5-students-work-rules': JourneyActContract(
+    taskId: 's5-students-work-rules',
+    milestoneKey: 'student_work_rules',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Look up your current student work-hour rules on GOV.UK / your CAS conditions; reply with your term-time and holiday hour limits in your own words.',
+    proofHint: 'term-time and holiday hour limits stated',
+  ),
+  's5-students-land-job-search': JourneyActContract(
+    taskId: 's5-students-land-job-search',
+    milestoneKey: 'land_job_search',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Start job search as soon as you land (careers service + 3 roles); reply with the three roles or applications started.',
+    proofHint: 'three roles or applications started',
+  ),
+  's5-students-network-compete': JourneyActContract(
+    taskId: 's5-students-network-compete',
+    milestoneKey: 'network_compete',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Join one society, competition, or networking event that builds your UK network for post-study retention; reply with the event/society and date.',
+    proofHint: 'society/competition/event + date',
+  ),
+  's5-students-sponsor-ready': JourneyActContract(
+    taskId: 's5-students-sponsor-ready',
+    milestoneKey: 'sponsor_ready',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Build a sponsorship-ready profile (projects, LinkedIn, target role family) and list employers you will research on the official sponsor register — do not invent job offers; reply with the profile checklist and three target research names.',
+    proofHint: 'profile checklist + three research targets',
+  ),
+
+  // —— Stage 6 ——
+  's6-family-sponsor': JourneyActContract(
+    taskId: 's6-family-sponsor',
+    milestoneKey: 'family_sponsor',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Fill the sponsor threshold worksheet with current income and dependents; reply when Draft has it.',
+    proofHint: 'sponsor worksheet in Draft',
+  ),
+  's6-ilr-tracker': JourneyActContract(
+    taskId: 's6-ilr-tracker',
+    milestoneKey: 'ilr_tracker',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Start your absence log for settlement; reply with trips logged or that the tracker is started in Draft.',
+    proofHint: 'absence log started',
+  ),
+  's6-citizen-sponsor-family': JourneyActContract(
+    taskId: 's6-citizen-sponsor-family',
+    milestoneKey: 'citizen_sponsor',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Draft your citizen sponsor income and evidence plan; reply when it is in Draft.',
+    proofHint: 'citizen sponsor plan in Draft',
+  ),
+  's6-child-benefit': JourneyActContract(
+    taskId: 's6-child-benefit',
+    milestoneKey: 'child_benefit',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Check Child Benefit eligibility for your status; reply with claim started, not eligible, or still checking with the official source.',
+    proofHint: 'claim status or eligibility note',
+  ),
+  's6-school-transition': JourneyActContract(
+    taskId: 's6-school-transition',
+    milestoneKey: 'school_transition',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Note council school deadlines for each child; reply with the next deadline you will meet.',
+    proofHint: 'next school deadline noted',
+  ),
+  's6-remittance-comparison': JourneyActContract(
+    taskId: 's6-remittance-comparison',
+    milestoneKey: 'remittance_compare',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Compare at least two regulated providers on fee + rate; reply with your chosen corridor.',
+    proofHint: 'two providers compared + choice',
+  ),
+  's6-scam-investment': JourneyActContract(
+    taskId: 's6-scam-investment',
+    milestoneKey: 'scam_investment',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Run the investment-scam checklist on any live pitch; reply with what you verified or refused.',
+    proofHint: 'checklist done or pitch refused',
+  ),
+
+  // —— Stage 7 ——
+  's7-wealth-plan': JourneyActContract(
+    taskId: 's7-wealth-plan',
+    milestoneKey: 'wealth_plan',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Write a one-page wealth plan (emergency fund, ISA/pension next step, careful home funding); reply when Draft has it.',
+    proofHint: 'wealth plan in Draft',
+  ),
+  's7-citizen-wealth-plan': JourneyActContract(
+    taskId: 's7-citizen-wealth-plan',
+    milestoneKey: 'wealth_plan_citizen',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Write your returning-citizen wealth plan; reply when Draft has it.',
+    proofHint: 'citizen wealth plan in Draft',
+  ),
+  's7-host-wealth': JourneyActContract(
+    taskId: 's7-host-wealth',
+    milestoneKey: 'host_wealth_edu',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Pick your next host-country wealth action (emergency fund, ISA, or pension check); reply with the one action and when you will do it.',
+    proofHint: 'one next wealth action + timing',
+  ),
+  's7-home-invest': JourneyActContract(
+    taskId: 's7-home-invest',
+    milestoneKey: 'home_invest_edu',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'State how you will avoid informal ‘build for me’ deals; reply with your safe method or that you will wait.',
+    proofHint: 'safe home-invest method or wait decision',
+  ),
+  's7-trade': JourneyActContract(
+    taskId: 's7-trade',
+    milestoneKey: 'trade_edu',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'If you plan trade, list HS/compliance next steps; otherwise reply that trade is not in scope yet.',
+    proofHint: 'trade next steps or not-in-scope',
+  ),
+  's7-citizen-trade': JourneyActContract(
+    taskId: 's7-citizen-trade',
+    milestoneKey: 'trade_edu_citizen',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'If you plan trade, list customs/freight next steps; otherwise reply that trade is not in scope yet.',
+    proofHint: 'trade next steps or not-in-scope',
   ),
 };
 

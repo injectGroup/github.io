@@ -3,7 +3,7 @@ import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/features/journey/journey_act_contracts.dart';
 
 void main() {
-  test('act contracts map booking steps to milestones', () {
+  test('Stage 3 appointment contracts map to logistics milestones', () {
     expect(journeyActContractFor('s3-tb-test')?.milestoneKey, 'tb_test');
     expect(journeyActContractFor('s3-flights-book')?.milestoneKey, 'flight');
     expect(
@@ -22,14 +22,48 @@ void main() {
     expect(journeyActContractFor('s3-students-cas'), isNull);
   });
 
-  test('Apple v1 feature flags stay off', () {
-    // Why: Journey expansion must not flip App Store deferred surfaces.
+  test('Stage 4–7 completion ACTs have hard gates', () {
+    expect(journeyActContractFor('s4-housing')?.milestoneKey, 'housing_lease');
+    expect(
+      journeyActContractFor('s4-housing')?.proofMode,
+      JourneyActProofMode.completion,
+    );
+    expect(
+      journeyActContractFor('s4-scam-housing-job')?.milestoneKey,
+      'scam_housing_job',
+    );
+    expect(
+      journeyActContractFor('s4-students-campus-first')?.milestoneKey,
+      'campus_settle',
+    );
+    expect(
+      journeyActContractFor('s5-students-work-rules')?.milestoneKey,
+      'student_work_rules',
+    );
+    expect(
+      journeyActContractFor('s5-students-land-job-search')?.milestoneKey,
+      'land_job_search',
+    );
+    expect(
+      journeyActContractFor('s5-students-network-compete')?.milestoneKey,
+      'network_compete',
+    );
+    expect(
+      journeyActContractFor('s5-students-sponsor-ready')?.milestoneKey,
+      'sponsor_ready',
+    );
+    expect(journeyActContractFor('s5-cv')?.milestoneKey, 'cv_localised');
+    expect(journeyActContractFor('s6-ilr-tracker')?.milestoneKey, 'ilr_tracker');
+    expect(journeyActContractFor('s7-wealth-plan')?.milestoneKey, 'wealth_plan');
+  });
+
+  test('Apple v1 risk flags stay off', () {
     expect(FeatureFlags.advisors, isFalse);
     expect(FeatureFlags.companyListings, isFalse);
     expect(FeatureFlags.organization, isFalse);
   });
 
-  test('milestone satisfied only for booked or done', () {
+  test('booked or done satisfies the act gate', () {
     expect(journeyActMilestoneSatisfied('booked'), isTrue);
     expect(journeyActMilestoneSatisfied('done'), isTrue);
     expect(journeyActMilestoneSatisfied('provisional'), isFalse);

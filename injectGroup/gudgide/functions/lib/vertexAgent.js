@@ -99,21 +99,18 @@ function isJourneySubmitLikeKind(kind) {
 function isJourneyActionCoachTask(taskId) {
   const id = String(taskId || "").toLowerCase();
   if (!id) return false;
+  // Hard act-contract steps always use apply-with-you coaching.
+  if (journeyActContractFor(id)) return true;
   return (
     id.includes("landing-plan") ||
     id.includes("landing-cash") ||
-    id.includes("flights-book") ||
-    id.includes("tb-test") ||
-    id.includes("visa-appointment") ||
     id === "s3-learn-visa" ||
     id.includes("workers-cos") ||
     id.includes("students-cas") ||
     id.includes("citizen-travel") ||
-    id.includes("family-ihs") ||
     id.includes("innovator-file") ||
     id.includes("ancestry-entry") ||
-    id.includes("religious-entry") ||
-    id.includes("visitors-border")
+    id.includes("religious-entry")
   );
 }
 
@@ -651,13 +648,25 @@ ${JSON.stringify(onboardingState)}
     collectFields.length > 0 && missingForTask.length === 0;
   const actionCoachTask = isJourneyActionCoachTask(journeyTaskId);
   const actContract = journeyActContractFor(journeyTaskId);
+  const actProofMode = String(actContract?.proofMode || "appointment");
   const actModeBlock = actContract
-    ? `
-ACT-MODE (hard — this step is instruct-to-act, not a leaflet):
+    ? actProofMode === "completion"
+      ? `
+ACT-MODE (hard — completion ACT, Stages 4–7 settle/career/family/wealth/student practice):
 - Milestone key: ${actContract.milestoneKey}. Gate: status must be booked or done before stageComplete=true.
 - Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
 - Proof they must reply with: ${actContract.proofHint}
-- Sequence: BRIEF (short) → ONE instruct command → WAIT for their date/ref (or TB not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → DEBRIEF → only then stageComplete.
+- Sequence: BRIEF (short) → ONE instruct command → WAIT for their proof reply → set extract.relocationMilestones.${actContract.milestoneKey} to done (or booked if they gave a dated appointment) with optional targetWindow/note → if they gave a real datetime, propose_workspace_action add_event (critical only when time-sensitive) → DEBRIEF → only then stageComplete.
+- NEVER cite-and-close. Links only support the command. Never set stageComplete because you shared a GOV.UK page or Notes checklist.
+- Apple-safe: never unlock paid advisors, partner desks, Meet & Greet, assisted filing, or company job listings — point to official registers and the member's own applications only.
+- Not-required / not-in-scope escape: if they clearly say the step does not apply, set status=done with a short note and stageComplete may follow after acknowledgement.
+`
+      : `
+ACT-MODE (hard — appointment ACT):
+- Milestone key: ${actContract.milestoneKey}. Gate: status must be booked or done before stageComplete=true.
+- Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
+- Proof they must reply with: ${actContract.proofHint}
+- Sequence: BRIEF (short) → ONE instruct command → WAIT for their date/ref (or not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → DEBRIEF → only then stageComplete.
 - NEVER cite-and-close. Links/citations only support the command after you have stated it. Never set stageComplete=true because you shared a GOV.UK page or Notes checklist.
 - Not-required escape: if they clearly say they do not need a TB test or biometrics (matching this step), set status=done with a short note and stageComplete may follow after acknowledgement.
 `
@@ -759,7 +768,7 @@ ${journeyProcessMap || "n/a"}
 ${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
-- PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 leans settle after arrival; Stages 5–7 lean educate then one practice action. Never unlock paid human advisors, partner desks, Meet & Greet venues, or assisted filing products — those are off in this build.
+- PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 settle ACTs (housing, scams, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
 - LONG RUNWAY: if they say they will wait months or years (e.g. save first), acknowledge warmly, store timelineNote, offer a Workspace Goal for savings when they state numbers, keep ACT-MODE milestones provisional, and do NOT demand they book this week. Keep stageComplete=false on ACT-MODE steps until they later book (or confirm not-required). Steer them to finish the prepare action for THIS step (plan draft, checklist, goal) instead.
 - TIMELINE OWNERSHIP (Path A logistics — appointment/calendar planning only, NOT immigration advice or route choice):
   - You own the member's WORKING LOGISTICS PLAN. Provisional = working window until they say booked; booked/done only when they clearly confirm.
@@ -991,7 +1000,7 @@ CRITICAL: emit "text" as the FIRST key (before companion / citations / extract) 
   "stageComplete": boolean,
   "reopenBriefing": boolean,
   "onboardingActions": [{ "type": "set_field"|"clear_field"|"goto_stage"|"confirm_details"|"resend_otp"|"change_email"|"request_reset"|"switch_sign_in_email"|"block"|"none", "field"?: "firstName"|"lastName"|"email", "value"?: string, "stage"?: string, "reason"?: string }],
-  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string }, "relocationMilestones"?: { "tb_test"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "vac_biometrics"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "visa_interview"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "flight"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string } } } | null,
+  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string }, "relocationMilestones"?: { [milestoneKey: string]: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string } } } | null,
   "toolsUsed": string[]
 }`;
 }

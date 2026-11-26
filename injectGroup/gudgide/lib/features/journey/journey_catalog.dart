@@ -1339,6 +1339,20 @@ class JourneyCatalog {
       openingAsk:
           'Have you been offered a way to send or grow money that sounded too good?',
     ),
+    const JourneyTaskDef(
+      id: 's4-students-campus-first',
+      stageId: 'stage-4',
+      pathwayScope: 'students',
+      title: 'Campus settle and scam-safe housing week',
+      whyItMatters:
+          'Halls or private housing in week one decides safety, deposit risk, and how fast you can start studying.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Confirm halls or a scam-safe private place, never pay a deposit before a verified viewing, and list campus essentials '
+          '(ID, bank intro letter, GP). Check current housing rights on GOV.UK. This is logistics help — not a housing marketplace.',
+      openingAsk:
+          'Where are you sleeping this week, and have you paid any deposit yet?',
+    ),
   ];
 
   // —— Stage 5 (shared) ——
@@ -1415,6 +1429,64 @@ class JourneyCatalog {
       whyItMatters: 'Emergency tax codes quietly cut take-home pay.',
       kind: JourneyTaskKind.submitText,
       learnBody: 'Cover your tax code and payslips.',
+    ),
+    const JourneyTaskDef(
+      id: 's5-students-work-rules',
+      stageId: 'stage-5',
+      pathwayScope: 'students',
+      title: 'Student work hours and government rules',
+      whyItMatters:
+          'Term-time and holiday hour limits are conditions of stay — breaking them risks your visa.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Look up your current student work conditions on GOV.UK and your CAS. Write your term-time and holiday '
+          'hour limits in your own words. Do not invent hours — verify the official rule for your course type.',
+      openingAsk:
+          'What term-time and holiday work hours does your CAS / GOV.UK page allow?',
+    ),
+    const JourneyTaskDef(
+      id: 's5-students-land-job-search',
+      stageId: 'stage-5',
+      pathwayScope: 'students',
+      title: 'Start job search as soon as you land',
+      whyItMatters:
+          'Waiting until final year for applications wastes term-time networking and part-time experience.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Use your university careers service, localise your CV, and shortlist three roles you can apply for within the law. '
+          'No in-app job board — you research and apply yourself.',
+      openingAsk:
+          'Which three roles will you apply for first, and have you booked careers?',
+      collectFields: ['targetJob', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's5-students-network-compete',
+      stageId: 'stage-5',
+      pathwayScope: 'students',
+      title: 'Competitions and networking for post-study retention',
+      whyItMatters:
+          'Societies, hackathons, and employer events build the UK network that helps you stay after study.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Join one society, competition, or networking event this term. Note the date and what skill or contact you want from it. '
+          'This is your action — we do not sell event tickets or partner intros in this build.',
+      openingAsk:
+          'Which society, competition, or networking event will you join, and when?',
+    ),
+    const JourneyTaskDef(
+      id: 's5-students-sponsor-ready',
+      stageId: 'stage-5',
+      pathwayScope: 'students',
+      title: 'Build a profile sponsors notice',
+      whyItMatters:
+          'Sponsoring employers shortlist clear UK-ready profiles — projects, LinkedIn, and role fit beat cold CVs.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'List projects, leadership, and skills; update LinkedIn; pick three employer names to research on the official '
+          'sponsor register. Do not invent offers. No paid company listings in this App Store build.',
+      openingAsk:
+          'What three sponsor-register employers will you research, and what is missing on your profile?',
+      collectFields: ['targetJob', 'otherNote'],
     ),
     const JourneyTaskDef(
       id: 's5-side-hustle',
