@@ -205,21 +205,35 @@ void main() {
     }
   });
 
-  test('landing plan and TB coach fuel cover watch-fors and pillars', () {
-    final landing = JourneyCatalog.allTasks.firstWhere(
-      (t) => t.id == 's3-landing-plan',
+  test('Stage 3 act-loop split: flights, cash, TB', () {
+    final ids = JourneyCatalog.allTasks.map((t) => t.id).toSet();
+    expect(ids, containsAll(['s3-flights-book', 's3-landing-cash', 's3-tb-test']));
+    expect(ids, isNot(contains('s3-landing-plan')));
+    expect(ids, isNot(contains('s3-citizen-landing-plan')));
+
+    final flights = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-flights-book',
     );
-    expect(resolveJourneyCollectFields(landing), containsAll([
+    expect(resolveJourneyCollectFields(flights), containsAll([
       'timelineNote',
-      'fundingSource',
       'otherNote',
     ]));
-    expect(landing.learnBody, contains('three pillars'));
-    expect(landing.openingAsk, isNotNull);
-    expect(landing.openingAsk!, contains('pillar'));
+    expect(flights.learnBody, contains('book'));
+
+    final cash = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-landing-cash',
+    );
+    expect(cash.learnBody, contains('cash'));
 
     final tb = JourneyCatalog.allTasks.firstWhere((t) => t.id == 's3-tb-test');
-    expect(tb.learnBody, contains('Watch for'));
+    expect(tb.learnBody, contains('appointment date'));
     expect(tb.openingAsk, contains('TB'));
+
+    final citizen = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.britishCitizen,
+    ).map((t) => t.id).toSet();
+    expect(citizen, contains('s3-flights-book'));
+    expect(citizen, contains('s3-landing-cash'));
+    expect(citizen, isNot(contains('s3-tb-test')));
   });
 }

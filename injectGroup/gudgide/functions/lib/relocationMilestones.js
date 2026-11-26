@@ -9,6 +9,7 @@ const MILESTONE_IDS = Object.freeze([
   "tb_test",
   "vac_biometrics",
   "visa_interview",
+  "flight",
 ]);
 
 const STATUSES = Object.freeze(["provisional", "booked", "done"]);
@@ -174,6 +175,9 @@ function heuristicMilestonesFromText(digest, existing = {}) {
   }
   if (/\bvisa\s+interview\b|\bcredibility\s+interview\b/i.test(userBlob)) {
     setProvisional("visa_interview", "Mentioned in Journey chat");
+  }
+  if (/\bflight\b|\bflying\b|\bbook(?:ed|ing)?\s+(?:a\s+)?flight\b/i.test(userBlob)) {
+    setProvisional("flight", "Mentioned in Journey chat");
   }
 
   return base;

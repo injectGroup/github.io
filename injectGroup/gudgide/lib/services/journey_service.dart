@@ -826,6 +826,34 @@ class JourneyService {
       }
     }
 
+    // Why: Phase 1 split retired s3-landing-plan / s3-citizen-landing-plan —
+    // promote verified legacy rows onto flights + cash so members are not stranded.
+    if (_legacyLandingPlanVerified(byId)) {
+      for (final id in const ['s3-flights-book', 's3-landing-cash']) {
+        JourneyTaskState? task;
+        for (final t in progress.tasks) {
+          if (t.id == id) {
+            task = t;
+            break;
+          }
+        }
+        if (task == null || task.status == JourneyTaskStatus.verified) {
+          continue;
+        }
+        task.status = JourneyTaskStatus.verified;
+        task.completedAt ??= DateTime.now();
+        if (task.aiAuditFeedback.isEmpty) {
+          task.aiAuditFeedback = 'Promoted from legacy landing-plan step.';
+        }
+        await _tasksRef(uid).doc(id).set({
+          'status': journeyTaskStatusFirestore(JourneyTaskStatus.verified),
+          'completedAt': Timestamp.fromDate(task.completedAt!),
+          'aiAuditFeedback': task.aiAuditFeedback,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+    }
+
     // Why: demote fake Completed pills (and clear stale arrivedAt) before UI paints.
     final wasLocked = {
       for (final task in progress.tasks)
@@ -1164,6 +1192,18 @@ class JourneyService {
         feedback: 'Local verification: submission recorded. Cloud AI audit unavailable — re-submit later for a full check against current guidance.',
       );
     }
+  }
+
+  /// True when a retired combined landing-plan Firestore task was verified.
+  bool _legacyLandingPlanVerified(Map<String, Map<String, dynamic>> byId) {
+    for (final id in const ['s3-landing-plan', 's3-citizen-landing-plan']) {
+      final raw = byId[id];
+      if (raw == null) continue;
+      if (_parseStatus(raw['status'] as String?) == JourneyTaskStatus.verified) {
+        return true;
+      }
+    }
+    return false;
   }
 
   JourneyTaskStatus _parseStatus(String? raw) {

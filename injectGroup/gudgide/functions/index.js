@@ -72,6 +72,11 @@ const {
   mergeRelocationMilestones,
   heuristicMilestonesFromText,
 } = require("./lib/relocationMilestones");
+const {
+  memberStatedActBooking,
+  applyJourneyActCompletionGate,
+  journeyActContractFor,
+} = require("./lib/journeyActContracts");
 const { runCorpusWatcher } = require("./lib/corpusWatcher");
 const {
   COLLECTION: TOPIC_RESEARCH_COLLECTION,
@@ -1557,7 +1562,8 @@ exports.ragChat = onCall(
       }
     }
 
-    // Why: Path A logistics milestones — merge never invents booked; downgrade softens to provisional.
+    // Why: Path A logistics milestones — invent booked only when the member
+    // clearly stated a booking date/ref (or TB not-required) on an act step.
     if (
       uid &&
       surface === "journey" &&
@@ -1568,13 +1574,18 @@ exports.ragChat = onCall(
     ) {
       try {
         const existing = sanitizeRelocationMilestones(relocationMilestones);
+        const allowInventBooked = memberStatedActBooking(
+          message,
+          journeyTaskId
+        );
         const merged = mergeRelocationMilestones(
           existing,
           agent.extract.relocationMilestones,
-          { allowInventBooked: false }
+          { allowInventBooked }
         );
         const changed = JSON.stringify(existing) !== JSON.stringify(merged);
         if (changed && Object.keys(merged).length) {
+          relocationMilestones = merged;
           await db.collection("users").doc(uid).set(
             {
               relocationMilestones: {
@@ -1599,6 +1610,21 @@ exports.ragChat = onCall(
       }
     }
 
+    // Why: act-contract steps cannot complete on citations alone.
+    let stageCompleteOut = Boolean(agent.stageComplete);
+    if (surface === "journey" && journeyActContractFor(journeyTaskId)) {
+      const gated = applyJourneyActCompletionGate(agent, {
+        taskId: journeyTaskId,
+        milestones: relocationMilestones,
+      });
+      stageCompleteOut = gated.stageComplete;
+      if (gated.gated) {
+        console.info("journey_act_gate_blocked", {
+          taskId: journeyTaskId,
+        });
+      }
+    }
+
     return withOptionalRoomPublish(
       roomId,
       {
@@ -1617,7 +1643,7 @@ exports.ragChat = onCall(
         verifiedBadge,
         documentControl,
         hitl: Boolean(agent.hitl),
-        stageComplete: Boolean(agent.stageComplete),
+        stageComplete: stageCompleteOut,
         reopenBriefing: Boolean(agent.reopenBriefing),
         escalationId: agent.escalationId || null,
         extract: agent.extract || null,

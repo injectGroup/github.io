@@ -8,6 +8,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/journey/journey_act_contracts.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_form_reveal.dart';
@@ -38,8 +39,46 @@ import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/scroll_reveal_header.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 enum _CompanionRevealPhase { typing, text }
+
+// #region agent log
+void _agentDebugLog(
+  String hypothesisId,
+  String location,
+  String message,
+  Map<String, Object?> data,
+) {
+  // Why: debug-mode ingest for Draft/autofill failures (session 105a0b).
+  try {
+    unawaited(
+      http
+          .post(
+            Uri.parse(
+              'http://127.0.0.1:7363/ingest/68455995-deed-4c41-a67c-80163c5765de',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Debug-Session-Id': '105a0b',
+            },
+            body: jsonEncode({
+              'sessionId': '105a0b',
+              'runId': 'post-fix',
+              'hypothesisId': hypothesisId,
+              'location': location,
+              'message': message,
+              'data': data,
+              'timestamp': DateTime.now().millisecondsSinceEpoch,
+            }),
+          )
+          .timeout(const Duration(milliseconds: 800)),
+    );
+  } catch (_) {}
+  debugPrint('agent105a0b $hypothesisId $location $message $data');
+}
+// #endregion
 
 /// Journey companion is always the Agency (circle) bot — never preferredCompanion.
 const BotShape _kJourneyBotShape = BotShape.circle;
@@ -193,16 +232,49 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
 
   final GlobalKey _submissionFormKey = GlobalKey();
 
+  /// Local view of act-contract milestone status from companion extracts.
+  String? _actMilestoneStatus;
+
   /// Companion finished this step — only real signals unlock Submit.
   ///
   /// Why: chat prose alone must not unlock Submit; need stageComplete and/or
   /// extract.autofillText. Draft link stays always visible so they can open it.
+  /// Act-contract steps also require booked/done (server strips early complete).
   bool _processReadyFromReply({
     required bool stageComplete,
     String? autofill,
   }) {
+    final contract = journeyActContractFor(widget.task.id);
+    if (contract != null) {
+      return stageComplete && _actGateSatisfied;
+    }
     final draft = autofill?.trim() ?? '';
     return stageComplete || draft.isNotEmpty;
+  }
+
+  bool get _actGateSatisfied {
+    final contract = journeyActContractFor(widget.task.id);
+    if (contract == null) return true;
+    return journeyActMilestoneSatisfied(_actMilestoneStatus);
+  }
+
+  void _ingestActMilestoneFromReply(RagReply reply) {
+    final contract = journeyActContractFor(widget.task.id);
+    if (contract == null) return;
+    final raw = reply.extract?['relocationMilestones'];
+    if (raw is Map) {
+      final item = raw[contract.milestoneKey];
+      if (item is Map) {
+        final status = '${item['status'] ?? ''}'.trim();
+        if (status.isNotEmpty) {
+          _actMilestoneStatus = status;
+        }
+      }
+    }
+    if (reply.stageComplete && !journeyActMilestoneSatisfied(_actMilestoneStatus)) {
+      // Why: server only allows stageComplete when gate passed.
+      _actMilestoneStatus = 'booked';
+    }
   }
 
   /// Apply extract autofill, or salvage a Suggested draft block the client
@@ -284,6 +356,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: companion opens immediately; local welcome at most once per Journey.
     _companionOpen = true;
     _restoreCompanionHistory();
+    _healEmptyDraftFromClaimHistory();
     unawaited(_restoreCompanionComposerDraft());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -324,6 +397,34 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: persist healed scope so the next reopen does not re-detect legacy.
     if (!identical(healed, restored)) {
       unawaited(_persistCompanionHistory());
+    }
+  }
+
+  /// Why: older CAS/Visa turns claimed a step-sheet draft without autofill —
+  /// recover prep notes from that prose so Draft is not empty on reopen.
+  void _healEmptyDraftFromClaimHistory() {
+    if (!_hasSubmissionForm) return;
+    if (_text.text.trim().isNotEmpty) return;
+    for (final row in _history.reversed) {
+      if (row['role'] != 'model') continue;
+      final text = row['text'] ?? '';
+      final salvaged = companionSalvageDraftFromClaimText(text);
+      if (salvaged == null || salvaged.isEmpty) continue;
+      _applyAutofillFromCompanion(salvaged);
+      _companionProcessReady = true;
+      // #region agent log
+      _agentDebugLog(
+        'E',
+        'task_workspace_sheet.dart:_healEmptyDraftFromClaimHistory',
+        'healed_empty_draft_from_claim',
+        {
+          'taskId': widget.task.id,
+          'salvagedLen': salvaged.length,
+        },
+      );
+      // #endregion
+      unawaited(_persistFormDraft(force: true));
+      break;
     }
   }
 
@@ -591,6 +692,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
+      _ingestActMilestoneFromReply(reply);
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
@@ -695,6 +797,24 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
       var autofill = reply.autofillText?.trim();
+      // #region agent log
+      _agentDebugLog(
+        'B',
+        'task_workspace_sheet.dart:_bootstrapCompanionHost',
+        'journey_host_reply',
+        {
+          'taskId': widget.task.id,
+          'kind': def.kind.name,
+          'stageComplete': reply.stageComplete,
+          'autofillLen': autofill?.length ?? 0,
+          'textLen': modelText.length,
+          'claimsStepSheet': RegExp(
+            r'step sheet|prepared.{0,80}draft',
+            caseSensitive: false,
+          ).hasMatch(modelText),
+        },
+      );
+      // #endregion
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
@@ -704,10 +824,25 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofillFromReply: autofill,
       );
       _formDraftSentToCompanion = _text.text.trim();
+      _ingestActMilestoneFromReply(reply);
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
       );
+      // #region agent log
+      _agentDebugLog(
+        'D',
+        'task_workspace_sheet.dart:_bootstrapCompanionHost',
+        'journey_host_applied',
+        {
+          'taskId': widget.task.id,
+          'processReady': processReady,
+          'appliedAutofillLen': autofill?.length ?? 0,
+          'formTextLen': _text.text.trim().length,
+          'draftLinkVisible': _draftLinkVisible,
+        },
+      );
+      // #endregion
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);
         widget.task.companionHostStarted = true;
@@ -725,6 +860,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (!mounted) return;
       if (_isLearnBriefing &&
           reply.stageComplete &&
+          _actGateSatisfied &&
           !reply.reopenBriefing &&
           !_learnFinalised &&
           !_busy &&
@@ -1197,6 +1333,27 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     final citations =
         JourneyCompanionTurn.fromHistoryMap(turn).citations;
     final onBubble = chat.onBubbleFor(agency: agency);
+    // #region agent log
+    if (!revealing && index == _history.length - 1) {
+      _agentDebugLog(
+        'A',
+        'task_workspace_sheet.dart:bubble',
+        'model_bubble_draft_chrome',
+        {
+          'taskId': widget.task.id,
+          'kind': def.kind.name,
+          'hasSubmissionForm': _hasSubmissionForm,
+          'draftLinkVisible': _draftLinkVisible,
+          'draftContentLen': _text.text.trim().length,
+          'claimsStepSheet': RegExp(
+            r'step sheet|prepared.{0,80}draft',
+            caseSensitive: false,
+          ).hasMatch(replyText),
+          'index': index,
+        },
+      );
+    }
+    // #endregion
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -1369,6 +1526,25 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (!mounted) return;
       var autofill = reply.autofillText?.trim();
       var modelText = reply.text;
+      // #region agent log
+      _agentDebugLog(
+        'C',
+        'task_workspace_sheet.dart:_sendCompanionMessage',
+        'journey_reply_received',
+        {
+          'taskId': widget.task.id,
+          'kind': def.kind.name,
+          'stageComplete': reply.stageComplete,
+          'autofillLen': autofill?.length ?? 0,
+          'textLen': modelText.length,
+          'claimsStepSheet': RegExp(
+            r'step sheet|prepared.{0,80}draft',
+            caseSensitive: false,
+          ).hasMatch(modelText),
+          'offline': reply.offline,
+        },
+      );
+      // #endregion
       if (autofill != null && autofill.isNotEmpty) {
         modelText =
             '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
@@ -1383,10 +1559,25 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
       // Why: stageComplete / autofillText unlock Submit; Draft needs body text.
+      _ingestActMilestoneFromReply(reply);
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
       );
+      // #region agent log
+      _agentDebugLog(
+        'D',
+        'task_workspace_sheet.dart:_sendCompanionMessage',
+        'journey_reply_applied',
+        {
+          'taskId': widget.task.id,
+          'processReady': processReady,
+          'appliedAutofillLen': autofill?.length ?? 0,
+          'formTextLen': _text.text.trim().length,
+          'draftLinkVisible': _draftLinkVisible,
+        },
+      );
+      // #endregion
       setState(() {
         _appendModelTurn(modelText, citations: reply.citations);
         _companionAppActions = reply.appActions;
@@ -1406,9 +1597,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       // Why: learn briefings auto-verify when the companion signals done —
       // removes always-on Mark as read mistaps mid-chat.
       // A finished briefing never re-verifies from chat, and the turn that
-      // reopens it must not also finish it.
+      // reopens it must not also finish it. Act-contract steps also need gate.
       if (_isLearnBriefing &&
           reply.stageComplete &&
+          _actGateSatisfied &&
           !reply.reopenBriefing &&
           !_learnFinalised &&
           !_busy &&

@@ -7,9 +7,9 @@ const {
 
 const BASE = { companionHint: "agency", corridor: "UK" };
 
-test("isJourneyActionCoachTask covers landing plan, TB, VAC, filing packs", () => {
-  assert.equal(isJourneyActionCoachTask("s3-landing-plan"), true);
-  assert.equal(isJourneyActionCoachTask("s3-citizen-landing-plan"), true);
+test("isJourneyActionCoachTask covers flights, TB, VAC, filing packs", () => {
+  assert.equal(isJourneyActionCoachTask("s3-flights-book"), true);
+  assert.equal(isJourneyActionCoachTask("s3-landing-cash"), true);
   assert.equal(isJourneyActionCoachTask("s3-tb-test"), true);
   assert.equal(isJourneyActionCoachTask("s3-ng-visa-appointment"), true);
   assert.equal(isJourneyActionCoachTask("s3-learn-visa"), true);
@@ -18,41 +18,42 @@ test("isJourneyActionCoachTask covers landing plan, TB, VAC, filing packs", () =
   assert.equal(isJourneyActionCoachTask("s4-healthcare"), false);
 });
 
-test("landing-plan prompt keeps apply-with-you open when profile fields are filled", () => {
+test("flights prompt keeps apply-with-you open when profile fields are filled", () => {
   const prompt = buildSystemInstruction({
     ...BASE,
     surface: "journey",
-    journeyTaskId: "s3-landing-plan",
-    journeyTaskTitle: "Flight, TB test, and 90-day landing cash plan",
+    journeyTaskId: "s3-flights-book",
+    journeyTaskTitle: "Book your flight",
     journeyTaskKind: "submitText",
-    journeyCollectFields: ["timelineNote", "fundingSource", "otherNote"],
+    journeyCollectFields: ["timelineNote", "otherNote"],
     relocationProfile: {
       timelineNote: "Aiming for September",
-      fundingSource: "Family savings",
-      otherNote: "Rough landing cash still open",
+      otherNote: "Looking at BA",
     },
   });
   assert.match(prompt, /Action-coach step: YES/);
+  assert.match(prompt, /Act-contract gate: YES/);
+  assert.match(prompt, /ACT-MODE/);
   assert.match(prompt, /APPLY-WITH-YOU LOOP/);
-  assert.match(prompt, /WATCH-FORS/);
   assert.match(prompt, /do NOT close yet/);
   assert.doesNotMatch(
     prompt,
     /Interview for this task is COMPLETE — do not invent new questions\. Close the process/
   );
-  assert.match(prompt, /Landing-plan drafts/);
 });
 
-test("TB learn prompt is action-coach and forbids close-on-link", () => {
+test("TB learn prompt is act-mode and forbids close-on-link", () => {
   const prompt = buildSystemInstruction({
     ...BASE,
     surface: "journey",
     journeyTaskId: "s3-tb-test",
-    journeyTaskTitle: "Complete your TB test if required",
+    journeyTaskTitle: "Book your TB test if required",
     journeyTaskKind: "learn",
     journeyCollectFields: [],
   });
   assert.match(prompt, /Action-coach step: YES/);
+  assert.match(prompt, /ACT-MODE/);
+  assert.match(prompt, /milestone key: tb_test/i);
   assert.match(prompt, /APPLY-WITH-YOU still applies/);
   assert.match(
     prompt,

@@ -1019,56 +1019,56 @@ class JourneyCatalog {
       badgeOnVerify: 'Pre-visa advisor booked',
       excludedPathways: ['britishCitizen'],
     ),
+    // Why: Stage 3 act-loop — flights and TB are instruct-to-act (book →
+    // reply with date → calendar → remind → gate). Cash stays a plan draft.
+    // Legacy ids `s3-landing-plan` / `s3-citizen-landing-plan` are retired;
+    // load repair promotes verified legacy rows onto these new ids.
     const JourneyTaskDef(
-      id: 's3-landing-plan',
+      id: 's3-flights-book',
       stageId: 'stage-3',
-      title: 'Flight, TB test, and 90-day landing cash plan',
+      title: 'Book your flight',
       whyItMatters:
-          'Arrival week fails when cash, TB, or flights are left late.',
+          'Arrival week fails when flights are left late or unconfirmed.',
       kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Pre-departure ready',
-      excludedPathways: ['britishCitizen'],
+      badgeOnVerify: 'Flight booked',
       learnBody:
-          'Build one pre-departure plan with three pillars: (1) flight window '
-          'and booking status, (2) TB timing aligned with the TB test step and '
-          'visa filing, (3) first-90-days landing cash buffer for rent deposit, '
-          'travel, food, and setup. Coach watch-fors on official pages, invite '
-          'them to act, then debrief before drafting the plan.',
+          'Prepare briefly (timing vs visa/TB), then instruct the member to '
+          'book or hold a flight and reply with the travel date or booking '
+          'reference so it can go on the calendar with a 2-day reminder.',
       openingAsk:
-          'Which pillar is loosest right now — flights, TB timing, or landing cash — and what have you already locked in?',
+          'Have you booked or held a flight yet — and what date are you aiming for?',
     ),
     const JourneyTaskDef(
-      id: 's3-citizen-landing-plan',
+      id: 's3-landing-cash',
       stageId: 'stage-3',
-      pathwayScope: 'britishCitizen',
-      title: 'Flight and 90-day landing cash plan',
+      title: '90-day landing cash plan',
       whyItMatters:
-          'Citizen arrivals still fail when flights or cash buffer are left late.',
+          'Arrival week fails when the cash buffer for deposit, travel, and setup is vague.',
       kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Citizen pre-departure ready',
+      badgeOnVerify: 'Landing cash planned',
       learnBody:
-          'Cover flights and a first-90-days landing cash buffer. Name watch-fors '
-          'before any booking link, invite them to act, then debrief into a short plan.',
+          'Build a first-90-days cash buffer plan covering rent deposit, travel, '
+          'food, and setup. This is a plan draft — not a booking gate.',
       openingAsk:
-          'Have you locked a flight window yet, and how are you sizing the first weeks of cash?',
+          'How are you sizing the first weeks of cash after you land?',
     ),
     const JourneyTaskDef(
       id: 's3-tb-test',
       stageId: 'stage-3',
-      title: 'Complete your TB test if required',
+      title: 'Book your TB test if required',
       whyItMatters:
           'Applicants from some countries need a TB test at an approved clinic before they apply.',
       kind: JourneyTaskKind.learn,
       excludedPathways: ['britishCitizen', 'visitors'],
+      badgeOnVerify: 'TB test booked',
       learnBody:
-          'Check whether you need a TB test on the current GOV.UK rule, then book '
-          'only at an approved clinic for your country well before visa filing. '
-          'Watch for: whether your nationality/residence needs a certificate, '
-          'the approved clinic list, booking lead time, certificate validity, '
-          'and keeping the certificate with your dossier. Invite them to check '
-          'the official page and return with what they found before finishing.',
+          'Prepare: check whether you need a TB test on the current GOV.UK rule, '
+          'and note clinic list, lead time, and certificate validity. Then instruct '
+          'them to book an approved clinic and reply with the appointment date and '
+          'time (or say they are not required). Calendar the booking with a 2-day '
+          'reminder; only then complete this step.',
       openingAsk:
-          'Shall we check the official TB rule together — what do you already know about clinics in your country?',
+          'Shall we check whether you need a TB test — then I will ask you to book and send me the date?',
     ),
     const JourneyTaskDef(
       id: 's3-ng-visa-appointment',

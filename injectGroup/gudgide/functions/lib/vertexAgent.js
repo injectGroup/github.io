@@ -11,6 +11,7 @@ const {
   legacyExtractToActions,
 } = require("./onboardingActions");
 const { formatLogisticsPlanBlock } = require("./relocationMilestones");
+const { journeyActContractFor } = require("./journeyActContracts");
 
 const PROJECT = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "gudgide";
 // Why: current Gemini stable models (3.8+) are served from the global Agent Platform endpoint;
@@ -100,6 +101,8 @@ function isJourneyActionCoachTask(taskId) {
   if (!id) return false;
   return (
     id.includes("landing-plan") ||
+    id.includes("landing-cash") ||
+    id.includes("flights-book") ||
     id.includes("tb-test") ||
     id.includes("visa-appointment") ||
     id === "s3-learn-visa" ||
@@ -647,6 +650,18 @@ ${JSON.stringify(onboardingState)}
   const interviewDone =
     collectFields.length > 0 && missingForTask.length === 0;
   const actionCoachTask = isJourneyActionCoachTask(journeyTaskId);
+  const actContract = journeyActContractFor(journeyTaskId);
+  const actModeBlock = actContract
+    ? `
+ACT-MODE (hard — this step is instruct-to-act, not a leaflet):
+- Milestone key: ${actContract.milestoneKey}. Gate: status must be booked or done before stageComplete=true.
+- Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
+- Proof they must reply with: ${actContract.proofHint}
+- Sequence: BRIEF (short) → ONE instruct command → WAIT for their date/ref (or TB not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → DEBRIEF → only then stageComplete.
+- NEVER cite-and-close. Links/citations only support the command after you have stated it. Never set stageComplete=true because you shared a GOV.UK page or Notes checklist.
+- TB not-required escape: if they clearly say they do not need a TB test, set status=done with a short note and stageComplete may follow after acknowledgement.
+`
+    : "";
   const leadTimeRealism = `- LEAD-TIME REALISM (all Journey steps): when the member claims a short personal window (e.g. one month) for TB test + VAC/biometrics/visa interview together, or WORKING LOGISTICS PLAN shows provisional items, do not treat slots as certain. Warmly note clinic and visa-centre availability varies — sometimes days, sometimes weeks or months with no openings. Urge early booking and a contingency plan. Never invent exact wait times or queue lengths; cite verifiedRules ranges when present, otherwise say unconfirmed and point to official booking surfaces.`;
 
   const collectRule =
@@ -735,18 +750,20 @@ ${
 JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the app):
 - Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}; kind: ${journeyTaskKind || "unknown"}.
 - Action-coach step: ${actionCoachTask ? "YES — run APPLY-WITH-YOU (watch-fors, assign action, wait for return, debrief) before stageComplete" : "no"}.
+- Act-contract gate: ${actContract ? `YES — milestone ${actContract.milestoneKey} must be booked/done before stageComplete` : "no"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - TIMELINE OWNERSHIP (Path A logistics — appointment/calendar planning only, NOT immigration advice or route choice):
   - You own the member's WORKING LOGISTICS PLAN. Provisional = working window until they say booked; booked/done only when they clearly confirm.
-  - When they volunteer TB test, VAC/biometrics, or visa/credibility interview windows, set extract.relocationMilestones for those keys (status provisional unless they said booked/done) and keep timelineNote in relocationProfile when useful.
+  - When they volunteer TB test, VAC/biometrics, visa/credibility interview, or flight windows, set extract.relocationMilestones for those keys (status provisional unless they said booked/done) and keep timelineNote in relocationProfile when useful.
   - When a new provisional window appears (or harvest shows one with no Workspace event yet): call propose_workspace_action add_event with a clear provisional title (e.g. "Book TB test (provisional — Dec window)"), critical=true, userExplicitlyRequested=false, explain it, and ask them to Confirm in the app. Never claim it is saved until Confirm / they clearly ask you to save.
+  - When they reply with a booked appointment/flight date on an ACT-MODE step: set that milestone to booked with targetWindow, call add_event critical=true for the datetime (Confirm unless they asked you to save), and tell them a reminder will fire about two days before.
   - JOURNEY_HOST_START / cold-open: if any milestone is provisional and time-sensitive, open with ONE short bridge beat that names the unbooked item and urges checking official booking soon — then ask THIS step's first process question. Do not turn the whole turn into a visa clinic on a fraud/safety step.
   - Deep how-to for TB/VAC/visa filing: after the bridge, point them to the matching PROCESS MAP step or Workspace → Refresh timeline; do not invent cutoffs.
   - This is information about published process and logistics planning. Never recommend which visa route to choose or whether they will succeed.
@@ -771,22 +788,21 @@ ${priorAnswersBlock}${collectRule}
 - Calendar: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). Calendar changes still need Confirm unless they clearly asked you to save this turn. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 - HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, still name process-shaped watch-fors (what to look for on that page — never invent numbers), invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
-- APPLY-WITH-YOU LOOP (Stage 3 action steps — TB, VAC, filing packs, landing plan; also when this task is flagged as action-coach above): NEVER cite-and-close. Run these phases in order across turns as needed:
+- APPLY-WITH-YOU LOOP (Stage 3 action steps — flights, TB, VAC, filing packs, landing cash; also when action-coach / ACT-MODE above): NEVER cite-and-close. Prefer ACT-MODE sequence when present. Otherwise:
   1) BRIEF — one warm beat on why this step matters now (not a lecture).
-  2) WATCH-FORS — before or with any official link, name 3–5 concrete things to look for or tick while on the page or while booking (clinic list, certificate validity, booking lead time, cash buffer items, document pack items, etc.). Use plain numbered sentences in chat (no markdown bullets). Prefer add_note with "- [ ] Item" lines so they can tick in Workspace → Notes; tell them the scratchpad holds the list.
-  3) LINK + EXPECT — share the official citation link, say what the page/flow is for, and what success looks like when they return (e.g. "you found whether you need a TB test and which clinic", "you have a provisional flight window and a landing-cash figure").
-  4) ASSIGN ACTION — one clear ask: open the official site / book / gather numbers, then come back here when stuck or done. Do not file, pay, or book for them.
-  5) WAIT — keep stageComplete=false after sending a link or Notes checklist. Ask them to reply when they have ticked the watch-fors or finished the action. Do not pretend the step is finished.
-  6) DEBRIEF — when they return, discuss what they found, soft-challenge unrealistic lead times, update relocationMilestones / Draft / Goals as needed, celebrate lightly only when truly done.
-  Stuck mid-loop → Chat for peer logistics or help.contact Feedback. Tone warm but flat on high-stakes; playful celebration only after debrief completion.
-- Landing-plan drafts (submit kinds): the closing autofillText MUST cover flights, TB timing (or point to the TB step), and first-90-days landing cash in plain sentences — not only recycled fundingSource/timelineNote.
+  2) WATCH-FORS — before or with any official link, name 3–5 concrete things to look for while booking. Plain numbered sentences. Optional add_note with "- [ ] Item" lines.
+  3) INSTRUCT — one clear command (book / hold / gather), then ask them to reply with the proof (date/ref). Citations support the command; they are not the product.
+  4) WAIT — stageComplete=false until they return with proof.
+  5) CALENDAR + DEBRIEF — booked milestone + critical add_event + short debrief; then stageComplete only if the act gate is met (or this step has no act contract).
+  Stuck mid-loop → Chat for peer logistics or help.contact Feedback.
+- Landing-cash drafts (submit kinds without act gate): closing autofillText covers the cash buffer plan in plain sentences.
 - RESOURCES: when you cite official pages, ALWAYS fill citations[] with title+url. Never call Workspace Notes or Draft a “step sheet”.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished — after APPLY-WITH-YOU debrief on action-coach steps):
 - Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
 - NEVER tell them to tap Mark as read, Finish briefing, Submit for a check, or any other sheet button.
 - Do not narrate next-stage unlock / button mechanics in chat.
-- Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers, while they are away acting on a link, or before debrief on action-coach steps.
-- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Draft — never say you prepared a draft in Draft / Your answer / a step sheet; put durable research in Workspace → Notes via add_note instead. Never set stageComplete=true merely because you shared a link or a Notes checklist.
+- Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers, while they are away acting on a link, before debrief on action-coach steps, or while an ACT-MODE milestone is not yet booked/done.
+- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Draft — never say you prepared a draft in Draft / Your answer / a step sheet; put durable research in Workspace → Notes via add_note instead. Never set stageComplete=true merely because you shared a link or a Notes checklist. ACT-MODE learn steps (e.g. TB) require the milestone gate first.
 - Submit / calculator / submitFile kinds: Draft is always next to Report this reply. On the closing turn you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — that fills Draft. Then say briefly that Draft (next to Report) has the text, they can open it to check/edit or ignore, Submit for a check when ready, and a saved copy will live in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call it a “step sheet” or “Your answer card”.
 
 REVISITING A FINISHED BRIEFING (learn kind only):
@@ -973,7 +989,7 @@ CRITICAL: emit "text" as the FIRST key (before companion / citations / extract) 
   "stageComplete": boolean,
   "reopenBriefing": boolean,
   "onboardingActions": [{ "type": "set_field"|"clear_field"|"goto_stage"|"confirm_details"|"resend_otp"|"change_email"|"request_reset"|"switch_sign_in_email"|"block"|"none", "field"?: "firstName"|"lastName"|"email", "value"?: string, "stage"?: string, "reason"?: string }],
-  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string }, "relocationMilestones"?: { "tb_test"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "vac_biometrics"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "visa_interview"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string } } } | null,
+  "extract": { "firstName"?: string, "lastName"?: string, "email"?: string, "fullLegalName"?: string, "intent"?: "retryPassword"|"switchEmail"|"continue"|"awaitOtp", "autofillText"?: string, "relocationProfile"?: { "highestQualification"?: string, "institution"?: string, "course"?: string, "grade"?: string, "jobTitle"?: string, "yearsExperience"?: string, "salaryAmount"?: string, "salaryCurrency"?: string, "targetJob"?: string, "englishScore"?: string, "professionalBody"?: string, "fundingSource"?: string, "openToOtherDestinations"?: string, "timelineNote"?: string, "otherNote"?: string }, "relocationMilestones"?: { "tb_test"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "vac_biometrics"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "visa_interview"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string }, "flight"?: { "status": "provisional"|"booked"|"done", "targetWindow"?: string, "note"?: string } } } | null,
   "toolsUsed": string[]
 }`;
 }

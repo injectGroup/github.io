@@ -94,14 +94,19 @@ class WorkspaceLocalNotifications {
       var i = 0;
       for (final event in pending) {
         i += 1;
+        // Why: Stage 3 act-loop critical bookings remind ~2 days before;
+        // non-critical keep a 12-hour heads-up.
+        final lead = event.critical
+            ? const Duration(days: 2)
+            : const Duration(hours: 12);
         final when = tz.TZDateTime.from(
-          event.dueAt.subtract(const Duration(hours: 12)),
+          event.dueAt.subtract(lead),
           tz.local,
         );
         if (when.isBefore(tz.TZDateTime.now(tz.local))) continue;
         await _plugin.zonedSchedule(
           id: i,
-          title: 'gudgide deadline',
+          title: event.critical ? 'gudgide reminder' : 'gudgide deadline',
           body: event.title,
           scheduledDate: when,
           notificationDetails: _sounds.detailsForSystem(
