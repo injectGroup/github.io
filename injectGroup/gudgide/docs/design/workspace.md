@@ -167,6 +167,8 @@ Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner r
 
 `submit_file` still sets `attachedFileUrl` on the Journey task and stores under the Relocation vault path. When the task maps to a checklist item, it also **upserts** `workspaceDocuments` (same download URL). One logical store from the member’s view; two doors (Journey sheet + Documents tab).
 
+Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Documents (`workspace.documents` chip) and requires a confirmation that important papers are saved digitally before the step completes.
+
 ## Reminders
 
 - **Mobile:** `flutter_local_notifications` from month events; honour `notificationsEnabled`

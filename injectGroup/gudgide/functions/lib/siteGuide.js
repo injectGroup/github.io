@@ -182,6 +182,15 @@ const SECTIONS = [
       "Open Workspace → Goals. Create a goal with your own strategy. For peer logistics use Chat; for your own immigration case use an IAA-registered adviser.",
   },
   {
+    id: "workspace.documents",
+    menu: "Workspace",
+    title: "Documents vault",
+    whyItExists:
+      "One digital vault for high-value papers (passport, visa, TB, CAS/CoS, housing, CV) with pathway segments — same store Journey uploads land in.",
+    howToUse:
+      "Open Workspace → Documents. Add missing papers, then optionally run Check names and dates (Plus). Shared, Student, Work, and Travel filter one store.",
+  },
+  {
     id: "profile.home",
     menu: "Profile",
     title: "Profile home",

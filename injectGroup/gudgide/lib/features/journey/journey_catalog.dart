@@ -1119,6 +1119,33 @@ class JourneyCatalog {
       openingAsk:
           'Has anyone asked you to pay for a job letter or sponsorship?',
     ),
+    // Why: Journey uploads already bridge into Documents quietly — members still
+    // need an explicit vault check so nothing important stays only on a phone.
+    const JourneyTaskDef(
+      id: 's3-documents-vault',
+      stageId: 'stage-3',
+      destinationScope: 'all',
+      title: 'Save your papers in Documents',
+      whyItMatters:
+          'A complete digital pack in Workspace Documents is safer than '
+          'scattered photos when you travel, apply, or prove identity.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Documents vault confirmed',
+      learnBody:
+          'Steer them to Workspace → Documents (give an appActions chip with '
+          'target workspace.documents, label like "Open Documents"). Ask them '
+          'to open the vault, add any missing high-value papers (passport, '
+          'visa/BRP, TB, CAS/CoS, housing, CV — whatever applies), and keep '
+          'copies there rather than only in chat or a phone gallery. Do not '
+          'complete this step until they clearly confirm that their important '
+          'documents are saved digitally in Documents. Capture that confirmation '
+          'in otherNote (short quote is fine). If something is still missing, '
+          'help them name it and send them back to Documents before confirming.',
+      openingAsk:
+          'Shall we open Documents together and confirm every important paper '
+          'is saved digitally there?',
+      collectFields: ['otherNote'],
+    ),
   ];
 
   // —— Stage 4 (shared) ——

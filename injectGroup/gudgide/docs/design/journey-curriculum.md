@@ -68,7 +68,7 @@ Added to close the gaps between the curriculum and the full diaspora journey. Al
 | --- | --- |
 | 1 | `s1-students-atas`, `s1-workers-dbs`, `s1-students-school-apply`, `s1-sponsorship-edge-profile`, `s1-ng-nin-passport-link`, `s1-ng-certificates`, `s1-scam-visa-fraud`, `s1-data-protection` |
 | 2 | `s2-translations`, `s2-workers-salary-threshold`, `s2-students-maintenance-period`, `s2-sponsorship-grants` |
-| 3 | `s3-tb-test`, `s3-ng-visa-appointment`, `s3-scam-documents` |
+| 3 | `s3-tb-test`, `s3-ng-visa-appointment`, `s3-scam-documents`, `s3-documents-vault` |
 | 4 | `s4-council-tax`, `s4-tv-licence`, `s4-driving-licence`, `s4-dentist`, `s4-utilities`, `s4-tenancy-rights`, `s4-mobile-phone`, `s4-scam-housing-job`, `s4-scam-remittance` |
 | 5 | `s5-pension`, `s5-payslip`, `s5-self-assessment` |
 | 6 | `s6-child-benefit`, `s6-school-transition`, `s6-remittance-comparison`, `s6-scam-investment` |

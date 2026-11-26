@@ -231,6 +231,27 @@ void main() {
     expect(body, contains('booked or done'));
   });
 
+  test('Stage 3 documents vault steers to Documents and confirms digital save', () {
+    final def = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-documents-vault',
+    );
+    expect(def.stageId, 'stage-3');
+    expect(def.kind, JourneyTaskKind.submitText);
+    expect(resolveJourneyCollectFields(def), ['otherNote']);
+    expect(def.learnBody, contains('workspace.documents'));
+    expect(def.learnBody!.toLowerCase(), contains('confirm'));
+    expect(def.openingAsk!.toLowerCase(), contains('documents'));
+
+    for (final pathway in MigrationPathway.values) {
+      final ids = JourneyCatalog.tasksFor(pathway: pathway).map((t) => t.id);
+      expect(
+        ids,
+        contains('s3-documents-vault'),
+        reason: '${pathway.name} should see the Documents vault check',
+      );
+    }
+  });
+
   test('Stage 3 act-loop split: flights, cash, TB', () {
     final ids = JourneyCatalog.allTasks.map((t) => t.id).toSet();
     expect(ids, containsAll(['s3-flights-book', 's3-landing-cash', 's3-tb-test']));
