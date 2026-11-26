@@ -118,6 +118,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   /// Why: submit/advisor/calculator CTA stays gray until companion finishes
   /// (stageComplete / draft) — including “already done” early unlocks.
   bool _companionProcessReady = false;
+
+  /// Why: Draft is opt-in after Report — expand only when the member taps.
+  bool _draftExpanded = false;
+
+  /// History index whose bubble owns the Draft link / inline editor.
+  int _draftAnchorIndex = -1;
+
   String? _error;
   List<Map<String, String>> _companionAppActions = const [];
   List<WorkspaceAiAction> _workspaceActions = const [];
@@ -172,18 +179,25 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       widget.task.status == JourneyTaskStatus.verified ||
       widget.task.status == JourneyTaskStatus.submitted;
 
-  /// Why: hide Your answer / Notes until companion finishes a draft (or reopen).
-  /// Covers live unlock, in-open submit, and reopen of verified/submitted/draft.
+  /// Real draft body or file — required before the Draft link appears.
+  bool get _hasDraftContent =>
+      _text.text.trim().isNotEmpty ||
+      (_fileUrl?.trim().isNotEmpty ?? false);
+
+  /// Opt-in Draft affordance (never an empty auto-card).
+  bool get _draftLinkVisible =>
+      _hasSubmissionForm && _hasDraftContent;
+
+  /// Inline Draft editor currently open under the anchor bubble.
   bool get _revealSubmissionForm =>
-      _hasSubmissionForm &&
-      (_companionProcessReady || _submissionStepDone);
+      _draftLinkVisible && _draftExpanded;
 
   final GlobalKey _submissionFormKey = GlobalKey();
 
-  /// Companion finished this step — only real signals unlock Your answer.
+  /// Companion finished this step — only real signals unlock Submit.
   ///
-  /// Why: chat prose alone must not reveal the form; design is invisible until
-  /// stageComplete and/or extract.autofillText arrives.
+  /// Why: chat prose alone must not unlock; need stageComplete and/or
+  /// extract.autofillText. Draft UI still requires non-empty content.
   bool _processReadyFromReply({
     required bool stageComplete,
     String? autofill,
@@ -208,11 +222,31 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     return autofill;
   }
 
-  /// Unlock the end-of-chat form; scroll it into view on first reveal.
+  /// Mark process ready for Submit; Draft stays collapsed until the member taps.
   void _markCompanionProcessReady() {
-    final alreadyReady = _companionProcessReady;
     _companionProcessReady = true;
-    if (!alreadyReady) {
+  }
+
+  void _anchorDraftToLatestModelTurn({required bool hasDraftBody}) {
+    if (!hasDraftBody) return;
+    for (var i = _history.length - 1; i >= 0; i--) {
+      if (_history[i]['role'] == 'model') {
+        _draftAnchorIndex = i;
+        return;
+      }
+    }
+  }
+
+  void _toggleDraftExpanded(int index) {
+    setState(() {
+      if (_draftExpanded && _draftAnchorIndex == index) {
+        _draftExpanded = false;
+      } else {
+        _draftAnchorIndex = index;
+        _draftExpanded = true;
+      }
+    });
+    if (_draftExpanded) {
       _scrollSubmissionFormIntoView();
     }
   }
@@ -234,6 +268,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     });
   }
 
+  int get _effectiveDraftAnchor {
+    if (_draftAnchorIndex >= 0 &&
+        _draftAnchorIndex < _history.length &&
+        _history[_draftAnchorIndex]['role'] == 'model') {
+      return _draftAnchorIndex;
+    }
+    for (var i = _history.length - 1; i >= 0; i--) {
+      if (_history[i]['role'] == 'model') return i;
+    }
+    return -1;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -247,22 +293,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         : widget.task.attachedFileUrl;
     _trackChoice = def.setsTrackValue;
     // Why: reopen with a prior draft/file / done status means process was ready
-    // — form must show for every finished submit/calculator/file process.
+    // — Draft link can appear; stay collapsed until the member taps.
     _companionProcessReady =
         widget.task.submissionText.trim().isNotEmpty ||
         widget.task.attachedFileUrl.trim().isNotEmpty ||
         widget.task.status == JourneyTaskStatus.verified ||
         widget.task.status == JourneyTaskStatus.submitted;
+    _draftExpanded = false;
     // Why: companion must learn about form edits even when chat is idle.
     _text.addListener(_onFormDraftChanged);
     _companionInput.addListener(_onCompanionDraftChanged);
     // Why: companion opens immediately; local welcome at most once per Journey.
     _companionOpen = true;
     _restoreCompanionHistory();
-    unawaited(_restoreCompanionComposerDraft());
-    if (_revealSubmissionForm) {
-      _scrollSubmissionFormIntoView();
+    if (_hasDraftContent) {
+      _anchorDraftToLatestModelTurn(hasDraftBody: true);
     }
+    unawaited(_restoreCompanionComposerDraft());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -578,6 +625,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
+        _anchorDraftToLatestModelTurn(
+          hasDraftBody: (autofill ?? '').trim().isNotEmpty,
+        );
         if (reply.workspaceActions.isNotEmpty) {
           _workspaceActions = reply.workspaceActions;
         }
@@ -692,6 +742,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
+        _anchorDraftToLatestModelTurn(
+          hasDraftBody: (autofill ?? '').trim().isNotEmpty,
+        );
         if (reply.reopenBriefing && _isLearnBriefing) {
           _briefingReopened = true;
         }
@@ -958,18 +1011,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                       _companionPanel(theme),
                     ],
                     const SizedBox(height: 16),
-                    // Why: hide until ready; then show after chat (not sticky
-                    // above Reply here). Auto-scroll on first reveal.
-                    if (_revealSubmissionForm)
-                      KeyedSubtree(
-                        key: _submissionFormKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: _inputSection(theme),
-                        ),
-                      ),
-                    // Why: learn / advisor keep the primary here; submit kinds
-                    // own Submit inside the draft card.
+                    // Why: submit/calculator/file Draft lives under the message
+                    // (Report → Draft → inline expand). No end-of-scroll card.
+                    // Learn / advisor keep the primary here.
                     if (!_hasSubmissionForm) ...[
                       if (_error != null) ...[
                         const SizedBox(height: 12),
@@ -1236,12 +1280,46 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                     ),
                   ),
                   // Why: Apple 1.2 — AI output must be reportable on every surface.
-                  if (!revealing && replyText.trim().isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () => _openAiReport(replyText),
-                      icon: const AppIcon(GudgideIcon.flag, size: 16),
-                      label: const Text('Report this reply'),
+                  // Draft is opt-in beside Report when companion (or member) has text.
+                  if (!revealing && replyText.trim().isNotEmpty) ...[
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _openAiReport(replyText),
+                          icon: const AppIcon(GudgideIcon.flag, size: 16),
+                          label: const Text('Report this reply'),
+                        ),
+                        if (_draftLinkVisible &&
+                            index == _effectiveDraftAnchor)
+                          TextButton.icon(
+                            onPressed: () => _toggleDraftExpanded(index),
+                            icon: AppIcon(
+                              _draftExpanded && _draftAnchorIndex == index
+                                  ? GudgideIcon.collapse
+                                  : GudgideIcon.note,
+                              size: 16,
+                            ),
+                            label: Text(
+                              _draftExpanded && _draftAnchorIndex == index
+                                  ? 'Hide draft'
+                                  : 'Draft',
+                            ),
+                          ),
+                      ],
                     ),
+                    if (_revealSubmissionForm &&
+                        index == _effectiveDraftAnchor) ...[
+                      const SizedBox(height: 8),
+                      KeyedSubtree(
+                        key: _submissionFormKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: _inputSection(theme),
+                        ),
+                      ),
+                    ],
+                  ],
                 ],
               ),
             ),
@@ -1335,7 +1413,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       if (reply.offline && !modelText.contains('offline')) {
         modelText = '$modelText\n\n(Limited connection — cached guidance.)';
       }
-      // Why: only stageComplete / autofillText unlock Your answer (designed gate).
+      // Why: stageComplete / autofillText unlock Submit; Draft needs body text.
       final processReady = _processReadyFromReply(
         stageComplete: reply.stageComplete,
         autofill: autofill,
@@ -1345,6 +1423,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
+        _anchorDraftToLatestModelTurn(
+          hasDraftBody: (autofill ?? '').trim().isNotEmpty,
+        );
         // Why: member asked to revisit a finished briefing — unlock one more finish.
         if (reply.reopenBriefing && _isLearnBriefing) {
           _briefingReopened = true;
@@ -1496,9 +1577,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                   _submissionStepDone
                       ? 'This is the draft for this step. A copy lives in '
                           'Workspace → Notes after you saved it.'
-                      : 'This box is what you submit for this step — not the chat. '
-                          'Your companion prepared it when this step was ready. '
-                          'After you save, you can always find it in Workspace → Notes.',
+                      : 'Optional draft for this step — edit or ignore. '
+                          'Tap Submit for a check when you are ready. '
+                          'A saved copy lives in Workspace → Notes.',
                   style: GudGideChromeText.description(context),
                 ),
                 const SizedBox(height: 12),

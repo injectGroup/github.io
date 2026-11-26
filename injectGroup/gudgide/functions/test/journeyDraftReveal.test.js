@@ -62,7 +62,7 @@ test("repairJourneyDraftReveal strips false claims when nothing to salvage", () 
   });
   assert.equal(repaired.stageComplete, false);
   assert.equal(repaired.extract?.autofillText, undefined);
-  assert.match(repaired.text, /Your answer/i);
+  assert.match(repaired.text, /Draft/i);
   assert.doesNotMatch(
     repaired.text,
     /I have prepared your draft in the step sheet/i
@@ -96,7 +96,7 @@ test("stripFalseDraftClaim leaves honest follow-up copy", () => {
   const out = stripFalseDraftClaim(
     "Great work. I have prepared your draft in the step sheet. Ask if stuck."
   );
-  assert.match(out, /put the draft in Your answer/i);
+  assert.match(out, /put the draft in Draft/i);
 });
 
 test("journey prompt still requires autofillText on submit closing turns", () => {
@@ -108,5 +108,6 @@ test("journey prompt still requires autofillText on submit closing turns", () =>
     journeyTaskKind: "submitText",
   });
   assert.match(prompt, /extract\.autofillText/);
+  assert.match(prompt, /Draft link appear next to Report/);
   assert.match(prompt, /Never claim the draft is ready unless extract\.autofillText/);
 });

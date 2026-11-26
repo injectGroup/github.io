@@ -865,9 +865,9 @@ class JourneyCatalog {
 
   // —— Stage 3 ——
   static final _stage3 = <JourneyTaskDef>[
-    // Why: submitText so Your answer can host the dossier / self-check draft
-    // after the companion finishes (hidden mid-chat; reveal on autofillText /
-    // stageComplete). A learn briefing cannot show that sheet.
+    // Why: submitText so Draft (next to Report) can host the dossier /
+    // self-check text after the companion finishes with autofillText.
+    // A learn briefing has no Draft.
     const JourneyTaskDef(
       id: 's3-learn-visa',
       stageId: 'stage-3',

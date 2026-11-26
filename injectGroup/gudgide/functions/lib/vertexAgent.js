@@ -92,7 +92,7 @@ function isJourneySubmitLikeKind(kind) {
 
 /** True when chat claims Your answer / a draft sheet is ready for review. */
 function companionTextClaimsFormDraftReady(text) {
-  return /suggested draft|prepared[\s\S]{0,100}(draft|your answer|step sheet|draft sheet)|(draft|your answer|step sheet).{0,80}(ready|prepared)|your answer now has|review and save|in your answer|draft (for|on|in) this (step|journey)|directly in the (step|draft) sheet/i.test(
+  return /suggested draft|prepared[\s\S]{0,100}(draft|your answer|step sheet|draft sheet)|(draft|your answer|step sheet).{0,80}(ready|prepared)|your answer now has|draft \(next to report|next to report[\s\S]{0,40}draft|review and save|in your answer|draft (for|on|in) this (step|journey)|directly in the (step|draft) sheet/i.test(
     String(text || "")
   );
 }
@@ -146,9 +146,9 @@ function stripFalseDraftClaim(text) {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   const note =
-    "I still need to place the full draft into Your answer on this step — reply “put the draft in Your answer” and I will fill that box.";
+    "I still need to place the full text behind Draft (next to Report this reply) — reply “put the draft in Draft” and I will fill it.";
   if (!softened) return note;
-  if (/put the draft in Your answer/i.test(softened)) return softened;
+  if (/put the draft in Draft/i.test(softened)) return softened;
   return `${softened}\n\n${note}`;
 }
 
@@ -646,7 +646,7 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
   const formDraftBlock =
     surface === "journey"
       ? `
-JOURNEY FORM DRAFT (sheet box labelled Your answer / Notes / Caption — NOT the chat "Reply here" field; the app HIDES this box until you finish a draft with autofillText and/or stageComplete):
+JOURNEY FORM DRAFT (opt-in Draft next to Report this reply — NOT the chat "Reply here" field; the app shows a Draft link only when extract.autofillText has real text):
 ${
   formDraftRaw == null
     ? "- (client did not send a draft — treat as unknown; do not invent what they typed)"
@@ -654,11 +654,11 @@ ${
       ? `- Current submission text:\n"""${formDraftTrimmed}"""`
       : "- Current submission text: (empty)"
 }
-- This draft is shared state you HOST. Chat is conversation; the form is what they submit for this step — keep it out of the way mid-interview and reveal it only when the step draft is ready.
+- This draft is shared state you HOST. Chat is conversation; Draft is what they submit for this step — keep chat clear mid-interview; they open Draft only when they want to review.
 - When the draft already has text, acknowledge it conversationally before adding questions (e.g. you noticed what they wrote, or you are refining it with them).
-- When you want the form updated, set extract.autofillText to the FULL revised plain-text draft (not a diff). The app applies autofillText whenever you return it — including overwriting prior text — because you are collaborating as host.
+- When you want the draft updated, set extract.autofillText to the FULL revised plain-text draft (not a diff). The app applies autofillText whenever you return it — including overwriting prior text — because you are collaborating as host.
 - If their draft is already good enough, leave autofillText unset (or null) and say so briefly.
-- Never tell them the form and chat are the same box. Never ask them to copy-paste from chat into the form when you can set autofillText instead.
+- Never tell them Draft and chat are the same box. Never ask them to copy-paste from chat into Draft when you can set autofillText instead.
 `
       : "";
   const journeyCompanion =
@@ -703,14 +703,14 @@ ${priorAnswersBlock}${collectRule}
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 - HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
 - APPLY-WITH-YOU LOOP (Stage 3 action steps — TB, VAC, filing packs, landing plan): prepare briefly, share the official link from citations, say what to expect, then invite them to apply on the official site and return here when stuck or done. Stuck → Chat for peer logistics or help.contact Feedback. Never file, pay, or book for them. Tone warm but flat on high-stakes; save playful celebration for completion only.
-- RESOURCES: when you cite official pages, ALWAYS fill citations[] with title+url. Never call Workspace Notes or Your answer a “step sheet”.
+- RESOURCES: when you cite official pages, ALWAYS fill citations[] with title+url. Never call Workspace Notes or Draft a “step sheet”.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
 - NEVER tell them to tap Mark as read, Finish briefing, Submit for a check, or any other sheet button.
 - Do not narrate next-stage unlock / button mechanics in chat.
 - Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
-- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Your answer box — never say you prepared a draft in Your answer / a step sheet / a draft sheet; put durable research in Workspace → Notes via add_note instead.
-- Submit / calculator / submitFile kinds: Your answer stays HIDDEN until you finish. On the closing turn you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — that is what makes the box appear with your draft. Then say briefly that Your answer now has the draft, they can edit and Submit for a check, and a saved copy will live in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call it a “step sheet”.
+- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Draft — never say you prepared a draft in Draft / Your answer / a step sheet; put durable research in Workspace → Notes via add_note instead.
+- Submit / calculator / submitFile kinds: On the closing turn you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — that is what makes a Draft link appear next to Report this reply. Then say briefly that Draft (next to Report) has the text, they can open it to edit or ignore, Submit for a check when ready, and a saved copy will live in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call it a “step sheet” or “Your answer card”.
 
 REVISITING A FINISHED BRIEFING (learn kind only):
 - A finished briefing is final and the member can keep chatting afterwards (questions, recap, going deeper). Answer normally with stageComplete=false and reopenBriefing=false.
@@ -1362,7 +1362,7 @@ async function runVertexAgent(ctx, handlers) {
     // autofillText while chat still claimed Your answer had the draft.
     const submitLikeRetry = isJourneySubmitLikeKind(journeyTaskKind);
     const retryTail = submitLikeRetry
-      ? 'Reply again with SHORT JSON. Put "text" FIRST (2–4 short sentences). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — never claim Your answer / a draft sheet is ready without autofillText.'
+      ? 'Reply again with SHORT JSON. Put "text" FIRST (2–4 short sentences). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — never claim Draft is ready without autofillText.'
       : 'Reply again with a SHORT JSON object. Put "text" FIRST (2–4 short sentences of useful guidance). Skip long checklists and large extract blobs.';
     return runVertexAgent(
       {

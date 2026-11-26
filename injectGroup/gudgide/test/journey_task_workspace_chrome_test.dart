@@ -94,22 +94,42 @@ void main() {
     expect(
       source.contains('_revealSubmissionForm'),
       isTrue,
-      reason: 'Your answer / Notes must stay hidden until companion draft ready',
+      reason: 'Draft panel expands only after the member taps Draft',
+    );
+    expect(
+      source.contains('_draftLinkVisible'),
+      isTrue,
+      reason: 'Draft link requires real draft content',
+    );
+    expect(
+      source.contains("'Draft'"),
+      isTrue,
+      reason: 'Opt-in Draft action must sit next to Report this reply',
+    );
+    expect(
+      source.contains("'Hide draft'"),
+      isTrue,
+      reason: 'Expanded Draft must be collapsible',
     );
     expect(
       source.contains('_markCompanionProcessReady'),
       isTrue,
-      reason: 'Companion ready must unlock via shared helper',
+      reason: 'Companion ready must unlock Submit via shared helper',
     );
     expect(
       source.contains('_scrollSubmissionFormIntoView'),
       isTrue,
-      reason: 'Ready Notes must auto-scroll into view at end of chat',
+      reason: 'Expanded Draft must scroll into view on tap',
     );
     expect(
       source.contains('_submissionFormKey'),
       isTrue,
-      reason: 'Form lives in scroll body after companion messages',
+      reason: 'Expanded Draft lives under the anchor companion message',
+    );
+    expect(
+      source.contains('_toggleDraftExpanded'),
+      isTrue,
+      reason: 'Draft is opt-in expand under the message',
     );
     expect(
       source.contains('maxHeight: MediaQuery.sizeOf(context).height * 0.42'),
@@ -243,7 +263,15 @@ void main() {
     expect(
       source.contains('companionTextClaimsFormDraftReady'),
       isFalse,
-      reason: 'Chat prose alone must not unlock Your answer',
+      reason: 'Chat prose alone must not unlock Draft on the client',
+    );
+    expect(
+      RegExp(
+        r'if \(_revealSubmissionForm\)\s*KeyedSubtree\([\s\S]*?_inputSection',
+      ).hasMatch(source) &&
+          source.contains('// Why: hide until ready; then show after chat'),
+      isFalse,
+      reason: 'Must not auto-reveal an end-of-scroll Your answer card',
     );
     expect(
       RegExp(
