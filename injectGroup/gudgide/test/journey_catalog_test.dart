@@ -230,6 +230,42 @@ void main() {
     expect(body, contains('booked or done'));
   });
 
+  test('Student path stays study-framed in Stages 1–4 purpose/housing', () {
+    final studentTasks = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.students,
+    );
+    final ids = studentTasks.map((t) => t.id).toSet();
+    final titles = {
+      for (final t in studentTasks) t.id: t.title.toLowerCase(),
+    };
+
+    expect(ids, contains('s3-students-purpose-prep'));
+    expect(ids, contains('s3-students-housing-search'));
+    expect(ids, isNot(contains('s3-purpose-prep')));
+    expect(ids, isNot(contains('s3-workers-purpose-prep')));
+    expect(ids, isNot(contains('s3-housing-search')));
+    expect(ids, isNot(contains('s3-workers-housing-search')));
+    expect(ids, isNot(contains('s1-sponsorship-edge-profile')));
+
+    expect(titles['s3-students-purpose-prep'], contains('enrolment'));
+    expect(titles['s3-students-purpose-prep'], isNot(contains('job')));
+    expect(titles['s3-students-housing-search'], contains('halls'));
+    expect(titles['s3-students-housing-search'], isNot(contains('near work')));
+
+    // Why: Stage 5 Student career steps are intentional — not Stage 3 bleed.
+    expect(ids, contains('s5-students-work-rules'));
+    expect(ids, contains('s5-students-land-job-search'));
+
+    final workerIds = JourneyCatalog.tasksFor(pathway: MigrationPathway.workers)
+        .map((t) => t.id)
+        .toSet();
+    expect(workerIds, contains('s3-workers-purpose-prep'));
+    expect(workerIds, contains('s3-workers-housing-search'));
+    expect(workerIds, contains('s1-sponsorship-edge-profile'));
+    expect(workerIds, isNot(contains('s3-students-purpose-prep')));
+    expect(workerIds, isNot(contains('s3-purpose-prep')));
+  });
+
   test('Stage 3 end-to-end arrival order and coverage', () {
     final stage3 = JourneyCatalog.allTasks
         .where((t) => t.stageId == 'stage-3')
@@ -239,7 +275,12 @@ void main() {
     expect(
       ids,
       containsAll([
+        's3-students-purpose-prep',
+        's3-workers-purpose-prep',
+        's3-family-purpose-prep',
         's3-purpose-prep',
+        's3-students-housing-search',
+        's3-workers-housing-search',
         's3-housing-search',
         's3-fx-transfer',
         's3-landing-cash',
@@ -254,14 +295,25 @@ void main() {
     );
 
     // Why: appointments and vault before logistics; move-in after search + FX.
-    expect(stage3.indexOf('s3-tb-test'), lessThan(stage3.indexOf('s3-purpose-prep')));
+    expect(
+      stage3.indexOf('s3-tb-test'),
+      lessThan(stage3.indexOf('s3-students-purpose-prep')),
+    );
     expect(
       stage3.indexOf('s3-documents-vault'),
-      lessThan(stage3.indexOf('s3-purpose-prep')),
+      lessThan(stage3.indexOf('s3-students-purpose-prep')),
     );
     expect(
       stage3.indexOf('s3-purpose-prep'),
       lessThan(stage3.indexOf('s3-housing-search')),
+    );
+    expect(
+      stage3.indexOf('s3-students-purpose-prep'),
+      lessThan(stage3.indexOf('s3-students-housing-search')),
+    );
+    expect(
+      stage3.indexOf('s3-workers-purpose-prep'),
+      lessThan(stage3.indexOf('s3-workers-housing-search')),
     );
     expect(
       stage3.indexOf('s3-housing-search'),
@@ -303,10 +355,17 @@ void main() {
     expect(fx.whyItMatters.toLowerCase(), contains('rate'));
 
     final search = JourneyCatalog.allTasks.firstWhere(
-      (t) => t.id == 's3-housing-search',
+      (t) => t.id == 's3-students-housing-search',
     );
     expect(search.learnBody!.toLowerCase(), contains('deposit'));
     expect(search.learnBody!.toLowerCase(), contains('viewing'));
+    expect(
+      JourneyCatalog.allTasks
+          .firstWhere((t) => t.id == 's3-purpose-prep')
+          .title
+          .toLowerCase(),
+      isNot(contains('job')),
+    );
 
     final moveIn = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-housing-move-in',

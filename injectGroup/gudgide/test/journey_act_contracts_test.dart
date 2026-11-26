@@ -9,6 +9,26 @@ void main() {
       'purpose_start',
     );
     expect(
+      journeyActContractFor('s3-students-purpose-prep')?.milestoneKey,
+      'purpose_start',
+    );
+    expect(
+      journeyActContractFor('s3-workers-purpose-prep')?.milestoneKey,
+      'purpose_start',
+    );
+    expect(
+      journeyActContractFor('s3-family-purpose-prep')?.milestoneKey,
+      'purpose_start',
+    );
+    expect(
+      journeyActContractFor('s3-students-housing-search')?.milestoneKey,
+      'housing_search',
+    );
+    expect(
+      journeyActContractFor('s3-workers-housing-search')?.milestoneKey,
+      'housing_search',
+    );
+    expect(
       journeyActContractFor('s3-housing-search')?.milestoneKey,
       'housing_search',
     );

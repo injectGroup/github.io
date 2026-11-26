@@ -688,7 +688,7 @@ DOCUMENTS VAULT (this step — hard):
   const landingCashCoachBlock = isLandingCashTask
     ? `
 LANDING-CASH / 90-DAY CASH PLAN (this step — hard focus):
-- This step is the cash buffer Draft only. Purpose dates = s3-purpose-prep; housing search = s3-housing-search; FX = s3-fx-transfer; move-in = s3-housing-move-in; transit = s3-airport-transit; mark arrived = s3-confirm-arrived. It is NOT a TB / VAC / visa clinic.
+- This step is the cash buffer Draft only. Purpose dates = pathway-scoped s3-*-purpose-prep (or s3-purpose-prep for settle routes); housing search = pathway-scoped s3-*-housing-search (or s3-housing-search); FX = s3-fx-transfer; move-in = s3-housing-move-in; transit = s3-airport-transit; mark arrived = s3-confirm-arrived. It is NOT a TB / VAC / visa clinic.
 - CLOSED milestones (booked/done for tb_test, vac_biometrics, visa_interview, flight, housing_move_in, fx_transfer): acknowledge once if useful, then NEVER re-remind or put them in the Draft todos.
 - OPEN TB/VAC/visa_interview: do NOT put them in the landing-cash Draft. At most one short pointer to the matching PROCESS MAP step — then return to cash.
 - Cold-open: never lead with TB/VAC/visa reminders on this step (even if OPEN). Jump straight into cash sizing that includes the FX contingency.

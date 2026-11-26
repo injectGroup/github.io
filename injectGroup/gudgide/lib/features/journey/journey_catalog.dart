@@ -34,8 +34,8 @@ class JourneyCatalog {
       number: 3,
       title: 'Application, visa and arrival',
       summary:
-          'File the visa, prepare school or start dates, find housing, protect '
-          'your money from FX swings, book travel, then reach your place.',
+          'File the visa, lock your start dates, find housing, protect your '
+          'money from FX swings, book travel, then reach your place.',
     ),
     JourneyStageDef(
       id: 'stage-4',
@@ -65,22 +65,6 @@ class JourneyCatalog {
           'Education on host-country wealth and careful home-country investing.',
       educationOnly: true,
     ),
-  ];
-
-  /// Pathways that see tasks meant only for students and workers.
-  ///
-  /// Why: `pathwayScope` holds one pathway, so a two-pathway task lists the
-  /// other pathways as excluded instead.
-  static const _studentsAndWorkersOnly = [
-    'asylum',
-    'family',
-    'visitors',
-    'temporaryReligious',
-    'innovator',
-    'ancestryYms',
-    'britishCitizen',
-    'nigerianCitizen',
-    'other',
   ];
 
   static JourneyStageDef stageById(String id) =>
@@ -514,14 +498,16 @@ class JourneyCatalog {
           'Which universities have you shortlisted, and where is each application?',
       collectFields: ['course', 'institution', 'otherNote'],
     ),
+    // Why: Worker-only in Stage 1. Students get sponsorship readiness in Stage 5
+    // (`s5-students-sponsor-ready`) so study path is not framed as job search yet.
     const JourneyTaskDef(
       id: 's1-sponsorship-edge-profile',
       stageId: 'stage-1',
+      pathwayScope: 'workers',
       title: 'Build a profile sponsors notice',
       whyItMatters:
           'A clear record of projects, leadership and skills helps UK employers see you as a sponsorship-ready candidate.',
       kind: JourneyTaskKind.learn,
-      excludedPathways: _studentsAndWorkersOnly,
       learnBody:
           'Update your LinkedIn and CV with real projects, results and leadership roles, and note competitions or portfolio work that match the jobs you want. Only include what you can evidence.',
       openingAsk:
@@ -560,12 +546,15 @@ class JourneyCatalog {
       stageId: 'stage-1',
       title: 'Spot visa and document fraud',
       whyItMatters:
-          'Fake documents, bought visas and guaranteed job letters can end your application and risk a ban.',
+          'Fake documents, bought visas and guaranteed offer letters can end your application and risk a ban.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Know the warning signs: anyone selling a visa, offering a guaranteed job letter, or asking you to bypass checks. Use only official sources and registered advisers, and report offers that look wrong.',
+          'Know the warning signs: anyone selling a visa, offering a guaranteed '
+          'offer letter or admission letter, or asking you to bypass checks. Use '
+          'only official sources and registered advisers, and report offers that '
+          'look wrong.',
       openingAsk:
-          'Has anyone offered you a visa, job letter or shortcut that sounded too good to be true?',
+          'Has anyone offered you a visa, offer letter, or shortcut that sounded too good to be true?',
     ),
     const JourneyTaskDef(
       id: 's1-data-protection',
@@ -617,16 +606,18 @@ class JourneyCatalog {
       stageId: 'stage-2',
       title: 'Self-funded next steps checklist',
       whyItMatters:
-          'If your savings cover most of the costs, focus next on exams and '
-          'finding a job, agency, or sponsor.',
+          'If your savings cover most of the costs, focus next on exams, offers, '
+          'and any agency or sponsor steps your pathway needs.',
       kind: JourneyTaskKind.submitText,
       trackKey: 'funding_track',
       trackId: 'self_funded',
       learnBody:
-          'Write down the exam dates you need, how you will find a job, '
-          'agency, or sponsor, and any deadlines you must not miss.',
+          'Write down the exam dates you need, the offer / application steps '
+          'your pathway requires (course offer, CAS, CoS, or equivalent — '
+          'whichever applies), any trusted agency help, and deadlines you must '
+          'not miss. Stay on this pathway — do not pitch a different route.',
       openingAsk:
-          'What exams, job or sponsor steps, and deadlines will you take next '
+          'What exams, offer or sponsor steps, and deadlines will you take next '
           '— add dates where you have them?',
     ),
     const JourneyTaskDef(
@@ -1073,13 +1064,16 @@ class JourneyCatalog {
       stageId: 'stage-3',
       title: 'Check your agents and documents are genuine',
       whyItMatters:
-          'Fake letters, paid shortcuts and recruitment scams cost applicants money and visas.',
+          'Fake letters, paid shortcuts and agent scams cost applicants money and visas.',
       kind: JourneyTaskKind.learn,
       excludedPathways: ['britishCitizen'],
       learnBody:
-          'Verify that any agent, sponsor or recruiter is registered and real before you pay or send documents. Healthcare and job recruitment scams often ask for upfront fees.',
+          'Verify that any agent, sponsor, university contact, or recruiter is '
+          'registered and real before you pay or send documents. Upfront-fee '
+          'scams often sell fake offer letters, CAS/CoS shortcuts, or “guaranteed” '
+          'visa results.',
       openingAsk:
-          'Has anyone asked you to pay for a job letter or sponsorship?',
+          'Has anyone asked you to pay for an offer letter, visa shortcut, or sponsorship?',
     ),
     // Why: Journey uploads already bridge into Documents quietly — members still
     // need an explicit vault check so nothing important stays only on a phone.
@@ -1096,62 +1090,174 @@ class JourneyCatalog {
       learnBody:
           'Steer them to Workspace → Documents (give an appActions chip with '
           'target workspace.documents, label like "Open Documents"). Ask them '
-          'to open the vault, add any missing high-value papers (passport, '
-          'visa/BRP, TB, CAS/CoS, credentials, housing, CV — whatever applies), '
-          'and keep copies there rather than only in chat or a phone gallery. '
-          'Say "credentials" for diplomas, certificates, and exam slips — never '
-          'name the school or brand (do not say Aptech or similar). Do not '
-          'complete this step until they clearly confirm that their important '
-          'documents are saved digitally in Documents. Capture that confirmation '
-          'in otherNote (short quote is fine). If something is still missing, '
-          'help them name it and send them back to Documents before confirming.',
+          'to open the vault, add any missing high-value papers for THEIR '
+          'pathway (passport, visa/BRP or entry evidence, TB if required, '
+          'pathway documents such as CAS or CoS only when that route uses them, '
+          'credentials, housing proofs — whatever applies), and keep copies '
+          'there rather than only in chat or a phone gallery. Say "credentials" '
+          'for diplomas, certificates, and exam slips — never name the school '
+          'or brand (do not say Aptech or similar). Do not complete this step '
+          'until they clearly confirm that their important documents are saved '
+          'digitally in Documents. Capture that confirmation in otherNote '
+          '(short quote is fine). If something is still missing, help them name '
+          'it and send them back to Documents before confirming.',
       openingAsk:
           'Shall we open Documents together and confirm every important paper '
           'is saved digitally there?',
       collectFields: ['otherNote'],
     ),
+    // Why: pathway-scoped purpose prep — never show school/job/settle OR-slash
+    // titles. Shared `s3-purpose-prep` stays for settle / other routes only.
     const JourneyTaskDef(
-      id: 's3-purpose-prep',
+      id: 's3-students-purpose-prep',
       stageId: 'stage-3',
-      title: 'Prepare school, job, or settle start dates',
+      pathwayScope: 'students',
+      title: 'Prepare course and enrolment dates',
       whyItMatters:
-          'Housing and flights only make sense after you know when course, job, '
-          'or settle milestones actually start.',
+          'Housing and flights only make sense after you know when enrolment, '
+          'orientation, and induction actually start.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Start dates planned',
       learnBody:
-          'After visa filing is in motion, lock the purpose calendar before '
-          'hunting housing or flights. Students: enrolment / orientation / '
+          'After visa filing is in motion, lock the study calendar before '
+          'hunting housing or flights. Cover enrolment / orientation / '
           'induction dates, campus card steps, halls application windows, and '
-          'what the uni says you must bring. Workers: employment start date, '
-          'first-week location, and whether you need short temporary housing '
-          'until first pay. Family: school term dates for children when '
-          'relevant. Citizens / others: settle priorities for the first weeks. '
-          'Capture dates in Draft and calendar; do not invent fee thresholds. '
-          'Do not jump to booking a flight yet.',
+          'what the uni says you must bring. Capture dates in Draft and '
+          'calendar; do not invent fee thresholds. Do not jump to booking a '
+          'flight yet. Do not pitch employment start dates — this is the '
+          'Student pathway.',
       openingAsk:
-          'What are your course, job, or settle start dates — and what still needs booking or confirming?',
+          'What are your course enrolment and orientation dates — and what '
+          'still needs booking or confirming?',
       collectFields: ['timelineNote', 'otherNote'],
     ),
     const JourneyTaskDef(
-      id: 's3-housing-search',
+      id: 's3-workers-purpose-prep',
       stageId: 'stage-3',
-      title: 'Find halls, hostel, or first housing',
+      pathwayScope: 'workers',
+      title: 'Prepare job start date',
+      whyItMatters:
+          'Housing and flights only make sense after you know when employment '
+          'actually starts.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Start dates planned',
+      learnBody:
+          'After visa filing is in motion, lock the employment calendar before '
+          'hunting housing or flights. Cover employment start date, first-week '
+          'location, and whether they need short temporary housing until first '
+          'pay. Capture dates in Draft and calendar; do not invent fee '
+          'thresholds. Do not jump to booking a flight yet.',
+      openingAsk:
+          'What is your job start date and first-week location — and what still '
+          'needs booking or confirming?',
+      collectFields: ['timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-family-purpose-prep',
+      stageId: 'stage-3',
+      pathwayScope: 'family',
+      title: 'Prepare family settle and school dates',
+      whyItMatters:
+          'Housing and flights only make sense after you know when the family '
+          'arrives and any school terms start.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Start dates planned',
+      learnBody:
+          'After visa filing is in motion, lock the family settle calendar '
+          'before hunting housing or flights. Cover arrival timing and school '
+          'term dates for children when relevant. Capture dates in Draft and '
+          'calendar; do not invent fee thresholds. Do not jump to booking a '
+          'flight yet.',
+      openingAsk:
+          'What are your family arrival and school dates — and what still needs '
+          'booking or confirming?',
+      collectFields: ['timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-purpose-prep',
+      stageId: 'stage-3',
+      title: 'Prepare settle start dates',
+      whyItMatters:
+          'Housing and flights only make sense after you know when settle '
+          'milestones actually start.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Start dates planned',
+      excludedPathways: ['students', 'workers', 'family'],
+      learnBody:
+          'After filing or travel prep is in motion, lock settle priorities for '
+          'the first weeks before hunting housing or flights. Capture dates in '
+          'Draft and calendar; do not invent fee thresholds. Do not jump to '
+          'booking a flight yet.',
+      openingAsk:
+          'What are your settle start dates — and what still needs booking or confirming?',
+      collectFields: ['timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-students-housing-search',
+      stageId: 'stage-3',
+      pathwayScope: 'students',
+      title: 'Find halls or first student housing',
       whyItMatters:
           'You cannot confirm a move-in date until you have a real place lined up.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Housing search underway',
       learnBody:
-          'Help them search for halls, a hostel, or a first private place that '
-          'matches their start dates and budget. Prefer university halls or '
-          'known hostels for the first nights when unsure. Never pay a deposit '
-          'before a verified viewing or a written offer from a real landlord / '
-          'agent. Watch for advance-fee housing scams and “guaranteed rooms” '
-          'from strangers. Shortlist options, note lead times, and only then '
-          'move toward a written available-from date on the next step. No Meet '
-          '& Greet or partner listings in this build.',
+          'Help them search for university halls, a known hostel, or a first '
+          'private place that matches enrolment dates and budget. Prefer halls '
+          'or verified hostels for the first nights when unsure. Never pay a '
+          'deposit before a verified viewing or a written offer from a real '
+          'landlord / agent. Watch for advance-fee housing scams and '
+          '“guaranteed rooms” from strangers. Shortlist options, note lead '
+          'times, and only then move toward a written available-from date on '
+          'the next step. No Meet & Greet or partner listings in this build.',
       openingAsk:
-          'Where are you looking for first housing — halls, hostel, or private — and what is still not confirmed?',
+          'Where are you looking for first housing — halls, hostel, or private '
+          '— and what is still not confirmed?',
+      collectFields: ['fundingSource', 'timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-workers-housing-search',
+      stageId: 'stage-3',
+      pathwayScope: 'workers',
+      title: 'Find first housing near work',
+      whyItMatters:
+          'You cannot confirm a move-in date until you have a real place lined up.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Housing search underway',
+      learnBody:
+          'Help them search for a hostel or first private place that matches '
+          'the job start date, commute, and budget. Short temporary housing '
+          'until first pay is fine when needed. Never pay a deposit before a '
+          'verified viewing or a written offer from a real landlord / agent. '
+          'Watch for advance-fee housing scams and “guaranteed rooms” from '
+          'strangers. Shortlist options, note lead times, and only then move '
+          'toward a written available-from date on the next step. No Meet & '
+          'Greet or partner listings in this build.',
+      openingAsk:
+          'Where are you looking for first housing near work — hostel or '
+          'private — and what is still not confirmed?',
+      collectFields: ['fundingSource', 'timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-housing-search',
+      stageId: 'stage-3',
+      title: 'Find your first housing',
+      whyItMatters:
+          'You cannot confirm a move-in date until you have a real place lined up.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Housing search underway',
+      excludedPathways: ['students', 'workers'],
+      learnBody:
+          'Help them search for a hostel or first private place that matches '
+          'their start dates and budget. Never pay a deposit before a verified '
+          'viewing or a written offer from a real landlord / agent. Watch for '
+          'advance-fee housing scams and “guaranteed rooms” from strangers. '
+          'Shortlist options, note lead times, and only then move toward a '
+          'written available-from date on the next step. No Meet & Greet or '
+          'partner listings in this build.',
+      openingAsk:
+          'Where are you looking for first housing — hostel or private — and '
+          'what is still not confirmed?',
       collectFields: ['fundingSource', 'timelineNote', 'otherNote'],
     ),
     const JourneyTaskDef(
@@ -1189,10 +1295,11 @@ class JourneyCatalog {
       learnBody:
           'Build a first-90-days cash plan (Draft) that already includes the FX '
           'buffer or transfer plan from the previous step. Cover cash lines — '
-          'rent/deposit or halls, food, SIM, toiletries, emergency float, one '
-          'temporary night if keys slip, and the FX contingency so a weaker rate '
-          'does not leave them short. Students: orientation costs and campus '
-          'card; work only within published CAS hours. Watch-fors — deposit '
+          'rent/deposit or first housing, food, SIM, toiletries, emergency '
+          'float, one temporary night if keys slip, and the FX contingency so a '
+          'weaker rate does not leave them short. Match extras to THEIR pathway '
+          '(e.g. orientation / campus card on Student; first-week commute on '
+          'Worker) without pitching another pathway. Watch-fors — deposit '
           'before verified viewing. Airport→housing routing comes later '
           '(Citymapper / Tube). Do NOT re-list TB/VAC/visa appointments that are '
           'already booked or done. No Meet & Greet / partner products.',
@@ -1282,7 +1389,7 @@ class JourneyCatalog {
       stageId: 'stage-3',
       title: 'Mark arrived after you reach housing',
       whyItMatters:
-          'Stage 4 settle work starts only once you have landed and reached your place.',
+          'Stage 4 settle steps start only once you have landed and reached your place.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Arrived',
       learnBody:

@@ -43,23 +43,70 @@ const kJourneyActContracts = <String, JourneyActContract>{
         'reply here with the appointment date and time, or say you are not required.',
     proofHint: 'appointment date/time, or not-required confirmation',
   ),
+  's3-students-purpose-prep': JourneyActContract(
+    taskId: 's3-students-purpose-prep',
+    milestoneKey: 'purpose_start',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm course enrolment and orientation dates; reply here with the '
+        'dates so they can go on the calendar.',
+    proofHint: 'enrolment / orientation dates',
+  ),
+  's3-workers-purpose-prep': JourneyActContract(
+    taskId: 's3-workers-purpose-prep',
+    milestoneKey: 'purpose_start',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm your job start date and first-week location; reply here with '
+        'the dates so they can go on the calendar.',
+    proofHint: 'job start / first-week dates',
+  ),
+  's3-family-purpose-prep': JourneyActContract(
+    taskId: 's3-family-purpose-prep',
+    milestoneKey: 'purpose_start',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm family arrival and any school term dates; reply here with the '
+        'dates so they can go on the calendar.',
+    proofHint: 'arrival / school dates',
+  ),
   's3-purpose-prep': JourneyActContract(
     taskId: 's3-purpose-prep',
     milestoneKey: 'purpose_start',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm course, job, or settle start dates (enrolment / orientation / '
-        'start day); reply here with the dates so they can go on the calendar.',
-    proofHint: 'start / orientation / enrolment dates',
+        'Confirm settle start dates; reply here with the dates so they can go '
+        'on the calendar.',
+    proofHint: 'settle start dates',
   ),
-  's3-housing-search': JourneyActContract(
-    taskId: 's3-housing-search',
+  's3-students-housing-search': JourneyActContract(
+    taskId: 's3-students-housing-search',
     milestoneKey: 'housing_search',
     proofMode: JourneyActProofMode.completion,
     command:
         'Shortlist halls, hostel, or first private housing without paying a '
         'deposit before a verified viewing; reply here with your shortlist or '
         'written offer status.',
+    proofHint: 'housing shortlist or written offer in progress',
+  ),
+  's3-workers-housing-search': JourneyActContract(
+    taskId: 's3-workers-housing-search',
+    milestoneKey: 'housing_search',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Shortlist hostel or first private housing near work without paying a '
+        'deposit before a verified viewing; reply here with your shortlist or '
+        'written offer status.',
+    proofHint: 'housing shortlist or written offer in progress',
+  ),
+  's3-housing-search': JourneyActContract(
+    taskId: 's3-housing-search',
+    milestoneKey: 'housing_search',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Shortlist hostel or first private housing without paying a deposit '
+        'before a verified viewing; reply here with your shortlist or written '
+        'offer status.',
     proofHint: 'housing shortlist or written offer in progress',
   ),
   's3-fx-transfer': JourneyActContract(

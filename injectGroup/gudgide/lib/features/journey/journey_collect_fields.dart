@@ -47,7 +47,21 @@ const kJourneyCollectFieldsByTaskId = <String, List<String>>{
   's3-other-dossier': ['otherNote'],
   's3-documents-vault': ['otherNote'],
   // Act / plan split (legacy s3-landing-plan / s3-citizen-landing-plan retired).
+  // Pathway-scoped purpose / housing variants share the same field contracts.
+  's3-students-purpose-prep': ['timelineNote', 'otherNote'],
+  's3-workers-purpose-prep': ['timelineNote', 'otherNote'],
+  's3-family-purpose-prep': ['timelineNote', 'otherNote'],
   's3-purpose-prep': ['timelineNote', 'otherNote'],
+  's3-students-housing-search': [
+    'fundingSource',
+    'timelineNote',
+    'otherNote',
+  ],
+  's3-workers-housing-search': [
+    'fundingSource',
+    'timelineNote',
+    'otherNote',
+  ],
   's3-housing-search': ['fundingSource', 'timelineNote', 'otherNote'],
   's3-fx-transfer': ['fundingSource', 'otherNote'],
   's3-landing-cash': ['fundingSource', 'otherNote'],
