@@ -12,6 +12,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_national_id_strip.da
 import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
@@ -46,12 +47,14 @@ class WorkspaceDocumentsSection extends StatefulWidget {
 class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   WorkspaceDocSection _segment = WorkspaceDocSection.all;
   WorkspaceChecklistStatus? _statusFilter;
+  bool _expiringFilter = false;
   Map<String, dynamic>? _checkResult;
   bool _checking = false;
   bool _uploading = false;
   bool _readyGrid = true;
   bool _vaultHelpOpen = true;
   final _needsAttentionKey = GlobalKey();
+  List<WorkspaceDocument>? _lastDocs;
 
   SessionState get session => widget.session;
   WorkspaceService get service => widget.service;
@@ -185,22 +188,35 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       return;
     }
     if (!mounted) return;
+    final doc = row.document;
+    final title = doc?.title.trim().isNotEmpty == true
+        ? doc!.title
+        : row.item.title;
     await WorkspaceDocumentViewerScreen.open(
       context,
-      title: row.document?.title.trim().isNotEmpty == true
-          ? row.document!.title
-          : row.item.title,
+      title: title,
       imageUrl: url,
       subtitle: row.item.sectionTags.map((e) => e.label).join(' · '),
+      expiresAt: doc?.expiresAt,
       onReplace: () => _addDocument(preferred: row.item),
-      onRename: row.document == null
+      onRename: doc == null
           ? null
           : (current) async {
               await service.renameWorkspaceDocument(
-                docId: row.document!.id,
+                docId: doc.id,
                 title: current,
               );
               return current.trim();
+            },
+      onSetExpiresAt: doc == null
+          ? null
+          : (next) async {
+              await service.setDocumentExpiresAt(
+                session: session,
+                docId: doc.id,
+                title: title,
+                expiresAt: next,
+              );
             },
     );
   }
@@ -218,11 +234,28 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     if (_statusFilter != null) {
       out = out.where((r) => r.status == _statusFilter).toList();
     }
+    if (_expiringFilter) {
+      out = out.where((r) {
+        final exp = r.document?.expiresAt;
+        if (exp == null) return false;
+        return WorkspaceDocumentExpiry.isExpiringSoon(exp);
+      }).toList();
+    }
     return out;
+  }
+
+  int _expiringSoonCount(List<WorkspaceDocument> docs) {
+    var n = 0;
+    for (final d in docs) {
+      final exp = d.expiresAt;
+      if (exp != null && WorkspaceDocumentExpiry.isExpiringSoon(exp)) n += 1;
+    }
+    return n;
   }
 
   void _toggleStatusFilter(WorkspaceChecklistStatus status) {
     setState(() {
+      _expiringFilter = false;
       if (_statusFilter == status) {
         _statusFilter = null;
         return;
@@ -232,6 +265,61 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       _segment = WorkspaceDocSection.all;
       _statusFilter = status;
     });
+  }
+
+  void _toggleExpiringFilter() {
+    setState(() {
+      _statusFilter = null;
+      _segment = WorkspaceDocSection.all;
+      _expiringFilter = !_expiringFilter;
+    });
+  }
+
+  Future<DateTime?> _promptExpiresAt({DateTime? current}) async {
+    final now = DateTime.now();
+    final initial = current ?? now.add(const Duration(days: 365));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 40),
+      helpText: 'Document expiry date',
+    );
+    if (picked == null) return null;
+    return DateTime(picked.year, picked.month, picked.day);
+  }
+
+  Future<void> _offerExpiryAfterUpload(WorkspaceDocument doc) async {
+    if (!mounted) return;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Expiry date?'),
+        content: const Text(
+          'Add when this paper expires so gudgide can remind you daily '
+          'in the last 30 days — and once about 90 days out.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'skip'),
+            child: const Text('Skip'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, 'set'),
+            child: const Text('Set date'),
+          ),
+        ],
+      ),
+    );
+    if (choice != 'set' || !mounted) return;
+    final picked = await _promptExpiresAt(current: doc.expiresAt);
+    if (picked == null || !mounted) return;
+    await service.setDocumentExpiresAt(
+      session: session,
+      docId: doc.id,
+      title: doc.title,
+      expiresAt: picked,
+    );
   }
 
   /// Near-full-height sheet so lists and forms are usable without half-modal scroll.
@@ -366,6 +454,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       if (assignments == null || assignments.isEmpty || !mounted) return;
       setState(() => _uploading = true);
 
+      WorkspaceDocument? lastUploaded;
       for (final a in assignments) {
         final checklistId = a.slot.checklistItemId;
         if (checklistId == null) continue;
@@ -373,15 +462,20 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
             (checklistId == item.id ? item : null);
         if (catalog == null) continue;
         final fileName = '${catalog.id}_refined.png';
-        await service.uploadDocument(
+        lastUploaded = await service.uploadDocument(
           item: catalog,
           bytes: a.bytes,
           fileName: fileName,
           contentType: 'image/png',
+          session: session,
         );
       }
       if (!mounted) return;
       setState(() => _uploading = false);
+      if (lastUploaded != null) {
+        await _offerExpiryAfterUpload(lastUploaded);
+      }
+      if (!mounted) return;
       final check = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -454,11 +548,23 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       stream: service.watchDocuments(),
       builder: (context, snap) {
         final docs = snap.data ?? const <WorkspaceDocument>[];
+        // Why: refresh local daily/90d schedules whenever vault expiry data changes.
+        if (!identical(docs, _lastDocs)) {
+          _lastDocs = docs;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            service.syncDocumentExpiryReminders(
+              session: session,
+              documents: docs,
+            );
+          });
+        }
         final rows = _rows(docs);
         final segmentRows = _rowsInSegment(rows);
         // Why: KPI numbers must match the active segment (Travel ≠ Shared Profile ID).
         final readiness = computeDocReadiness(segmentRows);
         final globalReadiness = computeDocReadiness(rows);
+        final expiringSoon = _expiringSoonCount(docs);
         final filtered = _filtered(rows);
         final needsAttention = filtered
             .where(
@@ -573,6 +679,31 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                     ],
                   ),
                 ),
+                if (expiringSoon > 0) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilterChip(
+                        selected: _expiringFilter,
+                        avatar: AppIcon(
+                          GudgideIcon.alarm,
+                          size: 16,
+                          color: _expiringFilter
+                              ? scheme.onSecondaryContainer
+                              : scheme.error,
+                        ),
+                        label: Text(
+                          _expiringFilter
+                              ? 'Expiring soon · $expiringSoon'
+                              : 'Expiring soon ($expiringSoon)',
+                        ),
+                        onSelected: (_) => _toggleExpiringFilter(),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -615,6 +746,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                         onTap: () => setState(() {
                           _segment = seg;
                           _statusFilter = null;
+                          _expiringFilter = false;
                         }),
                         borderRadius: BorderRadius.circular(12),
                         child: SizedBox(
@@ -992,6 +1124,12 @@ class _DocumentRow extends StatelessWidget {
       WorkspaceChecklistStatus.uploaded => scheme.tertiary,
       WorkspaceChecklistStatus.needsRecheck => GudGideColors.goldBright,
     };
+    final expiresAt = row.document?.expiresAt;
+    final expiryLabel =
+        expiresAt == null ? null : WorkspaceDocumentExpiry.chipLabel(expiresAt);
+    final expiryUrgent = expiresAt != null &&
+        WorkspaceDocumentExpiry.isExpiringSoon(expiresAt);
+    final expiryColor = expiryUrgent ? scheme.error : scheme.onSurfaceVariant;
     return Material(
       color: scheme.surfaceContainerLowest,
       child: InkWell(
@@ -1034,22 +1172,52 @@ class _DocumentRow extends StatelessWidget {
                       style: GudGideChromeText.description(context),
                     ),
                     const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: statusColor,
-                              fontWeight: FontWeight.w700,
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: statusColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
+                        if (expiryLabel != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
                             ),
-                      ),
+                            decoration: BoxDecoration(
+                              color: expiryColor.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              expiryLabel,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: expiryColor,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),

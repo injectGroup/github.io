@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
+import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
@@ -19,6 +20,16 @@ class WorkspaceLocalNotifications {
   static bool _ready = false;
   late final NotificationSoundService _sounds =
       NotificationSoundService(plugin: DeviceOsNotifications.sharedPlugin);
+
+  /// Calendar deadline one-shots (existing).
+  static const int _deadlineIdStart = 1;
+  static const int _deadlineIdEnd = 40;
+
+  /// Document expiry daily repeats + 90-day nudges.
+  static const int _expiryDailyIdStart = 100;
+  static const int _expiryDailyIdEnd = 139;
+  static const int _expiryNudgeIdStart = 140;
+  static const int _expiryNudgeIdEnd = 179;
 
   Future<void> ensureInitialized({
     GudgideNotificationSound systemTone =
@@ -63,8 +74,8 @@ class WorkspaceLocalNotifications {
     if (!_ready) return;
     try {
       // Why: only clear deadline slots (ids 1–40) — never wipe chat/inbox OS
-      // banners or the badge sync notification from DeviceOsNotifications.
-      for (var id = 1; id <= 40; id++) {
+      // banners, badge sync, or document-expiry slots (100–179).
+      for (var id = _deadlineIdStart; id <= _deadlineIdEnd; id++) {
         await _plugin.cancel(id: id);
       }
       // Why: recreate channel when the member changes system tone in Settings.
@@ -76,7 +87,9 @@ class WorkspaceLocalNotifications {
       final pending = events
           .where((e) =>
               e.status == WorkspaceEventStatus.pending &&
-              e.dueAt.isAfter(DateTime.now().toUtc()))
+              e.dueAt.isAfter(DateTime.now().toUtc()) &&
+              // Why: expiry docs get a dedicated daily scheduler; skip one-shot.
+              !WorkspaceDocumentExpiry.isExpiryCalendarEventId(e.id))
           .take(40);
       var i = 0;
       for (final event in pending) {
@@ -104,6 +117,106 @@ class WorkspaceLocalNotifications {
       }
     } catch (e) {
       debugPrint('workspace_local_notifications_sync: $e');
+    }
+  }
+
+  /// Daily local reminders near vault expiry + one early 90-day nudge.
+  Future<void> syncDocumentExpiry(
+    List<WorkspaceDocument> documents, {
+    required bool notificationsEnabled,
+    String? systemSoundId,
+    bool vibrationEnabled = true,
+  }) async {
+    if (kIsWeb) return;
+    final tone = GudgideNotificationSound.fromId(
+      systemSoundId,
+      fallback: GudgideNotificationSound.systemDefault,
+    );
+    await ensureInitialized(
+      systemTone: tone,
+      vibrationEnabled: vibrationEnabled,
+    );
+    if (!_ready) return;
+    try {
+      for (var id = _expiryDailyIdStart; id <= _expiryNudgeIdEnd; id++) {
+        await _plugin.cancel(id: id);
+      }
+      if (!notificationsEnabled) return;
+
+      await _sounds.ensureChannels(
+        messageTone: GudgideNotificationSound.messageDefault,
+        systemTone: tone,
+        vibrationEnabled: vibrationEnabled,
+      );
+
+      final withExpiry = documents
+          .where((d) => d.expiresAt != null)
+          .toList(growable: false)
+        ..sort((a, b) => a.expiresAt!.compareTo(b.expiresAt!));
+
+      var dailySlot = 0;
+      var nudgeSlot = 0;
+      final now = DateTime.now();
+      final openDocs = encodeOsNotificationPayload(
+        const NotificationOpenTarget(deepLink: 'workspace.documents'),
+      );
+
+      for (final doc in withExpiry) {
+        final expiresAt = doc.expiresAt!;
+        final title = doc.title.trim().isEmpty ? 'Document' : doc.title.trim();
+
+        if (WorkspaceDocumentExpiry.needsDailyReminder(expiresAt, now: now) &&
+            dailySlot < (_expiryDailyIdEnd - _expiryDailyIdStart + 1)) {
+          final first = WorkspaceDocumentExpiry.nextReminderLocal(from: now);
+          final when = tz.TZDateTime.from(first, tz.local);
+          final days = WorkspaceDocumentExpiry.daysUntilExpiry(
+            expiresAt,
+            now: now,
+          );
+          final body = days < 0
+              ? '$title expired. Renew or replace it in Documents.'
+              : days == 0
+                  ? '$title expires today. Open Documents to renew.'
+                  : '$title expires in $days days. Keep it current in Documents.';
+          await _plugin.zonedSchedule(
+            id: _expiryDailyIdStart + dailySlot,
+            title: 'Document expiring',
+            body: body,
+            scheduledDate: when,
+            notificationDetails: _sounds.detailsForSystem(
+              tone,
+              vibrationEnabled: vibrationEnabled,
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            matchDateTimeComponents: DateTimeComponents.time,
+            payload: openDocs,
+          );
+          dailySlot += 1;
+        }
+
+        if (WorkspaceDocumentExpiry.needsEarlyNudge(expiresAt, now: now) &&
+            nudgeSlot < (_expiryNudgeIdEnd - _expiryNudgeIdStart + 1)) {
+          final nudgeAt = WorkspaceDocumentExpiry.earlyNudgeFireAt(expiresAt);
+          final when = tz.TZDateTime.from(nudgeAt, tz.local);
+          await _plugin.zonedSchedule(
+            id: _expiryNudgeIdStart + nudgeSlot,
+            title: 'Document expiry coming up',
+            body:
+                '$title expires in about ${WorkspaceDocumentExpiry.earlyNudgeDays} days. '
+                'Set a plan to renew it.',
+            scheduledDate: when,
+            notificationDetails: _sounds.detailsForSystem(
+              tone,
+              vibrationEnabled: vibrationEnabled,
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: openDocs,
+          );
+          nudgeSlot += 1;
+        }
+      }
+    } catch (e) {
+      debugPrint('workspace_local_notifications_expiry: $e');
     }
   }
 }

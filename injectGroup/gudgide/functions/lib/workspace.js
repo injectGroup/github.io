@@ -1255,6 +1255,13 @@ async function writeWorkspaceDocumentRow(db, uid, payload) {
       ? existing.data()?.createdAt || now
       : now,
   };
+  // Why: vault expiry drives Calendar mirror + daily local reminders (no FCM).
+  if (payload.expiresAt != null && String(payload.expiresAt).trim() !== "") {
+    const parsed = new Date(String(payload.expiresAt).trim());
+    if (!Number.isNaN(parsed.getTime())) {
+      row.expiresAt = parsed.toISOString();
+    }
+  }
   await ref.set(row, { merge: true });
   return { docId: id, ...row };
 }

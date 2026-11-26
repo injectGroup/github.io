@@ -40,6 +40,8 @@ Owner-scoped under `users/{uid}`:
 
 `journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation` · `country_launch` · `chat_reply`
 
+Document expiry reminders are **not** an inbox type in v1 — mobile uses local OS schedules (deep link `workspace.documents`); web uses Documents chips. See [workspace.md](./workspace.md) Reminders.
+
 Room activity (Lounge / Journey posts) is **not** an inbox type — see [chat-unread-and-refresh.md](./chat-unread-and-refresh.md) (Chat tab badge).
 
 ## Security

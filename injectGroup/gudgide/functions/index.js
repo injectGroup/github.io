@@ -3613,6 +3613,7 @@ exports.uploadWorkspaceDocument = onCall(
         holderName: request.data?.holderName,
         dateOfBirth: request.data?.dateOfBirth,
         documentNumber: request.data?.documentNumber,
+        expiresAt: request.data?.expiresAt,
         profileField: request.data?.profileField,
         replace: Boolean(request.data?.replaceDocId),
       });

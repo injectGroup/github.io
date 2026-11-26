@@ -52,7 +52,7 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 
 1. `AppSectionIntro` — first-view-only pitch: frustration of needing a paper you forgot → won’t happen again (hides after first open)
 2. Focus band — vault readiness progress (“N of M ready”)
-3. Bento KPI tiles — Missing · Ready · Needs re-check (tap filters)
+3. Bento KPI tiles — Missing · Ready · Needs re-check (tap filters); **Expiring soon** chip when any vault `expiresAt` is ≤30 days out
 4. Primary strip — **Add document** · **Check names and dates** (Plus)
 5. Segment bar — All / Shared / Student / Work / Travel (pathway-driven; only applicable segments)
 6. Passport strip on **All** and **Travel** (single Add → any country → upload; delete supported) — see [`digital-passports.md`](./digital-passports.md)
@@ -171,7 +171,11 @@ Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner r
 
 - **Mobile:** `flutter_local_notifications` from month events; honour `notificationsEnabled`
 - **Web:** in-app due chips only (no FCM)
-- Document `expiresAt`: in-app chip only in v1 (no expiry FCM)
+- **Document `expiresAt`:** member sets on upload or from the document viewer
+  - Documents row chip + **Expiring soon** filter (≤30 days or already expired)
+  - Mirrors a manual Calendar event (`doc_expiry_{docId}`, survives rebuild)
+  - **Mobile:** daily local OS reminder at 09:00 in the last 30 days (and after expiry until the date changes); one early nudge ~90 days out
+  - Reminder tap → `workspace.documents` (no FCM)
 
 ## Consistency check (assistive)
 

@@ -11,6 +11,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_licence_models.dart'
 import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_goal_models.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/identity_upload.dart';
@@ -560,12 +561,14 @@ class WorkspaceService {
     String? holderName,
     String? dateOfBirth,
     String? documentNumber,
+    DateTime? expiresAt,
     String? replaceDocId,
+    SessionState? session,
   }) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
     var docId = replaceDocId;
-    var replacing = replaceDocId != null && replaceDocId!.isNotEmpty;
+    var replacing = replaceDocId != null && replaceDocId.isNotEmpty;
     if (docId == null || docId.isEmpty) {
       final existing = await _docsCol(uid)
           .where('checklistItemId', isEqualTo: item.id)
@@ -578,6 +581,7 @@ class WorkspaceService {
         docId = _uuid.v4();
       }
     }
+    final expiryUtc = expiresAt?.toUtc();
     if (kDebugMode && uid.startsWith('local')) {
       final local = WorkspaceDocument(
         id: docId,
@@ -591,11 +595,20 @@ class WorkspaceService {
         holderName: holderName,
         dateOfBirth: dateOfBirth,
         documentNumber: documentNumber,
+        expiresAt: expiryUtc,
         profileField: item.profileLink?.name,
         createdAt: DateTime.now().toUtc(),
         updatedAt: DateTime.now().toUtc(),
       );
       await _docsCol(uid).doc(docId).set(local.toFirestore());
+      if (session != null && expiryUtc != null) {
+        await mirrorDocumentExpiryCalendar(
+          session: session,
+          docId: docId,
+          title: item.title,
+          expiresAt: expiryUtc,
+        );
+      }
       return local;
     }
     final callable = _functions.httpsCallable(
@@ -613,27 +626,40 @@ class WorkspaceService {
       if (holderName != null) 'holderName': holderName,
       if (dateOfBirth != null) 'dateOfBirth': dateOfBirth,
       if (documentNumber != null) 'documentNumber': documentNumber,
+      if (expiryUtc != null) 'expiresAt': expiryUtc.toIso8601String(),
       if (item.profileLink != null) 'profileField': item.profileLink!.name,
       if (replacing) 'replaceDocId': docId,
     });
     final data = Map<String, dynamic>.from(result.data as Map? ?? {});
     final id = '${data['docId'] ?? docId}';
     final snap = await _docsCol(uid).doc(id).get();
+    WorkspaceDocument doc;
     if (snap.exists && snap.data() != null) {
-      return WorkspaceDocument.fromFirestore(id, snap.data()!);
+      doc = WorkspaceDocument.fromFirestore(id, snap.data()!);
+    } else {
+      doc = WorkspaceDocument(
+        id: id,
+        checklistItemId: item.id,
+        title: item.title,
+        sectionTags: item.sectionTags.map((e) => e.tag).toList(),
+        downloadUrl: data['downloadUrl'] as String?,
+        storagePath: data['path'] as String?,
+        contentType: contentType,
+        holderName: holderName,
+        dateOfBirth: dateOfBirth,
+        documentNumber: documentNumber,
+        expiresAt: expiryUtc,
+      );
     }
-    return WorkspaceDocument(
-      id: id,
-      checklistItemId: item.id,
-      title: item.title,
-      sectionTags: item.sectionTags.map((e) => e.tag).toList(),
-      downloadUrl: data['downloadUrl'] as String?,
-      storagePath: data['path'] as String?,
-      contentType: contentType,
-      holderName: holderName,
-      dateOfBirth: dateOfBirth,
-      documentNumber: documentNumber,
-    );
+    if (session != null && doc.expiresAt != null) {
+      await mirrorDocumentExpiryCalendar(
+        session: session,
+        docId: doc.id,
+        title: doc.title.isEmpty ? item.title : doc.title,
+        expiresAt: doc.expiresAt!,
+      );
+    }
+    return doc;
   }
 
   /// Rename a vault document display title (member-owned label).
@@ -651,6 +677,146 @@ class WorkspaceService {
         'updatedAt': DateTime.now().toUtc().toIso8601String(),
       },
       SetOptions(merge: true),
+    );
+  }
+
+  /// Set or clear vault [expiresAt], mirror Calendar, refresh local reminders.
+  Future<void> setDocumentExpiresAt({
+    required SessionState session,
+    required String docId,
+    required String title,
+    DateTime? expiresAt,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final ref = _docsCol(uid).doc(docId);
+    final expiryUtc = expiresAt?.toUtc();
+    if (expiryUtc == null) {
+      await ref.set({
+        'expiresAt': FieldValue.delete(),
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      }, SetOptions(merge: true));
+      await removeDocumentExpiryCalendar(session: session, docId: docId);
+    } else {
+      await ref.set({
+        'expiresAt': expiryUtc.toIso8601String(),
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      }, SetOptions(merge: true));
+      await mirrorDocumentExpiryCalendar(
+        session: session,
+        docId: docId,
+        title: title,
+        expiresAt: expiryUtc,
+      );
+    }
+    final snap = await _docsCol(uid).get();
+    final docs = snap.docs
+        .map((d) => WorkspaceDocument.fromFirestore(d.id, d.data()))
+        .toList();
+    await syncDocumentExpiryReminders(session: session, documents: docs);
+  }
+
+  /// Upsert a manual Calendar event for a vault expiry (survives rebuild).
+  Future<void> mirrorDocumentExpiryCalendar({
+    required SessionState session,
+    required String docId,
+    required String title,
+    required DateTime expiresAt,
+  }) async {
+    final uid = _uid;
+    if (uid == null) return;
+    final event = WorkspaceDocumentExpiry.calendarEventFor(
+      docId: docId,
+      title: title,
+      expiresAt: expiresAt,
+    );
+    final monthId = WorkspaceMonthDoc.monthIdFor(event.dueAt);
+    final eventId = event.id;
+
+    // Why: expiry may move months — drop stale mirrors before writing the new one.
+    await _removeExpiryEventsEverywhere(uid, eventId, keepMonthId: monthId);
+
+    final ref = _monthRef(uid, monthId);
+    final snap = await ref.get();
+    final existing = <WorkspaceCalendarEvent>[];
+    if (snap.exists && snap.data() != null) {
+      final raw = snap.data()!['events'];
+      if (raw is List) {
+        for (final item in raw) {
+          if (item is Map) {
+            final ev =
+                WorkspaceCalendarEvent.fromMap(Map<String, dynamic>.from(item));
+            if (ev.id == eventId) continue;
+            existing.add(ev);
+          }
+        }
+      }
+    }
+    existing.add(event);
+    existing.sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    await ref.set({
+      'events': existing.map((e) => e.toFirestore()).toList(),
+      'schemaVersion': 1,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    await _localNotifs.syncMonthEvents(
+      existing,
+      notificationsEnabled: session.profile.notificationsEnabled,
+      systemSoundId: session.profile.systemNotificationSoundId,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
+    );
+  }
+
+  Future<void> removeDocumentExpiryCalendar({
+    required SessionState session,
+    required String docId,
+  }) async {
+    final uid = _uid;
+    if (uid == null) return;
+    final eventId = WorkspaceDocumentExpiry.calendarEventId(docId);
+    await _removeExpiryEventsEverywhere(uid, eventId);
+  }
+
+  Future<void> _removeExpiryEventsEverywhere(
+    String uid,
+    String eventId, {
+    String? keepMonthId,
+  }) async {
+    final col = _db.collection('users').doc(uid).collection('workspaceCalendar');
+    final snap = await col.get();
+    for (final doc in snap.docs) {
+      if (keepMonthId != null && doc.id == keepMonthId) continue;
+      final raw = doc.data()['events'];
+      if (raw is! List) continue;
+      final next = <Map<String, dynamic>>[];
+      var changed = false;
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        if ('${map['id']}' == eventId) {
+          changed = true;
+          continue;
+        }
+        next.add(map);
+      }
+      if (!changed) continue;
+      await doc.reference.set({
+        'events': next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+  }
+
+  /// Reschedule local OS daily / 90-day expiry reminders from vault rows.
+  Future<void> syncDocumentExpiryReminders({
+    required SessionState session,
+    required List<WorkspaceDocument> documents,
+  }) async {
+    await _localNotifs.syncDocumentExpiry(
+      documents,
+      notificationsEnabled: session.profile.notificationsEnabled,
+      systemSoundId: session.profile.systemNotificationSoundId,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
   }
 
@@ -708,10 +874,21 @@ class WorkspaceService {
     return Map<String, dynamic>.from(result.data as Map? ?? {});
   }
 
-  Future<void> deleteDocument(String docId) async {
+  Future<void> deleteDocument(
+    String docId, {
+    SessionState? session,
+  }) async {
     final uid = _uid;
     if (uid == null) return;
     await _docsCol(uid).doc(docId).delete();
+    if (session != null) {
+      await removeDocumentExpiryCalendar(session: session, docId: docId);
+      final snap = await _docsCol(uid).get();
+      final docs = snap.docs
+          .map((d) => WorkspaceDocument.fromFirestore(d.id, d.data()))
+          .toList();
+      await syncDocumentExpiryReminders(session: session, documents: docs);
+    }
   }
 
   /// Member-owned calendar row (Add task). Survives rebuild via server merge.

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -16,24 +17,32 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
     required this.imageUrl,
     this.onReplace,
     this.onRename,
+    this.onSetExpiresAt,
+    this.expiresAt,
     this.subtitle,
   });
 
   final String title;
   final String imageUrl;
   final String? subtitle;
+  final DateTime? expiresAt;
   final VoidCallback? onReplace;
 
   /// Persist a new display title; return the saved string or null if cancelled.
   final Future<String?> Function(String currentTitle)? onRename;
+
+  /// Persist expiry (null clears); caller mirrors Calendar + reminders.
+  final Future<void> Function(DateTime? expiresAt)? onSetExpiresAt;
 
   static Future<void> open(
     BuildContext context, {
     required String title,
     required String imageUrl,
     String? subtitle,
+    DateTime? expiresAt,
     VoidCallback? onReplace,
     Future<String?> Function(String currentTitle)? onRename,
+    Future<void> Function(DateTime? expiresAt)? onSetExpiresAt,
   }) {
     // Why: not fullscreenDialog so the leading back affordance is a chevron
     // and iOS edge-swipe can pop (InteractiveViewer still handles pinch-zoom).
@@ -43,8 +52,10 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
           title: title,
           imageUrl: imageUrl,
           subtitle: subtitle,
+          expiresAt: expiresAt,
           onReplace: onReplace,
           onRename: onRename,
+          onSetExpiresAt: onSetExpiresAt,
         ),
       ),
     );
@@ -77,11 +88,68 @@ class _WorkspaceDocumentViewerScreenState
     extends State<WorkspaceDocumentViewerScreen> {
   bool _sharing = false;
   late String _title;
+  DateTime? _expiresAt;
 
   @override
   void initState() {
     super.initState();
     _title = widget.title;
+    _expiresAt = widget.expiresAt;
+  }
+
+  Future<void> _editExpiry() async {
+    final onSet = widget.onSetExpiresAt;
+    if (onSet == null) return;
+    final now = DateTime.now();
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.event),
+              title: Text(
+                _expiresAt == null
+                    ? 'Set expiry date'
+                    : 'Change expiry (${WorkspaceDocumentExpiry.chipLabel(_expiresAt!)})',
+              ),
+              onTap: () => Navigator.pop(ctx, 'set'),
+            ),
+            if (_expiresAt != null)
+              ListTile(
+                leading: const Icon(Icons.event_busy),
+                title: const Text('Clear expiry date'),
+                onTap: () => Navigator.pop(ctx, 'clear'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: const Text('Cancel'),
+              onTap: () => Navigator.pop(ctx),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'clear') {
+      await onSet(null);
+      if (mounted) setState(() => _expiresAt = null);
+      return;
+    }
+    if (choice != 'set') return;
+    final initial = _expiresAt ?? now.add(const Duration(days: 365));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 40),
+      helpText: 'Document expiry date',
+    );
+    if (picked == null || !mounted) return;
+    final next = DateTime(picked.year, picked.month, picked.day);
+    await onSet(next);
+    if (mounted) setState(() => _expiresAt = next);
   }
 
   Future<void> _share() async {
@@ -191,9 +259,13 @@ class _WorkspaceDocumentViewerScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(_title, style: const TextStyle(color: Colors.white)),
-            if (widget.subtitle != null)
+            if (widget.subtitle != null || _expiresAt != null)
               Text(
-                widget.subtitle!,
+                [
+                  if (widget.subtitle != null) widget.subtitle!,
+                  if (_expiresAt != null)
+                    WorkspaceDocumentExpiry.chipLabel(_expiresAt!),
+                ].join(' · '),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 12,
@@ -202,6 +274,12 @@ class _WorkspaceDocumentViewerScreenState
           ],
         ),
         actions: [
+          if (widget.onSetExpiresAt != null)
+            IconButton(
+              tooltip: 'Expiry date',
+              onPressed: _editExpiry,
+              icon: const Icon(Icons.event_outlined, color: Colors.white),
+            ),
           if (widget.onRename != null)
             IconButton(
               tooltip: 'Rename',
