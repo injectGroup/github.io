@@ -112,6 +112,15 @@ class _JourneyScreenState extends State<JourneyScreen>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text('Stage ${activeStage.number} · ${activeStage.title}'),
+                    if (progress.arrivedAt == null &&
+                        progress.statusFor('stage-3') ==
+                            JourneyStageUiStatus.completed &&
+                        progress.statusFor('stage-4') ==
+                            JourneyStageUiStatus.locked)
+                      Text(
+                        'Mark arrived to open Stage 4.',
+                        style: GudGideChromeText.description(context),
+                      ),
                     if (hasTarget) Text('Target: $targetLabel'),
                   ],
                 ),
@@ -192,6 +201,8 @@ class _JourneyScreenState extends State<JourneyScreen>
                           FilledButton.tonal(
                             onPressed: () async {
                               await _journeyService.markArrived(session);
+                              if (!mounted) return;
+                              setState(() => _expandedStageId = 'stage-4');
                             },
                             child: const Text('Mark arrived'),
                           ),
@@ -564,7 +575,33 @@ class _JourneyScreenState extends State<JourneyScreen>
       journeyService: _journeyService,
     );
     if (!mounted) return;
-    if (progress.hasSkippedUnverified) {
+    final after = session.journey ?? progress;
+    // Why: Stage 4 unlocks only after Mark arrived — expand it when the
+    // congrats CTA stamped arrival; otherwise nudge so Locked is not a dead end.
+    if (stage.number == 3) {
+      final stage4Open =
+          after.statusFor('stage-4') == JourneyStageUiStatus.active;
+      if (stage4Open) {
+        setState(() => _expandedStageId = 'stage-4');
+      } else if (after.arrivedAt == null) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Mark yourself as arrived to unlock Stage 4.',
+            ),
+            action: SnackBarAction(
+              label: 'Mark arrived',
+              onPressed: () async {
+                await _journeyService.markArrived(session);
+                if (!mounted) return;
+                setState(() => _expandedStageId = 'stage-4');
+              },
+            ),
+          ),
+        );
+      }
+    }
+    if (after.hasSkippedUnverified) {
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(
@@ -575,7 +612,7 @@ class _JourneyScreenState extends State<JourneyScreen>
             onPressed: () {
               final skipped = JourneyCatalog.stages.firstWhere(
                 (s) =>
-                    progress.statusFor(s.id) ==
+                    after.statusFor(s.id) ==
                     JourneyStageUiStatus.skippedUnverified,
                 orElse: () => JourneyCatalog.stages.first,
               );

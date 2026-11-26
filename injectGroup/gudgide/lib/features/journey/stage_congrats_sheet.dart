@@ -124,6 +124,19 @@ class StageCongratsSheet extends StatelessWidget {
     if (posted) Navigator.of(context).pop();
   }
 
+  /// Why: Stage 4 stays locked until `arrivedAt`; without a congrats CTA members
+  /// finish Stage 3 and think unlock is broken (Actions Mark arrived is easy to miss).
+  Future<void> _markArrivedOpenStage4(BuildContext context) async {
+    await journeyService.markArrived(session);
+    if (!context.mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  bool get _needsArrivalToOpenStage4 =>
+      stage.number == 3 &&
+      progress.arrivedAt == null &&
+      progress.statusFor('stage-4') == JourneyStageUiStatus.locked;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -134,6 +147,7 @@ class StageCongratsSheet extends StatelessWidget {
         session.canJoinCommunityChat && progress.journeyCredibilityReady;
     final face = honourBadgeFace(medalLabel);
     final medalDef = journeyBadgeDefinition(medalLabel);
+    final needsArrival = _needsArrivalToOpenStage4;
 
     return Material(
       color: scheme.surface,
@@ -213,11 +227,34 @@ class StageCongratsSheet extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (needsArrival) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'Stage 4 opens when you mark yourself as arrived in the UK. '
+                      'Tap below when you have landed (or for a local test run).',
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.primary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: () => _openProgressCard(context),
-                    child: const Text('See Badges of honour'),
-                  ),
+                  if (needsArrival) ...[
+                    FilledButton(
+                      onPressed: () => _markArrivedOpenStage4(context),
+                      child: const Text("I've arrived — open Stage 4"),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.tonal(
+                      onPressed: () => _openProgressCard(context),
+                      child: const Text('See Badges of honour'),
+                    ),
+                  ] else
+                    FilledButton(
+                      onPressed: () => _openProgressCard(context),
+                      child: const Text('See Badges of honour'),
+                    ),
                   const SizedBox(height: 10),
                   if (alreadyPosted)
                     const OutlinedButton(
@@ -241,7 +278,9 @@ class StageCongratsSheet extends StatelessWidget {
                     ),
                   TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    child: const Text('Continue'),
+                    child: Text(
+                      needsArrival ? 'Not arrived yet' : 'Continue',
+                    ),
                   ),
                 ],
               ),
