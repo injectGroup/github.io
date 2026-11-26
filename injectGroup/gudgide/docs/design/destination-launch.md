@@ -14,7 +14,7 @@ Onboarding destination step offers **United Kingdom (live)** and **Nigeria (live
 
 Profile shows a banner when the signed-in destination is not live. Settings destination picker can change the ISO and auto-opts in with the account email when not live.
 
-Pathway chips, readiness labels, and Journey tasks filter by `destinationCountry` (see [journey-curriculum.md](./journey-curriculum.md)). Foundation ships a thin NG Stage 1–4 learn catalog; Stages 5–7 NG career/wealth and NG RAG remain follow-ups.
+Pathway chips, readiness labels, and Journey tasks filter by `destinationCountry` (see [journey-curriculum.md](./journey-curriculum.md)). Destination NG ships a full Stages 1–7 Journey pack; Workspace vault filters by destination; Discover settlement listings follow destination (NG essentials = NIS/NIMC/banking/housing — not UKVI-from-Lagos). NG RAG corpus depth remains a follow-up.
 
 ## Admin launch (Customers)
 
@@ -39,4 +39,4 @@ Stats: members, in-app seen/unseen, emails sent, waitlist rows, waitlist joined.
 
 ## Out of scope
 
-FCM; residence/origin market launch; full NG Stages 5–7 curriculum; NG RAG / Discover settlement / chat taxonomy (follow-up cards).
+FCM; residence/origin market launch; deep NG RAG corpus; chat taxonomy by destination (follow-up cards).

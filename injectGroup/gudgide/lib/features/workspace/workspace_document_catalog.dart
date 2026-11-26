@@ -1,9 +1,10 @@
-/// Curated high-value Documents checklist (pathway / corridor filtered).
+/// Curated high-value Documents checklist (pathway / corridor / destination filtered).
 ///
 /// Why: one vault with section tags — never duplicate uploads per Student/Work/Travel.
 library;
 
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/iso_countries.dart';
 
 /// Segment filter over the single Documents vault.
 enum WorkspaceDocSection {
@@ -37,6 +38,8 @@ class WorkspaceDocCatalogItem {
     required this.hint,
     this.appliesToPathways,
     this.appliesToCorridors,
+    /// Null = all destinations. ISO alpha-2 list (e.g. `GB`, `NG`).
+    this.appliesToDestinations,
     this.profileLink,
     this.journeyTaskIds = const [],
   });
@@ -47,6 +50,7 @@ class WorkspaceDocCatalogItem {
   final String hint;
   final List<MigrationPathway>? appliesToPathways;
   final List<Corridor>? appliesToCorridors;
+  final List<String>? appliesToDestinations;
   final WorkspaceDocProfileLink? profileLink;
   final List<String> journeyTaskIds;
 
@@ -60,6 +64,16 @@ class WorkspaceDocCatalogItem {
     if (appliesToCorridors == null || appliesToCorridors!.isEmpty) return true;
     if (corridor == null) return true;
     return appliesToCorridors!.contains(corridor);
+  }
+
+  bool matchesDestination(String? destinationCountry) {
+    if (appliesToDestinations == null || appliesToDestinations!.isEmpty) {
+      return true;
+    }
+    final effective = effectiveDestinationCountry(destinationCountry);
+    return appliesToDestinations!
+        .map((c) => c.trim().toUpperCase())
+        .contains(effective);
   }
 }
 
@@ -125,9 +139,19 @@ abstract final class WorkspaceDocumentCatalog {
       id: 'national_id',
       title: 'National ID / NIN slip',
       sectionTags: [WorkspaceDocSection.shared],
-      hint: 'Nigeria NIN slip or national ID card used for applications.',
+      hint: 'Nigeria NIN slip or national ID card used for UK applications.',
       appliesToCorridors: [Corridor.nigeria],
+      appliesToDestinations: [kUkDestinationCountryCode],
       profileLink: WorkspaceDocProfileLink.nin,
+    ),
+    WorkspaceDocCatalogItem(
+      id: 'nin_settlement',
+      title: 'NIN slip (Nigeria settlement)',
+      sectionTags: [WorkspaceDocSection.shared, WorkspaceDocSection.travel],
+      hint: 'NIN slip or update receipt for banking, SIM, and local admin in Nigeria.',
+      appliesToDestinations: [kNgDestinationCountryCode],
+      profileLink: WorkspaceDocProfileLink.nin,
+      journeyTaskIds: ['s4-ng-dest-nin-identity', 's4-ng-citizen-admin'],
     ),
     WorkspaceDocCatalogItem(
       id: 'uk_id',
@@ -148,6 +172,7 @@ abstract final class WorkspaceDocumentCatalog {
         WorkspaceDocSection.student,
       ],
       hint: 'Residence permit card or visa vignette once issued.',
+      appliesToDestinations: [kUkDestinationCountryCode],
     ),
     WorkspaceDocCatalogItem(
       id: 'tb_cert',
@@ -159,6 +184,7 @@ abstract final class WorkspaceDocumentCatalog {
       ],
       hint: 'Clinic certificate required for many visa routes from listed countries.',
       appliesToCorridors: [Corridor.nigeria],
+      appliesToDestinations: [kUkDestinationCountryCode],
     ),
     WorkspaceDocCatalogItem(
       id: 'cas',
@@ -166,6 +192,7 @@ abstract final class WorkspaceDocumentCatalog {
       sectionTags: [WorkspaceDocSection.student, WorkspaceDocSection.travel],
       hint: 'Official CAS from your sponsor school.',
       appliesToPathways: [MigrationPathway.students],
+      appliesToDestinations: [kUkDestinationCountryCode],
     ),
     WorkspaceDocCatalogItem(
       id: 'cos',
@@ -176,6 +203,7 @@ abstract final class WorkspaceDocumentCatalog {
         MigrationPathway.workers,
         MigrationPathway.temporaryReligious,
       ],
+      appliesToDestinations: [kUkDestinationCountryCode],
       journeyTaskIds: ['s3-workers-cos'],
     ),
     WorkspaceDocCatalogItem(
@@ -184,6 +212,7 @@ abstract final class WorkspaceDocumentCatalog {
       sectionTags: [WorkspaceDocSection.student],
       hint: 'Academic Technology Approval Scheme certificate when your course needs it.',
       appliesToPathways: [MigrationPathway.students],
+      appliesToDestinations: [kUkDestinationCountryCode],
     ),
     WorkspaceDocCatalogItem(
       id: 'biometrics_confirm',
@@ -193,6 +222,7 @@ abstract final class WorkspaceDocumentCatalog {
         WorkspaceDocSection.travel,
       ],
       hint: 'Appointment confirmation or IHS payment receipt.',
+      appliesToDestinations: [kUkDestinationCountryCode],
       journeyTaskIds: ['s3-family-ihs'],
     ),
     WorkspaceDocCatalogItem(
@@ -200,7 +230,10 @@ abstract final class WorkspaceDocumentCatalog {
       title: 'Travel itinerary / tickets',
       sectionTags: [WorkspaceDocSection.travel],
       hint: 'Flights or ferry booking confirmation for arrival planning.',
-      journeyTaskIds: ['s3-citizen-travel-pack'],
+      journeyTaskIds: [
+        's3-citizen-travel-pack',
+        's3-ng-dest-flights-book',
+      ],
     ),
     WorkspaceDocCatalogItem(
       id: 'visa_dossier',
@@ -211,6 +244,7 @@ abstract final class WorkspaceDocumentCatalog {
         WorkspaceDocSection.student,
       ],
       hint: 'Combined application pack or clearance documents.',
+      appliesToDestinations: [kUkDestinationCountryCode],
       journeyTaskIds: [
         's3-innovator-file',
         's3-religious-entry',
@@ -218,11 +252,24 @@ abstract final class WorkspaceDocumentCatalog {
       ],
     ),
     WorkspaceDocCatalogItem(
+      id: 'ng_entry_pack',
+      title: 'Nigeria entry / permit pack',
+      sectionTags: [
+        WorkspaceDocSection.travel,
+        WorkspaceDocSection.work,
+        WorkspaceDocSection.student,
+      ],
+      hint: 'Entry approvals and supporting docs from official Nigerian channels.',
+      appliesToDestinations: [kNgDestinationCountryCode],
+      journeyTaskIds: ['s3-ng-dest-entry-prep', 's3-ng-dest-pack-docs'],
+    ),
+    WorkspaceDocCatalogItem(
       id: 'english_credentials',
       title: 'English test / professional registration',
       sectionTags: [WorkspaceDocSection.work],
       hint: 'Score report or registration proof for skilled work routes.',
       appliesToPathways: [MigrationPathway.workers],
+      appliesToDestinations: [kUkDestinationCountryCode],
       journeyTaskIds: ['s2-workers-english'],
     ),
     WorkspaceDocCatalogItem(
@@ -231,6 +278,7 @@ abstract final class WorkspaceDocumentCatalog {
       sectionTags: [WorkspaceDocSection.shared, WorkspaceDocSection.travel],
       hint: 'Sponsor maintenance and cohabitation evidence.',
       appliesToPathways: [MigrationPathway.family],
+      appliesToDestinations: [kUkDestinationCountryCode],
       journeyTaskIds: ['s2-family-maintenance'],
     ),
     WorkspaceDocCatalogItem(
@@ -239,6 +287,7 @@ abstract final class WorkspaceDocumentCatalog {
       sectionTags: [WorkspaceDocSection.work],
       hint: 'Business plan and recommendation letters.',
       appliesToPathways: [MigrationPathway.innovator],
+      appliesToDestinations: [kUkDestinationCountryCode],
       journeyTaskIds: ['s2-innovator-deck'],
     ),
     WorkspaceDocCatalogItem(
@@ -246,25 +295,30 @@ abstract final class WorkspaceDocumentCatalog {
       title: 'Housing lease / tenancy',
       sectionTags: [WorkspaceDocSection.shared, WorkspaceDocSection.travel],
       hint: 'Draft or signed lease for scam-free review.',
-      journeyTaskIds: ['s4-housing'],
+      journeyTaskIds: ['s4-housing', 's4-ng-dest-banking-housing'],
     ),
     WorkspaceDocCatalogItem(
       id: 'cv',
       title: 'Localised CV',
       sectionTags: [WorkspaceDocSection.work],
-      hint: 'UK-style CV for applications and LinkedIn.',
-      journeyTaskIds: ['s5-cv'],
+      hint: 'Localised CV for applications and professional profiles.',
+      journeyTaskIds: ['s5-cv', 's5-ng-dest-cv-localise'],
     ),
   ];
 
-  /// Checklist for the member. Corridor still filters locality (NIN vs UK ID);
-  /// pathway no longer hides Student/Work tags — those stay reachable as vault views.
+  /// Checklist for the member. Corridor filters locality (NIN vs UK ID);
+  /// destination hides UKVI-only rows for Nigeria relocation (and the reverse).
   static List<WorkspaceDocCatalogItem> forMember({
     MigrationPathway? pathway,
     Corridor? corridor,
+    String? destinationCountry,
   }) {
     return all
-        .where((i) => i.matchesCorridor(corridor))
+        .where(
+          (i) =>
+              i.matchesCorridor(corridor) &&
+              i.matchesDestination(destinationCountry),
+        )
         .toList(growable: false);
   }
 

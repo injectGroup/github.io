@@ -474,7 +474,8 @@ class _JourneyScreenState extends State<JourneyScreen>
   ) async {
     JourneyTaskState? confirmArrived;
     for (final t in progress.tasks) {
-      if (t.id == 's3-confirm-arrived') {
+      if (t.id == 's3-confirm-arrived' ||
+          t.id == 's3-ng-dest-confirm-arrived') {
         confirmArrived = t;
         break;
       }

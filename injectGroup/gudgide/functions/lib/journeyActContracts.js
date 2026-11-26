@@ -121,6 +121,38 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
       "Confirm you have landed and reached your housing or hostel; reply here when that is true so Stage 4 can open.",
     proofHint: "confirmation you reached housing after landing",
   }),
+  "s3-ng-dest-confirm-arrived": Object.freeze({
+    taskId: "s3-ng-dest-confirm-arrived",
+    milestoneKey: "arrived",
+    proofMode: "completion",
+    command:
+      "Confirm you have landed in Nigeria and reached your first housing or host; reply here when that is true so Stage 4 can open.",
+    proofHint: "confirmation you reached first housing after landing in Nigeria",
+  }),
+  "s3-ng-dest-flights-book": Object.freeze({
+    taskId: "s3-ng-dest-flights-book",
+    milestoneKey: "flights",
+    proofMode: "appointment",
+    command:
+      "Book your flight to Nigeria when first-night housing is clear; reply here with the arrival date and airport.",
+    proofHint: "arrival date and airport",
+  }),
+  "s3-ng-dest-temp-housing": Object.freeze({
+    taskId: "s3-ng-dest-temp-housing",
+    milestoneKey: "ng_temp_housing",
+    proofMode: "completion",
+    command:
+      "Lock first-night housing in Nigeria; reply with the city and whether it is family, hotel, or verified short stay.",
+    proofHint: "first-night housing confirmed",
+  }),
+  "s3-ng-dest-landing-cash": Object.freeze({
+    taskId: "s3-ng-dest-landing-cash",
+    milestoneKey: "ng_landing_cash",
+    proofMode: "completion",
+    command:
+      "Set landing cash and FX contingency for the first days; reply with the buffer you will carry.",
+    proofHint: "landing cash / FX buffer stated",
+  }),
   "s3-ng-visa-appointment": Object.freeze({
     taskId: "s3-ng-visa-appointment",
     milestoneKey: "vac_biometrics",
@@ -306,6 +338,62 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
     command:
       "Complete the citizen admin checklist items you still need; reply with what is done.",
     proofHint: "admin items completed note",
+  }),
+  "s4-ng-dest-sim-power": Object.freeze({
+    taskId: "s4-ng-dest-sim-power",
+    milestoneKey: "ng_sim_power",
+    proofMode: "completion",
+    command:
+      "Get a local SIM and note your power/internet backup; reply with number ready (last 4 digits fine) and backup plan.",
+    proofHint: "SIM ready + power/internet backup",
+  }),
+  "s4-ng-dest-nin-identity": Object.freeze({
+    taskId: "s4-ng-dest-nin-identity",
+    milestoneKey: "ng_nin",
+    proofMode: "completion",
+    command:
+      "Check NIN status on an official portal; reply with ready or the next update appointment step.",
+    proofHint: "NIN ready or next update step",
+  }),
+  "s4-ng-dest-healthcare": Object.freeze({
+    taskId: "s4-ng-dest-healthcare",
+    milestoneKey: "ng_healthcare",
+    proofMode: "completion",
+    command:
+      "Name a nearby clinic/hospital and an emergency contact; reply when set.",
+    proofHint: "clinic + emergency contact",
+  }),
+  "s4-ng-dest-scam-housing-job": Object.freeze({
+    taskId: "s4-ng-dest-scam-housing-job",
+    milestoneKey: "ng_scam_housing_job",
+    proofMode: "completion",
+    command:
+      "Run the housing/job scam checklist on any live offer; reply with what you checked and that you will not pay before a verified viewing.",
+    proofHint: "checklist done + safe next step",
+  }),
+  "s4-ng-dest-students-campus": Object.freeze({
+    taskId: "s4-ng-dest-students-campus",
+    milestoneKey: "ng_campus_settle",
+    proofMode: "completion",
+    command:
+      "Confirm campus/school essentials this week; reply with housing or ID status and one scam check you ran.",
+    proofHint: "campus status + scam check",
+  }),
+  "s5-ng-dest-cv-localise": Object.freeze({
+    taskId: "s5-ng-dest-cv-localise",
+    milestoneKey: "ng_cv_localised",
+    proofMode: "completion",
+    command:
+      "Localise your CV and professional profile for Nigeria; reply when updated or list the changes you made.",
+    proofHint: "CV updated or localisation changes listed",
+  }),
+  "s5-ng-dest-career-edu": Object.freeze({
+    taskId: "s5-ng-dest-career-edu",
+    milestoneKey: "ng_career_brief",
+    proofMode: "completion",
+    command:
+      "Sketch how you will earn in the first months; reply with salary, freelance, or business and one scam check.",
+    proofHint: "income sketch + scam check",
   }),
   "s4-students-campus-first": Object.freeze({
     taskId: "s4-students-campus-first",

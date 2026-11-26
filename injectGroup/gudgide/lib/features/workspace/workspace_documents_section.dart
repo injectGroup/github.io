@@ -97,6 +97,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     final catalog = WorkspaceDocumentCatalog.forMember(
       pathway: session.pathway,
       corridor: session.corridor,
+      destinationCountry: session.destinationCountry,
     );
     final byChecklist = <String, WorkspaceDocument>{};
     for (final d in docs) {
@@ -427,6 +428,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       final catalog = WorkspaceDocumentCatalog.forMember(
         pathway: session.pathway,
         corridor: session.corridor,
+        destinationCountry: session.destinationCountry,
       );
       final segmentPeers = catalog.where((c) {
         if (c.id == item.id) return false;

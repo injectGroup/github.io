@@ -5,6 +5,7 @@ import 'package:gudgide/core/directory_geo.dart';
 import 'package:gudgide/core/discover_taxonomy.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/discover/listing_detail_screen.dart';
@@ -58,6 +59,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   DirectoryService? _directory;
   late Future<List<DirectoryListing>> _listings;
   late Corridor _loadedCorridor;
+  String? _loadedDestination;
   late String _selectedCategoryId;
   bool _userPickedCategory = false;
   _DiscoverSegment _segment = _DiscoverSegment.nearMe;
@@ -113,7 +115,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   Future<List<DirectoryListing>> _loadFor(Corridor corridor) {
     final inject = widget.loadListings;
     if (inject != null) return inject(corridor);
-    return (_directory ??= DirectoryService()).loadForCorridor(corridor);
+    // Why: settlement essentials follow destination (UK↔NG); inject still
+    // corridor-keyed for tests.
+    return (_directory ??= DirectoryService()).loadForMember(
+      corridor: corridor,
+      destinationCountry: session.destinationCountry,
+    );
   }
 
   Future<void> _refreshListings() async {
@@ -126,6 +133,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   void initState() {
     super.initState();
     _loadedCorridor = session.corridor;
+    _loadedDestination = session.destinationCountry;
     _listings = _loadFor(_loadedCorridor);
     _selectedCategoryId = _categories.first.id;
     session.addListener(_onSession);
@@ -158,9 +166,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   void _reloadIfCorridorChanged() {
     final next = session.corridor;
-    if (next == _loadedCorridor) return;
+    final nextDest = session.destinationCountry;
+    if (next == _loadedCorridor && nextDest == _loadedDestination) return;
     setState(() {
       _loadedCorridor = next;
+      _loadedDestination = nextDest;
       _listings = _loadFor(next);
       _userPickedCategory = false;
       _overrideLat = null;
@@ -258,15 +268,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    final uk = session.corridor == Corridor.uk;
     final scheme = Theme.of(context).colorScheme;
     final gated = session.identityLevel < 100;
     final categories = _categories;
+    // Why: empty FutureBuilder fallback follows destination (settlement), not
+    // guide-market corridor alone.
+    final fallbackNg = isNgDestination(session.destinationCountry);
     return FutureBuilder<List<DirectoryListing>>(
       future: _listings,
       builder: (context, snap) {
         final all = (snap.data ??
-                (uk ? DirectoryService.ukFallback : DirectoryService.ngFallback))
+                (fallbackNg
+                    ? DirectoryService.ngFallback
+                    : DirectoryService.ukFallback))
             .where(
               (l) =>
                   FeatureFlags.companyListings ||

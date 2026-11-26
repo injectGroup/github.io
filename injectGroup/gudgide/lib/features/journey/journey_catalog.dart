@@ -2093,10 +2093,13 @@ class JourneyCatalog {
     ),
   ];
 
-  /// Thin Nigeria-destination Stage 1–4 (foundation). Education only — no
-  /// invented fees or thresholds; point members to official sources to verify.
-  /// Stages 5–7 NG packs are follow-up work.
+  /// Destination-Nigeria end-to-end pack (UK→NG and other → NG).
+  ///
+  /// Why: GB keeps the deep UKVI catalog; NG members need a parallel spine from
+  /// first steps through settlement and thriving — still information-only,
+  /// never invent fees/thresholds, always point at official sources.
   static final _ngDestinationFoundation = <JourneyTaskDef>[
+    // —— Stage 1: first steps ——
     const JourneyTaskDef(
       id: 's1-ng-dest-overview',
       stageId: 'stage-1',
@@ -2104,8 +2107,8 @@ class JourneyCatalog {
       title: 'Relocating to Nigeria — first steps',
       openingWelcome:
           'Welcome to your Nigeria relocation Journey. We’ll cover documents, '
-          'entry prep, and your first weeks — always check current rules on '
-          'official Nigerian government sites.',
+          'entry prep, first 90 days, work, family, and careful wealth — always '
+          'check current rules on official Nigerian government sites.',
       whyItMatters:
           'A clear first picture of entry category, documents, and timeline '
           'stops expensive false starts.',
@@ -2138,6 +2141,43 @@ class JourneyCatalog {
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
+      id: 's1-ng-dest-data-protection',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      title: 'Protect your data and identity',
+      whyItMatters:
+          'Shared passport scans and WhatsApp “agent” chats leak identity data.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Share identity documents only through channels you trust. Prefer '
+          'official portals over informal collectors. Keep a private inventory '
+          'of what you have shared and with whom.',
+      openingAsk:
+          'Where have you already shared passport or ID scans — and with whom?',
+      badgeOnVerify: 'Data care brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's1-uk-exit-awareness',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      corridorScope: 'uk',
+      title: 'Leaving the UK — exit admin awareness',
+      whyItMatters:
+          'Tax residence, tenancy end dates, and NHS / bank closures often lag '
+          'the flight booking and create surprise bills.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Sketch what you must close or pause in the UK before departure '
+          '(tenancy, council tax, GP, banks, workplace). Tax residency questions '
+          'are education-only — verify current HMRC / official guidance; this is '
+          'not personalised tax advice.',
+      openingAsk:
+          'What UK admin still needs a close-down date — home, tax, bank, or GP?',
+      badgeOnVerify: 'UK exit sketch',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
       id: 's1-ng-citizen-return',
       stageId: 'stage-1',
       destinationScope: 'NG',
@@ -2155,6 +2195,79 @@ class JourneyCatalog {
           'Is your Nigerian passport ready for travel, and where will you stay first?',
       badgeOnVerify: 'Citizen return brief',
     ),
+    const JourneyTaskDef(
+      id: 's1-ng-dest-students-school',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      pathwayScope: 'students',
+      title: 'School or course shortlist in Nigeria',
+      whyItMatters:
+          'Course choice and enrolment windows drive housing and entry timing.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Shortlist schools or courses and note application or enrolment '
+          'windows from official institution pages. Capture what is confirmed '
+          'vs still exploring in Draft. Do not invent fees.',
+      openingAsk:
+          'Which schools or courses are on your shortlist, and what is confirmed?',
+      collectFields: ['timelineNote', 'highestQualification', 'otherNote'],
+      badgeOnVerify: 'NG study shortlist',
+    ),
+    const JourneyTaskDef(
+      id: 's1-ng-dest-workers-offer',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      pathwayScope: 'workers',
+      title: 'Work offer and role clarity in Nigeria',
+      whyItMatters:
+          'Vague “come and start” messages without a written role create risk.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Clarify employer, role, and whether a written offer exists. Prefer '
+          'verifiable employers. Never pay upfront for a guaranteed job. Capture '
+          'what is still missing in Draft.',
+      openingAsk:
+          'Do you have a written role or offer yet — and what still needs clarifying?',
+      collectFields: ['salaryAmount', 'highestQualification', 'otherNote'],
+      badgeOnVerify: 'NG role clarity',
+    ),
+    const JourneyTaskDef(
+      id: 's1-ng-dest-family-purpose',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      pathwayScope: 'family',
+      title: 'Family relocation purpose and household plan',
+      whyItMatters:
+          'Who moves when, and who stays first, drives housing and school timing.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Name who is relocating in the first wave and who joins later. Note '
+          'school-age children and any dependent care needs. Capture the plan '
+          'in Draft without inventing permit rules.',
+      openingAsk:
+          'Who moves in the first wave, and what family timing still needs a decision?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'NG family purpose',
+    ),
+    const JourneyTaskDef(
+      id: 's1-ng-dest-visitors-ties',
+      stageId: 'stage-1',
+      destinationScope: 'NG',
+      pathwayScope: 'visitors',
+      title: 'Visit purpose and return ties',
+      whyItMatters:
+          'Clear visit purpose and return plans reduce border stress and scam risk.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Write a simple visit purpose, intended length, and where you will stay. '
+          'Keep return ties honest. Prefer official entry guidance over agents '
+          'who promise extensions.',
+      openingAsk:
+          'What is the visit purpose, and when do you intend to leave Nigeria?',
+      badgeOnVerify: 'NG visit brief',
+    ),
+
+    // —— Stage 2: funding & credentials ——
     const JourneyTaskDef(
       id: 's2-ng-dest-funding',
       stageId: 'stage-2',
@@ -2175,6 +2288,75 @@ class JourneyCatalog {
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
+      id: 's2-ng-dest-fx-runway',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      title: 'FX and first-90 cash runway',
+      whyItMatters:
+          'Naira/sterling swings can shrink a carefully planned landing budget.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Build a first-90-days cash sketch including an FX buffer. Prefer '
+          'regulated transfer channels. Capture the plan in Draft — no invented '
+          'rates or guaranteed spreads.',
+      openingAsk:
+          'How many months of cash runway do you want on arrival, and what FX buffer feels safe?',
+      collectFields: ['fundingSource', 'timelineNote', 'otherNote'],
+      badgeOnVerify: 'FX runway sketch',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's2-ng-dest-credentials-attest',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      title: 'Credential attestation and recognition',
+      whyItMatters:
+          'Employers and schools often need attested or recognised certificates.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'List certificates that may need attestation, notarisation, or local '
+          'recognition. Prefer official attestation channels. Do not invent '
+          'processing times — verify on the current official page.',
+      openingAsk:
+          'Which certificates might need attestation before you start work or school?',
+      badgeOnVerify: 'Attestation list',
+      excludedPathways: ['britishCitizen', 'nigerianCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's2-ng-dest-insurance',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      title: 'Travel and health cover sketch',
+      whyItMatters:
+          'Gaps in cover in the first weeks can turn a minor illness into a crisis.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Sketch travel and early health cover options. Prefer regulated '
+          'insurers and read exclusions. This is education — not a product sale.',
+      openingAsk:
+          'Do you already have travel or health cover that will work in Nigeria?',
+      badgeOnVerify: 'Cover sketch',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's2-uk-shipping-exit',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      corridorScope: 'uk',
+      title: 'Shipping and household exit from the UK',
+      whyItMatters:
+          'Sea freight timing and customs paperwork often overrun optimistic calendars.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Decide what to ship vs sell vs buy locally. Prefer licensed movers and '
+          'keep an inventory. Verify customs guidance on official sources — do '
+          'not invent duty amounts.',
+      openingAsk:
+          'What will you ship from the UK, and what will you buy after arrival?',
+      badgeOnVerify: 'UK shipping plan',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
       id: 's2-ng-citizen-logistics',
       stageId: 'stage-2',
       destinationScope: 'NG',
@@ -2192,6 +2374,42 @@ class JourneyCatalog {
       badgeOnVerify: 'Returnee logistics',
     ),
     const JourneyTaskDef(
+      id: 's2-ng-dest-students-fees',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      pathwayScope: 'students',
+      title: 'School fees and study funding plan',
+      whyItMatters:
+          'Fee deadlines and scholarship gaps decide whether enrolment is realistic.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Capture fee deadlines and funding sources from official school pages '
+          'in Draft. Do not invent amounts — verify current figures yourself.',
+      openingAsk:
+          'What fee deadlines do you know, and how will you fund them?',
+      collectFields: ['fundingSource', 'timelineNote', 'otherNote'],
+      badgeOnVerify: 'Study funding plan',
+    ),
+    const JourneyTaskDef(
+      id: 's2-ng-dest-workers-contract',
+      stageId: 'stage-2',
+      destinationScope: 'NG',
+      pathwayScope: 'workers',
+      title: 'Contract and onboarding money check',
+      whyItMatters:
+          'Start date, pay cadence, and relocation support change your cash runway.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Note start date, pay frequency, and any relocation support in writing. '
+          'Capture gaps in Draft. Prefer written terms over verbal promises.',
+      openingAsk:
+          'What is written about start date, pay, and relocation support — and what is missing?',
+      collectFields: ['salaryAmount', 'fundingSource', 'timelineNote'],
+      badgeOnVerify: 'Contract money check',
+    ),
+
+    // —— Stage 3: entry, travel, arrive ——
+    const JourneyTaskDef(
       id: 's3-ng-dest-entry-prep',
       stageId: 'stage-3',
       destinationScope: 'NG',
@@ -2207,6 +2425,23 @@ class JourneyCatalog {
       openingAsk:
           'Have you opened the official checklist for your entry category yet?',
       badgeOnVerify: 'Entry prep',
+      excludedPathways: ['britishCitizen', 'nigerianCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-official-channels',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'Official channels and appointment hygiene',
+      whyItMatters:
+          'Unofficial “fast track” sellers are a common relocation scam.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Bookmark the official portals for your entry category. Refuse '
+          'middlemen who ask for cash to “speed” a government process. Keep '
+          'receipts for every official payment.',
+      openingAsk:
+          'Which official portal are you using, and has anyone offered a paid shortcut?',
+      badgeOnVerify: 'Official channels',
       excludedPathways: ['britishCitizen', 'nigerianCitizen'],
     ),
     const JourneyTaskDef(
@@ -2227,6 +2462,147 @@ class JourneyCatalog {
       badgeOnVerify: 'Citizen travel plan',
     ),
     const JourneyTaskDef(
+      id: 's3-ng-dest-temp-housing',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'First-night and temporary housing',
+      whyItMatters:
+          'Landing without a confirmed first night creates safety and scam risk.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Lock a first-night plan (family, hotel, or verified short stay). Never '
+          'pay large deposits to strangers before a verified booking. Capture the '
+          'address and contact in Draft.',
+      openingAsk:
+          'Where will you sleep the first night — and is that booking or invite confirmed?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'First-night plan',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-pack-docs',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'Travel-day document pack',
+      whyItMatters:
+          'Missing paper or digital copies at the border wastes hours.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Pack passport, entry approvals, address proof for first nights, and '
+          'emergency contacts in both digital and paper form — stored separately. '
+          'Do not invent a border Q&A script; use official guidance.',
+      openingAsk:
+          'Which documents are packed as paper and which as offline digital copies?',
+      badgeOnVerify: 'Doc pack ready',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-landing-cash',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'Landing cash and FX contingency',
+      whyItMatters:
+          'Card failures and FX swings are common in the first 72 hours.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Sketch landing cash for transport, SIM, food, and a few nights of '
+          'housing buffer. Prefer regulated FX. Capture the plan in Draft — no '
+          'invented rates.',
+      openingAsk:
+          'How much landing cash and FX contingency have you set aside for the first days?',
+      collectFields: ['fundingSource', 'otherNote'],
+      badgeOnVerify: 'Landing cash plan',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-flights-book',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'Book flights to Nigeria',
+      whyItMatters:
+          'Flights should follow housing and entry readiness — not lead them.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Book only when first-night housing and entry readiness are clear. '
+          'Capture itinerary dates in Draft and add a Workspace calendar event '
+          'when booked. Prefer reputable airlines / agents.',
+      openingAsk:
+          'Have you booked — and what are the arrival date and airport?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'Flights booked',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-students-enrol',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      pathwayScope: 'students',
+      title: 'Enrolment and school start dates',
+      whyItMatters:
+          'Housing and flights only make sense after enrolment windows are real.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Confirm enrolment or registration steps from the school’s official '
+          'pages. Capture start dates in Draft. Do not invent fee deadlines.',
+      openingAsk:
+          'What enrolment step is next, and what start date is confirmed?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'Enrolment dates',
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-workers-start',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      pathwayScope: 'workers',
+      title: 'Job start and workplace onboarding dates',
+      whyItMatters:
+          'Start dates drive housing near work and first-pay runway.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Confirm written start date and any onboarding location. Capture gaps '
+          'in Draft. Prefer employer HR channels over informal recruiters.',
+      openingAsk:
+          'What start date is written, and where do you report on day one?',
+      collectFields: ['timelineNote', 'salaryAmount', 'otherNote'],
+      badgeOnVerify: 'Start date locked',
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-scam-agents',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'Agent and document scam check before travel',
+      whyItMatters:
+          'Last-minute “airport fixer” and document offers spike before departure.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Refuse cash-only airport fixers and unverified document sellers. Prefer '
+          'official channels. If something feels rushed or secret, pause and verify.',
+      openingAsk:
+          'Has anyone offered a paid airport or document shortcut this week?',
+      badgeOnVerify: 'Pre-travel scam check',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-confirm-arrived',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'Confirm arrived in Nigeria',
+      whyItMatters:
+          'Marking arrived unlocks first-90-day settlement steps.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Confirm you have landed and reached your first housing or trusted '
+          'host. Capture arrival city and date in Draft. Completing this step '
+          'supports Stage 4 unlock — same pattern as the UK arrival confirm.',
+      openingAsk:
+          'Have you landed and reached your first housing or host — ready to mark arrived?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'Arrived in Nigeria',
+      excludedPathways: ['britishCitizen'],
+    ),
+
+    // —— Stage 4: first 90 days ——
+    const JourneyTaskDef(
       id: 's4-ng-dest-first-90',
       stageId: 'stage-4',
       destinationScope: 'NG',
@@ -2242,6 +2618,52 @@ class JourneyCatalog {
       openingAsk:
           'What is your top priority in the first two weeks — banking, housing, or connectivity?',
       badgeOnVerify: 'First 90 plan',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-arrival-track',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Choose arrival track: solo vs family',
+      whyItMatters:
+          'Family arrivals need school and childcare steps solo arrivals do not.',
+      kind: JourneyTaskKind.calculator,
+      setsTrackKey: 'arrival_track',
+      setsTrackValue: 'solo',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-sim-power',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Local SIM, data, and power/internet',
+      whyItMatters:
+          'Without a working number and power plan, banking and work stall.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Get a local SIM with ID as required by the operator. Sketch backup '
+          'power and internet for work-from-home days. Capture progress in Draft.',
+      openingAsk:
+          'Do you have a local number yet, and what is your power/internet backup?',
+      collectFields: ['otherNote'],
+      badgeOnVerify: 'SIM & power',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-nin-identity',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'NIN and local identity admin',
+      whyItMatters:
+          'NIN and related registrations unlock banking, SIM, and many services.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Check NIN status on official portals and note any update appointments. '
+          'Prefer official channels. Capture what is done vs pending in Draft.',
+      openingAsk:
+          'Is your NIN ready, or what update step is next?',
+      collectFields: ['otherNote'],
+      badgeOnVerify: 'NIN admin',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -2261,6 +2683,104 @@ class JourneyCatalog {
       badgeOnVerify: 'Banking & housing brief',
     ),
     const JourneyTaskDef(
+      id: 's4-ng-dest-tax-tin',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Tax ID / TIN awareness',
+      whyItMatters:
+          'Payroll and freelancing often need a local tax ID early.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Learn how tax registration works for your situation on official tax '
+          'authority pages. This is education — not personalised tax advice. '
+          'Do not invent rates or thresholds.',
+      openingAsk:
+          'Do you already have a local tax ID, or is registration still ahead?',
+      badgeOnVerify: 'TIN awareness',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-healthcare',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Healthcare and emergency contacts',
+      whyItMatters:
+          'Knowing where to go for care in week one reduces panic in a crisis.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Identify a nearby clinic or hospital and an emergency contact. Note '
+          'any insurance cards. Capture the plan in Draft.',
+      openingAsk:
+          'Where will you go for urgent care, and who is your local emergency contact?',
+      collectFields: ['otherNote'],
+      badgeOnVerify: 'Healthcare plan',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-tenancy-rights',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Tenancy rights and written agreements',
+      whyItMatters:
+          'Verbal-only rentals are a common source of loss for returnees and newcomers.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Prefer written agreements, receipts, and clear notice terms. Avoid '
+          'large cash deposits without documentation. Verify agent claims.',
+      openingAsk:
+          'Is your housing agreement written — and what deposit proof do you have?',
+      badgeOnVerify: 'Tenancy check',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-utilities',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Utilities and everyday admin',
+      whyItMatters:
+          'Power, water, waste, and wasteful informal “fixers” drain early cash.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'List utilities you must set up or take over. Prefer receipts and '
+          'named accounts. Refuse unexplained cash-only utility middlemen.',
+      openingAsk:
+          'Which utilities are active on your name — and which still need setup?',
+      badgeOnVerify: 'Utilities brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-driving',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Driving and local mobility',
+      whyItMatters:
+          'Licence conversion and safe transport choices affect first-month costs.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check current rules for using a foreign licence and any conversion '
+          'steps on official pages. Prefer reputable transport for night travel.',
+      openingAsk:
+          'Will you drive, use ride-hail, or both — and what licence step is next?',
+      badgeOnVerify: 'Mobility brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-ng-dest-scam-housing-job',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      title: 'Housing and job scam checklist',
+      whyItMatters:
+          'Advance-fee housing and “pay to start” job offers target newcomers.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Never pay before a verified viewing or written employer onboarding. '
+          'Cross-check listings and offers with trusted contacts. Pause if rushed.',
+      openingAsk:
+          'Have you been asked to pay before a viewing or job start — and what did you do?',
+      badgeOnVerify: 'Scam checklist',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
       id: 's4-ng-citizen-admin',
       stageId: 'stage-4',
       destinationScope: 'NG',
@@ -2276,8 +2796,25 @@ class JourneyCatalog {
           'Which local registrations do you already know need updating?',
       badgeOnVerify: 'Returnee admin',
     ),
-    // Why: thin NG Stages 5–7 education pack — UK-complete depth is GB; NG gets
-    // awareness ACTs so destination NG is not an ambiguous cliff after Stage 4.
+    const JourneyTaskDef(
+      id: 's4-ng-dest-students-campus',
+      stageId: 'stage-4',
+      destinationScope: 'NG',
+      pathwayScope: 'students',
+      title: 'Campus or school first-week settle',
+      whyItMatters:
+          'ID cards, housing near campus, and orientation windows set the term up.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Confirm campus ID, housing near school, and orientation dates from '
+          'official school channels. Capture status in Draft. Watch housing scams.',
+      openingAsk:
+          'What campus settle steps are done, and what still blocks week one?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'Campus settle',
+    ),
+
+    // —— Stage 5: career & income ——
     const JourneyTaskDef(
       id: 's5-ng-dest-career-edu',
       stageId: 'stage-5',
@@ -2297,6 +2834,93 @@ class JourneyCatalog {
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
+      id: 's5-ng-dest-cv-localise',
+      stageId: 'stage-5',
+      destinationScope: 'NG',
+      title: 'Localise CV and professional profile',
+      whyItMatters:
+          'UK-formatted CVs often miss local expectations and contact norms.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Adapt your CV and LinkedIn (or local equivalent) for Nigerian '
+          'recruiters: clear phone, city, and role targeting. Capture changes '
+          'in Draft. No in-app job board in this build.',
+      openingAsk:
+          'What did you change on your CV or profile for the Nigerian market?',
+      collectFields: ['highestQualification', 'otherNote'],
+      badgeOnVerify: 'CV localised',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's5-ng-dest-tax-paye',
+      stageId: 'stage-5',
+      destinationScope: 'NG',
+      title: 'Payroll and tax basics education',
+      whyItMatters:
+          'Misreading payslips and tax registration creates avoidable debt.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Learn how PAYE or self-employed registration is described on official '
+          'tax pages for your situation. Education only — verify current rules; '
+          'no personalised tax structuring.',
+      openingAsk:
+          'Are you on payroll, freelancing, or both — and what tax step is next?',
+      badgeOnVerify: 'Tax basics',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's5-ng-dest-side-income',
+      stageId: 'stage-5',
+      destinationScope: 'NG',
+      title: 'Side income and scam-safe hustles',
+      whyItMatters:
+          '“Guaranteed” side hustles and advance-fee schemes target returnees.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'If you add side income, prefer written clients and regulated payment '
+          'rails. Refuse upfront fees for “placement”. Keep a simple income log.',
+      openingAsk:
+          'Are you planning side income — and what scam check will you run first?',
+      badgeOnVerify: 'Side income brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's5-ng-citizen-dual-tax',
+      stageId: 'stage-5',
+      destinationScope: 'NG',
+      pathwayScope: 'nigerianCitizen',
+      title: 'Cross-border tax awareness for returnees',
+      whyItMatters:
+          'UK and Nigerian tax touchpoints often overlap in the year of return.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Note which tax years and countries may still need filings. Prefer '
+          'official HMRC and Nigerian tax authority pages. Education only — not '
+          'personalised dual-tax advice.',
+      openingAsk:
+          'Which tax years or countries still feel unresolved after your return?',
+      badgeOnVerify: 'Dual-tax awareness',
+    ),
+    const JourneyTaskDef(
+      id: 's5-ng-dest-students-work',
+      stageId: 'stage-5',
+      destinationScope: 'NG',
+      pathwayScope: 'students',
+      title: 'Study-to-work transition education',
+      whyItMatters:
+          'Work rules and campus career timing differ by school and programme.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Check official school career pages and any published work rules for '
+          'your programme. Prefer campus career services over strangers offering '
+          'placements for a fee.',
+      openingAsk:
+          'What study-to-work step is next according to your school’s official guidance?',
+      badgeOnVerify: 'Study-work brief',
+    ),
+
+    // —— Stage 6: family (education only) ——
+    const JourneyTaskDef(
       id: 's6-ng-dest-family-edu',
       stageId: 'stage-6',
       destinationScope: 'NG',
@@ -2314,6 +2938,60 @@ class JourneyCatalog {
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
+      id: 's6-ng-dest-school-transition',
+      stageId: 'stage-6',
+      destinationScope: 'NG',
+      title: 'School transition checklist',
+      whyItMatters:
+          'Missing transcripts and immunisation records delay enrolment.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'List documents schools commonly request (transcripts, IDs, health '
+          'records) and what you still need. Capture the checklist in Draft. '
+          'Verify each school’s official list.',
+      openingAsk:
+          'Which school documents do you already have, and which are still missing?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'School docs list',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's6-ng-dest-remittance-edu',
+      stageId: 'stage-6',
+      destinationScope: 'NG',
+      title: 'Family support and remittance education',
+      whyItMatters:
+          'Informal transfer pitches and “agent” FX deals create family money risk.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Compare regulated remittance options for family support. Education '
+          'only — no money-transfer marketplace in this build. Refuse cash-only '
+          'middlemen who will not show receipts.',
+      openingAsk:
+          'How will family money move — and which regulated channel are you considering?',
+      badgeOnVerify: 'Remittance education',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's6-ng-dest-scam-family',
+      stageId: 'stage-6',
+      destinationScope: 'NG',
+      title: 'Family investment and land scam awareness',
+      whyItMatters:
+          'Land and “family investment” WhatsApp pitches commonly target diaspora returnees.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Treat unsolicited land and investment pitches as scams until proven '
+          'with independent verification. Prefer licensed professionals and '
+          'written title checks. No invest marketplace here.',
+      openingAsk:
+          'Has anyone pitched land or family investments since you planned the move?',
+      badgeOnVerify: 'Family scam brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+
+    // —— Stage 7: wealth (education only) ——
+    const JourneyTaskDef(
       id: 's7-ng-dest-wealth-edu',
       stageId: 'stage-7',
       destinationScope: 'NG',
@@ -2328,6 +3006,56 @@ class JourneyCatalog {
       openingAsk:
           'What is your first money priority after settling — buffer, housing, or school fees?',
       badgeOnVerify: 'NG wealth brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's7-ng-dest-emergency-buffer',
+      stageId: 'stage-7',
+      destinationScope: 'NG',
+      title: 'Emergency buffer before investing',
+      whyItMatters:
+          'Investing before a cash buffer amplifies power, health, and job shocks.',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Set a personal emergency-buffer target in months of essential costs. '
+          'Capture the target and current gap in Draft. Education only.',
+      openingAsk:
+          'How many months of essential costs do you want as a buffer, and where are you today?',
+      collectFields: ['fundingSource', 'otherNote'],
+      badgeOnVerify: 'Buffer target',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's7-ng-dest-regulated-products',
+      stageId: 'stage-7',
+      destinationScope: 'NG',
+      title: 'Regulated products education',
+      whyItMatters:
+          'Unregulated “high yield” products are a frequent diaspora loss vector.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Prefer products from regulated providers. Learn how to check '
+          'regulatory status on official pages. No product recommendations or '
+          'marketplace in this build.',
+      openingAsk:
+          'Which regulated provider category are you researching first — bank, pension, or other?',
+      badgeOnVerify: 'Regulated products',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's7-ng-dest-scam-wealth',
+      stageId: 'stage-7',
+      destinationScope: 'NG',
+      title: 'Wealth scam refusal practice',
+      whyItMatters:
+          'Practising a clear “no” reduces pressure from friends-of-friends pitches.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Write a simple refusal line for unsolicited investment pitches. Pause '
+          'any deal that demands secrecy or same-day cash. Education only.',
+      openingAsk:
+          'What refusal line will you use when someone pitches a guaranteed return?',
+      badgeOnVerify: 'Wealth scam practice',
       excludedPathways: ['britishCitizen'],
     ),
   ];

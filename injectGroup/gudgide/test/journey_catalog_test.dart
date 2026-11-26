@@ -157,18 +157,48 @@ void main() {
     expect(students, isNot(contains('s1-workers-dbs')));
   });
 
-  test('destination NG gets thin foundation pack and hides UKVI tasks', () {
+  test('destination NG gets end-to-end pack and hides UKVI tasks', () {
     final ngWorkers = JourneyCatalog.tasksFor(
       pathway: MigrationPathway.workers,
       destinationCountry: 'NG',
     ).map((t) => t.id).toSet();
     expect(ngWorkers, contains('s1-ng-dest-overview'));
+    expect(ngWorkers, contains('s1-ng-dest-workers-offer'));
+    expect(ngWorkers, contains('s2-ng-dest-fx-runway'));
+    expect(ngWorkers, contains('s3-ng-dest-flights-book'));
+    expect(ngWorkers, contains('s3-ng-dest-confirm-arrived'));
     expect(ngWorkers, contains('s4-ng-dest-first-90'));
+    expect(ngWorkers, contains('s4-ng-dest-nin-identity'));
     expect(ngWorkers, contains('s5-ng-dest-career-edu'));
+    expect(ngWorkers, contains('s5-ng-dest-cv-localise'));
     expect(ngWorkers, contains('s6-ng-dest-family-edu'));
+    expect(ngWorkers, contains('s6-ng-dest-school-transition'));
     expect(ngWorkers, contains('s7-ng-dest-wealth-edu'));
+    expect(ngWorkers, contains('s7-ng-dest-emergency-buffer'));
     expect(ngWorkers, isNot(contains('s3-workers-cos')));
     expect(ngWorkers, isNot(contains('s1-learn-overview')));
+
+    final stages = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.workers,
+      destinationCountry: 'NG',
+    ).map((t) => t.stageId).toSet();
+    expect(stages, containsAll([
+      'stage-1',
+      'stage-2',
+      'stage-3',
+      'stage-4',
+      'stage-5',
+      'stage-6',
+      'stage-7',
+    ]));
+
+    final ukCorridorNg = JourneyCatalog.tasksFor(
+      pathway: MigrationPathway.workers,
+      corridor: Corridor.uk,
+      destinationCountry: 'NG',
+    ).map((t) => t.id).toSet();
+    expect(ukCorridorNg, contains('s1-uk-exit-awareness'));
+    expect(ukCorridorNg, contains('s2-uk-shipping-exit'));
 
     final gbWorkers = JourneyCatalog.tasksFor(
       pathway: MigrationPathway.workers,
@@ -184,6 +214,7 @@ void main() {
     ).map((t) => t.id).toSet();
     expect(ngCitizen, contains('s1-ng-citizen-return'));
     expect(ngCitizen, contains('s4-ng-citizen-admin'));
+    expect(ngCitizen, contains('s5-ng-citizen-dual-tax'));
     expect(ngCitizen, isNot(contains('s3-ng-dest-entry-prep')));
   });
 

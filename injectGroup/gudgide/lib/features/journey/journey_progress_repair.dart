@@ -71,7 +71,8 @@ bool repairJourneyStageStatuses(
 
   final arrivedConfirmed = progress.tasks.any(
     (t) =>
-        t.id == 's3-confirm-arrived' &&
+        (t.id == 's3-confirm-arrived' ||
+            t.id == 's3-ng-dest-confirm-arrived') &&
         t.status == JourneyTaskStatus.verified,
   );
 

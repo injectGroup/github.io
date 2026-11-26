@@ -51,6 +51,31 @@ void main() {
     expect(ng.any((i) => i.id == 'uk_id'), isFalse);
   });
 
+  test('destination NG hides UKVI vault rows and shows NG settlement docs', () {
+    final ngDest = WorkspaceDocumentCatalog.forMember(
+      pathway: MigrationPathway.workers,
+      corridor: Corridor.uk,
+      destinationCountry: 'NG',
+    );
+    final ids = ngDest.map((i) => i.id).toSet();
+    expect(ids, isNot(contains('cas')));
+    expect(ids, isNot(contains('cos')));
+    expect(ids, isNot(contains('atas')));
+    expect(ids, isNot(contains('brp_visa')));
+    expect(ids, contains('nin_settlement'));
+    expect(ids, contains('ng_entry_pack'));
+    expect(ids, contains('passport'));
+    expect(ids, contains('housing_lease'));
+
+    final gbDest = WorkspaceDocumentCatalog.forMember(
+      pathway: MigrationPathway.students,
+      corridor: Corridor.nigeria,
+      destinationCountry: 'GB',
+    );
+    expect(gbDest.any((i) => i.id == 'cas'), isTrue);
+    expect(gbDest.any((i) => i.id == 'nin_settlement'), isFalse);
+  });
+
   test('journey task maps into checklist ids', () {
     expect(checklistIdForJourneyTask('s3-workers-cos'), 'cos');
     expect(checklistIdForJourneyTask('s3-students-cas'), isNull);

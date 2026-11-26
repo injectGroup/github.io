@@ -56,7 +56,8 @@ const kJourneyPathwayDepthAudit = <String, String>{
   'workers': 'journey_complete — CoS, job start, housing near work',
   'family': 'journey_complete — IHS, family purpose/school dates, Stage 4 school',
   'britishCitizen': 'journey_complete — repatriation / travel / NI pack',
-  'nigerianCitizen': 'journey_complete — NG returnee Stages 1–4 (+ thin 5–7)',
+  'nigerianCitizen':
+      'journey_complete — NG returnee Stages 1–7 (destination NG depth pack)',
   'asylum': 'chat_assisted — eligibility + interview; Chat for case specifics',
   'visitors': 'chat_assisted — ties + border Q&A; Chat for itinerary edge cases',
   'temporaryReligious': 'chat_assisted — role/sponsor + entry; Chat for sponsor rules',

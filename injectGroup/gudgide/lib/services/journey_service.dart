@@ -449,13 +449,16 @@ class JourneyService {
     }
   }
 
-  /// Why: Stage 3 ends with `s3-confirm-arrived` — stamp arrival there so
+  /// Why: Stage 3 ends with confirm-arrived (GB or NG) — stamp arrival there so
   /// Stage 4 unlocks from curriculum completion, not a separate Overview CTA.
   void _stampArrivedIfConfirmTask(
     JourneyProgress progress,
     JourneyTaskState task,
   ) {
-    if (task.id != 's3-confirm-arrived') return;
+    if (task.id != 's3-confirm-arrived' &&
+        task.id != 's3-ng-dest-confirm-arrived') {
+      return;
+    }
     progress.arrivedAt ??= DateTime.now();
   }
 

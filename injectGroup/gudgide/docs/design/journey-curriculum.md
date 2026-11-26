@@ -58,7 +58,7 @@ Tracks are stored on `journeys/{uid}.selectedTracks` and filter which catalog ta
 
 `JourneyTaskDef.corridorScope` is `all` (default) or a `Corridor` name (`nigeria`, `uk`). Origin-country steps (NIN–passport link, certificates, visa-centre appointment) therefore never reach UK-corridor members. A `null` corridor keeps every corridor-scoped task (tests, anonymous previews).
 
-`JourneyTaskDef.destinationScope` is `GB` (default for the legacy UKVI catalog), `NG`, or `all`. `JourneyCatalog.tasksFor(pathway:, corridor:, destinationCountry:, selectedTracks:)` drops tasks that do not match. A null/empty destination is treated as **GB** so existing members keep UK Journey behaviour. Foundation ships a thin NG Stage 1–4 learn pack (`s*-ng-dest-*` / `s*-ng-citizen-*`); Stages 5–7 for destination NG are follow-up.
+`JourneyTaskDef.destinationScope` is `GB` (default for the legacy UKVI catalog), `NG`, or `all`. `JourneyCatalog.tasksFor(pathway:, corridor:, destinationCountry:, selectedTracks:)` drops tasks that do not match. A null/empty destination is treated as **GB** so existing members keep UK Journey behaviour. Destination NG ships an end-to-end pack (`s*-ng-dest-*` / `s*-ng-citizen-*` / UK-origin `s*-uk-*` helpers) across Stages 1–7 — registration/prep → funding → entry/arrive → first 90 days → career → family education → wealth education.
 
 ## Gap tasks (31 learn / submit steps)
 
@@ -136,7 +136,7 @@ Task workspace opens lean: the Journey is **welcomed once** (overview `openingWe
 
 **HITL honesty:** Irreversible gates (visa filing, PoF, flight, move-in, …) show a Path A official-source banner even when `FeatureFlags.advisors` is off (`journey_hitl_honesty.dart`).
 
-**Destination NG:** Stages 1–4 foundation + thin Stage 5–7 education pack (`s5-ng-dest-career-edu`, `s6-ng-dest-family-edu`, `s7-ng-dest-wealth-edu`). Positioning: UK-complete depth, NG-aware with thin later stages — not ambiguous.
+**Destination NG:** End-to-end Stages 1–7 pack for UK→Nigeria (and other → NG): pathway-scoped prep, UK-exit helpers when `corridor=uk`, entry/travel/confirm-arrived (`s3-ng-dest-confirm-arrived` stamps `arrivedAt`), first-90 settlement ACTs, career/family/wealth education. Still information-only (Path A); no invented fees.
 
 **Landing cash (`s3-landing-cash`):** Draft = first-90-days cash including the FX buffer from `s3-fx-transfer`. Housing search, move-in, transit, and mark-arrived live on their own steps. Booked/done TB/VAC/visa/flight are CLOSED and must not reappear as todos here.
 

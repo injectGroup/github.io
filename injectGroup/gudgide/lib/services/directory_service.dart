@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/directory_geo.dart';
 import 'package:gudgide/core/discover_taxonomy.dart';
+import 'package:gudgide/core/iso_countries.dart';
 
 class DirectoryListing {
   const DirectoryListing({
@@ -318,18 +319,75 @@ class DirectoryService {
       lng: 7.0498,
     ),
     DirectoryListing(
-      id: 'local-ng-ess-visa',
-      name: 'UKVI guidance (official)',
+      id: 'local-ng-ess-immigration',
+      name: 'Nigeria Immigration Service (official)',
       category: DiscoverNearMeCategory.legal,
       area: 'Nigeria',
-      blurb: 'Official GOV.UK visas and immigration guidance — not personal advice.',
+      blurb:
+          'Official immigration information — verify current entry rules yourself. '
+          'Not personalised advice.',
       corridor: 'NG',
       layer: DiscoverLayer.essentials,
       action: DiscoverListingAction.url,
-      sourceUrl: 'https://www.gov.uk/browse/visas-immigration',
-      sourceLabel: 'GOV.UK',
+      sourceUrl: 'https://immigration.gov.ng/',
+      sourceLabel: 'NIS',
+    ),
+    DirectoryListing(
+      id: 'local-ng-ess-nimc',
+      name: 'NIMC — National Identity (official)',
+      category: DiscoverNearMeCategory.legal,
+      area: 'Nigeria',
+      blurb: 'NIN enrolment and identity services — use official NIMC channels only.',
+      corridor: 'NG',
+      layer: DiscoverLayer.essentials,
+      action: DiscoverListingAction.url,
+      sourceUrl: 'https://nimc.gov.ng/',
+      sourceLabel: 'NIMC',
+    ),
+    DirectoryListing(
+      id: 'local-ng-ess-cbn-banks',
+      name: 'CBN — licensed banks directory',
+      category: DiscoverNearMeCategory.money,
+      area: 'Nigeria',
+      blurb:
+          'Prefer licensed banks listed by the Central Bank. Avoid advance-fee '
+          '“account opening” agents.',
+      corridor: 'NG',
+      layer: DiscoverLayer.essentials,
+      action: DiscoverListingAction.url,
+      sourceUrl: 'https://www.cbn.gov.ng/',
+      sourceLabel: 'CBN',
+    ),
+    DirectoryListing(
+      id: 'local-ng-ess-housing-safety',
+      name: 'Housing safety basics (settlement)',
+      category: DiscoverNearMeCategory.community,
+      area: 'Nigeria',
+      blurb:
+          'Prefer written agreements and verified viewings. Never pay large cash '
+          'deposits to strangers before proof of ownership.',
+      corridor: 'NG',
+      layer: DiscoverLayer.essentials,
+      action: DiscoverListingAction.url,
+      sourceUrl: 'https://fha.gov.ng/',
+      sourceLabel: 'Federal Housing Authority',
     ),
   ];
+
+  /// Settlement directory follows destination; guide-market corridor is fallback.
+  Future<List<DirectoryListing>> loadForMember({
+    required Corridor corridor,
+    String? destinationCountry,
+  }) {
+    if (isNgDestination(destinationCountry)) {
+      return loadForCorridor(Corridor.nigeria);
+    }
+    if (effectiveDestinationCountry(destinationCountry) ==
+        kUkDestinationCountryCode) {
+      return loadForCorridor(Corridor.uk);
+    }
+    return loadForCorridor(corridor);
+  }
 
   Future<List<DirectoryListing>> loadForCorridor(Corridor corridor) async {
     final want = corridor == Corridor.uk ? 'UK' : 'NG';
