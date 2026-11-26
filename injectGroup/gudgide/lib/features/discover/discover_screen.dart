@@ -336,7 +336,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              uk ? 'Discover' : 'Discover (Nigeria)',
+                              fallbackNg
+                                  ? 'Discover (Nigeria)'
+                                  : 'Discover',
                               style: GudGideChromeText.pageTitle(context),
                             ),
                           ),
@@ -381,10 +383,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           : 'About Settlement Essentials',
                       child: Text(
                         _segment == _DiscoverSegment.nearMe
-                            ? (uk
-                                ? 'Diaspora amenities near your profile address (or GPS). Widen the radius if few results show.'
-                                : 'Pre-departure services near you in Nigeria.')
-                            : 'High-stakes national resources — immigration, NHS, safety, and consular — shown regardless of distance.',
+                            ? (fallbackNg
+                                ? 'Amenities and services near you while settling in Nigeria. Widen the radius if few results show.'
+                                : 'Diaspora amenities near your profile address (or GPS). Widen the radius if few results show.')
+                            : (fallbackNg
+                                ? 'High-stakes Nigeria settlement resources — immigration, identity, banking, and housing safety — shown regardless of distance.'
+                                : 'High-stakes national resources — immigration, NHS, safety, and consular — shown regardless of distance.'),
                       ),
                     ),
                   ),
