@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
@@ -13,17 +14,29 @@ import 'package:gudgide/services/notification_sound_service.dart';
 /// [WorkspaceLocalNotifications]. Tapping a banner opens the exact deep link
 /// via [NotificationLaunch] (not only resuming the app).
 class DeviceOsNotifications with WidgetsBindingObserver {
-  DeviceOsNotifications({
+  DeviceOsNotifications._(this._plugin, this._sounds);
+
+  factory DeviceOsNotifications({
     FlutterLocalNotificationsPlugin? plugin,
     NotificationSoundService? sounds,
-  })  : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
-        _sounds = sounds ?? NotificationSoundService();
+  }) {
+    final shared = plugin ?? sharedPlugin;
+    return DeviceOsNotifications._(
+      shared,
+      sounds ?? NotificationSoundService(plugin: shared),
+    );
+  }
+
+  /// Shared plugin so Workspace locals and sound channels hit the same init.
+  static final FlutterLocalNotificationsPlugin sharedPlugin =
+      FlutterLocalNotificationsPlugin();
 
   static final DeviceOsNotifications instance = DeviceOsNotifications();
 
   final FlutterLocalNotificationsPlugin _plugin;
   final NotificationSoundService _sounds;
 
+  static const _badgeChannel = MethodChannel('gudgide/app_badge');
   static const _badgeSyncId = 910001;
   static const _messageNotifBase = 920000;
   static const _systemNotifBase = 930000;
@@ -41,6 +54,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       _lifecycle == AppLifecycleState.inactive ||
       _lifecycle == AppLifecycleState.hidden ||
       _lifecycle == AppLifecycleState.detached;
+
+  FlutterLocalNotificationsPlugin get plugin => _plugin;
 
   Future<void> ensureInitialized({
     GudgideNotificationSound messageTone =
@@ -66,7 +81,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     }
     try {
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const ios = DarwinInitializationSettings(
+      const darwin = DarwinInitializationSettings(
         requestAlertPermission: true,
         requestSoundPermission: true,
         requestBadgePermission: true,
@@ -77,7 +92,12 @@ class DeviceOsNotifications with WidgetsBindingObserver {
         defaultPresentList: true,
       );
       await _plugin.initialize(
-        settings: const InitializationSettings(android: android, iOS: ios),
+        settings: const InitializationSettings(
+          android: android,
+          iOS: darwin,
+          // Why: desktop Flutter builds need macOS settings or show() no-ops.
+          macOS: darwin,
+        ),
         onDidReceiveNotificationResponse: _onNotificationResponse,
       );
       await requestPermissions();
@@ -138,6 +158,18 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       if (iosOk == true) granted = true;
     } catch (e) {
       debugPrint('ios_notification_permission_failed: ${e.runtimeType}');
+    }
+    try {
+      final macos = _plugin.resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin>();
+      final macosOk = await macos?.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (macosOk == true) granted = true;
+    } catch (e) {
+      debugPrint('macos_notification_permission_failed: ${e.runtimeType}');
     }
     return granted;
   }
@@ -276,13 +308,22 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       if (!_ready) return;
     }
     _lastBadge = safe;
+    // Why: Darwin badge via MethodChannel — empty badge-only local posts fail
+    // on newer iOS (UNErrorDomain). Android still needs a silent shade entry
+    // with `number` for launchers that support notification badges.
     try {
-      // Why: silent Darwin update so clearing / dropping counts still refresh
-      // the icon badge without another banner in Notification Center.
+      await _badgeChannel.invokeMethod<void>('setBadgeCount', safe);
+    } catch (e) {
+      debugPrint('device_os_badge_channel_failed: ${e.runtimeType}');
+    }
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    try {
       await _plugin.show(
         id: _badgeSyncId,
-        title: '',
-        body: '',
+        title: 'gudgide',
+        body: safe == 0 ? 'All caught up' : '$safe unread',
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             NotificationSoundService.systemChannelId,
@@ -297,14 +338,6 @@ class DeviceOsNotifications with WidgetsBindingObserver {
             onlyAlertOnce: true,
             showWhen: false,
             silent: true,
-          ),
-          iOS: DarwinNotificationDetails(
-            presentAlert: false,
-            presentBanner: false,
-            presentList: false,
-            presentSound: false,
-            presentBadge: true,
-            badgeNumber: safe,
           ),
         ),
       );

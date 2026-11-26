@@ -13,10 +13,12 @@ import 'package:timezone/timezone.dart' as tz;
 /// Why: avoid FCM cost for routine Workspace deadlines. Native calendar
 /// write is deferred (permissions + weak web story).
 class WorkspaceLocalNotifications {
-  static final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
+  // Why: same plugin instance DeviceOsNotifications initialized (tap handler).
+  FlutterLocalNotificationsPlugin get _plugin =>
+      DeviceOsNotifications.sharedPlugin;
   static bool _ready = false;
-  final NotificationSoundService _sounds = NotificationSoundService();
+  late final NotificationSoundService _sounds =
+      NotificationSoundService(plugin: DeviceOsNotifications.sharedPlugin);
 
   Future<void> ensureInitialized({
     GudgideNotificationSound systemTone =

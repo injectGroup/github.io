@@ -23,6 +23,7 @@ class NotificationSoundService {
   final FlutterLocalNotificationsPlugin _plugin;
   final bool _ownsPlayer;
   static bool _channelsReady = false;
+  static String? _channelFingerprint;
 
   static const messageChannelId = 'gudgide_messages';
   static const systemChannelId = 'gudgide_system';
@@ -71,17 +72,26 @@ class NotificationSoundService {
   }
 
   /// Ensures Android channels exist with the member's chosen sounds + vibration.
+  ///
+  /// Why: delete+recreate only when tone/vibration prefs change. Doing it on
+  /// every unread bump races the OS and can drop live banners.
   Future<void> ensureChannels({
     required GudgideNotificationSound messageTone,
     required GudgideNotificationSound systemTone,
     bool vibrationEnabled = true,
   }) async {
     if (kIsWeb) return;
+    final fingerprint =
+        '${messageTone.id}|${systemTone.id}|$vibrationEnabled';
+    if (_channelsReady && _channelFingerprint == fingerprint) return;
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-      if (android == null) return;
-      // Why: recreate so a Settings tone / vibration change updates the channel.
+      if (android == null) {
+        _channelsReady = true;
+        _channelFingerprint = fingerprint;
+        return;
+      }
       await android.deleteNotificationChannel(channelId: messageChannelId);
       await android.deleteNotificationChannel(channelId: systemChannelId);
       await android.createNotificationChannel(
@@ -115,12 +125,16 @@ class NotificationSoundService {
         ),
       );
       _channelsReady = true;
+      _channelFingerprint = fingerprint;
     } catch (e) {
       debugPrint('notification_channels_failed: ${e.runtimeType}');
     }
   }
 
   bool get channelsReady => _channelsReady;
+
+  /// Active (not timeSensitive) — we do not ship the Time Sensitive entitlement.
+  static const InterruptionLevel _darwinLevel = InterruptionLevel.active;
 
   NotificationDetails detailsForSystem(
     GudgideNotificationSound tone, {
@@ -150,7 +164,17 @@ class NotificationSoundService {
         presentSound: true,
         presentBadge: true,
         badgeNumber: badgeNumber,
-        interruptionLevel: InterruptionLevel.timeSensitive,
+        interruptionLevel: _darwinLevel,
+      ),
+      macOS: DarwinNotificationDetails(
+        sound: '${tone.platformFileName}.wav',
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+        presentBadge: true,
+        badgeNumber: badgeNumber,
+        interruptionLevel: _darwinLevel,
       ),
     );
   }
@@ -183,7 +207,17 @@ class NotificationSoundService {
         presentSound: true,
         presentBadge: true,
         badgeNumber: badgeNumber,
-        interruptionLevel: InterruptionLevel.timeSensitive,
+        interruptionLevel: _darwinLevel,
+      ),
+      macOS: DarwinNotificationDetails(
+        sound: '${tone.platformFileName}.wav',
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+        presentBadge: true,
+        badgeNumber: badgeNumber,
+        interruptionLevel: _darwinLevel,
       ),
     );
   }

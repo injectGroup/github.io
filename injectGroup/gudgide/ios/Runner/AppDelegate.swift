@@ -1,5 +1,7 @@
 import Flutter
 import UIKit
+import UserNotifications
+import flutter_local_notifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -7,16 +9,55 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Why: flutter_local_notifications no longer self-registers as the
+    // UNUserNotificationCenter delegate. Without AppDelegate as delegate,
+    // foreground banners, sound, Notification Center list rows, and badge
+    // presentation options never apply — live alerts appear to "do nothing".
+    UNUserNotificationCenter.current().delegate =
+      self as UNUserNotificationCenterDelegate
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    // Why: background notification actions need plugins registered on the
+    // background isolate the same way as the UI engine.
+    FlutterLocalNotificationsPlugin.setPluginRegistrantCallback { registry in
+      GeneratedPluginRegistrant.register(with: registry)
+    }
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     // Why: bind to the implicit engine messenger (UIScene launch path) so
     // permission replies never land on a recycled launch-engine relay
     // ("Communicating on a dead channel").
-    LocationGateChannel.register(
-      messenger: engineBridge.applicationRegistrar.messenger()
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    LocationGateChannel.register(messenger: messenger)
+    Self.registerAppBadgeChannel(messenger: messenger)
+  }
+
+  /// Direct icon-badge writes — avoids iOS 26+ failures on badge-only empty
+  /// local notification posts (UNErrorDomain).
+  private static func registerAppBadgeChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "gudgide/app_badge",
+      binaryMessenger: messenger
     )
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "setBadgeCount" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let raw = call.arguments
+      let count: Int
+      if let n = raw as? Int {
+        count = n
+      } else if let n = raw as? NSNumber {
+        count = n.intValue
+      } else {
+        count = 0
+      }
+      DispatchQueue.main.async {
+        UIApplication.shared.applicationIconBadgeNumber = max(0, count)
+        result(nil)
+      }
+    }
   }
 }
