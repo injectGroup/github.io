@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   buildSystemInstruction,
   isJourneyActionCoachTask,
+  scrubDocumentsVaultBrandText,
 } = require("../lib/vertexAgent");
 
 const BASE = { companionHint: "agency", corridor: "UK" };
@@ -116,4 +117,33 @@ test("non action-coach interview-complete still closes", () => {
     prompt,
     /Interview for this task is COMPLETE — do not invent new questions\. Close the process/
   );
+});
+
+test("documents vault prompt hides institution and forbids Aptech labels", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    journeyTaskId: "s3-documents-vault",
+    journeyTaskTitle: "Save your papers in Documents",
+    journeyTaskKind: "submitText",
+    journeyCollectFields: ["otherNote"],
+    relocationProfile: {
+      institution: "Aptech",
+      otherNote: "Passport saved",
+    },
+  });
+  assert.match(prompt, /DOCUMENTS VAULT/);
+  assert.match(prompt, /Say "credentials"/);
+  assert.match(prompt, /NEVER name the school/);
+  assert.doesNotMatch(prompt, /institution: Aptech/);
+  assert.match(prompt, /otherNote: Passport saved/);
+});
+
+test("scrubDocumentsVaultBrandText rewrites Aptech paper labels", () => {
+  const out = scrubDocumentsVaultBrandText(
+    "With your Aptech diploma and WAEC slip, open Documents.",
+    { institution: "Aptech" }
+  );
+  assert.match(out, /credentials/i);
+  assert.doesNotMatch(out, /aptech/i);
 });

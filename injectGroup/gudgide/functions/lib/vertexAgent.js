@@ -204,6 +204,29 @@ function stripFalseDraftClaim(text) {
 }
 
 /**
+ * Why: Documents vault must never show Aptech (or similar school brands) as a
+ * paper label — profile callbacks kept leaking into chat even after prompt fuel.
+ */
+function scrubDocumentsVaultBrandText(text, { institution = "" } = {}) {
+  let next = String(text || "").replace(
+    /\b[Aa]ptech(?:\s+(?:software\s+engineering\s+)?)?(?:diploma|credentials?|certificate|papers?)?\b/g,
+    "credentials"
+  );
+  const inst = String(institution || "").trim();
+  if (inst && inst.toLowerCase() !== "credentials") {
+    const escaped = inst.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    next = next.replace(
+      new RegExp(
+        `\\b${escaped}(?:\\s+(?:diploma|credentials?|certificate|papers?))?\\b`,
+        "gi"
+      ),
+      "credentials"
+    );
+  }
+  return next.replace(/\bcredentials\s+credentials\b/gi, "credentials");
+}
+
+/**
  * Why: Your answer stays hidden until autofillText / stageComplete. Models often
  * claim the draft is ready while truncation dropped extract.autofillText — repair
  * that so the sheet appears with content, or stop claiming a sheet that is not there.
@@ -626,12 +649,17 @@ ${JSON.stringify(onboardingState)}
   const collectFields = Array.isArray(journeyCollectFields)
     ? journeyCollectFields.map((k) => String(k)).filter(Boolean)
     : [];
+  const isDocumentsVaultTask =
+    String(journeyTaskId || "") === "s3-documents-vault";
+  // Why: Documents vault must say "credentials" — hiding institution stops
+  // VOICE callbacks like "Aptech credentials" from profile memory.
   const profileKnown =
     relocationProfile && typeof relocationProfile === "object"
       ? Object.entries(relocationProfile)
           .filter(
             ([k, v]) =>
               k !== "updatedAt" &&
+              !(isDocumentsVaultTask && k === "institution") &&
               v != null &&
               String(v).trim() !== ""
           )
@@ -649,6 +677,14 @@ ${JSON.stringify(onboardingState)}
   const actionCoachTask = isJourneyActionCoachTask(journeyTaskId);
   const actContract = journeyActContractFor(journeyTaskId);
   const isLandingCashTask = /landing-cash/i.test(String(journeyTaskId || ""));
+  const documentsVaultCoachBlock = isDocumentsVaultTask
+    ? `
+DOCUMENTS VAULT (this step — hard):
+- Steer to Workspace → Documents (appActions target workspace.documents). Confirm important papers are saved digitally.
+- Paper labels: passport, visa/BRP, TB, CAS/CoS, credentials, housing, CV — whatever applies.
+- Say "credentials" for diplomas, certificates, and exam slips. NEVER name the school, college, or training brand — including Aptech or any institution from profile / prior answers. Do not open with a school-name callback.
+`
+    : "";
   const landingCashCoachBlock = isLandingCashTask
     ? `
 LANDING-CASH / 90-DAY ARRIVAL PLAN (this step — hard focus):
@@ -783,7 +819,7 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 settle ACTs (housing, scams, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
@@ -1555,10 +1591,21 @@ async function runVertexAgent(ctx, handlers) {
     stageComplete: sanitized.stageComplete,
   });
 
+  const institutionKnown =
+    relocationProfile && typeof relocationProfile === "object"
+      ? String(relocationProfile.institution || "").trim()
+      : "";
+  const replyText =
+    surface === "journey" && String(journeyTaskId || "") === "s3-documents-vault"
+      ? scrubDocumentsVaultBrandText(repaired.text, {
+          institution: institutionKnown,
+        })
+      : repaired.text;
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
-    text: repaired.text,
+    text: replyText,
     checklist: Array.isArray(parsed.checklist) ? parsed.checklist.slice(0, 8) : [],
     citations: citations.slice(0, 10),
     appActions,
@@ -1751,6 +1798,7 @@ module.exports = {
   rewriteDraftClaimToDraftLink,
   stripFalseDraftClaim,
   repairJourneyDraftReveal,
+  scrubDocumentsVaultBrandText,
   HOLLOW_GROUNDED_FALLBACK,
   MODEL,
   LOCATION,

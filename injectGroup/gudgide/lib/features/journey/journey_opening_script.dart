@@ -214,6 +214,59 @@ List<Map<String, String>> healLegacyJourneyOpeningScope({
       knownProfile: knownProfile,
     );
 
+/// Documents vault task — school brands must not appear as paper labels.
+const kDocumentsVaultTaskId = 's3-documents-vault';
+
+final _aptechBrandRe = RegExp(
+  r'\b[Aa]ptech(?:\s+(?:software\s+engineering\s+)?)?(?:diploma|credentials?|certificate|papers?)?\b',
+);
+
+/// Rewrites Aptech / school-brand paper labels to "credentials".
+String scrubDocumentsVaultBrandText(String text, {String? institution}) {
+  var next = text.replaceAllMapped(_aptechBrandRe, (_) => 'credentials');
+  final inst = (institution ?? '').trim();
+  if (inst.isNotEmpty && inst.toLowerCase() != 'credentials') {
+    next = next.replaceAllMapped(
+      RegExp(
+        '\\b${RegExp.escape(inst)}(?:\\s+(?:diploma|credentials?|certificate|papers?))?\\b',
+        caseSensitive: false,
+      ),
+      (_) => 'credentials',
+    );
+  }
+  return next.replaceAll(
+    RegExp(r'\bcredentials\s+credentials\b', caseSensitive: false),
+    'credentials',
+  );
+}
+
+/// Rewrites school-brand callbacks on Documents vault model turns to "credentials".
+///
+/// Why: profile memory + VOICE callbacks kept saying "Aptech credentials" even
+/// after catalogue copy said otherwise; stored bubbles stay on screen until healed.
+List<Map<String, String>> healDocumentsVaultBrandNames({
+  required List<Map<String, String>> history,
+  required String taskId,
+  String? institution,
+}) {
+  if (taskId != kDocumentsVaultTaskId || history.isEmpty) return history;
+
+  var changed = false;
+  final out = <Map<String, String>>[];
+  for (final turn in history) {
+    final role = turn['role'] ?? '';
+    final text = turn['text'] ?? '';
+    if (role != 'model' || text.isEmpty) {
+      out.add(Map<String, String>.from(turn));
+      continue;
+    }
+    final next = scrubDocumentsVaultBrandText(text, institution: institution);
+    if (next != text) changed = true;
+    out.add({...turn, 'text': next});
+  }
+  return changed ? out : history;
+}
+
 /// Whether the companion still needs to deliver the first hosted question.
 bool journeyNeedsHostBootstrap({
   required List<Map<String, String>> history,

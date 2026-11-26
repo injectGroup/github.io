@@ -180,4 +180,35 @@ void main() {
     expect(isHollowCompanionReply(kHollowGroundedFallback), isTrue);
     expect(isHollowCompanionReply('Shall we dig into this step?'), isFalse);
   });
+
+  test('Documents vault heal rewrites Aptech to credentials', () {
+    final healed = healDocumentsVaultBrandNames(
+      history: [
+        {
+          'role': 'model',
+          'text':
+              'With your Aptech diploma and WAEC slip safely assembled, shall we '
+              'open Documents?',
+        },
+        {'role': 'user', 'text': 'Yes'},
+      ],
+      taskId: kDocumentsVaultTaskId,
+      institution: 'Aptech',
+    );
+    expect(healed.first['text']!.toLowerCase(), contains('credentials'));
+    expect(healed.first['text']!.toLowerCase(), isNot(contains('aptech')));
+    expect(healed[1]['text'], 'Yes');
+  });
+
+  test('Documents vault scrub leaves other tasks alone', () {
+    final history = [
+      {'role': 'model', 'text': 'Your Aptech diploma is noted for CAS.'},
+    ];
+    final healed = healDocumentsVaultBrandNames(
+      history: history,
+      taskId: 's3-students-cas',
+      institution: 'Aptech',
+    );
+    expect(identical(healed, history), isTrue);
+  });
 }

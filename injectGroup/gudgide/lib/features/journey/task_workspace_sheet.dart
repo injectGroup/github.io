@@ -394,12 +394,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       for (final turn in widget.task.companionHistory) turn.toHistoryMap(),
     ];
     // Why: strip repeated Welcome / legacy scope on later steps.
-    final healed = healJourneyOpeningBeats(
+    final opened = healJourneyOpeningBeats(
       history: restored,
       def: def,
       isBackfill: widget.isBackfill,
       isFirstJourneyCompanion: _isFirstJourneyCompanion,
       knownProfile: _knownProfile,
+    );
+    // Why: Documents vault must not keep "Aptech credentials" from old opens.
+    final healed = healDocumentsVaultBrandNames(
+      history: opened,
+      taskId: widget.task.id,
+      institution: _knownProfile['institution'],
     );
     _history.addAll(healed);
     // Why: persist healed scope so the next reopen does not re-detect legacy.
@@ -450,10 +456,16 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     String text, {
     List<Map<String, String>> citations = const [],
   }) {
+    final scrubbed = widget.task.id == kDocumentsVaultTaskId
+        ? scrubDocumentsVaultBrandText(
+            text,
+            institution: _knownProfile['institution'],
+          )
+        : text;
     _history.add(
       JourneyCompanionTurn(
         role: 'model',
-        text: text,
+        text: scrubbed,
         citations: citations,
       ).toHistoryMap(),
     );
