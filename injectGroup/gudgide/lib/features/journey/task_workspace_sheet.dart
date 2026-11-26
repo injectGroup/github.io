@@ -262,13 +262,20 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     final contract = journeyActContractFor(widget.task.id);
     if (contract == null) return;
     final raw = reply.extract?['relocationMilestones'];
-    if (raw is Map) {
-      final item = raw[contract.milestoneKey];
-      if (item is Map) {
-        final status = '${item['status'] ?? ''}'.trim();
-        if (status.isNotEmpty) {
-          _actMilestoneStatus = status;
+    if (raw != null && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final item = decoded[contract.milestoneKey];
+          if (item is Map) {
+            final status = '${item['status'] ?? ''}'.trim();
+            if (status.isNotEmpty) {
+              _actMilestoneStatus = status;
+            }
+          }
         }
+      } catch (_) {
+        // Why: older stringified maps are non-JSON — fall through to stageComplete.
       }
     }
     if (reply.stageComplete && !journeyActMilestoneSatisfied(_actMilestoneStatus)) {

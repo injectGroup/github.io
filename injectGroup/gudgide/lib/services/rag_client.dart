@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:cloud_functions/cloud_functions.dart';
@@ -604,9 +605,16 @@ class RagClient {
         final key = entry.key.toString();
         final value = entry.value;
         if (value == null) continue;
-        // Why: keep autofillText / string leaves; stringify nested maps for
-        // legacy clients without dropping the draft key.
-        final asText = value is String ? value : value.toString();
+        // Why: keep autofillText / string leaves; JSON-encode nested maps so
+        // act-loop milestones remain parseable on the Journey sheet.
+        var asText = value is String ? value : value.toString();
+        if (value is Map || value is List) {
+          try {
+            asText = jsonEncode(value);
+          } catch (_) {
+            asText = value.toString();
+          }
+        }
         if (asText.trim().isEmpty) continue;
         extract[key] = asText;
       }
